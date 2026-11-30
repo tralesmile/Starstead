@@ -103,6 +103,10 @@ Physics / feel:
 - [x] Sprint (Shift/B): PlayerMath.sprint_mult/cost, drains energy; cops outrun walking at 4+ stars so sprint is the escape
 - [x] Car hits knock pedestrians/cops over (CombatModel.car_hit + HitMath knockback, hit-and-run heat)
 - [x] Collision polish: shoreline collision follows the painted shore (ShoreMath, bilinear sdf, 8px runs; --show-collision debug)
+- [ ] Run 51 graphics: Port Halden ground detail instead of flat grey slabs (CLAIMED 2026-11-30)
+- [ ] Run 51 physics/feel: townsfolk leap out of the way of fast cars; car body heaves over kerbs (CLAIMED 2026-11-30)
+- [ ] Run 51 Phase 3 slice: residents react to cars and crime (reports, memory) and weekend routines (CLAIMED 2026-11-30)
+- [ ] Run 51 readability: hints and goal text name the rebound keys (CLAIMED 2026-11-30)
 
 ## OWNER PLAYTEST 2026-11-18 (human hands-on; do these BEFORE Phase 3 slices, top to bottom)
 - [x] K quest log did not close (stale canvas redraw after close; StoryView now redraws on toggle)
@@ -262,7 +266,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 49 graphics: town, city and circuit buildings get a contact shadow and a sun-cast wedge that swings west to east through the day (BuildingShadow, tested). [ ] next: the same for player-built walls and large props
 - [x] Run 49 physics/feel: club blows land on the strike frame and step the body 5-10 px into the hit (walls still stop it); punches connect after 0.08 s (tested). [ ] next: club hit sparks on the contact point, enemy wind-up telegraphs
 - [x] Run 49 QA: tools/check.sh now drives the running game with real keys and clicks (InputCheck, 16 steps; fails unless it prints its success line)
-- [ ] Run 50 is a PLAYTEST run (docs/PLAYTEST.md checklist) (CLAIMED 2026-11-30)
+- [x] Run 50 was a PLAYTEST run (docs/PLAYTEST.md checklist)
 
 ## Run 48 queue
 - [x] Run 48 Phase 1.5 leftover: rebindable keys (13 actions, Controls page in pause and title, swap on clash, reset, saved; KeyBinds tested). [ ] next: mouse + gamepad on the page by hand, fixed build/gear keys rebindable, remaining hint sentences that name default keys
