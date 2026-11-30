@@ -254,6 +254,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 54 queue
+- [ ] Run 54 Phase 3 slice: residents answer the door (knock at a home, whoever is in and awake comes to the step: chat, presents, job hand-ins), homebodies post help-wanted jobs, offers respect progress (CLAIMED 2026-11-30)
+- [ ] Run 54 graphics: meadow flowers and ground decor no longer draw over tilled soil; quay wall depth (CLAIMED 2026-11-30)
+- [ ] Run 54 physics/feel: walkers step round fallen street props, traffic cars knock them, a burst bin spills litter (CLAIMED 2026-11-30)
+
 ## Run 53 queue
 - [x] Run 53 Phase 3 slice: Neighbours page (O: hearts, hello, presents left, tastes found) and daily help-wanted jobs from residents (NeighbourRequests + data/requests.json, 2 at a time, 5 days, cash 1.75x value + 60 friendship, saved; tested). Only residents met outdoors post jobs. [ ] next: residents answer the door (then the 3 homebodies post jobs too), offers that respect progress (no mine or animal goods before you have them), friend-only scenes
 - [x] Run 53 graphics: pickup, delivery van, taxi and police body styles from 32 headings; traffic mixes them, parked cars include pickups and vans (gen_car.py, VehicleStyles with accel/brake/lean per style; traffic cars now lean too). [ ] next: open doors, damage dents, hands-on look at moving traffic
