@@ -2,12 +2,12 @@
   "speed_px": 40.0,
   "lunch": {"place": "city_cafe", "from": 12.0, "to": 12.9},
   "residents": {
-    "Mr. Okafor":           {"to": "city_shop",     "delay": 0.0},
+    "Mr. Okafor":           {"to": "city_shop",     "delay": 0.0, "weekend": "plaza_west"},
     "Ife Okafor":           {"to": "plaza_west",    "delay": 0.12},
-    "Dev Rao":              {"to": "city_hospital", "delay": 0.04},
-    "Tamsin Rao":           {"to": "city_hall",     "delay": 0.2},
-    "a tenant":             {"to": "city_bank",     "delay": 0.08},
-    "Margaux Delacroix":    {"to": "city_bank",     "delay": 0.28},
+    "Dev Rao":              {"to": "city_hospital", "delay": 0.04, "weekend": "city_cafe"},
+    "Tamsin Rao":           {"to": "city_hall",     "delay": 0.2, "weekend": "city_cafe"},
+    "a tenant":             {"to": "city_bank",     "delay": 0.08, "weekend": "plaza_west"},
+    "Margaux Delacroix":    {"to": "city_bank",     "delay": 0.28, "weekend": "city_shop"},
     "a night-shift tenant": {"to": "city_hospital", "delay": 0.1}
   },
   "places": {"plaza_west": {"name": "the plaza", "cell": [182, 8]}}

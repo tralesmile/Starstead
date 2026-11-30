@@ -203,7 +203,7 @@ func handle_key(e: InputEvent) -> bool:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_B:
 			active = not active
-			message.emit("Build mode ON (Q piece, F place, R blueprint, H build it, X demolish)" if active else "Build mode off")
+			message.emit(KeyBinds.fill("Build mode ON (Q piece, {use_tool} place, R blueprint, H build it, X demolish)") if active else "Build mode off")
 			return true
 		if not active:
 			return false

@@ -204,7 +204,7 @@ func _ready() -> void:
 	car.player = player
 	car.world = world
 	car.position = _car_spot()
-	car.toast.connect(_say)
+	car.toast.connect(func(t: String): _say(KeyBinds.adopt(t)))
 	hud.car = car
 	car.impact.connect(func(at: Vector2, n: int): ambient.puff(at, n, 160.0))
 	car.drift_banked.connect(func(p):
@@ -223,8 +223,13 @@ func _ready() -> void:
 	police.setup(world, player, self, world.gen)
 	police.message.connect(_say)
 	car.crime.connect(police.commit)
-	police.witness_cb = folk.witnessed
+	police.witness_cb = func(at: Vector2) -> bool: return folk.witnessed(at) or (commute != null and commute.witnessed(at))
 	police.crime_seen.connect(folk.on_crime)
+	police.crime_seen.connect(func(kind: String, at: Vector2):
+		if commute != null:
+			commute.on_crime(kind, at))
+	folk.car = car
+	folk.near_miss.connect(_near_miss)
 	world.add_child(police)
 	robbery = RobberyView.new()
 	robbery.setup(town, world, police, player)
@@ -236,7 +241,7 @@ func _ready() -> void:
 	car_theft = CarTheftView.new()
 	car_theft.car = car
 	car_theft.player = player
-	car_theft.toast.connect(_say)
+	car_theft.toast.connect(func(t: String): _say(KeyBinds.adopt(t)))
 	car_theft.crime.connect(police.commit)
 	world.add_child(car_theft)
 	traffic = RoadTrafficView.new()   # ambient cars + hikers on the open roads (E11)
@@ -426,6 +431,8 @@ func _ready() -> void:
 	commute = CommuteView.new()   # named residents walking their daily routines
 	commute.setup(world, player)
 	commute.grudge_cb = interior.grudge_cb
+	commute.car = car
+	commute.near_miss.connect(_near_miss)
 	commute.message.connect(func(t: String):
 		_say(t)
 		toast_t = 4.0)
@@ -674,6 +681,10 @@ func _title_hud(hide_it: bool) -> void:
 
 func _process(delta: float) -> void:
 	_overlay_was_open = _overlay_open()
+	if Household.today != GameState.clock.day:
+		Household.today = GameState.clock.day
+		if Household.is_weekend(Household.today):
+			_say("%s: Port Halden has the day off." % ("Saturday" if Household.day_name(Household.today) == "Sat" else "Sunday"))
 	swing_hit.tick(delta)
 	car_theft.refresh(GameState.clock.day)
 	if rod_charging:
@@ -767,7 +778,7 @@ func _process(delta: float) -> void:
 	var npc_near := npcs.near(player.position + Vector2(0, -8))
 	prompt.text = "" if shop.visible or dealer.visible else String(near.get("prompt", ""))
 	if prompt.text == "" and not shop.visible and not npc_near.is_empty():
-		prompt.text = "E: Talk to " + String(npc_near["name"])
+		prompt.text = "{interact}: Talk to " + String(npc_near["name"])
 		var jp := jobs.prompt()   # Vance's gate is also a workplace (Rocket Yard Tech)
 		if jp != "":
 			prompt.text += "    " + jp
@@ -778,27 +789,27 @@ func _process(delta: float) -> void:
 	elif near.get("kind", "") == "door" and npc_near.is_empty() and not shop.visible:
 		prompt.text = JobModel.join_prompt(prompt.text, jobs.prompt())   # J works on the doorstep, E goes in
 	if not _indoors() and not shop.visible and not car.driving and near.is_empty() and npc_near.is_empty() and commute.prompt() != "":
-		prompt.text = commute.prompt()
+		prompt.text = KeyBinds.adopt(commute.prompt())
 	if prompt.text == "" and not _indoors() and not car.driving and player.position.distance_to(_stall_pos()) < StallTheft.REACH:
 		prompt.text = "T: Swipe something (risky)"
 	var an_near := animals.near(player.position)
 	if prompt.text == "" and not shop.visible and not an_near.is_empty():
 		prompt.text = animals.prompt_for(an_near)
 	if animals.riding != null:
-		prompt.text = "E: Dismount"
+		prompt.text = "{interact}: Dismount"
 	if prompt.text == "" and not _indoors() and not shop.visible and not car.driving and animals.riding == null:
 		prompt.text = WorldHints.text(self)
 	if prompt.text == "" and not _indoors() and not shop.visible:
-		prompt.text = car_theft.prompt()
+		prompt.text = KeyBinds.adopt(car_theft.prompt())
 	if prompt.text == "" and not _indoors() and not car.driving and animals.riding == null and not shop.visible and not bus_stops.near().is_empty():
-		prompt.text = "E: Take the bus (next in %d min)" % BusModel.wait_minutes(GameState.clock.minutes) if BusModel.in_service(GameState.clock.minutes) else "Bus stop: no buses after 23:00"
+		prompt.text = "{interact}: Take the bus (next in %d min)" % BusModel.wait_minutes(GameState.clock.minutes) if BusModel.in_service(GameState.clock.minutes) else "Bus stop: no buses after 23:00"
 	if car.can_enter() and prompt.text == "":
-		prompt.text = "E: Drive"
+		prompt.text = "{interact}: Drive"
 	elif car.driving and _near_chop():
-		prompt.text = "E: Sell this stolen car to the chop shop"
+		prompt.text = "{interact}: Sell this stolen car to the chop shop"
 	elif car.driving:
-		prompt.text = "Fuel %d%%  E: exit" % int(100.0 * car.fuel / VehicleMath.FUEL_MAX)
-	prompt.text = KeyBinds.hint(prompt.text)
+		prompt.text = "Fuel %d%%  {interact}: exit" % int(100.0 * car.fuel / VehicleMath.FUEL_MAX)
+	prompt.text = KeyBinds.fill(prompt.text)
 	prompt.text = rooms.prompt_or(prompt.text, _target_cell())
 	player.indoors = _indoors()
 	hud.legend_mode = KeyLegend.mode_for(car.driving, animals.riding != null, _indoors())
@@ -1146,7 +1157,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_context_harvest(rc)  # E on a ripe crop: pick it with any tool in hand
 			return
 	if e.is_action_pressed("use_tool") and not ToolKit.owns(GameState.tools_owned, hotbar.current()):
-		_say("You have no %s yet - press C to craft it from wood" % hotbar.current().replace("_", " "))
+		_say("You have no %s yet - press {craft} to craft it from wood" % hotbar.current().replace("_", " "))
 	elif e.is_action_pressed("use_tool") and hotbar.current() == "rod":
 		_rod_pressed()
 	elif e.is_action_pressed("use_tool") and hotbar.current() == "bow":
@@ -1529,7 +1540,7 @@ func _hay_fx(cell: Vector2i) -> void:
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
 
 func _say(msg: String) -> void:
-	toast.text = KeyBinds.hint(msg)
+	toast.text = KeyBinds.fill(msg)
 	toast_t = 1.5
 
 func _hit_feedback(cell: Vector2i, tool: String, broke: bool) -> void:
@@ -1574,6 +1585,11 @@ func _car_spot() -> Vector2:
 				if clear:
 					return (Vector2(c) + Vector2(0.5, 0.6)) * 32.0
 	return player.position + Vector2(64, 0)
+
+func _near_miss(who: String, _at: Vector2) -> void:
+	if GameState.city_memory.near_miss(GameState.clock.day, GameState.clock.minutes, who):
+		police.add_heat(CityMemory.REPORT_HEAT)
+		_say("Someone rang the police about your driving!")
 
 func _folk_near(p: Vector2) -> int:
 	var n := 0

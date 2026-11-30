@@ -21,7 +21,7 @@ static func for_context(ctx: Dictionary) -> String:
 	var held := String(ctx.get("held", ""))
 	if ctx.has("drop_name"):
 		if bool(ctx.get("bag_full", false)):
-			return "Bag full: free a slot (Tab) to pick up %s" % ctx["drop_name"]
+			return KeyBinds.fill("Bag full: free a slot ({inventory}) to pick up %s" % ctx["drop_name"])
 		return "Walk over the %s to pick it up" % ctx["drop_name"]
 	if ctx.has("sapling_days"):
 		var sd := int(ctx["sapling_days"])
@@ -39,16 +39,16 @@ static func for_context(ctx: Dictionary) -> String:
 			if int(ctx.get("axe_power", 1)) < int(ResourceNodes.MIN_POWER["big_stump"]):
 				return "Hardwood stump: too tough - needs a copper axe (forge)"
 			var left := int(ctx.get("node_hp", 0))
-			return "F / Click: chop the hardwood stump (%d hp left)" % left
+			return KeyBinds.fill("{use_tool} / Click: chop the hardwood stump (%d hp left)" % left)
 		var tool := "axe" if kind == "tree" else "pickaxe"
 		var what := "tree" if kind == "tree" else "rock"
 		var yields := "logs" if kind == "tree" else "stone"
 		if held != tool:
 			return equip(tool, "to break this %s for %s" % [what, yields])
 		var hp := int(ctx.get("node_hp", 0))
-		return "F / Click: hit the %s (%d hit%s left) - %s drop and fly to you" % [what, hp, "" if hp == 1 else "s", yields]
+		return KeyBinds.fill("{use_tool} / Click: hit the %s (%d hit%s left) - %s drop and fly to you" % [what, hp, "" if hp == 1 else "s", yields])
 	if ctx.has("ripe_name"):
-		return "E: Harvest %s" % ctx["ripe_name"]
+		return KeyBinds.fill("{interact}: Harvest %s" % ctx["ripe_name"])
 	if ctx.has("crop_name"):
 		var d := int(ctx.get("days_left", 0))
 		var s := "%s: ripe in %d day%s" % [ctx["crop_name"], d, "" if d == 1 else "s"]
@@ -56,11 +56,11 @@ static func for_context(ctx: Dictionary) -> String:
 			s += " - water it (Watering Can, key %s)" % key_of("watering_can")
 		return s
 	if bool(ctx.get("weed", false)):
-		return "F / Click with the Scythe (key %s) to cut the weeds" % key_of("scythe") if held != "scythe" else "F / Click: cut the weeds"
+		return KeyBinds.fill("{use_tool} / Click with the Scythe (key %s) to cut the weeds" % key_of("scythe") if held != "scythe" else "{use_tool} / Click: cut the weeds")
 	if bool(ctx.get("tilled", false)):
 		return "Tilled soil: pick a seed packet (key 3) and click to plant"
 	if bool(ctx.get("water", false)):
 		if not bool(ctx.get("has_rod", true)):
-			return "Good fishing water: craft a Fishing Rod (C) to fish here"
-		return "Hold F with the Fishing Rod (key %s) to cast a line" % key_of("rod") if held != "rod" else "Hold F to cast, release to throw"
+			return KeyBinds.fill("Good fishing water: craft a Fishing Rod ({craft}) to fish here")
+		return KeyBinds.fill("Hold {use_tool} with the Fishing Rod (key %s) to cast a line" % key_of("rod") if held != "rod" else "Hold {use_tool} to cast, release to throw")
 	return ""

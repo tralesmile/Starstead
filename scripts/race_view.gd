@@ -61,7 +61,7 @@ func at_gate() -> bool:
 
 func start() -> void:
 	if not at_gate():
-		message.emit("Drive to a start line (chequered strip; the circuit is on the M map)")
+		message.emit(KeyBinds.fill("Drive to a start line (chequered strip; the circuit is on the {map} map)"))
 		return
 	_clear_markers()
 	var cell := Vector2i(floori(car.position.x / 32.0), floori(car.position.y / 32.0))
@@ -127,7 +127,7 @@ func _process(delta: float) -> void:
 		elif at_gate():
 			label.text = "R: start race (%d lap%s, L: change)" % [laps, "s" if laps > 1 else ""]
 		else:
-			label.text = "Race: drive to a start line (M map)"
+			label.text = KeyBinds.fill("Race: drive to a start line ({map} map)")
 		return
 	t += delta
 	model.update("you", car.position, t)

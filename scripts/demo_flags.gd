@@ -3,6 +3,7 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo
+## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
 ## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
@@ -12,6 +13,10 @@ func _init(main) -> void:
 	m = main
 
 func on_ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--day="):   # QA: start on a given day (6 and 7 are the weekend)
+			GameState.clock.day = int(a.get_slice("=", 1))
+			Household.today = GameState.clock.day
 	for a in OS.get_cmdline_user_args():   # demos and QA flags want the full toolbelt
 		if a.begins_with("--rooms-demo"):
 			_rooms_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "")
@@ -367,7 +372,35 @@ func save_roundtrip() -> void:
 	else:
 		print("SCRIPT save roundtrip failed: loaded=%s wiped=%s differing=%s" % [ok, wiped, bad])
 
+func _dodge_demo(frame: int) -> void:
+	## Drive east along a Port Halden street at two walkers standing in the lane; print whether they got clear.
+	var at := Vector2(176 * 32, 16)
+	if frame == 4:
+		m.player.position = at
+		m.car.restore(at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+		m.car.enter()
+	if frame == 10:
+		m.car.restore(at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+		m.car.vel = Vector2(150, 0)
+		m.car.sprite.settle(m.car.vel)
+		Input.action_press("move_up")
+		for i in mini(2, m.folk.walkers.size()):
+			var w: Dictionary = m.folk.walkers[i]
+			(w["node"] as Node2D).position = at + Vector2(135 + 26 * i, -8 + 20 * i)
+			w["wait"] = 30.0
+	if frame == 40:
+		var down := 0
+		var offs: Array = []
+		for i in mini(2, m.folk.walkers.size()):
+			var node: Node2D = m.folk.walkers[i]["node"]
+			down += 1 if m.combat.is_down(node) else 0
+			offs.append(int(node.position.y - at.y))
+		print("DODGE knocked down: ", down, "  ended off the line by ", offs, " px  scares: ", GameState.city_memory.misses.size())
+		Input.action_release("move_up")
+
 func on_process() -> void:
+	if "--dodge-demo" in OS.get_cmdline_user_args():
+		_dodge_demo(Engine.get_process_frames())
 	if "--spark-demo" in OS.get_cmdline_user_args():
 		_spark_demo(Engine.get_process_frames())
 	for ca in OS.get_cmdline_user_args():   # QA (--commute-demo=greet|grudge): walk up to a resident and press E

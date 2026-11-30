@@ -105,4 +105,4 @@ func _draw_all() -> void:
 			canvas.draw_rect(Rect2(ORIGIN.x + 99, y + 18, 16, 9), WoodUI.WOOD_D)
 			canvas.draw_rect(Rect2(ORIGIN.x + 100, y + 19, 14, 7), GarageModel.PAINTS[GameState.car_paint]["color"])
 		WoodUI.text(canvas, Vector2(ORIGIN.x + 220, y + 20), "$%d" % cost if cost > 0 else "-", 11, WoodUI.PRICE if ok else (WoodUI.BAD if cost > 0 else WoodUI.INK_SOFT), 70, HORIZONTAL_ALIGNMENT_RIGHT)
-	WoodUI.text(canvas, ORIGIN + Vector2(0, 34.0 * rows.size() + 16), msg if msg != "" else "Click or press a number.   E / Esc: leave", 10, WoodUI.GOOD if msg != "" else WoodUI.INK)
+	WoodUI.text(canvas, ORIGIN + Vector2(0, 34.0 * rows.size() + 16), msg if msg != "" else KeyBinds.fill("Click or press a number.   {interact} / Esc: leave"), 10, WoodUI.GOOD if msg != "" else WoodUI.INK)

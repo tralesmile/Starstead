@@ -7,7 +7,7 @@ func _init() -> void:
 	recipes = DataDB.load_json("forge")
 	trim = WoodUI.Trim.IRON
 	title = "Anvil - click gear or press its number"
-	footer = "Bars come from the furnace. Gear works from your bag.   E: leave"
+	footer = "Bars come from the furnace. Gear works from your bag.   {interact}: leave"
 	done_word = "Forged"
 
 func _try(i: int) -> void:

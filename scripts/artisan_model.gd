@@ -86,7 +86,7 @@ func day_tick() -> int:
 
 func prompt(slot: String, bag: Inventory, items: Dictionary) -> String:
 	if ready(slot):
-		return "E: Collect %s" % String(items.get(slots[slot]["out"], {}).get("name", slots[slot]["out"]))
+		return KeyBinds.fill("{interact}: Collect %s" % String(items.get(slots[slot]["out"], {}).get("name", slots[slot]["out"])))
 	if busy(slot):
 		var d := int(slots[slot]["days_left"])
 		return "%s: %s ready in %d night%s" % [label(slot), String(items.get(slots[slot]["out"], {}).get("name", "")).to_lower(), d, "" if d == 1 else "s"]
@@ -99,7 +99,7 @@ func prompt(slot: String, bag: Inventory, items: Dictionary) -> String:
 		if wants.size() > 3:
 			return "%s: needs %s or another crop" % [label(slot), ", ".join(wants.slice(0, 3))]
 		return "%s: needs %s" % [label(slot), " or ".join(wants)]
-	return "E: Load %s (%d %s)" % [label(slot).to_lower(), int(r["count"]), String(items.get(r["in"], {}).get("name", r["in"])).to_lower()]
+	return KeyBinds.fill("{interact}: Load %s (%d %s)" % [label(slot).to_lower(), int(r["count"]), String(items.get(r["in"], {}).get("name", r["in"])).to_lower()])
 
 func to_dict() -> Dictionary:
 	return slots.duplicate(true)

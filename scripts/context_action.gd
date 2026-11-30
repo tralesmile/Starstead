@@ -13,4 +13,4 @@ static func ripe_cell(farm: FarmModel, facing_cell: Vector2i, own_cell: Vector2i
 	return NONE
 
 static func hint(farm: FarmModel, facing_cell: Vector2i, own_cell: Vector2i) -> String:
-	return "E: harvest" if ripe_cell(farm, facing_cell, own_cell) != NONE else ""
+	return KeyBinds.fill("{interact}: harvest" if ripe_cell(farm, facing_cell, own_cell) != NONE else "")

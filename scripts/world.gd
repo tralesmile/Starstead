@@ -434,8 +434,8 @@ func _build_stall() -> void:
 	var b := _prop("res://assets/sprites/stall.png", c, Vector2(56, 10), Vector2(0, -28))
 	b.position = Vector2(c.x * 32 + 32, c.y * 32 + 30)
 	props.erase(c)  # not a ResourceNodes prop
-	interactables.add(c, "shop", "E: Shop")
-	interactables.add(c + Vector2i(1, 0), "shop", "E: Shop")
+	interactables.add(c, "shop", "{interact}: Shop")
+	interactables.add(c + Vector2i(1, 0), "shop", "{interact}: Shop")
 
 func _build_dock_props() -> void:
 	## Working-quay clutter on the land beside the spawn dock: crates, barrel, rope, drying rack, basket, net, bollard.

@@ -81,4 +81,4 @@ func _draw_all() -> void:
 		canvas.draw_string(font, Vector2(ORIGIN.x + 8, y + 29), String(h.defs[id]["desc"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, WoodUI.INK_SOFT)
 		var tag := "BUILT" if why == "maxed" else "$%d" % h.next_cost(id)
 		canvas.draw_string(font, Vector2(ORIGIN.x + 280, y + 22), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, WoodUI.GOOD if why == "" else (WoodUI.INK_SOFT if why == "maxed" else WoodUI.BAD))
-	canvas.draw_string(font, ORIGIN + Vector2(0, 14 + ids.size() * ROW), msg if msg != "" else "Click an upgrade or press its number.   E / Esc: leave", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, WoodUI.INK)
+	canvas.draw_string(font, ORIGIN + Vector2(0, 14 + ids.size() * ROW), msg if msg != "" else KeyBinds.fill("Click an upgrade or press its number.   {interact} / Esc: leave"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, WoodUI.INK)

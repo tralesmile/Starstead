@@ -52,7 +52,7 @@ static func _apply(tool: String, cell: Vector2i, farm: FarmModel, inv: Inventory
 			return ""
 		"scarecrow":
 			if inv.count("scarecrow") < 1:
-				return "No scarecrow (craft it: C)"
+				return KeyBinds.fill("No scarecrow (craft it: {craft})")
 			if gen != null and gen.tile_at(cell.x, cell.y) >= WorldGen.PATH:
 				return ""
 			if farm.place_scarecrow(cell):
@@ -61,7 +61,7 @@ static func _apply(tool: String, cell: Vector2i, farm: FarmModel, inv: Inventory
 			return ""
 		"fertiliser":
 			if inv.count("fertiliser") < 1:
-				return "No fertiliser (craft it: C)"
+				return KeyBinds.fill("No fertiliser (craft it: {craft})")
 			if farm.fertilise(cell):
 				inv.remove("fertiliser", 1)
 				return "Fertilised"

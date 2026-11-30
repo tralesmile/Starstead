@@ -14,11 +14,32 @@ const ACC_LIMIT := 900.0     # px/s^2: a wall hit must not throw the body off th
 const BRAKE_ACC := 260.0     # this much slowing = full dive
 const TURN_ACC := 240.0      # this much sideways pull = full lean
 
+const HEAVE_STIFF := 260.0
+const HEAVE_DAMP := 12.0     # under critical (32), so a thump bounces twice
+const MAX_HEAVE := 4.0       # px
+const KERB_MIN_SPEED := 25.0
+const KERB_FULL_SPEED := 190.0
+
+static func kerb_kick(speed: float) -> float:
+	## 0..1: how hard an axle hits a kerb. A crawl rolls over it, full thump from about 190 px/s.
+	return clampf((speed - KERB_MIN_SPEED) / (KERB_FULL_SPEED - KERB_MIN_SPEED), 0.0, 1.0)
+
+static func bump(state: Dictionary, strength: float, front: bool) -> Dictionary:
+	## One axle over a kerb: the body is tossed up and that end rises (nose up for the front axle, tail for the rear).
+	var out := state.duplicate()
+	var s := clampf(strength, 0.0, 1.0)
+	out["heave_v"] = float(out.get("heave_v", 0.0)) + 75.0 * s
+	out["pitch_v"] = float(out["pitch_v"]) + (-22.0 if front else 22.0) * s
+	return out
+
+static func heave_offset(state: Dictionary) -> Vector2:
+	return Vector2(0.0, -float(state.get("heave", 0.0)))
+
 static func frame_for(heading: float) -> int:
 	return posmod(roundi(heading / (TAU / DIRS)), DIRS)
 
 static func rest() -> Dictionary:
-	return {"pitch": 0.0, "pitch_v": 0.0, "roll": 0.0, "roll_v": 0.0}
+	return {"pitch": 0.0, "pitch_v": 0.0, "roll": 0.0, "roll_v": 0.0, "heave": 0.0, "heave_v": 0.0}
 
 static func accel(prev_vel: Vector2, vel: Vector2, heading: float, delta: float) -> Vector2:
 	## (along the nose, towards the right-hand side) acceleration between two physics frames.
@@ -45,6 +66,11 @@ static func step(state: Dictionary, acc: Vector2, delta: float) -> Dictionary:
 			var v: float = out[k + "_v"] + ((float(axis[1]) - float(out[k])) * STIFF - float(out[k + "_v"]) * DAMP) * h
 			out[k + "_v"] = v
 			out[k] = clampf(float(out[k]) + v * h, -MAX_LEAN, MAX_LEAN)
+		var z := float(out.get("heave", 0.0))
+		var zv := float(out.get("heave_v", 0.0))
+		zv += (-z * HEAVE_STIFF - zv * HEAVE_DAMP) * h
+		out["heave_v"] = zv
+		out["heave"] = clampf(z + zv * h, -MAX_HEAVE, MAX_HEAVE)
 	return out
 
 static func lean_offset(state: Dictionary, heading: float) -> Vector2:

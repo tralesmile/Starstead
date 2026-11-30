@@ -50,3 +50,4 @@
 - Run 50: when resizing a sprite, grep every distance constant tied to it (collider, enter reach, hit radius, lane offset, follow gap, labels). A child Label of a rotating body needs its POSITION counter-rotated too, not just its rotation.
 - Run 50: a subagent's tests can pass while a game rule breaks (planted police could never arrest a walker). Give timing changes a chase or play-through test and read the diff.
 - Run 50: hiding a StaticBody2D does not remove its collision; disable the shape too.
+- Run 51: when giving walkers a new standing spot at a destination, ease the offset in over the walk, or they jump on arrival (test_no_teleports_while_visible caught it).

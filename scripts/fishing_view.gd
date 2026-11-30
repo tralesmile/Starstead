@@ -40,7 +40,7 @@ func _on_draw() -> void:
 	var msg := ""
 	match s:
 		Fishing.State.WAITING: msg = "Waiting..."
-		Fishing.State.BITE: msg = "BITE!  Click / F"
+		Fishing.State.BITE: msg = KeyBinds.fill("BITE!  Click / {use_tool}")
 		Fishing.State.REELING: msg = "Hold to lift the bar"
 	if msg != "":
 		var w := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 14.0

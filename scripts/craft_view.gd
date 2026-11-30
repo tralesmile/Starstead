@@ -10,7 +10,7 @@ func _init() -> void:
 	recipes = DataDB.load_json("crafting")
 	trim = WoodUI.Trim.SAWDUST
 	title = "Craft - click a recipe or press its number"
-	footer = "Chop trees with the axe for wood.   C / Esc: close"
+	footer = "Chop trees with the axe for wood.   {craft} / Esc: close"
 
 func _try(i: int) -> void:
 	var ids := recipes.keys()
@@ -53,4 +53,4 @@ func _draw_all() -> void:
 		var num := "%d. " % ((i + 1) % 10) if i < 10 else ""
 		WoodUI.text(canvas, o + Vector2(30, 12), "%s%s%s" % [num, r["name"], "  (owned)" if have else ""], 9, WoodUI.INK if ok or have else WoodUI.INK_SOFT, CraftGrid.CELL.x - 38)
 		WoodUI.text(canvas, o + Vector2(30, 23), CookModel.ingredient_text(GameState.bag, r), 8, WoodUI.GOOD if ok else (WoodUI.INK_SOFT if have else WoodUI.BAD), CraftGrid.CELL.x - 38)
-	WoodUI.text(canvas, Vector2(CraftGrid.GRID.x, panel.end.y - 7), msg if msg != "" else footer, 10, WoodUI.GOOD if msg != "" else WoodUI.INK)
+	WoodUI.text(canvas, Vector2(CraftGrid.GRID.x, panel.end.y - 7), msg if msg != "" else KeyBinds.fill(footer), 10, WoodUI.GOOD if msg != "" else WoodUI.INK)

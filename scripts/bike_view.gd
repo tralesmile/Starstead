@@ -408,9 +408,9 @@ func _draw_hud() -> void:
 		_mid(236, str(ceili(countdown)), 30, Color(1, 0.9, 0.3))
 		_mid(250, offer, 11, Color(1, 0.95, 0.65))
 		_mid(264, "Hold Space: push    let go: recover", 10)
-		_mid(277, "A: move in    D: move out    S: brake", 10)
+		_mid(277, KeyBinds.fill("{move_left}: move in    {move_right}: move out    {move_down}: brake"), 10)
 	else:
-		_mid(272, "Space push   A/D line   S brake", 9, Color(0.93, 0.96, 0.88, 0.8))
+		_mid(272, KeyBinds.fill("Space push   {move_left}/{move_right} line   {move_down} brake"), 9, Color(0.93, 0.96, 0.88, 0.8))
 
 func _draw_results() -> void:
 	_panel(Rect2(180, 108, 280, 164))

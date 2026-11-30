@@ -171,7 +171,7 @@
     },
     {
      "id": "promoted",
-     "text": "Earn a promotion at any job (press J at a workplace)",
+     "text": "Earn a promotion at any job (press {journal} at a workplace)",
      "trigger": {
       "stat_min": {
        "promotions": 1

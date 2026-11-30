@@ -355,16 +355,16 @@ func _guard_step(delta: float) -> void:
 ## What holding E would do right now: {id, need (seconds), label} or {}. A locked door has need 0.
 func use_target() -> Dictionary:
 	if not has_card and px(DESK).grow(USE_RANGE).has_point(pos) and pos.y < 3 * CELL:
-		return {"id": "card", "need": CARD_TIME, "label": "Hold E: take the keycard"}
+		return {"id": "card", "need": CARD_TIME, "label": KeyBinds.fill("Hold {interact}: take the keycard")}
 	if cams_on and px(FUSE).grow(USE_RANGE).has_point(pos) and pos.x < 12 * CELL:
-		return {"id": "fuse", "need": FUSE_TIME, "label": "Hold E: pull the camera fuse"}
+		return {"id": "fuse", "need": FUSE_TIME, "label": KeyBinds.fill("Hold {interact}: pull the camera fuse")}
 	if not vault_open and px(VAULT_DOOR).grow(USE_RANGE).has_point(pos):
 		if has_card:
-			return {"id": "door", "need": DOOR_TIME, "label": "Hold E: swipe the keycard"}
+			return {"id": "door", "need": DOOR_TIME, "label": KeyBinds.fill("Hold {interact}: swipe the keycard")}
 		return {"id": "locked", "need": 0.0, "label": "Locked. The keycard is on the guard desk"}
 	for i in BAGS.size():
 		if not (i in taken) and bag_rect(i).grow(USE_RANGE).has_point(pos):
-			return {"id": "bag%d" % i, "need": BAG_TIME, "label": "Hold E: bag $%d" % int(BAGS[i]["cash"])}
+			return {"id": "bag%d" % i, "need": BAG_TIME, "label": KeyBinds.fill("Hold {interact}: bag $%d" % int(BAGS[i]["cash"]))}
 	return {}
 
 func _complete(id: String) -> void:

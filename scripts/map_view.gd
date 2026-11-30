@@ -137,7 +137,7 @@ func _draw_all() -> void:
 	# legend
 	var lx := o.x + sz.x + 16.0
 	var ly := o.y + 4.0
-	canvas.draw_string(font, Vector2(lx, ly + 10), "WORLD MAP   (M or Esc closes)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 0.95, 0.7))
+	canvas.draw_string(font, Vector2(lx, ly + 10), KeyBinds.fill("WORLD MAP   ({map} or Esc closes)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 0.95, 0.7))
 	ly += 24.0
 	for p in pois:
 		var col: Color = KIND_COL.get(p["kind"], Color.WHITE)

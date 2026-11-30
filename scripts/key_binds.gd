@@ -151,29 +151,25 @@ static func apply(chosen: Dictionary) -> void:
 			k.keycode = code
 			InputMap.action_add_event(a, k)
 
-## Rewrites the key names inside a prompt or footer ("E: Drive", "Hold F", "(Tab)") to the bound keys.
-## One pass over the original text, so swapped keys cannot be rewritten twice. "Shift+" stays: it is a fixed modifier.
-const HINTS := [
-	["interact", "(?<![\\w])E(?=: | / Esc| to |\\))|(?<=Hold )E(?!\\w)|(?<=\\+)E(?!\\w)"],
-	["use_tool", "(?<![\\w])F(?= / Click)|(?<=Hold )F(?!\\w)"],
-	["inventory", "(?<=\\()Tab(?=\\))"],
-	["craft", "(?<=\\()C(?=\\))|(?<=press )C(?!\\w)"],
-	["journal", "(?<![\\w])J(?=: | or Esc)"],
-	["sprint", "(?<=\\()Shift(?=\\))|(?<![\\w])Shift(?=: brake)"],
-]
-static var _regex: Array = []
-
-static func hint(text: String) -> String:
-	if text == "" or binds() == defaults():
+## Player-visible text names a rebindable key with a token: "{interact}: Greet", "({craft})", "{move}". fill() puts the
+## bound key names in. It is safe to run twice, so a text can be filled where it is built and again where it is shown.
+## Keys that cannot be rebound (digits, B, R, Esc, Space, Shift+click ...) stay written out.
+static func fill(text: String) -> String:
+	if not text.contains("{"):
 		return text
-	if _regex.is_empty():
-		for h in HINTS:
-			_regex.append([h[0], RegEx.create_from_string(h[1])])
-	var found: Array = []
-	for r in _regex:
-		for m in (r[1] as RegEx).search_all(text):
-			found.append([m.get_start(), m.get_end(), label(r[0])])
-	found.sort_custom(func(a, b): return a[0] > b[0])
-	for f in found:
-		text = text.substr(0, f[0]) + f[2] + text.substr(f[1])
-	return text
+	for row in LIST:
+		var token := "{%s}" % row[0]
+		if text.contains(token):
+			text = text.replace(token, label(row[0]))
+	return text.replace("{move}", move_label()) if text.contains("{move}") else text
+
+## Only for text from scripts that still spell the default keys (car_view, car_theft_view, commute_view, city_folk).
+## Call it once, on the raw text. resolve = false keeps the tokens, for prompts that are stored and shown later.
+const ADOPT := [["F handbrake", "{use_tool} handbrake"], ["E exit", "{interact} exit"]]
+
+static func adopt(text: String, resolve := true) -> String:
+	if text.begins_with("E: "):
+		text = "{interact}" + text.substr(1)
+	for pair in ADOPT:
+		text = text.replace(pair[0], pair[1])
+	return fill(text) if resolve else text

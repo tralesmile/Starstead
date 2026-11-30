@@ -99,17 +99,17 @@ func _prompt(b: Dictionary) -> String:
 		var pid := String(b["id"])
 		var hr := NpcSchedule.hour_of(GameState.clock.minutes)
 		if ShopHours.is_open(pid, hr) or ShopHours.broken_in(GameState.after_hours, pid, GameState.clock.day):
-			return "E: Enter %s" % b["name"]
-		return "%s closed (%s). E: Pick the lock (%d%%)" % [b["name"], ShopHours.hours_text(pid), int(100.0 * ShopHours.pick_chance(pid, GameState.street_skill()))]
+			return "{interact}: Enter %s" % b["name"]
+		return "%s closed (%s). {interact}: Pick the lock (%d%%)" % [b["name"], ShopHours.hours_text(pid), int(100.0 * ShopHours.pick_chance(pid, GameState.street_skill()))]
 	var h := model.house(str(b["id"]))
 	var lit := " - lights on" if Household.lights_on(str(b["id"]), NpcSchedule.hour_of(GameState.clock.minutes)) else ""
 	if h["locked"]:
-		return "E: Pick lock %s (%d%%)%s" % [b["name"], int(100.0 * model.pick_chance(int(h["lock_level"]), GameState.street_skill())), lit]
+		return "{interact}: Pick lock %s (%d%%)%s" % [b["name"], int(100.0 * model.pick_chance(int(h["lock_level"]), GameState.street_skill())), lit]
 	if not h["locked"] and not (String(b["id"]) in InteriorModel.PUBLIC) and not (h["looted"] or h["loot"].is_empty()):
-		return "E: Enter %s (unlocked)%s" % [b["name"], lit]
+		return "{interact}: Enter %s (unlocked)%s" % [b["name"], lit]
 	if h["looted"] or h["loot"].is_empty():
 		return "%s: nothing left" % b["name"]
-	return "E: Loot %s (%d left)  noise %d" % [b["name"], h["loot"].size(), int(model.noise)]
+	return "{interact}: Loot %s (%d left)  noise %d" % [b["name"], h["loot"].size(), int(model.noise)]
 
 func _alarm(id: String) -> void:
 	alerted = true

@@ -36,7 +36,7 @@ static func place_name(id: String) -> String:
 
 static func away_window(routine: String) -> Vector2:
 	## (from, to) of the routine's "away" hours; (-1,-1) for people who stay in.
-	for e in Household.cfg()["routines"].get(routine, []):
+	for e in Household.cfg()["routines"].get(Household.routine_key(routine), []):
 		if String(e["state"]) == "away":
 			return Vector2(float(e["from"]), float(e["to"]))
 	return Vector2(-1, -1)
@@ -48,7 +48,7 @@ static func route(from_id: String, to_id: String) -> Array[Vector2i]:
 
 static func _walk(t0: float, from_id: String, to_id: String, purpose: String) -> Dictionary:
 	var path := route(from_id, to_id)
-	return {"kind": "walk", "t0": t0, "t1": t0 + maxf(path.size() - 1, 1) * hours_per_cell(), "path": path, "dest": to_id, "purpose": purpose}
+	return {"kind": "walk", "t0": t0, "t1": t0 + maxf(path.size() - 1, 1) * hours_per_cell(), "path": path, "from": from_id, "dest": to_id, "purpose": purpose}
 
 static func _stay(t0: float, t1: float, at: String, purpose: String) -> Dictionary:
 	## Indoors (unseen) at a building; at an open-air place they stay in sight.
@@ -57,7 +57,8 @@ static func _stay(t0: float, t1: float, at: String, purpose: String) -> Dictiona
 static func legs(home: String, member: Dictionary) -> Array:
 	## The day's legs in order: {kind: walk|inside|play, t0, t1, path, dest, purpose: work|lunch|back|play|out|home}.
 	var who := String(member["name"])
-	var key := home + "/" + who
+	var weekend := Household.is_weekend(Household.today)
+	var key := "%s/%s/%s" % [home, who, "we" if weekend else "wd"]
 	if _legs.has(key):
 		return _legs[key]
 	var out: Array = []
@@ -65,14 +66,14 @@ static func legs(home: String, member: Dictionary) -> Array:
 	var win := away_window(routine)
 	var plan: Dictionary = cfg()["residents"].get(who, {})
 	if win.x >= 0.0 and not plan.is_empty():
-		var dest := String(plan["to"])
+		var dest := String(plan.get("weekend", plan["to"]) if weekend else plan["to"])
 		var delay := float(plan["delay"])
-		var purpose := "play" if routine == "kid" else ("out" if routine == "nightowl" else "work")
+		var purpose := "play" if routine == "kid" else ("out" if routine == "nightowl" else ("dayoff" if weekend else "work"))
 		var first := _walk(win.x + delay, home, dest, purpose)
 		out.append(first)
 		var at: float = first["t1"]
 		var lunch: Dictionary = cfg()["lunch"]
-		if routine == "worker" and dest != String(lunch["place"]):
+		if routine == "worker" and not weekend and dest != String(lunch["place"]):
 			var go := _walk(float(lunch["from"]) + delay, dest, String(lunch["place"]), "lunch")
 			var back := _walk(float(lunch["to"]) + delay, String(lunch["place"]), dest, "back")
 			out.append(_stay(at, go["t0"], dest, purpose))
@@ -114,9 +115,32 @@ static func where(home: String, member: Dictionary, hour: float) -> Dictionary:
 		if h >= float(l["t0"]) and h < float(l["t1"]):
 			var k := (h - float(l["t0"])) / (float(l["t1"]) - float(l["t0"]))
 			var p := along(l["path"], k, lane_of(String(member["name"])))
-			return {"state": l["kind"], "pos": p["pos"], "dir": p["dir"], "dest": l["dest"], "purpose": l["purpose"]}
+			var at: Vector2 = p["pos"]
+			at += play_offset(String(member["name"])) * spread(l, k)
+			return {"state": l["kind"], "pos": at, "dir": p["dir"], "dest": l["dest"], "purpose": l["purpose"]}
 	none["state"] = "away"   # on the doorstep: just about to leave, or just gone in
 	return none
+
+## Where each person stands at an open-air place, so a crowd (and its name tags) never piles up on one spot.
+const PLAY_SLOTS := [Vector2(0, 0), Vector2(-44, -24), Vector2(52, -44), Vector2(-48, -70), Vector2(40, -80), Vector2(0, -46), Vector2(-60, -48)]
+
+static func play_offset(who: String) -> Vector2:
+	var i: int = cfg()["residents"].keys().find(who)
+	return PLAY_SLOTS[maxi(i, 0) % PLAY_SLOTS.size()]
+
+static func spread(leg: Dictionary, k: float) -> float:
+	## 0..1 of the standing offset: full while at an open-air place, eased in and out over the walk's end next to it.
+	if leg["kind"] == "play":
+		return 1.0
+	if leg["kind"] != "walk":
+		return 0.0
+	var span := clampf(8.0 / maxf((leg["path"] as Array).size() - 1, 1), 0.05, 1.0)   # the last eight cells
+	var s := 0.0
+	if cfg()["places"].has(leg["dest"]):
+		s = clampf((k - (1.0 - span)) / span, 0.0, 1.0)
+	if cfg()["places"].has(leg.get("from", "")):
+		s = maxf(s, clampf((span - k) / span, 0.0, 1.0))
+	return s
 
 static func outside(hour: float) -> Array:
 	## Everyone visible in the street now: where() plus {name, home, outfit}.
@@ -146,12 +170,12 @@ static func title(who: String) -> String:
 
 static func tag(w: Dictionary) -> String:
 	if w["state"] == "play":
-		return "%s (playing)" % title(w["name"])
+		return "%s (%s)" % [title(w["name"]), "day off" if w["purpose"] == "dayoff" else "playing"]
 	return "%s > %s" % [title(w["name"]), "home" if w["purpose"] == "home" else place_name(w["dest"])]
 
 static func going(w: Dictionary) -> String:
 	if w["state"] == "play":
-		return "I'm playing here until home time!"
+		return "Nothing beats a free afternoon." if w["purpose"] == "dayoff" else "I'm playing here until home time!"
 	var to := place_name(w["dest"])
 	if not to.begins_with("the "):
 		to = "the " + to.to_lower()
@@ -161,6 +185,7 @@ static func going(w: Dictionary) -> String:
 		"back": return "Lunch is over, back to %s." % to
 		"play": return "I'm off to %s to play!" % to
 		"out": return "Late one tonight, off to %s." % to
+		"dayoff": return "No work today, I'm off to %s." % to
 	return "Off to work at %s." % to
 
 static func greeting(w: Dictionary, grudge: bool) -> String:

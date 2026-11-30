@@ -368,23 +368,23 @@ func prompt() -> String:
 	if a.is_empty():
 		for r in residents:
 			if r["state"] != "sleep" and is_instance_valid(r["node"]) and (r["node"] as Node2D).position.distance_to(player.position) < 52.0:
-				return "E: Talk to %s" % r["name"]
+				return KeyBinds.fill("{interact}: Talk to %s" % r["name"])
 	match String(a.get("action", "")):
-		"garage": return "E: Garage services"
-		"cook": return "E: Cook at the stove"
-		"smelt": return "E: Smelt ore at the furnace"
-		"forge": return "E: Forge gear at the anvil"
-		"butcher": return "E: Butcher and tan at the block"
+		"garage": return KeyBinds.fill("{interact}: Garage services")
+		"cook": return KeyBinds.fill("{interact}: Cook at the stove")
+		"smelt": return KeyBinds.fill("{interact}: Smelt ore at the furnace")
+		"forge": return KeyBinds.fill("{interact}: Forge gear at the anvil")
+		"butcher": return KeyBinds.fill("{interact}: Butcher and tan at the block")
 		"artisan": return String(artisan_prompt_cb.call(String(a["id"]))) if artisan_prompt_cb.is_valid() else ""
-		"chest": return "E: Open the storage chest"
-		"sleep": return "E: Sleep until morning"
-		"loot": return "E: Search the %s" % a["id"]
-		"safe": return "E: Crack the safe"
-		"alarm": return "E: Cut the alarm wire"
-		"vaultjob": return "E: The vault door"
+		"chest": return KeyBinds.fill("{interact}: Open the storage chest")
+		"sleep": return KeyBinds.fill("{interact}: Sleep until morning")
+		"loot": return KeyBinds.fill("{interact}: Search the %s" % a["id"])
+		"safe": return KeyBinds.fill("{interact}: Crack the safe")
+		"alarm": return KeyBinds.fill("{interact}: Cut the alarm wire")
+		"vaultjob": return KeyBinds.fill("{interact}: The vault door")
 	var act := ShopHours.counter_action(String(building.get("id", "")), String(a.get("action", "")), float(hour_cb.call()) if hour_cb.is_valid() else 12.0)
 	if act == "till":
-		return "E: Crack the till (closed shop)"
+		return KeyBinds.fill("{interact}: Crack the till (closed shop)")
 	return CityActions.prompt(act)
 
 func interact() -> bool:

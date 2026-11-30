@@ -119,4 +119,4 @@ func _draw_all() -> void:
 	if not e.is_empty():
 		_text(Vector2(BOX.position.x + 12, BOX.end.y - 22), "%d / %d" % [menu.cursor + 1, e.size()], 9, Color(0.42, 0.3, 0.18))
 	_text(Vector2(BOX.position.x, BOX.end.y - 22), msg, 11, Color(0.3, 0.35, 0.05), BOX.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(BOX.position.x, BOX.end.y - 7), "A/D tab    W/S move    E confirm    Esc close", 10, INK, BOX.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_text(Vector2(BOX.position.x, BOX.end.y - 7), KeyBinds.fill("{move_left}/{move_right} tab    {move_up}/{move_down} move    {interact} confirm    Esc close"), 10, INK, BOX.size.x, HORIZONTAL_ALIGNMENT_CENTER)

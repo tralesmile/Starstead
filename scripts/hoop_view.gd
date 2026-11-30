@@ -462,4 +462,4 @@ func _draw_panel(head: String) -> void:
 			var s: Dictionary = game.stats
 			for k in 2:
 				WoodUI.text(canvas, Vector2(150, 220 + k * 17), "%s:  %d/%d shots, %d/%d threes, %d boards, %d steals, %d blocks" % ["You" if k == 0 else "Them", s["fgm"][k], s["fga"][k], s["tpm"][k], s["tpa"][k], s["reb"][k], s["stl"][k], s["blk"][k]], 10)
-		WoodUI.text(canvas, Vector2(135, 291), KeyBinds.hint("E / Esc: leave the court"), 11, WoodUI.GOOD, 370, HORIZONTAL_ALIGNMENT_CENTER)
+		WoodUI.text(canvas, Vector2(135, 291), KeyBinds.fill("{interact} / Esc: leave the court"), 11, WoodUI.GOOD, 370, HORIZONTAL_ALIGNMENT_CENTER)

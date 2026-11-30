@@ -107,7 +107,7 @@ func _workbench(world: World, gen: WorldGen) -> void:
 			if taken.has(c) or gen.sdf_at(c.x, c.y) < 2.0 or c in gen.trees or c in gen.rocks or c in gen.bushes or GameState.farm.soil.has(c):
 				continue
 			world.make_prop("res://assets/sprites/workbench.png", c, Vector2(40, 12), Vector2(0, -18))
-			world.interactables.add(c, "bench", "E: Craft at the bench (C)")
+			world.interactables.add(c, "bench", "{interact}: Craft at the bench ({craft})")
 			bench_cell = c
 			return
 
@@ -234,4 +234,4 @@ func _make(world: World, gen: WorldGen, b: Dictionary) -> void:
 		body.add_child(sm)
 	world.add_child(body)
 	var open_door: bool = String(b["id"]) in InteriorModel.PUBLIC
-	world.interactables.add(b["door"], "door", CityFolk.door_label(b, open_door))
+	world.interactables.add(b["door"], "door", KeyBinds.adopt(CityFolk.door_label(b, open_door), false))

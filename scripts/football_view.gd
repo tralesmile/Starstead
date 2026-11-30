@@ -408,4 +408,4 @@ func _draw_panel(head: String) -> void:
 		var foot := "Space: kick off      Esc: leave" if block_reason == "" else block_reason + "      Esc: leave"
 		_text(Vector2(box.position.x, 284), foot, 11, Color(0.75, 1.0, 0.65) if block_reason == "" else Color(1.0, 0.7, 0.55), box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		_text(Vector2(box.position.x, 284), KeyBinds.hint("E / Esc: leave the pitch"), 11, Color(0.75, 1.0, 0.65), box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(Vector2(box.position.x, 284), KeyBinds.fill("{interact} / Esc: leave the pitch"), 11, Color(0.75, 1.0, 0.65), box.size.x, HORIZONTAL_ALIGNMENT_CENTER)

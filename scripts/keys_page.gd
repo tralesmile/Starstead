@@ -10,7 +10,7 @@ const BACK := 14
 const COUNT := 15
 const FIXED := ["Fixed: Esc pause   F1 key list   1-0 hotbar   +/- zoom   N mute",
 	"Arrows walk   Space use   I bag   B build (Q R H X)   G gear   T swipe",
-	"P perk   L laps   R race reset   S sort bag   Shift+E / Shift+click"]
+	"P perk   L laps   R race reset   S sort bag   Shift+{interact} / Shift+click"]
 
 var sel := 0
 var waiting := false   # the next key press goes to the selected action
@@ -115,4 +115,4 @@ func draw(c: CanvasItem) -> void:
 	var y := item_rect(RESET).end.y
 	WoodUI.text(c, Vector2(PANEL.position.x, y + 15), note, 10, WoodUI.BAD if bad else WoodUI.GOOD, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in FIXED.size():
-		WoodUI.text(c, Vector2(PANEL.position.x, y + 32 + i * 13), FIXED[i], 9, WoodUI.INK_SOFT, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		WoodUI.text(c, Vector2(PANEL.position.x, y + 32 + i * 13), KeyBinds.fill(FIXED[i]), 9, WoodUI.INK_SOFT, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)

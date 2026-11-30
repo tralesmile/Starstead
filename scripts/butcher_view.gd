@@ -7,7 +7,7 @@ func _init() -> void:
 	recipes = DataDB.load_json("butcher")
 	trim = WoodUI.Trim.SAWDUST
 	title = "Butcher block - click a product or press its number"
-	footer = "Meat and hides come from hunting and snares.   E / Esc: leave"
+	footer = "Meat and hides come from hunting and snares.   {interact} / Esc: leave"
 	done_word = "Made"
 
 func _try(i: int) -> void:

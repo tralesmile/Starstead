@@ -82,4 +82,4 @@ func _draw_all() -> void:
 	var fy := WoodUI.BUS_ORIGIN.y + rows.size() * WoodUI.BUS_ROW
 	var w := WoodUI.BUS_W
 	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 13), msg if msg != "" else "Fares by distance. Buses every 30 min, 06:00-23:00.", 10, WoodUI.BAD if msg != "" else WoodUI.INK, w, HORIZONTAL_ALIGNMENT_CENTER)
-	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 27), "Click a stop or press its number.   E / Esc: leave", 10, WoodUI.INK_SOFT, w, HORIZONTAL_ALIGNMENT_CENTER)
+	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 27), KeyBinds.fill("Click a stop or press its number.   {interact} / Esc: leave"), 10, WoodUI.INK_SOFT, w, HORIZONTAL_ALIGNMENT_CENTER)

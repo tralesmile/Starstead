@@ -43,7 +43,7 @@ func prompt() -> String:
 	if id == "" or (car != null and car.driving):
 		return ""
 	var xp := int(GameState.job_xp.get(id, 0))
-	return "J: Work as %s (%s) $%d" % [model.jobs[id]["name"], model.rank_name(id, xp), model.shift_pay(id, xp)]
+	return KeyBinds.fill("{journal}: Work as %s (%s) $%d" % [model.jobs[id]["name"], model.rank_name(id, xp), model.shift_pay(id, xp)])
 
 func work() -> bool:
 	if game_view.visible:

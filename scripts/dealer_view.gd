@@ -66,7 +66,7 @@ func _process(_d: float) -> void:
 	if not visible:
 		return
 	var has := GameState.bag.count("lockpick_set") > 0
-	var lines := ["Back-alley dealer   $%d" % GameState.money, ReputationModel.summary(GameState.rep_honest, GameState.rep_street), "W/S move  E buy  Esc close", ""]
+	var lines := ["Back-alley dealer   $%d" % GameState.money, ReputationModel.summary(GameState.rep_honest, GameState.rep_street), KeyBinds.fill("{move_up}/{move_down} move  {interact} buy  Esc close"), ""]
 	var es := DealerModel.entries(GameState.rep_street, _stars(), has)
 	for i in es.size():
 		lines.append("%s %s  $%d" % [">" if i == cursor else " ", es[i]["label"], es[i]["price"]])

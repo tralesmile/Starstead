@@ -33,7 +33,7 @@ func press() -> bool:
 	if drawing or cd > 0.0:
 		return false
 	if GameState.bag.count("arrow") < 1:
-		message.emit("No arrows - craft them with C (wood + fibre)")
+		message.emit(KeyBinds.fill("No arrows - craft them with {craft} (wood + fibre)"))
 		return false
 	if not GameState.energy.can_use("bow"):
 		message.emit("Too tired")

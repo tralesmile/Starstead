@@ -2,44 +2,44 @@ class_name CityActions
 extends RefCounted
 ## Runs a Port Halden counter action (bank, hospital, police desk, shop, cafe, town hall). `m` is Main.
 
-const HOOP_PROMPT := "E: Street hoops 3-on-3 (one money game a day)"
+const HOOP_PROMPT := "{interact}: Street hoops 3-on-3 (one money game a day)"
 
 static func prompt(action: String) -> String:
 	match action:
-		"shop": return "E: Browse the shop"
-		"bank": return "E: Deposit cash ($%d in the bank)   Shift+E: withdraw" % GameState.bank_balance
-		"heal": return "E: Treatment ($%d)" % CityServices.heal_cost(GameState.energy.value)
-		"fine": return "E: Pay off the police (wanted)"
-		"coffee": return "E: Buy a coffee ($%d)" % CityServices.COFFEE_PRICE
+		"shop": return KeyBinds.fill("{interact}: Browse the shop")
+		"bank": return KeyBinds.fill("{interact}: Deposit cash ($%d in the bank)   Shift+{interact}: withdraw" % GameState.bank_balance)
+		"heal": return KeyBinds.fill("{interact}: Treatment ($%d)" % CityServices.heal_cost(GameState.energy.value))
+		"fine": return KeyBinds.fill("{interact}: Pay off the police (wanted)")
+		"coffee": return KeyBinds.fill("{interact}: Buy a coffee ($%d)" % CityServices.COFFEE_PRICE)
 		"business": return CityActions.business_prompt()
-		"notice": return "E: Read the notice board"
+		"notice": return KeyBinds.fill("{interact}: Read the notice board")
 		"huntlicence": return CityActions.licence_prompt()
-		"upgrade": return "E: Farmhouse builder (pack, kitchen, cellar upgrades)"
-		"debt": return "E: Pay the Vance debt ($%d left; Shift+E pays all you can)" % GameState.story.debt_left(GameState.debt_paid) if GameState.story.debt_left(GameState.debt_paid) > 0 else "The Vance ledger is closed: debt cleared"
-		"hoops": return "E: Free throws (10 shots)"
-		"ring": return "E: Box a bout ($%d entry)" % SportsModel.BOUT_FEE
-		"licence": return "E: Circuit licence is owned" if GameState.licence else "E: Buy the circuit licence ($%d)" % CircuitModel.LICENCE_PRICE
-		"pitch": return "E: Penalty shootout (5 kicks)"
-		"league": return "E: Sunday League match day (round, table)"
-		"streethoop": return HOOP_PROMPT
-		"derby": return "E: Animal derby ($%d entry, your best mount runs)" % DerbyModel.FEE
-		"bike": return "E: Bicycle criterium (3 laps, one paid race a day)"
+		"upgrade": return KeyBinds.fill("{interact}: Farmhouse builder (pack, kitchen, cellar upgrades)")
+		"debt": return KeyBinds.fill("{interact}: Pay the Vance debt ($%d left; Shift+{interact} pays all you can)" % GameState.story.debt_left(GameState.debt_paid) if GameState.story.debt_left(GameState.debt_paid) > 0 else "The Vance ledger is closed: debt cleared")
+		"hoops": return KeyBinds.fill("{interact}: Free throws (10 shots)")
+		"ring": return KeyBinds.fill("{interact}: Box a bout ($%d entry)" % SportsModel.BOUT_FEE)
+		"licence": return KeyBinds.fill("{interact}: Circuit licence is owned" if GameState.licence else "{interact}: Buy the circuit licence ($%d)" % CircuitModel.LICENCE_PRICE)
+		"pitch": return KeyBinds.fill("{interact}: Penalty shootout (5 kicks)")
+		"league": return KeyBinds.fill("{interact}: Sunday League match day (round, table)")
+		"streethoop": return KeyBinds.fill(HOOP_PROMPT)
+		"derby": return KeyBinds.fill("{interact}: Animal derby ($%d entry, your best mount runs)" % DerbyModel.FEE)
+		"bike": return KeyBinds.fill("{interact}: Bicycle criterium (3 laps, one paid race a day)")
 	return ""
 
 static func licence_prompt() -> String:
 	var r: RangerModel = GameState.ranger
 	var day: int = GameState.clock.day
 	if r.licensed(day):
-		return "E: Hunting licence valid %d more days (renew $%d)" % [r.days_left(day), RangerModel.LICENCE_COST]
-	return "E: Buy a hunting licence ($%d, deer + boar, %d a day)" % [RangerModel.LICENCE_COST, RangerModel.BAG_LIMIT]
+		return KeyBinds.fill("{interact}: Hunting licence valid %d more days (renew $%d)" % [r.days_left(day), RangerModel.LICENCE_COST])
+	return KeyBinds.fill("{interact}: Buy a hunting licence ($%d, deer + boar, %d a day)" % [RangerModel.LICENCE_COST, RangerModel.BAG_LIMIT])
 
 static func business_prompt() -> String:
 	var b: BusinessModel = GameState.business
 	if b.till > 0:
-		return "E: Collect the till ($%d)   Shift+E: %s" % [b.till, "upgrade ($%d)" % b.next_cost() if b.level < BusinessModel.MAX_LEVEL else "fully upgraded"]
+		return KeyBinds.fill("{interact}: Collect the till ($%d)   Shift+{interact}: %s" % [b.till, "upgrade ($%d)" % b.next_cost() if b.level < BusinessModel.MAX_LEVEL else "fully upgraded"])
 	if b.level == 0:
-		return "E: Buy the cafe franchise ($%d)" % b.next_cost()
-	return "E: %s: till empty%s" % [b.name_for_level(), "   Shift+E: upgrade ($%d)" % b.next_cost() if b.level < BusinessModel.MAX_LEVEL else ""]
+		return KeyBinds.fill("{interact}: Buy the cafe franchise ($%d)" % b.next_cost())
+	return KeyBinds.fill("{interact}: %s: till empty%s" % [b.name_for_level(), "   Shift+{interact}: upgrade ($%d)" % b.next_cost() if b.level < BusinessModel.MAX_LEVEL else ""])
 
 static func run(m, action: String) -> void:
 	match action:

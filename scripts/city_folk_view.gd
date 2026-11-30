@@ -14,6 +14,8 @@ var walkers: Array = []   # {node, sprite, outfit, cop, path: Array[Vector2i], l
 var spawn_cd := 0.0
 signal message(text: String)
 var combat: CombatView   # knocked-out walkers lie still until they get up
+var car: Node2D          # people dive out of its way (CarDodge)
+signal near_miss(who: String, pos: Vector2)
 
 func targets() -> Array:
 	## [node, sprite] pairs for CombatView (club swings and car hits).
@@ -148,7 +150,7 @@ func _spawn(cop: bool, anywhere: bool) -> void:
 	alarm.add_theme_font_size_override("font_size", 14)
 	alarm.add_theme_color_override("font_color", Color(1, 0.3, 0.2))
 	alarm.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	alarm.add_theme_constant_override("font_outline_size", 3)
+	alarm.add_theme_constant_override("outline_size", 4)
 	alarm.position = Vector2(-3, -62)
 	alarm.visible = false
 	body.add_child(alarm)
@@ -196,6 +198,10 @@ func _step(w: Dictionary, delta: float) -> void:
 		w["wait"] = 1.0
 		return
 	var spr: Sprite2D = w["sprite"]
+	var dive := CarDodge.drive(w, body, spr, car, _free_px, delta)
+	if bool(dive["busy"]):
+		_dive_look(w, dive)
+		return
 	var before := body.position
 	if float(w["wait"]) > 0.0:
 		w["wait"] = float(w["wait"]) - delta
@@ -237,6 +243,27 @@ func _step(w: Dictionary, delta: float) -> void:
 	w["face"] = NpcSchedule.facing_of(d, int(w["face"]))
 	w["t"] = float(w["t"]) + delta
 	spr.frame = NpcLook.frame(w["outfit"], w["face"], PlayerMath.walk_frame_hd(float(w["t"]) * 0.8, true))
+
+func _free_px(p: Vector2) -> bool:
+	return not blocked.has(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)))
+
+func _dive_look(w: Dictionary, dive: Dictionary) -> void:
+	var alarm: Label = w["alarm"]
+	if bool(dive["started"]):
+		alarm.text = "!"
+		alarm.visible = true
+		near_miss.emit("", (w["node"] as Node2D).position)
+	var airborne: bool = w.has("hop") and float(w["hop"]["t"]) < CarDodge.HOP_SECS
+	(w["sprite"] as Sprite2D).frame = NpcLook.frame(w["outfit"], w["face"], 1 if airborne else 0)
+	if bool(dive["landed"]):
+		alarm.text = "Hey!"
+		alarm.position.x = -14
+		if car != null:   # turn to glare after the car
+			w["face"] = NpcSchedule.facing_of(car.position - (w["node"] as Node2D).position, int(w["face"]))
+	if bool(dive["done"]):
+		alarm.text = "!"
+		alarm.position.x = -3
+		alarm.visible = float(w["panic"]) > 0.0
 
 func _arrive(w: Dictionary) -> void:
 	var kind := String(w["kind"])

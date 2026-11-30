@@ -4,6 +4,18 @@ extends RefCounted
 ## Robbery uses it: sleepers wake by noise, awake residents notice you, empty homes only have neighbours to hear.
 
 static var _cfg: Dictionary = {}
+static var today := 1   # the game day (Main keeps it current); days 6 and 7 of each week are the weekend
+
+static func is_weekend(day: int) -> bool:
+	return posmod(day - 1, 7) >= 5
+
+static func day_name(day: int) -> String:
+	return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][posmod(day - 1, 7)]
+
+static func routine_key(routine: String) -> String:
+	## The routine in force today: "<name>_weekend" on weekends when there is one.
+	var alt := routine + "_weekend"
+	return alt if is_weekend(today) and cfg()["routines"].has(alt) else routine
 
 static func cfg() -> Dictionary:
 	if _cfg.is_empty():
@@ -16,7 +28,7 @@ static func members(building_id: String) -> Array:
 static func state_at(routine: String, hour: float) -> String:
 	## "sleep", "away" or "home" (awake in the house).
 	var h := fposmod(hour, 24.0)
-	for e in cfg()["routines"].get(routine, []):
+	for e in cfg()["routines"].get(routine_key(routine), []):
 		var f := float(e["from"])
 		var t := float(e["to"])
 		var hit := (h >= f and h < t) if f < t else (h >= f or h < t)

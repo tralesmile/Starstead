@@ -9,6 +9,8 @@ signal message(text: String)
 var world: Node2D
 var player: Node2D
 var grudge_cb: Callable   # (home id) -> true when that house remembers a robbery
+var car: Node2D           # residents dive out of its way (CarDodge)
+signal near_miss(who: String, pos: Vector2)
 var tags_always := false
 var bodies: Dictionary = {}   # name -> {node, sprite, tag, outfit, face, t, info}
 var _held: Dictionary = {}    # name -> seconds they keep standing to chat
@@ -71,6 +73,18 @@ func _spawn(info: Dictionary) -> Dictionary:
 func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	var body: Node2D = b["node"]
 	var who := String(info["name"])
+	var spr: Sprite2D = b["sprite"]
+	var dive := CarDodge.drive(b, body, spr, car, _free_px, delta)
+	if bool(dive["busy"]):
+		var tag: Label = b["tag"]
+		if bool(dive["started"]):
+			near_miss.emit(who, body.position)
+		if bool(dive["landed"]) and car != null:
+			b["face"] = NpcSchedule.facing_of(car.position - body.position, int(b["face"]))
+		spr.frame = NpcLook.frame(b["outfit"], b["face"], 0)
+		tag.text = "%s: Hey, watch it!" % Commute.title(who)
+		tag.visible = true
+		return
 	var before := body.position
 	var hold := float(_held.get(who, 0.0)) - delta
 	if hold > 0.0:   # stopped to chat; they catch up with their timetable afterwards
@@ -89,6 +103,29 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	var l: Label = b["tag"]
 	l.text = Commute.tag(info)
 	l.visible = tags_always or player.position.distance_to(body.position) < TAG_REACH
+
+var _blocked: Dictionary = {}
+
+func _free_px(p: Vector2) -> bool:
+	if _blocked.is_empty():
+		_blocked = CityFolk.blocked_cells()
+	return not _blocked.has(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)))
+
+func _positions() -> Dictionary:
+	var out := {}
+	for who in bodies:
+		out[who] = (bodies[who]["node"] as Node2D).position
+	return out
+
+func witnessed(pos: Vector2) -> bool:
+	return CityFolk.witnesses(_positions().values(), pos) > 0
+
+func on_crime(kind: String, pos: Vector2) -> void:
+	## Residents close enough to see it remember, and say so when you next greet them.
+	var at := _positions()
+	for who in at:
+		if CityFolk.witnesses([at[who]], pos) > 0:
+			GameState.city_memory.witness(who, kind, GameState.clock.day)
 
 func _near() -> Dictionary:
 	var people: Array = []
@@ -111,5 +148,6 @@ func greet() -> bool:
 	var b: Dictionary = bodies[who]
 	b["face"] = NpcSchedule.facing_of(player.position - (b["node"] as Node2D).position, int(b["face"]))
 	var grudge: bool = grudge_cb.is_valid() and bool(grudge_cb.call(String(p["home"])))
-	message.emit(Commute.greeting(p, grudge))
+	var held := "" if grudge else GameState.city_memory.remark(who, GameState.clock.day)
+	message.emit(held if held != "" else Commute.greeting(p, grudge))
 	return true

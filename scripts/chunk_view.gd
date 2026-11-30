@@ -232,7 +232,7 @@ func _signs(world: World) -> void:
 		var c: Vector2i = sg["cell"]
 		var b := world.make_prop("res://assets/sprites/signpost.png", c, Vector2(10, 6), Vector2(0, -16))
 		nodes.append(b)
-		world.interactables.add(c, "sign", "E: Read sign", {"text": String(sg["text"])})
+		world.interactables.add(c, "sign", "{interact}: Read sign", {"text": String(sg["text"])})
 		sign_cells.append(c)
 
 func _cave_mouth(world: World) -> void:
@@ -245,7 +245,7 @@ func _cave_mouth(world: World) -> void:
 	nodes.append(b)
 	for dx in range(-1, 2):
 		var c := mc + Vector2i(dx, 0)
-		world.interactables.add(c, "cave", "E: Enter the Highlands mine")
+		world.interactables.add(c, "cave", "{interact}: Enter the Highlands mine")
 		sign_cells.append(c)
 
 const HARBOUR_SPRITES := {
@@ -274,10 +274,10 @@ func _harbour(world: World) -> void:
 			b = world.make_prop("res://assets/sprites/smuggle_crate.png", c, Vector2(20, 8), Vector2(0, -12))
 			b.add_to_group("harbour_crate")
 			b.visible = false
-			world.interactables.add(c, "crate", "E: Open the sealed crate")
+			world.interactables.add(c, "crate", "{interact}: Open the sealed crate")
 		elif kind == "dealer":
 			b = world.make_prop("res://assets/sprites/dealer.png", c, Vector2(20, 8), Vector2(0, -20))
-			world.interactables.add(c, "dealer", "E: Talk to the dealer")
+			world.interactables.add(c, "dealer", "{interact}: Talk to the dealer")
 			var dl := PointLight2D.new()   # dim green alley glow after dark (night_lights group, dimmer than street lamps)
 			dl.texture = Lantern.light_texture()
 			dl.texture_scale = 1.6
@@ -290,12 +290,12 @@ func _harbour(world: World) -> void:
 			b.add_child(dl)
 		elif kind == "fence":
 			b = world.make_prop("res://assets/sprites/barrel.png", c, Vector2(18, 8), Vector2(0, -10))
-			world.interactables.add(c, "fence", "E: Talk to the buyer")
+			world.interactables.add(c, "fence", "{interact}: Talk to the buyer")
 		else:
 			var d: Array = HARBOUR_SPRITES[kind]
 			b = world.make_prop("res://assets/sprites/%s.png" % d[0], c, d[1], d[2])
 			if kind == "board":
-				world.interactables.add(c, "board", "E: Fishing contest board")
+				world.interactables.add(c, "board", "{interact}: Fishing contest board")
 		nodes.append(b)
 		sign_cells.append(c)
 
@@ -317,13 +317,13 @@ func _isle(world: World) -> void:
 		_add(world, s)
 		match String(p["kind"]):
 			"ferry_post_home":
-				world.interactables.add(c, "ferry", "E: Ferry to Gull Isle ($%d return)" % FerryModel.FARE, {"outbound": true})
+				world.interactables.add(c, "ferry", "{interact}: Ferry to Gull Isle ($%d return)" % FerryModel.FARE, {"outbound": true})
 				sign_cells.append(c)
 			"ferry_post":
-				world.interactables.add(c, "ferry", "E: Ferry back to Halden Harbour (paid)", {"outbound": false})
+				world.interactables.add(c, "ferry", "{interact}: Ferry back to Halden Harbour (paid)", {"outbound": false})
 				sign_cells.append(c)
 			"cairn":
-				world.interactables.add(c, "cairn", "E: Look at the old cairn")
+				world.interactables.add(c, "cairn", "{interact}: Look at the old cairn")
 				sign_cells.append(c)
 
 const CIRCUIT_SPRITES := {
@@ -354,7 +354,7 @@ func _circuit(world: World) -> void:
 	var dc: Vector2i = CircuitModel.PITCH_CELL + Vector2i(7, 2)
 	if ChunkGrid.chunk_of_cell(dc) == chunk:
 		_add(world, world.make_prop("res://assets/sprites/pit_flag.png", dc, Vector2(6, 6), Vector2(0, -20)))
-		world.interactables.add(dc + Vector2i(0, 1), "derby", "E: Animal derby")
+		world.interactables.add(dc + Vector2i(0, 1), "derby", "{interact}: Animal derby")
 	for p in CircuitModel.props():
 		var c: Vector2i = p["cell"]
 		if ChunkGrid.chunk_of_cell(c) != chunk:
@@ -363,15 +363,15 @@ func _circuit(world: World) -> void:
 		var tex: String = "res://assets/sprites/%s.png" % d[0]
 		var b := world.make_prop(tex, c, d[1], Vector2(0, -float(d[2]) / 2.0))
 		if String(p["kind"]) == "league":
-			world.interactables.add(c, "league", "E: Sunday League match day (round, table)")
+			world.interactables.add(c, "league", "{interact}: Sunday League match day (round, table)")
 		if String(p["kind"]) == "streethoop":
-			world.interactables.add(c, "streethoop", "E: Street hoops 3-on-3 (one money game a day)")
+			world.interactables.add(c, "streethoop", "{interact}: Street hoops 3-on-3 (one money game a day)")
 		if String(p["kind"]) == "bikerack":
-			world.interactables.add(c, "bike", "E: Bicycle criterium (3 laps, one paid race a day)")
+			world.interactables.add(c, "bike", "{interact}: Bicycle criterium (3 laps, one paid race a day)")
 		if String(p["kind"]) == "goal" and c == CircuitModel.GOAL_CELL:
-			world.interactables.add(c, "pitch", "E: Penalty shootout (5 kicks)")
+			world.interactables.add(c, "pitch", "{interact}: Penalty shootout (5 kicks)")
 		if String(p["kind"]) == "flag":
-			world.interactables.add(c + Vector2i(0, 1), "driftboard", "E: Drift leaderboard")
+			world.interactables.add(c + Vector2i(0, 1), "driftboard", "{interact}: Drift leaderboard")
 		nodes.append(b)
 		sign_cells.append(c)
 
@@ -423,15 +423,15 @@ func _vance_yard(world: World) -> void:
 			l.add_to_group("night_lights")
 			b2.add_child(l)
 		if String(p["kind"]) == "rocket":
-			world.interactables.add(c + Vector2i(0, 1), "rocket", "E: Look at the Vance rocket")
+			world.interactables.add(c + Vector2i(0, 1), "rocket", "{interact}: Look at the Vance rocket")
 			sign_cells.append(c + Vector2i(0, 1))
 		if String(p["kind"]) == "hangar":
-			world.interactables.add(c + Vector2i(0, 1), "hangar", "E: Break into the Vance hangar")
+			world.interactables.add(c + Vector2i(0, 1), "hangar", "{interact}: Break into the Vance hangar")
 			sign_cells.append(c + Vector2i(0, 1))
 		if String(p["kind"]) == "crates":
 			var ci := YardHeist.crate_cells().find(c + Vector2i(0, 1))
 			if ci >= 0:
-				world.interactables.add(c + Vector2i(0, 1), "yardcrate", "E: Search the Vance crate")
+				world.interactables.add(c + Vector2i(0, 1), "yardcrate", "{interact}: Search the Vance crate")
 		nodes.append(b2)
 
 func unload(world: World) -> void:

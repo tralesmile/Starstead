@@ -137,4 +137,4 @@ func _draw_all() -> void:
 	var y := FarmShopModel.LIST_Y + FarmShopModel.ROWS * FarmShopModel.ROW_H
 	WoodUI.text(canvas, Vector2(70, y + 11), "Tonight: up to %d sales (%d bought by day). Expected: %d for $%d" % [FarmShopModel.quota_left(rules, shelves, shop.day_sold), shop.day_sold, t.units, t.money], 10, WoodUI.GOOD, 500)
 	WoodUI.text(canvas, Vector2(70, y + 24), msg if msg != "" else "%d%% over the stall price. Shoppers call by day, the rest at night. More shelves, more custom." % roundi((float(rules.premium) - 1.0) * 100.0), 10, WoodUI.INK, 500)
-	WoodUI.text(canvas, Vector2(70, y + 36), "Click / F / Enter: move one (Shift: stack)   Arrows: choose   E / Esc: close", 9, WoodUI.INK_SOFT, 500)
+	WoodUI.text(canvas, Vector2(70, y + 36), KeyBinds.fill("Click / {use_tool} / Enter: move one (Shift: stack)   Arrows: choose   {interact} / Esc: close"), 9, WoodUI.INK_SOFT, 500)

@@ -5,7 +5,7 @@ extends Node2D
 ## The rules are in RoomModel and FarmShopModel; the stock window is FarmShopView.
 
 const SIGNS := ["shop", "garage", "bedroom", "kitchen", "smithy"]   # frame order in room_signs.png
-const PROMPTS := {"bedroom": "E: Sleep until morning", "shop": "E: Stock your Farm Shop", "garage": "E: Use your garage", "kitchen": "E: Cook at your stove", "smithy": "E: Use your anvil"}
+const PROMPTS := {"bedroom": "{interact}: Sleep until morning", "shop": "{interact}: Stock your Farm Shop", "garage": "{interact}: Use your garage", "kitchen": "{interact}: Cook at your stove", "smithy": "{interact}: Use your anvil"}
 
 var m   # the Main node
 var rules: Dictionary = DataDB.load_json("rooms")
@@ -65,8 +65,8 @@ func prompt_or(current: String, target: Vector2i) -> String:
 		return current
 	var s := _check(c)
 	if not s.ok:
-		return "E: Unfinished %s (what is missing?)" % rules[s.type].name
-	return String(PROMPTS[s.type])
+		return KeyBinds.fill("{interact}: Unfinished %s (what is missing?)" % rules[s.type].name)
+	return KeyBinds.fill(String(PROMPTS[s.type]))
 
 func interact(target: Vector2i) -> bool:
 	var c := station_near(target)
@@ -158,7 +158,7 @@ func _process(delta: float) -> void:
 					banner_t = 0.0
 			elif banner_t <= 0.0 or not title.begins_with("Farm Shop takings"):
 				if room.valid:
-					show_banner(room.name, String(rules[room.type].use), true, 3.5)
+					show_banner(room.name, KeyBinds.fill(String(rules[room.type].use)), true, 3.5)
 				elif room.type != "":
 					show_banner("Unfinished " + String(room.name), RoomModel.needs_text(room.name, room.missing), false, 4.0)
 				else:

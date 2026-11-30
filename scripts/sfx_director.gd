@@ -23,6 +23,9 @@ func setup(main) -> void:
 	m.bow.impact.connect(func(at: Vector2, kind: String):
 		play("arrow_hit", 1.0 if kind != "ground" else 0.5)
 		ImpactFx.spawn(m.world, at, kind))
+	m.car.kerb_thump.connect(func(s: float):
+		if not Sfx.vehicles_hushed:
+			play("step_wood", 0.35 + 0.5 * s, 0.55))
 	m.drops_view.picked.connect(func(_id, _n): play("pickup"))
 	m.isle_view.found.connect(func(_id, _at): play("pickup"))
 

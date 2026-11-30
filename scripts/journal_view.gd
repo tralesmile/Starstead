@@ -58,4 +58,4 @@ func _draw_all() -> void:
 			WoodUI.text(canvas, cell.position + Vector2(180, 19), "x%d  best %d cm" % [r["count"], r["best"]], 10, WoodUI.GOOD, 104, HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			WoodUI.text(canvas, cell.position + Vector2(180, 19), "not yet", 9, WoodUI.INK_SOFT, 104, HORIZONTAL_ALIGNMENT_RIGHT)
-	WoodUI.text(canvas, Vector2(panel.position.x, panel.end.y - 8), KeyBinds.hint("J or Esc to close"), 9, WoodUI.INK_SOFT, panel.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	WoodUI.text(canvas, Vector2(panel.position.x, panel.end.y - 8), KeyBinds.fill("{journal} or Esc to close"), 9, WoodUI.INK_SOFT, panel.size.x, HORIZONTAL_ALIGNMENT_CENTER)

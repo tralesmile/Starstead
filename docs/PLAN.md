@@ -103,10 +103,10 @@ Physics / feel:
 - [x] Sprint (Shift/B): PlayerMath.sprint_mult/cost, drains energy; cops outrun walking at 4+ stars so sprint is the escape
 - [x] Car hits knock pedestrians/cops over (CombatModel.car_hit + HitMath knockback, hit-and-run heat)
 - [x] Collision polish: shoreline collision follows the painted shore (ShoreMath, bilinear sdf, 8px runs; --show-collision debug)
-- [ ] Run 51 graphics: Port Halden ground detail instead of flat grey slabs (CLAIMED 2026-11-30)
-- [ ] Run 51 physics/feel: townsfolk leap out of the way of fast cars; car body heaves over kerbs (CLAIMED 2026-11-30)
-- [ ] Run 51 Phase 3 slice: residents react to cars and crime (reports, memory) and weekend routines (CLAIMED 2026-11-30)
-- [ ] Run 51 readability: hints and goal text name the rebound keys (CLAIMED 2026-11-30)
+- [x] Run 51 graphics: Port Halden ground redrawn: small paving stones, raised kerbs with lit lip and shade, gutters, drain grates, manholes, asphalt wear, chipped paint. [ ] next: a separate plaza and quay pattern, dropped kerbs at crossings, rain puddles on pavements
+- [x] Run 51 physics/feel: walkers and named residents leap clear of fast cars (CarDodge, tested, --dodge-demo); the car body bounces as each axle crosses a kerb (CarBody.bump, tested; not seen moving). [ ] next: hands-on strength, dogs and animals dodge too, AI traffic heaves
+- [x] Run 51 Phase 3 slice: the city remembers (3 near misses in 90 game minutes get reported; residents who jumped or saw a crime say so; saved) and weekend routines (days 6 and 7, plaza spots spread out). [ ] next: homebody errands, weekday name on the HUD, apologising or gifts to make it up
+- [x] Run 51 readability: hints, goals, story and room text use {action} tokens that follow rebound keys, with a guard test. [ ] next: car, theft and commute prompts still pass through KeyBinds.adopt; give them tokens
 
 ## OWNER PLAYTEST 2026-11-18 (human hands-on; do these BEFORE Phase 3 slices, top to bottom)
 - [x] K quest log did not close (stale canvas redraw after close; StoryView now redraws on toggle)
@@ -163,6 +163,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Physics: sprint inertia (PlayerMath.sprint_ease) and skid dust on hard reversals (is_skid). [x] mount stamina (MountMath, winded trot, bar; found already wired). [x] car top speed by ground (roads full, grass 0.82, wet bank 0.55, rain; VehicleMath.surface_cap)
 
 ## Backlog additions (2026-11-17 research)
+- Living townsfolk (2026-11-30, run 51; search gave titles only): https://www.thegamer.com/stardew-valley-teaches-an-important-lesson-the-world-doesnt-revolve-around-you/ , https://gamedeveloper.com/design/breaking-down-gta-v-s-pedestrian-dialogue-system-an-analysis-with-speculative-examples , https://anv.itch.io/the-year-after/devlog/176557/how-to-make-npcs-feel-alive . Weakest part vs GTA 2 / Stardew / Citizen Life: people ignored the player's car and every day was the same (both addressed). Our own ideas: rainy-day routines, remarks about your job or car colour, ways to win back a resident.
 - Chunk streaming / roads (2026-11-18, run 4): https://forum.godotengine.org/t/how-to-build-a-2d-open-world/105697 , https://godotengine.org/asset-library/asset/5268 (Chunk Loader), https://docsearch.algolia.com/mcp/docs/repo/theduckcow/godot-road-generator (road generator ideas). Weakest part of Starstead vs Core Keeper/Palworld this run: the world was one 64x64 pond-map; fixed by E1/E2. Next weakest: nothing to do outside the homestead (no NPCs/animals/cars beyond it) -> E3 city block.
 - Game juice / feel (2026-11-17, run 3): small feedback on every action (screen pop, particles, banner) is what makes Stardew-like tool use satisfying: https://eolt.org/articles/game-feel/ and https://sites.google.com/view/game-dev-guide/home/construct/game-juice . Weakest part of Starstead vs Stardew this run: level/reward feedback (fixed: fanfare + skill bars) and interaction clarity (context action started). Ideas: crop quality stars, tool-use body poses, mount stamina.
 - Stardew-like satisfaction comes from small visible progress each day (skill levels, quality stars, tool upgrades) plus low-stress loops: https://www.popsci.com/health/stardew-valley-psychology-farming/ and https://mechanicsofmagic.com/?p=1915 . Weakest part of Starstead vs Stardew: progression feedback (no levels/upgrades before today) -> added skills + axe upgrades; next: pickaxe/hoe/can upgrades, level-up fanfare, crop quality stars.

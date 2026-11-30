@@ -392,7 +392,7 @@ func load_cargo() -> bool:
 	if not _cart_in_reach() or not bag_cb.is_valid():
 		return false
 	if absf(float(cart["v"])) > CartMath.BUMP_V:
-		message.emit("Slow down before loading (Shift)")
+		message.emit(KeyBinds.fill("Slow down before loading ({sprint})"))
 		return false
 	var n := cargo.load_from(bag_cb.call())
 	if n <= 0:
@@ -464,7 +464,7 @@ func board() -> bool:
 	player.velocity = Vector2.ZERO
 	player.move_v = Vector2.ZERO
 	sound.emit("door_close", 0.8, 0.7)
-	message.emit("In the cart. Move along the rails to pump, Shift brakes, E hops off")
+	message.emit(KeyBinds.fill("In the cart. Move along the rails to pump, {sprint} brakes, {interact} hops off"))
 	_seat_player()
 	return true
 
@@ -472,7 +472,7 @@ func hop_off() -> bool:
 	if not riding:
 		return false
 	if absf(float(cart["v"])) > CartMath.BUMP_V * 1.5:
-		message.emit("Too fast to jump off. Brake first (Shift)")
+		message.emit(KeyBinds.fill("Too fast to jump off. Brake first ({sprint})"))
 		return false
 	var at := CartMath.pos_at(cart_pts, float(cart["s"]))
 	var dir := CartMath.dir_at(cart_pts, float(cart["s"]))
@@ -755,10 +755,10 @@ func cart_prompt() -> String:
 		if n > 0:
 			keys += "X: unload   " if at_door_end() else "(unload at door end)   "
 	if not riding:
-		return "E: ride   %s%s" % [keys, hold]
+		return KeyBinds.fill("{interact}: ride   %s%s" % [keys, hold])
 	if slow:
-		return "Move: pump   %sE: off   %s" % [keys, hold]
-	return "Move: pump   Shift: brake   E: off   %s" % hold
+		return KeyBinds.fill("Move: pump   %s{interact}: off   %s" % [keys, hold])
+	return KeyBinds.fill("Move: pump   {sprint}: brake   {interact}: off   %s" % hold)
 
 func _process(d: float) -> void:
 	if not active or busy:

@@ -111,10 +111,10 @@ func prompt_for(c: Dictionary) -> String:
 	if c["wild"] and not HuntModel.tameable(model.animals, c["id"]):
 		return "Hunt %s: bow, club or bare hands" % nm
 	if c["wild"]:
-		return "E: Feed %s (%s) trust %d%%" % [nm, feed_for(c["id"]), int(100.0 * float(c["prog"]["trust"]) / model.trust_max())]
+		return KeyBinds.fill("{interact}: Feed %s (%s) trust %d%%" % [nm, feed_for(c["id"]), int(100.0 * float(c["prog"]["trust"]) / model.trust_max())])
 	if model.is_rideable(c["st"]):
-		return "E: Ride %s" % nm
-	return "E: Stay/follow %s" % nm if model.is_fed(c["st"]) else "E: Feed %s" % nm
+		return KeyBinds.fill("{interact}: Ride %s" % nm)
+	return KeyBinds.fill("{interact}: Stay/follow %s" % nm if model.is_fed(c["st"]) else "{interact}: Feed %s" % nm)
 
 func interact(c: Dictionary) -> void:
 	if c.is_empty():
@@ -161,7 +161,7 @@ func _mount(c: Dictionary) -> void:
 	player.speed_mult = AnimalModel.ride_mult(model.ride_speed(c["st"]))
 	mount_stamina = 1.0
 	mount_winded = false
-	message.emit("Riding %s - E to dismount" % model.animals[c["id"]]["name"])
+	message.emit(KeyBinds.fill("Riding %s - {interact} to dismount" % model.animals[c["id"]]["name"]))
 
 func dismount() -> void:
 	if riding == null:

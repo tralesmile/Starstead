@@ -7,5 +7,5 @@ func _init() -> void:
 	recipes = DataDB.load_json("smelting")
 	trim = WoodUI.Trim.EMBER
 	title = "Furnace - click a bar or press its number"
-	footer = "Ore and coal come from the Highlands cave.   E / Esc: leave"
+	footer = "Ore and coal come from the Highlands cave.   {interact} / Esc: leave"
 	done_word = "Smelted"

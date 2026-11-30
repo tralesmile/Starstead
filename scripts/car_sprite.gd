@@ -44,6 +44,12 @@ func feed(vel: Vector2, heading: float, delta: float) -> void:
 	_spring = CarBody.step(_spring, CarBody.accel(_prev_vel, vel, heading, delta), delta)
 	_prev_vel = vel
 
+func bump(strength: float, front: bool) -> void:
+	_spring = CarBody.bump(_spring, strength, front)
+
+func heave() -> float:
+	return float(_spring.get("heave", 0.0))
+
 func settle(vel: Vector2 = Vector2.ZERO) -> void:
 	## After a teleport (restore, race grid, hot-wire) so the jump is not read as a crash.
 	_spring = CarBody.rest()
@@ -68,4 +74,4 @@ func _sync() -> void:
 	wheels.frame = f
 	paint.frame = f
 	trim.frame = f
-	_body.position = lean().round()
+	_body.position = (lean() + CarBody.heave_offset(_spring)).round()

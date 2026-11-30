@@ -11,7 +11,7 @@ var icons: Dictionary = DataDB.load_json("item_icons")
 var item_tex: Texture2D = load("res://assets/sprites/items.png")
 var msg := ""
 var title := "Kitchen - click a dish or press its number"
-var footer := "Right-click a dish in your bag (Tab) to eat it.   E / Esc: leave"
+var footer := "Right-click a dish in your bag ({inventory}) to eat it.   {interact} / Esc: leave"
 var done_word := "Cooked"
 var trim := WoodUI.Trim.GINGHAM
 const ORIGIN := Vector2(150, 60)
@@ -93,4 +93,4 @@ func _draw_all() -> void:
 			label += "   (worth $%d)" % int(info.get("price", 0))
 		WoodUI.text(canvas, o + Vector2(32, 12), label, 9 if narrow else 10, WoodUI.INK if ok else WoodUI.INK_SOFT, text_w)
 		WoodUI.text(canvas, o + Vector2(32, 23 if narrow else 25), CookModel.ingredient_text(GameState.bag, r), 8 if narrow else 9, WoodUI.GOOD if ok else WoodUI.BAD, text_w)
-	WoodUI.text(canvas, Vector2(panel.position.x + 10, panel.end.y - 8), msg if msg != "" else KeyBinds.hint(footer), 10, WoodUI.GOOD if msg != "" else WoodUI.INK, panel.size.x - 16)
+	WoodUI.text(canvas, Vector2(panel.position.x + 10, panel.end.y - 8), msg if msg != "" else KeyBinds.fill(footer), 10, WoodUI.GOOD if msg != "" else WoodUI.INK, panel.size.x - 16)

@@ -3,7 +3,9 @@
     "worker":    [{"from": 22.0, "to": 6.0, "state": "sleep"}, {"from": 8.0, "to": 17.0, "state": "away"}],
     "homebody":  [{"from": 21.0, "to": 7.0, "state": "sleep"}],
     "kid":       [{"from": 21.0, "to": 7.0, "state": "sleep"}, {"from": 8.0, "to": 15.0, "state": "away"}],
-    "nightowl":  [{"from": 3.0, "to": 11.0, "state": "sleep"}, {"from": 19.0, "to": 23.0, "state": "away"}]
+    "nightowl":  [{"from": 3.0, "to": 11.0, "state": "sleep"}, {"from": 19.0, "to": 23.0, "state": "away"}],
+    "worker_weekend": [{"from": 23.0, "to": 7.5, "state": "sleep"}, {"from": 10.0, "to": 15.5, "state": "away"}],
+    "kid_weekend":    [{"from": 21.0, "to": 8.0, "state": "sleep"}, {"from": 10.0, "to": 17.0, "state": "away"}]
   },
   "sleep_depth": {"worker": 1.0, "homebody": 0.8, "kid": 0.7, "nightowl": 1.2},
   "away_threshold_mult": 1.6,

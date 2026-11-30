@@ -8,9 +8,9 @@ static func current(tilled: int, planted: int, day: int, money: int, city_seen: 
 	if planted == 0 and day <= 1:
 		return "Goal: press 3 (seeds) and click the tilled soil to plant"
 	if day <= 1 and not can_owned:
-		return "Goal: chop a tree with the axe (5) for wood, press C to craft a watering can"
+		return KeyBinds.fill("Goal: chop a tree with the axe (5) for wood, press {craft} to craft a watering can")
 	if day <= 1:
-		return "Goal: water with the can (2), fish at the dock (7), then sleep in your farmhouse bed (E)"
+		return KeyBinds.fill("Goal: water with the can (2), fish at the dock (7), then sleep in your farmhouse bed ({interact})")
 	if story != "":
 		return story
 	if not city_seen and (money >= 600 or day >= 4):

@@ -3,6 +3,7 @@ extends CharacterBody2D
 ## Drivable car: E near it to get in/out, arrows/WASD to drive, use_tool (Space/F) = handbrake.
 ## Skid marks + tyre smoke when drifting; fuel from VehicleMath. The player body rides along.
 
+const AXLE := 20.0       # px from the middle of the car to each axle
 var player: Player
 var world: Node2D
 var sprite: CarSprite
@@ -14,6 +15,8 @@ var health := VehicleMath.HEALTH_MAX
 var slip := 1.0          # slipstream factor set by the race (VehicleMath.slipstream)
 var _skid_t := 0.0
 var _prev_cap := 1.0
+var _axle_paved: Array = [null, null]   # was the front / rear axle on paving last frame
+signal kerb_thump(strength: float)
 var _skid_a := 0.7
 var _smoke_tile := 0
 var _smoke_sdf := 5.0
@@ -217,6 +220,7 @@ func _physics_process(delta: float) -> void:
 		vel = cr["vel"]
 		heading += float(cr["spin"])   # nose shoved off the wall, no more dead stop against it
 	rotation = heading
+	_kerb_axles()
 	sprite.feed(vel, heading, delta)
 	var fwd_speed := vel.dot(VehicleMath.forward(heading))
 	_braking = driving and VehicleMath.is_braking(-Input.get_axis("move_up", "move_down"), fwd_speed, Input.is_action_pressed("use_tool"))
@@ -275,6 +279,19 @@ func _physics_process(delta: float) -> void:
 				tw.tween_property(m, "modulate:a", 0.0, VehicleMath.skid_life(_on_circuit, player.rain))
 				tw.tween_callback(m.queue_free)
 
+func _kerb_axles() -> void:
+	## Each axle thumps as it climbs onto or drops off the city paving (CarBody.bump).
+	for i in 2:
+		var at := position + VehicleMath.forward(heading) * (AXLE if i == 0 else -AXLE)
+		var cc := Vector2i(floori(at.x / 32.0), floori(at.y / 32.0))
+		var paved := CityModel.is_sidewalk(cc) or HarbourModel.is_quay(cc)
+		if _axle_paved[i] != null and paved != _axle_paved[i]:
+			var s := CarBody.kerb_kick(vel.length())
+			if s > 0.0:
+				sprite.bump(s, i == 0)
+				kerb_thump.emit(s)
+		_axle_paved[i] = paved
+
 func _wheel_spray(water: float, delta: float) -> void:
 	_splash_t -= delta
 	var n := PuddleMath.spray_amount(vel.length(), water)
@@ -294,6 +311,7 @@ func restore(at: Vector2, h: float, f: float, hp: float) -> void:
 	fuel = f
 	health = hp
 	vel = Vector2.ZERO
+	_axle_paved = [null, null]
 	sprite.settle()
 
 func repair(bag: Inventory) -> String:

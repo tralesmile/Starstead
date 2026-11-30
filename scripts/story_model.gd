@@ -48,7 +48,7 @@ func steps_done() -> int:
 
 func goal_text() -> String:
 	var a := active()
-	return "" if a.is_empty() else "Story: " + str(a["step"]["text"])
+	return "" if a.is_empty() else KeyBinds.fill("Story: " + str(a["step"]["text"]))
 
 func _complete(step: Dictionary, out: Array) -> void:
 	done[str(step["id"])] = true
@@ -115,8 +115,8 @@ func late_fee() -> int:
 static func say_for(step: Dictionary, side_name: String) -> String:
 	## Beats can have a "say_street" variant for the street road.
 	if side_name == "street" and step.has("say_street"):
-		return str(step["say_street"])
-	return str(step.get("say", ""))
+		return KeyBinds.fill(str(step["say_street"]))
+	return KeyBinds.fill(str(step.get("say", "")))
 
 static func side(rep_honest: int, rep_street: int) -> String:
 	return "street" if rep_street > rep_honest else "honest"
@@ -165,7 +165,7 @@ func log_lines(paid: int, stats: Dictionary = {}) -> PackedStringArray:
 		out.append(str(q["title"]))
 		for s in q["steps"]:
 			var mark := "[x] " if done.has(str(s["id"])) else ("[>] " if not a.is_empty() and a["step"] == s else "[ ] ")
-			out.append("  " + mark + str(s["text"]) + (progress_text(s, stats) if not done.has(str(s["id"])) else ""))
+			out.append("  " + mark + KeyBinds.fill(str(s["text"])) + (progress_text(s, stats) if not done.has(str(s["id"])) else ""))
 	if done.has("debt_free"):
 		out.append("Vance debt: cleared")
 	else:
