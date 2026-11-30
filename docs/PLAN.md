@@ -254,6 +254,13 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 52 queue
+- [ ] Run 52 Phase 3 slice: resident friendship and gifts (hearts, loved/liked/disliked, rewards, winning back an upset neighbour) (CLAIMED 2026-11-30)
+- [ ] Run 52 graphics: plaza and quay paving patterns, dropped kerbs at crossings, rain puddles on pavements (CLAIMED 2026-11-30)
+- [ ] Run 52 physics/feel: animals and dogs scatter from fast cars (CLAIMED 2026-11-30)
+- [ ] Run 52 Earth map gate: travel-time budget and chunk-streaming hitch audit from docs/EARTH_MAP.md (CLAIMED 2026-11-30)
+- [ ] Run 52 readability: weekday name on the HUD, key tokens for car, theft and commute prompts (CLAIMED 2026-11-30)
+
 ## Run 50 queue (PLAYTEST run)
 - [x] Run 50 graphics: cars at a believable size (about 58x32 px, was 28x16), 3/4 voxel renders from 32 headings with tinted paint, separate wheels and trim (tools/gen_car.py, CarSprite); colliders, lanes, traffic gaps, E reach, exit spot, lights and skid marks resized. [ ] next: other body styles (pickup, van, police car, race car), open doors, damage dents
 - [x] Run 50 physics/feel: sprung car body leans out of corners, dives under braking, squats on power and rocks back on crashes (CarBody, tested). [ ] next: hands-on strength, heave over kerbs, same lean on bikes and the cart
