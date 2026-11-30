@@ -6,11 +6,11 @@ const FUEL_PRICE := 1.5     # money per fuel unit
 const REPAIR_PRICE := 6     # money per 1 hp
 const PAINT_PRICE := 60
 const PAINTS := [
-	{"name": "Factory red", "color": Color(1, 1, 1)},
-	{"name": "Midnight blue", "color": Color(0.55, 0.65, 1.2)},
-	{"name": "Lime", "color": Color(0.8, 1.3, 0.5)},
-	{"name": "Sunny yellow", "color": Color(1.3, 1.2, 0.4)},
-	{"name": "Graphite", "color": Color(0.6, 0.6, 0.66)},
+	{"name": "Factory red", "color": Color(0.86, 0.24, 0.22)},
+	{"name": "Midnight blue", "color": Color(0.24, 0.38, 0.74)},
+	{"name": "Lime", "color": Color(0.50, 0.76, 0.24)},
+	{"name": "Sunny yellow", "color": Color(0.97, 0.79, 0.20)},
+	{"name": "Graphite", "color": Color(0.40, 0.42, 0.48)},
 ]
 
 static func repair_cost(health: float, health_max: float) -> int:

@@ -17,7 +17,6 @@ var hikers: Array = []               # {node, sprite, outfit, road, dist, fwd, s
 var rng := RandomNumberGenerator.new()
 var spawn_cd := 0.0
 var _serial := 0
-var _tex: Texture2D
 var ring := Vector2(RoadTraffic.SPAWN_MIN, RoadTraffic.SPAWN_MAX)   # demo flags pull it in so a screenshot shows traffic
 var honks := 0                       # count, for QA
 
@@ -31,7 +30,6 @@ func setup(w: Node2D, p: Node2D, c: Node2D, net: RoadNet) -> void:
 		roads.append(RoadTraffic.to_px(pl))
 	var spine := RoadTraffic.spine_polyline(RoadNet.SPINE_X0, RoadNet.SPINE_X1, RoadNet.spine_y)
 	roads.append(RoadTraffic.to_px(spine))
-	_tex = load("res://assets/sprites/car.png")
 
 func _hour() -> float:
 	return NpcSchedule.hour_of(GameState.clock.minutes)
@@ -121,17 +119,13 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	var body := AnimatableBody2D.new()
 	body.sync_to_physics = false
 	body.position = lp["pos"]
-	var sh := World.make_shadow(30)
-	body.add_child(sh)
-	var sp := Sprite2D.new()
-	sp.texture = _tex
-	sp.offset = Vector2(0, -6)
+	var sp := CarSprite.new()
 	var paint: Color = GarageModel.PAINTS[(_serial * 3) % GarageModel.PAINTS.size()]["color"]
-	sp.modulate = paint * Color(0.92, 0.92, 0.92)
+	sp.set_paint(paint * Color(0.92, 0.92, 0.92))
 	body.add_child(sp)
 	var cs := CollisionShape2D.new()
 	var rs := RectangleShape2D.new()
-	rs.size = Vector2(26, 14)
+	rs.size = Vector2(52, 26)
 	cs.shape = rs
 	body.add_child(cs)
 	var light := PointLight2D.new()
@@ -145,7 +139,7 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	tail.texture = CarView.cone_texture()
 	tail.texture_scale = 0.5
 	tail.rotation = PI
-	tail.offset = Vector2(36, 0)
+	tail.offset = Vector2(52, 0)
 	tail.color = Color(1.0, 0.2, 0.15)
 	tail.energy = 0.0
 	body.add_child(tail)
@@ -155,7 +149,7 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	honk.add_theme_color_override("font_color", Color(1, 0.9, 0.4))
 	honk.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	honk.add_theme_constant_override("font_outline_size", 3)
-	honk.position = Vector2(-16, -34)
+	honk.position = Vector2(-16, -50)
 	honk.visible = false
 	body.add_child(honk)
 	body.rotation = float(lp["heading"])
@@ -188,7 +182,7 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	var heading := float(lp["heading"])
 	var gap := RoadTraffic.gap_ahead(body.position, heading, _obstacles(body))
 	var target := RoadTraffic.follow_speed(RoadTraffic.weather_cruise(float(v["cruise"]), rain, fog), gap / RoadTraffic.weather_brake(rain))
-	if car != null and float(v["stall"]) <= 0.0 and car.position.distance_to(body.position) < 28.0 and (car.get("vel") as Vector2).length() > 45.0:
+	if car != null and float(v["stall"]) <= 0.0 and CarBody.touching(car.position, car.heading, body.position, body.rotation, 3.0) and (car.get("vel") as Vector2).length() > 45.0:
 		var hit := RoadTraffic.hit_response((car.get("vel") as Vector2).length(), body.position - car.position)
 		v["stall"] = hit["stall"]
 		v["shove"] = hit["shove"]
@@ -214,6 +208,7 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	body.position = (np["pos"] as Vector2) + (v["shove"] as Vector2)
 	body.rotation = lerp_angle(body.rotation, float(np["heading"]), clampf(delta * 6.0, 0.0, 1.0))
 	(v["honk"] as Label).rotation = -body.rotation
+	(v["honk"] as Label).position = Vector2(-16, -50).rotated(-body.rotation)   # stays above the roof whichever way it faces
 	var light: PointLight2D = v["light"]
 	var braking := target < float(v["speed"]) - 2.0 or (float(v["speed"]) < 3.0 and target < 3.0)
 	(v["tail"] as PointLight2D).energy = 1.4 if braking else 0.35 * night

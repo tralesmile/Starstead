@@ -17,6 +17,7 @@ var build_view: BuildView
 var ambient: AmbientView
 var npcs: NpcView
 var folk: CityFolkView
+var commute: CommuteView
 var yard_dogs: YardGuardView
 var prints: PrintView
 var vance_pos := Vector2.INF   # Mr. Vance at his yard gate (also the Rocket Yard Tech job spot)
@@ -383,7 +384,7 @@ func _ready() -> void:
 	garage_view.car = car
 	garage_view.closed.connect(func(): player.set_physics_process(true))
 	add_child(garage_view)
-	car.sprite.modulate = GarageModel.PAINTS[GameState.car_paint]["color"]
+	car.sprite.set_paint(GarageModel.PAINTS[GameState.car_paint]["color"])
 	interior = InteriorView.new()
 	interior.setup(world, player, self)
 	interior.message.connect(_say)
@@ -422,6 +423,13 @@ func _ready() -> void:
 	interior.hour_cb = hour_now
 	robbery.spotters_cb = func() -> Array: return interior.resident_awake_positions()
 	interior.grudge_cb = func(id: String) -> bool: return bool(robbery.model.house(id)["grudge"])
+	commute = CommuteView.new()   # named residents walking their daily routines
+	commute.setup(world, player)
+	commute.grudge_cb = interior.grudge_cb
+	commute.message.connect(func(t: String):
+		_say(t)
+		toast_t = 4.0)
+	world.add_child(commute)
 	interior.woke_cb = func() -> bool: return robbery.model.residents_awake()
 	robbery.sneaking_cb = func() -> Array: return [player.velocity.length() > 8.0, player.sprinting, player.sneaking]
 	interior.dog_cb = func(id: String) -> bool: return bool(robbery.model.house(id)["dog"])
@@ -769,6 +777,8 @@ func _process(delta: float) -> void:
 		prompt.text = jobs.prompt()
 	elif near.get("kind", "") == "door" and npc_near.is_empty() and not shop.visible:
 		prompt.text = JobModel.join_prompt(prompt.text, jobs.prompt())   # J works on the doorstep, E goes in
+	if not _indoors() and not shop.visible and not car.driving and near.is_empty() and npc_near.is_empty() and commute.prompt() != "":
+		prompt.text = commute.prompt()
 	if prompt.text == "" and not _indoors() and not car.driving and player.position.distance_to(_stall_pos()) < StallTheft.REACH:
 		prompt.text = "T: Swipe something (risky)"
 	var an_near := animals.near(player.position)
@@ -1035,6 +1045,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			dialogue.open(nn["npc"], nn["activity"])
 			if String(nn.get("id", "")) == "vance":
 				story_view.event("vance_talk")
+			return
+		if it.is_empty() and not _indoors() and commute.greet():
 			return
 		var an := animals.near(player.position)
 		if it.is_empty() and not an.is_empty():

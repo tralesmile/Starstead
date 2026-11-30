@@ -23,7 +23,7 @@ func setup(p: Node2D) -> void:
 		n.add_child(s)
 		n.add_child(World.make_shadow(18))
 		add_child(n)
-		dogs.append({"node": n, "sprite": s, "route": px, "idx": 1, "chase": false, "cd": 0.0, "t": 0.0})
+		dogs.append({"node": n, "sprite": s, "route": px, "idx": 1, "chase": false, "cd": 0.0, "wind": -1.0, "t": 0.0})
 
 func _process(delta: float) -> void:
 	if player == null:
@@ -35,18 +35,23 @@ func _process(delta: float) -> void:
 		d["chase"] = YardGuard.sees(n.position, player.position, pc)
 		var target: Vector2 = player.position if bool(d["chase"]) else d["route"][d["idx"]]
 		var old := n.position
-		n.position = YardGuard.step(n.position, target, bool(d["chase"]), delta)
+		if not (TelegraphMath.winding(d) and bool(d["chase"])):   # planted while winding up
+			n.position = YardGuard.step(n.position, target, bool(d["chase"]), delta)
 		d["idx"] = YardGuard.next_waypoint(int(d["idx"]), n.position, d["route"])
 		d["t"] = float(d["t"]) + delta * (8.0 if bool(d["chase"]) else 4.0)
 		var s: Sprite2D = d["sprite"]
 		s.frame = int(d["t"]) % 2
 		if absf(n.position.x - old.x) > 0.01:
 			s.flip_h = n.position.x < old.x
-		if YardGuard.can_bite(n.position, player.position, float(d["cd"])) and bool(d["chase"]):
-			d["cd"] = YardGuard.BITE_COOLDOWN
+		var ev := YardGuard.attack_tick(d, n.position, player.position, bool(d["chase"]), delta)
+		show_windup(d)
+		if ev == TelegraphMath.HIT:
 			GameState.energy.value = maxf(0.0, GameState.energy.value - YardGuard.BITE_COST)
 			if player.has_method("push"):
 				player.push(n.position, 1.2)
 			if player.has_method("shake"):
 				player.shake(1.5, 0.2)
 			message.emit("A guard dog bit you! -%d energy" % int(YardGuard.BITE_COST))
+
+func show_windup(d: Dictionary) -> void:
+	TelegraphMark.show_on(d["node"], d["sprite"], TelegraphMath.progress(d, TelegraphMath.DOG_WINDUP), 28.0)

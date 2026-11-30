@@ -17,6 +17,15 @@ static func step(pos: Vector2, target: Vector2, star_n: int, dt: float) -> Vecto
 static func arrests(pos: Vector2, target: Vector2) -> bool:
 	return pos.distance_to(target) <= ARREST_RADIUS
 
+static func arrest_tick(state: Dictionary, pos: Vector2, target: Vector2, dt: float) -> int:
+	## Telegraphed grab (TelegraphMath event): the arrest happens only on HIT. state: TelegraphMath.new_state().
+	state["cd"] = maxf(0.0, float(state["cd"]) - dt)
+	var ev := TelegraphMath.step(state, dt, pos.distance_to(target), ARREST_RADIUS, ARREST_RADIUS + TelegraphMath.GRACE,
+		TelegraphMath.COP_WINDUP, float(state["cd"]) <= 0.0)
+	if ev == TelegraphMath.MISS:
+		state["cd"] = TelegraphMath.MISS_COOLDOWN
+	return ev
+
 static func sees(pos: Vector2, target: Vector2) -> bool:
 	return pos.distance_to(target) <= SIGHT
 

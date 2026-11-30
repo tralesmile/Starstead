@@ -241,32 +241,6 @@ def workshop():
     save(im, "workshop.png")
 
 
-def car():
-    W, H = 28, 16
-    im, d = new(W, H)
-    BODY = [(120, 34, 38), (176, 52, 52), (214, 84, 72)]
-    # wheels peeking out
-    for x in (5, 19):
-        for y in (0, 12):
-            d.rectangle([x, y, x + 5, y + 3], fill=(26, 24, 26), outline=OUT)
-            d.line([x + 1, y + 1, x + 4, y + 1], fill=(70, 68, 70))
-    # body: rounded
-    d.rounded_rectangle([1, 2, 26, 13], radius=4, fill=BODY[1], outline=OUT)
-    d.line([4, 3, 22, 3], fill=BODY[2])                                       # top-left highlight
-    d.line([3, 12, 23, 12], fill=BODY[0])
-    # hood line & bonnet
-    d.line([19, 4, 19, 11], fill=BODY[0])
-    # cabin roof (lighter), windshield front, rear window back
-    d.rounded_rectangle([8, 4, 19, 11], radius=2, fill=BODY[2], outline=OUT)
-    d.rectangle([17, 5, 19, 10], fill=(120, 190, 220), outline=OUT)           # windshield
-    d.point([18, 6], fill=(220, 244, 250))
-    d.rectangle([7, 5, 8, 10], fill=(86, 130, 160), outline=OUT)             # rear window
-    # lights
-    d.rectangle([25, 3, 26, 4], fill=GLOW[2]); d.rectangle([25, 11, 26, 12], fill=GLOW[2])
-    d.rectangle([1, 3, 1, 4], fill=(230, 50, 40)); d.rectangle([1, 11, 1, 12], fill=(230, 50, 40))
-    save(im, "car.png")
-
-
 def skid():
     im, d = new(12, 12)
     cx = cy = 5.5
@@ -281,4 +255,4 @@ def skid():
 
 if __name__ == "__main__":
     os.makedirs(SPR, exist_ok=True)
-    house(); barn(); workshop(); car(); skid()
+    house(); barn(); workshop(); skid()   # the car is tools/gen_car.py

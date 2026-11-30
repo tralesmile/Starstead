@@ -3,7 +3,7 @@ extends RefCounted
 ## Pure car-theft rules: parked cars along the Port Halden kerbs (a different set each day), hot-wiring odds by
 ## street skill and lock, the owner/alarm reaction, and what the garage chop shop pays for a hot car.
 
-const REACH := 40.0
+const REACH := 52.0
 const ROWS := [-1, 1, -13 + 0, 12, 14]   # kerb rows along the E-W streets
 const XS := [168, 172, 176, 180, 184, 188, 196, 200, 204, 208, 212, 216]
 const LOCKS := ["basic", "alarmed", "hardened"]

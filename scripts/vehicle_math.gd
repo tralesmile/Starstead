@@ -70,8 +70,8 @@ static func wheel_points(pos: Vector2, heading: float) -> Array[Vector2]:
 	## Rear wheel contact points for skid marks.
 	var f := forward(heading)
 	var s := f.orthogonal()
-	var back := pos - f * 9.0
-	return [back + s * 5.0, back - s * 5.0]
+	var back := pos - f * 17.0
+	return [back + s * 13.0, back - s * 13.0]
 
 const HEALTH_MAX := 100.0
 const REPAIR_WOOD_PER_25 := 2

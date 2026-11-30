@@ -83,14 +83,25 @@ func _process(delta: float) -> void:
 		_sync_cops()
 	for c in cops:
 		var cn := c as Node2D
+		if not cn.has_meta("grab"):
+			cn.set_meta("grab", TelegraphMath.new_state())
+		var grab: Dictionary = cn.get_meta("grab")
 		if combat != null and combat.is_down(cn):
+			grab["wind"] = -1.0
+			show_windup(cn)
 			continue  # knocked out
 		var before := cn.position
+		# an officer keeps running while reaching: planting here would let any walker slip a 5-star arrest
 		cn.position = PoliceModel.step(cn.position, player.position, n, delta)
 		_animate(cn, cn.position - before, delta)
-		if PoliceModel.arrests(cn.position, player.position):
+		var ev := PoliceModel.arrest_tick(grab, cn.position, player.position, delta)
+		show_windup(cn)
+		if ev == TelegraphMath.HIT:
 			_arrest()
 			return
+
+func show_windup(cn: Node2D) -> void:
+	TelegraphMark.show_on(cn, cn.get_node("Sprite") as Sprite2D, TelegraphMath.progress(cn.get_meta("grab"), TelegraphMath.COP_WINDUP), 50.0)
 
 func _animate(cn: Node2D, d: Vector2, delta: float) -> void:
 	var moving := d.length() > 0.01

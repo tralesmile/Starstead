@@ -47,3 +47,6 @@
 - Run 48: menu code that handles clicks can be dead if an earlier step rewrites the event: test clicks by pushing a real mouse event under xvfb (headless does not move the mouse; use warp_mouse + push_input). Demo flags that call handle() directly hide this.
 - Run 48: in tools/check.sh two specs without a space between them silently become one broken screen that still prints "ok": count the ok names after adding a screen.
 - Run 49: to check a faint overlay (shadows), set its alpha to 1.0 for one screenshot to see its shape and position, then restore. For real-input QA use scripts/input_check.gd and add a step whenever a new menu takes keys or clicks.
+- Run 50: when resizing a sprite, grep every distance constant tied to it (collider, enter reach, hit radius, lane offset, follow gap, labels). A child Label of a rotating body needs its POSITION counter-rotated too, not just its rotation.
+- Run 50: a subagent's tests can pass while a game rule breaks (planted police could never arrest a walker). Give timing changes a chase or play-through test and read the diff.
+- Run 50: hiding a StaticBody2D does not remove its collision; disable the shape too.

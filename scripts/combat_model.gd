@@ -80,6 +80,7 @@ static func combo_weapon(w: Dictionary, combo: int) -> Dictionary:
 	## The weapon as modified by the chain length before this swing (0 = first hit).
 	var c := clampi(combo, 0, COMBO_MAX - 1)
 	var out := w.duplicate()
+	out["finisher"] = c >= COMBO_MAX - 1
 	out["dmg"] = float(w["dmg"]) * (1.0 + COMBO_STEP * c)
 	out["force"] = float(w["force"]) * (1.0 + (0.5 if c >= COMBO_MAX - 1 else 0.0))
 	return out

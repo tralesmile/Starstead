@@ -60,7 +60,7 @@ func _do(i: int) -> void:
 			msg = "Tank full (-$%d)" % cost
 		2:
 			GameState.car_paint = GarageModel.next_paint(GameState.car_paint)
-			car.sprite.modulate = GarageModel.PAINTS[GameState.car_paint]["color"]
+			car.sprite.set_paint(GarageModel.PAINTS[GameState.car_paint]["color"])
 			msg = "Painted %s (-$%d)" % [GarageModel.PAINTS[GameState.car_paint]["name"], cost]
 
 func handle(e: InputEvent) -> bool:

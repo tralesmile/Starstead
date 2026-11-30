@@ -704,10 +704,14 @@ func club_swing(damage: float, reach: float, force: float) -> int:
 		if not CombatModel.in_swing(origin, face, bp, reach):
 			continue
 		hits += 1
+		var kind: String = d.get("kind", "bat")
+		nodes.append(HitSparkFx.spawn(world, TelegraphMath.contact_point(origin, bp, 9.0), TelegraphMath.material_for(kind)))
 		var dmg: float = CaveModel.crab_damage(damage) if d.get("kind", "bat") == "crab" else damage
 		_hurt_monster(b, dmg, (bp - origin).normalized() * 220.0 * force)
 	if boss != null and boss.club_swing(origin, face, damage, reach):
 		hits += 1
+		var girth := TelegraphMath.contact_point(origin, boss.model.pos + Vector2(0, -20), 22.0)
+		nodes.append(HitSparkFx.spawn(world, girth, TelegraphMath.material_for("warden")))
 	return hits
 
 func _hurt_monster(b: Dictionary, dmg: float, knock: Vector2) -> void:
@@ -724,6 +728,11 @@ func _hurt_monster(b: Dictionary, dmg: float, knock: Vector2) -> void:
 			monster_down.emit(String(d["kind"]), d["pos"])
 		(b["node"] as Node).queue_free()
 		bats.erase(b)
+
+func show_windup(b: Dictionary) -> void:
+	var kind: String = b["data"].get("kind", "bat")
+	var k := TelegraphMath.progress(b["data"], float(TelegraphMath.WINDUPS[kind]))
+	TelegraphMark.show_on(b["node"], b["sprite"], k, 30.0)
 
 func rel() -> Vector2i:
 	return model_cell(player.position)
@@ -766,7 +775,9 @@ func _process(d: float) -> void:
 		var data: Dictionary = b["data"]
 		var old: Vector2 = data["pos"]
 		var kind: String = data.get("kind", "bat")
-		if kind == "bat":
+		if TelegraphMath.winding(data) and float(data["down"]) <= 0.0:
+			data["vel"] = Vector2.ZERO   # planted while winding up
+		elif kind == "bat":
 			CaveModel.bat_step(data, pp + Vector2(0, -10), d)
 		else:
 			CaveModel.crawler_step(data, pp, d)
@@ -782,7 +793,8 @@ func _process(d: float) -> void:
 		if kind != "bat" and (data["vel"] as Vector2).x != 0.0:
 			spr.flip_h = (data["vel"] as Vector2).x < 0.0
 		spr.modulate = spr.modulate.lerp(Color.WHITE, 0.2)
-		var dmg: float = CaveModel.bat_bite(data, pp + Vector2(0, -10)) if kind == "bat" else CaveModel.crawler_bite(data, pp)
+		var dmg := CaveModel.attack_tick(data, pp + Vector2(0, -10) if kind == "bat" else pp, d)
+		show_windup(b)
 		if dmg > 0.0:
 			bitten.emit(dmg)
 			if not riding:

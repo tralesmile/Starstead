@@ -21,7 +21,7 @@ var markers: Array = []
 var gate_nodes: Array[Node2D] = []
 var gates: Array = []               # start line centres (px): the circuit line and the homestead track line
 var rival_nodes: Dictionary = {}
-const RIVAL_TINT := {"rival": Color(0.55, 0.75, 1.3), "rival2": Color(1.3, 1.2, 0.45)}
+const RIVAL_TINT := {"rival": Color(0.24, 0.46, 0.86), "rival2": Color(0.97, 0.79, 0.20)}
 
 func setup(c: CarView, w: World, g: WorldGen, hud: Node) -> void:
 	car = c
@@ -82,11 +82,11 @@ func start() -> void:
 	var k := 0
 	for id in rivals:
 		model.add_racer(id)
-		rivals[id]["pos"] = CircuitModel.grid_slots(k + 1) if circuit else car.position + Vector2(0, 28 + 26 * k)
-		var rn := Sprite2D.new()
-		rn.texture = load("res://assets/sprites/car.png")
-		rn.offset = Vector2(0, -6)
-		rn.modulate = RIVAL_TINT.get(id, Color.WHITE)
+		rivals[id]["pos"] = CircuitModel.grid_slots(k + 1) if circuit else car.position + Vector2(0, 38 + 34 * k)
+		var rn := Node2D.new()
+		var rs := CarSprite.new()
+		rs.set_paint(RIVAL_TINT.get(id, Color.WHITE))
+		rn.add_child(rs)
 		rn.position = rivals[id]["pos"]
 		world.add_child(rn)
 		rival_nodes[id] = rn
@@ -135,14 +135,14 @@ func _process(delta: float) -> void:
 		var rcp: int = model.racers[id]["cp"]
 		rivals[id]["pos"] = RaceModel.ai_step(rivals[id]["pos"], model.checkpoints[rcp], float(rivals[id]["speed"]), delta)
 		model.update(id, rivals[id]["pos"], t)
-		var rn2: Sprite2D = rival_nodes[id]
+		var rn2: Node2D = rival_nodes[id]
 		var dv: Vector2 = rivals[id]["pos"] - rn2.position
 		if dv.length() > 0.1:
 			rn2.rotation = dv.angle()
 		rn2.position = rivals[id]["pos"]
 	var best_slip := 1.0
 	for id2 in rivals:
-		var rn3: Sprite2D = rival_nodes[id2]
+		var rn3: Node2D = rival_nodes[id2]
 		best_slip = maxf(best_slip, VehicleMath.slipstream(car.position, car.heading, rn3.position, rn3.rotation))
 	car.slip = best_slip
 	for i in markers.size():

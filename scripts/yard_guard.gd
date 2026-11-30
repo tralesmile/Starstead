@@ -40,3 +40,13 @@ static func next_waypoint(idx: int, dog: Vector2, route_px: Array) -> int:
 
 static func can_bite(dog: Vector2, player: Vector2, cooldown: float) -> bool:
 	return cooldown <= 0.0 and dog.distance_to(player) <= BITE_RADIUS
+
+static func attack_tick(state: Dictionary, dog: Vector2, player: Vector2, chasing: bool, dt: float) -> int:
+	## Telegraphed bite (TelegraphMath event). Leaving the fence calls it off; state["cd"] is the cooldown.
+	var ev := TelegraphMath.step(state, dt, dog.distance_to(player), BITE_RADIUS, BITE_RADIUS + TelegraphMath.GRACE,
+		TelegraphMath.DOG_WINDUP, float(state["cd"]) <= 0.0, not chasing)
+	if ev == TelegraphMath.HIT:
+		state["cd"] = BITE_COOLDOWN
+	elif ev == TelegraphMath.MISS:
+		state["cd"] = TelegraphMath.MISS_COOLDOWN
+	return ev

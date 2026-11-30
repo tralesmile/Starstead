@@ -5,11 +5,11 @@ extends RefCounted
 ## Roads come from RoadNet (branch polylines + the east-west spine); the view does the drawing.
 
 const CELL := 32.0
-const LANE := 15.0           # px right of the road centre line for cars
-const VERGE := 26.0          # px from the centre line for walkers (the road is 64 px wide)
-const STOP_GAP := 46.0       # px to the thing ahead at which a car is stopped
-const FREE_GAP := 150.0      # px beyond which a car ignores it
-const BAND := 24.0           # half-width of the strip ahead that counts as "in my way"
+const LANE := 17.0           # px right of the road centre line for cars
+const VERGE := 38.0          # px from the centre line for walkers (the road is 64 px wide)
+const STOP_GAP := 88.0       # px to the thing ahead at which a car is stopped
+const FREE_GAP := 210.0      # px beyond which a car ignores it
+const BAND := 28.0           # half-width of the strip ahead that counts as "in my way"
 const HONK_AFTER := 2.2      # s blocked before the driver leans on the horn
 const SPAWN_MIN := 420.0     # px from the player: cars appear out of sight...
 const SPAWN_MAX := 640.0

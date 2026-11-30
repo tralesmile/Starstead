@@ -119,6 +119,34 @@ func _run() -> void:
 	await _frames(2)
 	_expect(not m.swing_hit.busy() and m.combat.cd > 0.0, "the club blow lands a moment later")
 
+	var car: CarView = m.car
+	var home: Vector2 = car.position
+	m.player.position = home + Vector2(0, 28)
+	await _frames(3)
+	await _tap(KEY_E)
+	_expect(car.driving, "E gets into the car from its side")
+	_key(KEY_W, true)
+	await _frames(4)
+	_key(KEY_W, false)
+	_expect(car.position.distance_to(home) > 6.0, "W drives the bigger car off its parking spot")
+	for i in 40:
+		if car.vel.length() < 30.0:
+			break
+		await _frames(1)
+	await _tap(KEY_E)
+	_expect(not car.driving and not CarBody.in_footprint(m.player.position - car.position, car.heading, 4.0), "E gets out beside the bodywork")
+	var stepped := false
+	for code in [KEY_D, KEY_A, KEY_S, KEY_W]:
+		var was2: Vector2 = m.player.position
+		_key(code, true)
+		await _frames(4)
+		_key(code, false)
+		await _frames(3)
+		if m.player.position.distance_to(was2) > 8.0:
+			stepped = true
+			break
+	_expect(stepped, "and can walk away")
+
 	var total := passed + failed
 	if failed == 0:
 		print("INPUT CHECK ok %d/%d" % [passed, total])

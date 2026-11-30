@@ -69,6 +69,9 @@ func attack(weapon_id: String) -> int:
 		if not CombatModel.in_swing(origin, face, node.position + Vector2(0, -8), float(w["range"])):
 			continue
 		hits += 1
+		# chest height on both; cops wear vests
+		HitSparkFx.spawn(node.get_parent(), TelegraphMath.contact_point(player.position + Vector2(0, -18), node.position + Vector2(0, -18), 9.0),
+			TelegraphMath.material_for("cop" if t[2] else "person"), bool(w["finisher"]))
 		_hurt(node, s, float(w["dmg"]), float(w["force"]), player.position)
 	if hunt_cb.is_valid():
 		hits += int(hunt_cb.call(origin, face, w))
@@ -108,7 +111,7 @@ func _car_hits(delta: float) -> void:
 		targets.append_array(extra_targets.call())
 	for t in targets:
 		var node: Node2D = t[0]
-		if not is_instance_valid(node) or node.position.distance_to(car.position) > 26.0:
+		if not is_instance_valid(node) or not CarBody.in_footprint(node.position - car.position, car.heading, 7.0):
 			continue
 		var cd2 := float(car_cd.get(node, 0.0))
 		if cd2 > 0.0:

@@ -1,0 +1,71 @@
+class_name CarSprite
+extends Node2D
+## A car drawn from 32 headings in three layers (wheels, tinted paint, trim). Add it as a child of any node that
+## rotates with the car's heading: it stays upright and picks the matching frame. feed() drives the sprung body.
+
+const OFFSET := Vector2(0, -6)   # puts the sheet's ground point (40,44) on the node origin
+static var _tex: Array = []
+
+var wheels: Sprite2D
+var paint: Sprite2D
+var trim: Sprite2D
+var _body: Node2D
+var _spring := CarBody.rest()
+var _prev_vel := Vector2.ZERO
+var _heading := 0.0
+
+func _init() -> void:
+	if _tex.is_empty():
+		for n in ["wheels", "paint", "trim"]:
+			_tex.append(load("res://assets/sprites/car_%s.png" % n))
+	wheels = _layer(_tex[0])
+	add_child(wheels)
+	_body = Node2D.new()
+	add_child(_body)
+	paint = _layer(_tex[1])
+	_body.add_child(paint)
+	trim = _layer(_tex[2])
+	_body.add_child(trim)
+	set_paint(GarageModel.PAINTS[0]["color"])
+
+func _layer(t: Texture2D) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = t
+	s.hframes = 8
+	s.vframes = 4
+	s.offset = OFFSET
+	return s
+
+func set_paint(c: Color) -> void:
+	paint.modulate = c
+
+func feed(vel: Vector2, heading: float, delta: float) -> void:
+	## Call once per frame with the car's velocity: the body leans, dives and settles.
+	_spring = CarBody.step(_spring, CarBody.accel(_prev_vel, vel, heading, delta), delta)
+	_prev_vel = vel
+
+func settle(vel: Vector2 = Vector2.ZERO) -> void:
+	## After a teleport (restore, race grid, hot-wire) so the jump is not read as a crash.
+	_spring = CarBody.rest()
+	_prev_vel = vel
+
+func lean() -> Vector2:
+	return CarBody.lean_offset(_spring, _heading)
+
+func _ready() -> void:
+	_sync()
+
+func _process(_delta: float) -> void:
+	_sync()
+
+func _sync() -> void:
+	var p := get_parent() as Node2D
+	if p == null:
+		return
+	_heading = p.global_rotation
+	rotation = -_heading
+	var f := CarBody.frame_for(_heading)
+	wheels.frame = f
+	paint.frame = f
+	trim.frame = f
+	_body.position = lean().round()

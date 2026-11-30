@@ -250,10 +250,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 50 queue (PLAYTEST run)
-- [ ] Run 50 graphics: cars drawn at a believable size, 3/4 view from 32 headings (owner 2026-11-18 "car good but small") (CLAIMED 2026-11-30)
-- [ ] Run 50 physics/feel: car body leans in corners, dives on braking, squats on power (CLAIMED 2026-11-30)
-- [ ] Run 50 Phase 3 slice: Port Halden residents commute in the street on daily routines (CLAIMED 2026-11-30)
-- [ ] Run 50 combat feel: club hit sparks on the contact point + wind-up telegraphs (CLAIMED 2026-11-30)
+- [x] Run 50 graphics: cars at a believable size (about 58x32 px, was 28x16), 3/4 voxel renders from 32 headings with tinted paint, separate wheels and trim (tools/gen_car.py, CarSprite); colliders, lanes, traffic gaps, E reach, exit spot, lights and skid marks resized. [ ] next: other body styles (pickup, van, police car, race car), open doors, damage dents
+- [x] Run 50 physics/feel: sprung car body leans out of corners, dives under braking, squats on power and rocks back on crashes (CarBody, tested). [ ] next: hands-on strength, heave over kerbs, same lean on bikes and the cart
+- [x] Run 50 Phase 3 slice: named Port Halden residents commute on daily routines, E greets them (Commute/CommuteView, data/commutes.json, tested). [ ] next: homebody errands, weekend routines, residents react to cars and crime
+- [x] Run 50 combat feel: contact-point hit sparks; cops, dogs and mine monsters wind up before they land (TelegraphMath, tested; cops keep running while they reach). [ ] next: boar telegraph, arrow sparks, mine combo finisher
+- [x] Run 50 fixes: goal text sent new players to the wrong rod key (6, now 7); a stolen parked car stayed solid and invisible; the BEEP label swung round with the car. [ ] next: goal text and hints read the rebound keys
+- [x] Run 50 is a PLAYTEST run (docs/PLAYTEST.md checklist)
 
 ## Run 49 queue
 - [x] Run 49 Phase 3 slice (building system): villagers walk into your Farm Shop by day (same daily quota as the night sale), Kitchen (stove + table) and Smithy (anvil + quench tub) rooms (ShopVisit, tested). [ ] next: shoppers who react to what is on the shelves (emote bubbles), barn and sports-venue rooms
@@ -305,6 +307,7 @@ Houses, buildings, graphics (5, 10)
 - Weakest vs comparables (2026-11-17): Palworld/Core Keeper have creature variety + base building loops; we have 2 species and no pen/barn use. Next: cow/sheep in a fenced pen at the barn, gear UI, dogs for robbery defence.
 - Cops cannot fight back yet (no player health): add player HP/knock-out + hospital fee | 2026-11-17
 (runner appends here: idea, source link, date)
+- Run 50: vehicles by sprite stacking (search returned titles only): https://voidedpixels.itch.io/superfluous-sand/devlog/161222/the-magic-of-sprite-stacking , https://edusilvart.itch.io/sprite-stack-cars . Applied the same idea offline: our own voxel model pre-rendered to 32 headings (no outside art used). Idea: more body styles from the same renderer | 2026-11-30
 - Run 44: cycling drafting primer and a drafting-based board game as references for pack tactics (search returned titles only): https://efprocycling.com/cycling-101/tour-de-france-primer-drafting , https://meeplemountain.com/boardgame/breaking-away . Idea: team-mate riders who pull for you, and named rival personalities across a season | 2026-11-26
 - Town layout generators (house footprints along roads, plaza first) | https://forum.godotengine.org/t/procedural-environment-generation-in-godot-a-whole-city/5296 | 2026-11-17
 - Weakest vs comparables (2026-11-17): town is buildings with locked doors and no interiors; next: enterable house/shop interiors, then robbery slice.

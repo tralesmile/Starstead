@@ -182,6 +182,7 @@ func hunt(origin: Vector2, face: Vector2, weapon: Dictionary) -> int:
 		if not CombatModel.in_swing(origin, face, node.position + Vector2(0, -6), float(weapon["range"])):
 			continue
 		hits += 1
+		HitSparkFx.spawn(node.get_parent(), TelegraphMath.contact_point(origin, node.position + Vector2(0, -8), 8.0), "flesh", bool(weapon.get("finisher", false)))
 		_wound(c, float(weapon["dmg"]), origin, float(weapon["force"]))
 	return hits
 

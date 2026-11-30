@@ -1,0 +1,115 @@
+class_name CommuteView
+extends Node2D
+## Draws the named residents on their way (rules in Commute): a villager sprite with a name tag.
+## Visual only. Positions come straight from the clock, so arriving mid-trip finds them mid-trip.
+
+const TAG_REACH := 110.0   # px: name tags show this close (always with --commute-demo)
+
+signal message(text: String)
+var world: Node2D
+var player: Node2D
+var grudge_cb: Callable   # (home id) -> true when that house remembers a robbery
+var tags_always := false
+var bodies: Dictionary = {}   # name -> {node, sprite, tag, outfit, face, t, info}
+var _held: Dictionary = {}    # name -> seconds they keep standing to chat
+
+func setup(w: Node2D, p: Node2D) -> void:
+	world = w
+	player = p
+	tags_always = Array(OS.get_cmdline_user_args()).any(func(a: String): return a.begins_with("--commute-demo"))
+
+func clear() -> void:
+	for k in bodies:
+		(bodies[k]["node"] as Node2D).queue_free()
+	bodies.clear()
+	_held.clear()
+
+func _process(delta: float) -> void:
+	if player == null:
+		return
+	var pc := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
+	if not CityFolk.active(pc):
+		clear()
+		return
+	var seen := {}
+	for info in Commute.outside(NpcSchedule.hour_of(GameState.clock.minutes)):
+		var who := String(info["name"])
+		seen[who] = true
+		if not bodies.has(who):
+			bodies[who] = _spawn(info)
+		_update(bodies[who], info, delta)
+	for who in bodies.keys():
+		if not seen.has(who):   # went in through a door
+			(bodies[who]["node"] as Node2D).queue_free()
+			bodies.erase(who)
+			_held.erase(who)
+
+func _spawn(info: Dictionary) -> Dictionary:
+	var outfit := NpcLook.outfit_of(String(info["outfit"]))
+	var body := Node2D.new()
+	var s := NpcLook.make_sprite(outfit)
+	if String(info["name"]) == "Ife Okafor":
+		s.scale = Vector2(0.8, 0.8)   # the kid
+	body.add_child(s)
+	var sh := World.make_shadow(20)
+	sh.scale = Vector2(0.6, 0.7)
+	body.add_child(sh)
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 8)
+	l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.8))
+	l.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.03))
+	l.add_theme_constant_override("outline_size", 3)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(160, 12)
+	l.position = Vector2(-80, -60)
+	l.z_index = 20
+	body.add_child(l)
+	body.position = info["pos"]
+	world.add_child(body)
+	return {"node": body, "sprite": s, "tag": l, "outfit": outfit, "face": 0, "t": 0.0, "info": info}
+
+func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
+	var body: Node2D = b["node"]
+	var who := String(info["name"])
+	var before := body.position
+	var hold := float(_held.get(who, 0.0)) - delta
+	if hold > 0.0:   # stopped to chat; they catch up with their timetable afterwards
+		_held[who] = hold
+	else:
+		_held.erase(who)
+		var target: Vector2 = info["pos"]
+		var gap := before.distance_to(target)
+		body.position = target if gap > 160.0 else before.move_toward(target, maxf(gap * 2.0, 40.0) * delta)
+	var d := body.position - before
+	var moving := d.length() > 0.05
+	b["face"] = NpcSchedule.facing_of(d, int(b["face"])) if moving else int(b["face"])
+	b["t"] = float(b["t"]) + delta if moving else 0.0
+	(b["sprite"] as Sprite2D).frame = NpcLook.frame(b["outfit"], b["face"], PlayerMath.walk_frame_hd(float(b["t"]) * 0.8, true) if moving else 0)
+	b["info"] = info
+	var l: Label = b["tag"]
+	l.text = Commute.tag(info)
+	l.visible = tags_always or player.position.distance_to(body.position) < TAG_REACH
+
+func _near() -> Dictionary:
+	var people: Array = []
+	for who in bodies:
+		var p: Dictionary = (bodies[who]["info"] as Dictionary).duplicate()
+		p["pos"] = (bodies[who]["node"] as Node2D).position   # where they are drawn
+		people.append(p)
+	return Commute.nearest(people, player.position)
+
+func prompt() -> String:
+	var p := _near()
+	return "" if p.is_empty() else "E: Greet %s" % p["name"]
+
+func greet() -> bool:
+	var p := _near()
+	if p.is_empty():
+		return false
+	var who := String(p["name"])
+	_held[who] = 2.5
+	var b: Dictionary = bodies[who]
+	b["face"] = NpcSchedule.facing_of(player.position - (b["node"] as Node2D).position, int(b["face"]))
+	var grudge: bool = grudge_cb.is_valid() and bool(grudge_cb.call(String(p["home"])))
+	message.emit(Commute.greeting(p, grudge))
+	return true

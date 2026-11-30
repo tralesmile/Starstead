@@ -5,7 +5,7 @@ extends CharacterBody2D
 
 var player: Player
 var world: Node2D
-var sprite: Sprite2D
+var sprite: CarSprite
 var heading := 0.0
 var vel := Vector2.ZERO
 var driving := false
@@ -54,15 +54,11 @@ var _on_circuit := false
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	sprite = Sprite2D.new()
-	sprite.texture = load("res://assets/sprites/car.png")
-	sprite.offset = Vector2(0, -6)
+	sprite = CarSprite.new()   # carries its own contact shadow
 	add_child(sprite)
-	var sh := World.make_shadow(30)
-	add_child(sh)
 	var cs := CollisionShape2D.new()
 	var rs := RectangleShape2D.new()
-	rs.size = Vector2(24, 12)
+	rs.size = Vector2(52, 26)
 	cs.shape = rs
 	add_child(cs)
 	_smoke = CPUParticles2D.new()
@@ -88,7 +84,7 @@ func _ready() -> void:
 	_engine_smoke.initial_velocity_max = 20.0
 	_engine_smoke.scale_amount_min = 2.5
 	_engine_smoke.scale_amount_max = 6.0
-	_engine_smoke.position = Vector2(12, 0)
+	_engine_smoke.position = Vector2(24, 0)
 	add_child(_engine_smoke)
 	_mud_fx = CPUParticles2D.new()   # dark wet-earth flecks flung up by wheels on soaked grass
 	_mud_fx.emitting = false
@@ -104,11 +100,11 @@ func _ready() -> void:
 	_mud_fx.scale_amount_max = 2.2
 	_mud_fx.color = Color(0.25, 0.17, 0.1, 0.9)
 	add_child(_mud_fx)
-	for sy in [-4.0, 4.0]:
+	for sy in [-9.0, 9.0]:
 		var hl := PointLight2D.new()
 		hl.texture = cone_texture()
 		hl.offset = Vector2(96, 0)
-		hl.position = Vector2(12, sy)
+		hl.position = Vector2(27, sy)
 		hl.color = Color(1.0, 0.94, 0.75)
 		hl.energy = 0.0
 		hl.texture_scale = 0.6
@@ -116,7 +112,7 @@ func _ready() -> void:
 		_head.append(hl)
 		var tl := PointLight2D.new()
 		tl.texture = Lantern.light_texture()
-		tl.position = Vector2(-13, sy * 1.4)
+		tl.position = Vector2(-28, sy * 1.1)
 		tl.color = Color(1.0, 0.15, 0.1)
 		tl.energy = 0.0
 		tl.texture_scale = 0.35
@@ -124,7 +120,7 @@ func _ready() -> void:
 		_tail.append(tl)
 
 func can_enter() -> bool:
-	return not driving and player != null and player.position.distance_to(position) < 34.0
+	return not driving and player != null and CarBody.in_reach(player.position - position, heading)
 
 func enter() -> void:
 	driving = true
@@ -144,11 +140,19 @@ func leave() -> bool:
 	remove_collision_exception_with(player)
 	player.remove_collision_exception_with(self)
 	vel = Vector2.ZERO
-	var side := VehicleMath.forward(heading).orthogonal()
-	player.position = position + side * 24.0
+	player.position = exit_spot()
 	player.sprite.visible = true
 	player.set_physics_process(true)
 	return true
+
+func exit_spot() -> Vector2:
+	## First side of the car with room to stand.
+	var spots := CarBody.exit_spots(heading)
+	for off in spots:
+		var from := Transform2D(0.0, position + off)
+		if not player.test_move(from, Vector2(0.5, 0.0), null, 0.08, true):
+			return position + off
+	return position + spots[0]
 
 func _physics_process(delta: float) -> void:
 	if driving:
@@ -208,12 +212,12 @@ func _physics_process(delta: float) -> void:
 		var cn := get_slide_collision(0).get_normal()
 		var bits := VehicleMath.crash_dust(vel, cn)
 		if bits > 0:
-			impact.emit(position - cn * 14.0, bits)
+			impact.emit(position - cn * 24.0, bits)
 		var cr := VehicleMath.crash_response(vel, cn, heading)
 		vel = cr["vel"]
 		heading += float(cr["spin"])   # nose shoved off the wall, no more dead stop against it
 	rotation = heading
-	sprite.rotation = 0.0
+	sprite.feed(vel, heading, delta)
 	var fwd_speed := vel.dot(VehicleMath.forward(heading))
 	_braking = driving and VehicleMath.is_braking(-Input.get_axis("move_up", "move_down"), fwd_speed, Input.is_action_pressed("use_tool"))
 	var lv := VehicleMath.light_levels(night if driving or vel.length() > 5.0 else night * 0.0, _braking)
@@ -252,10 +256,10 @@ func _physics_process(delta: float) -> void:
 		_engine_smoke.color = Color(0.28, 0.27, 0.27, GearModel.smoke_alpha(health))
 	var splash := VehicleMath.mud_splash(vel.length(), _mud) if driving else 0
 	_mud_fx.emitting = splash > 0
-	_mud_fx.position = -VehicleMath.forward(heading).rotated(-heading) * 12.0
+	_mud_fx.position = Vector2(-24, 0)
 	if splash > 0 and splash != _mud_fx.amount:
 		_mud_fx.amount = splash
-	_smoke.position = -VehicleMath.forward(heading).rotated(-heading) * 10.0
+	_smoke.position = Vector2(-22, 0)
 	if skid:
 		_skid_t -= delta
 		if _skid_t <= 0.0 and world != null:
@@ -290,6 +294,7 @@ func restore(at: Vector2, h: float, f: float, hp: float) -> void:
 	fuel = f
 	health = hp
 	vel = Vector2.ZERO
+	sprite.settle()
 
 func repair(bag: Inventory) -> String:
 	## Spend wood to restore health (all-or-nothing). Returns a message or "".

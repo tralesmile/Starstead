@@ -3,7 +3,8 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo
-## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
+## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
+## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
 var m
 
@@ -367,6 +368,38 @@ func save_roundtrip() -> void:
 		print("SCRIPT save roundtrip failed: loaded=%s wiped=%s differing=%s" % [ok, wiped, bad])
 
 func on_process() -> void:
+	if "--spark-demo" in OS.get_cmdline_user_args():
+		_spark_demo(Engine.get_process_frames())
+	for ca in OS.get_cmdline_user_args():   # QA (--commute-demo=greet|grudge): walk up to a resident and press E
+		if ca == "--commute-demo=greet" or ca == "--commute-demo=grudge":
+			if Engine.get_process_frames() == 20 and not m.commute.bodies.is_empty():
+				var who: String = m.commute.bodies.keys()[0]
+				if ca.ends_with("grudge"):
+					m.robbery.model.house(String(m.commute.bodies[who]["info"]["home"]))["grudge"] = true
+				m.player.position = (m.commute.bodies[who]["node"] as Node2D).position + Vector2(26, 2)
+			if Engine.get_process_frames() == 22:
+				var ev := InputEventAction.new()
+				ev.action = "interact"
+				ev.pressed = true
+				m._unhandled_input(ev)
+				print("COMMUTE greet: ", m.toast.text)
+	if Array(OS.get_cmdline_user_args()).any(func(a: String): return a.begins_with("--commute-demo")) and Engine.get_process_frames() == 3:   # screenshot helper: stand where most residents are walking
+		var hr: float = NpcSchedule.hour_of(GameState.clock.minutes)
+		if absf(hr - roundf(hr)) < 0.05:   # a whole --hour: nudge on so they have stepped out
+			GameState.clock.minutes += 18.0
+		var out := Commute.outside(NpcSchedule.hour_of(GameState.clock.minutes))
+		var best: Array = []
+		for a in out:
+			var group: Array = out.filter(func(b): return absf(b["pos"].x - a["pos"].x) < 180.0 and absf(b["pos"].y - a["pos"].y) < 90.0)
+			if group.size() > best.size():
+				best = group
+		if not best.is_empty():
+			var mid := Vector2.ZERO
+			for g in best:
+				mid += g["pos"] / best.size()
+			m.player.position = mid + Vector2(0, 8)
+		for a in out:
+			print("COMMUTE ", Commute.tag(a), " at ", Vector2i((a["pos"] / 32.0).floor()))
 	if "--fishevent-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:
 		var s: Vector2i = m.fish_event_view.spot
 		print("fish event ", m.event_fish, " at ", s)
@@ -881,6 +914,51 @@ func on_process() -> void:
 		m.player.held_tool = "axe"
 		m.player.facing = PlayerMath.Facing.RIGHT
 		m.player.tool_t = 0.14
+
+## Left of the player an enemy is mid wind-up; right of the player a real club blow lands. Both are then frozen.
+func _spark_demo(frame: int) -> void:
+	var in_mine := "--cave-demo" in OS.get_cmdline_user_args()
+	if in_mine and frame == 3 and not m.cave.active:
+		return
+	if frame == 3 and not in_mine:
+		m.police.add_heat(30.0)
+	if frame != (55 if in_mine else 20):
+		return
+	HitSparkFx.hold = 0.04
+	m.player.facing = PlayerMath.Facing.RIGHT
+	m.player.held_tool = "club"
+	m.player.pose_hold = 0.6
+	var p: Vector2 = m.player.position
+	if in_mine:
+		m.cave.set_process(false)
+		for b in m.cave.bats:
+			b["node"].visible = false
+			b["data"]["pos"] = p + Vector2(0, 500)
+		var spots := {"crab": p + Vector2(30, 0), "slime": p + Vector2(-34, 2)}
+		for kind in spots:
+			m.cave._make_crawler(spots[kind], kind)
+		var hit: Dictionary = m.cave.bats[-2]
+		var wind: Dictionary = m.cave.bats[-1]
+		wind["data"]["wind"] = 0.34
+		m.cave.show_windup(wind)
+		m.cave.club_swing(1.0, 48.0, 0.0)
+		(hit["sprite"] as Sprite2D).modulate = Color.WHITE
+		return
+	m.police.set_process(false)
+	m.yard_dogs.set_process(false)
+	var dog: Dictionary = m.yard_dogs.dogs[0]
+	dog["node"].position = p + Vector2(-34, 4)
+	dog["sprite"].flip_h = false
+	dog["wind"] = 0.34
+	m.yard_dogs.show_windup(dog)
+	var cop: Node2D = m.police.cops[0]
+	for other in m.police.cops:
+		other.position = p + Vector2(0, 600)
+	cop.position = p + Vector2(30, 0)
+	m.combat.combo = 2   # the finisher
+	m.combat.since_hit = 0.0
+	m.combat.cd = 0.0
+	m.combat.attack("club")
 
 func _pose_demo(kind: String) -> void:
 	var phase := 0.15

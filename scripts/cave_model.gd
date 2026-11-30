@@ -365,11 +365,26 @@ static func bat_step(bat: Dictionary, target: Vector2, dt: float) -> void:
 	bat["vel"] = (bat["vel"] as Vector2).move_toward(want, 420.0 * dt)
 	bat["pos"] = (bat["pos"] as Vector2) + (bat["vel"] as Vector2) * dt
 
-static func bat_bite(bat: Dictionary, target: Vector2) -> float:
+static func attack_tick(m: Dictionary, target: Vector2, dt: float) -> float:
+	## One step of a monster's telegraphed bite; returns the energy lost this step (only when a wind-up lands).
+	var kind: String = m.get("kind", "bat")
+	var reach := bite_reach(kind)
+	var ev := TelegraphMath.step(m, dt, (m["pos"] as Vector2).distance_to(target), reach, reach + TelegraphMath.GRACE,
+		float(TelegraphMath.WINDUPS[kind]), float(m["cd"]) <= 0.0, float(m["down"]) > 0.0)
+	if ev == TelegraphMath.MISS:
+		m["cd"] = TelegraphMath.MISS_COOLDOWN
+	if ev != TelegraphMath.HIT:
+		return 0.0
+	return bat_bite(m, target, TelegraphMath.GRACE) if kind == "bat" else crawler_bite(m, target, TelegraphMath.GRACE)
+
+static func bite_reach(kind: String) -> float:
+	return 18.0 if kind == "bat" else 20.0
+
+static func bat_bite(bat: Dictionary, target: Vector2, grace: float = 0.0) -> float:
 	## Energy lost when the bat touches the player (0 when on cooldown, knocked out or far).
 	if float(bat["cd"]) > 0.0 or float(bat["down"]) > 0.0:
 		return 0.0
-	if (bat["pos"] as Vector2).distance_to(target) > 18.0:
+	if (bat["pos"] as Vector2).distance_to(target) > bite_reach("bat") + grace:
 		return 0.0
 	bat["cd"] = BAT_CONTACT
 	return 5.0
@@ -406,10 +421,10 @@ static func crawler_step(m: Dictionary, target: Vector2, dt: float) -> void:
 	m["vel"] = (m["vel"] as Vector2).move_toward(want, 600.0 * dt)
 	m["pos"] = (m["pos"] as Vector2) + (m["vel"] as Vector2) * dt
 
-static func crawler_bite(m: Dictionary, target: Vector2) -> float:
+static func crawler_bite(m: Dictionary, target: Vector2, grace: float = 0.0) -> float:
 	if float(m["cd"]) > 0.0 or float(m["down"]) > 0.0:
 		return 0.0
-	if (m["pos"] as Vector2).distance_to(target) > 20.0:
+	if (m["pos"] as Vector2).distance_to(target) > bite_reach(String(m["kind"])) + grace:
 		return 0.0
 	m["cd"] = 1.2
 	return 4.0 if m["kind"] == "slime" else 7.0

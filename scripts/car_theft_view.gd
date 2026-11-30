@@ -30,23 +30,19 @@ func _build() -> void:
 		(n as Node).queue_free()
 	_nodes.clear()
 	slots = CarTheft.slots(day)
-	var tex: Texture2D = load("res://assets/sprites/car.png")
 	for s in slots:
 		var n := StaticBody2D.new()
 		n.position = (Vector2(s["cell"]) + Vector2(0.5, 0.5)) * 32.0
-		var sh := World.make_shadow(30)
-		n.add_child(sh)
-		var sp := Sprite2D.new()
-		sp.texture = tex
-		sp.offset = Vector2(0, -6)
-		sp.rotation = float(s["heading"])
-		sp.modulate = (GarageModel.PAINTS[int(s["paint"])]["color"] as Color) * Color(0.92, 0.92, 0.92)
+		n.rotation = float(s["heading"])
+		var sp := CarSprite.new()
+		sp.set_paint((GarageModel.PAINTS[int(s["paint"])]["color"] as Color) * Color(0.92, 0.92, 0.92))
 		n.add_child(sp)
 		var cs := CollisionShape2D.new()
 		var rs := RectangleShape2D.new()
-		rs.size = Vector2(26, 14)
+		rs.size = Vector2(52, 26)
 		cs.shape = rs
 		n.add_child(cs)
+		n.set_meta("shape", cs)
 		n.visible = false
 		add_child(n)
 		_nodes[s["id"]] = n
@@ -84,7 +80,7 @@ func try_steal(crowd: int, hour: float) -> bool:
 		toast.emit("The wires won't take. Try again" if not bool(r["alarm"]) else "The wires won't take, and the alarm shrieks!")
 		return true
 	taken.append(s["id"])
-	(_nodes[s["id"]] as Node2D).visible = false
+	_remove_parked(String(s["id"]))
 	hot = s
 	own_pos = car.position
 	own_heading = car.heading
@@ -93,7 +89,7 @@ func try_steal(crowd: int, hour: float) -> bool:
 	car.heading = float(s["heading"])
 	car.vel = Vector2.ZERO
 	car.rotation = car.heading
-	car.sprite.modulate = GarageModel.PAINTS[int(s["paint"])]["color"]
+	car.sprite.set_paint(GarageModel.PAINTS[int(s["paint"])]["color"])
 	car.enter()
 	GameState.rep_street += 2
 	GameState.rep_honest = maxi(0, GameState.rep_honest - 2)
@@ -103,6 +99,12 @@ func try_steal(crowd: int, hour: float) -> bool:
 	else:
 		toast.emit("Engine sparks to life, nobody saw")
 	return true
+
+func _remove_parked(id: String) -> void:
+	## A taken car is gone: hidden AND no longer solid (it used to stay as an invisible wall under your wheels).
+	var n: Node2D = _nodes[id]
+	n.visible = false
+	(n.get_meta("shape") as CollisionShape2D).disabled = true
 
 func can_sell() -> bool:
 	return not hot.is_empty() and car.driving
@@ -123,7 +125,7 @@ func sell() -> int:
 	car.heading = own_heading
 	car.rotation = own_heading
 	car.health = VehicleMath.HEALTH_MAX
-	car.sprite.modulate = GarageModel.PAINTS[own_paint]["color"]
+	car.sprite.set_paint(GarageModel.PAINTS[own_paint]["color"])
 	hot = {}
 	toast.emit("The chop shop pays $%d. Your own car is waiting where you left it." % price)
 	return price
