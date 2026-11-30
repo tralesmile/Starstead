@@ -249,6 +249,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 50 queue (PLAYTEST run)
+- [ ] Run 50 graphics: cars drawn at a believable size, 3/4 view from 32 headings (owner 2026-11-18 "car good but small") (CLAIMED 2026-11-30)
+- [ ] Run 50 physics/feel: car body leans in corners, dives on braking, squats on power (CLAIMED 2026-11-30)
+- [ ] Run 50 Phase 3 slice: Port Halden residents commute in the street on daily routines (CLAIMED 2026-11-30)
+- [ ] Run 50 combat feel: club hit sparks on the contact point + wind-up telegraphs (CLAIMED 2026-11-30)
+
 ## Run 49 queue
 - [x] Run 49 Phase 3 slice (building system): villagers walk into your Farm Shop by day (same daily quota as the night sale), Kitchen (stove + table) and Smithy (anvil + quench tub) rooms (ShopVisit, tested). [ ] next: shoppers who react to what is on the shelves (emote bubbles), barn and sports-venue rooms
 - [x] Run 49 graphics: town, city and circuit buildings get a contact shadow and a sun-cast wedge that swings west to east through the day (BuildingShadow, tested). [ ] next: the same for player-built walls and large props
