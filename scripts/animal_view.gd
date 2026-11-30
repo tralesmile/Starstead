@@ -182,11 +182,14 @@ func hunt(origin: Vector2, face: Vector2, weapon: Dictionary) -> int:
 		if not c["wild"] or not HuntModel.huntable(model.animals, c["id"]):
 			continue
 		var node: Node2D = c["node"]
-		if not CombatModel.in_swing(origin, face, node.position + Vector2(0, -6), float(weapon["range"])):
+		var body := node.position + Vector2(0, -6)
+		if not WeaponMath.strikes(weapon, origin, face, body):
 			continue
 		hits += 1
 		HitSparkFx.spawn(node.get_parent(), TelegraphMath.contact_point(origin, node.position + Vector2(0, -8), 8.0), "flesh", bool(weapon.get("finisher", false)))
-		_wound(c, float(weapon["dmg"]), origin, float(weapon["force"]))
+		if WeaponMath.at_tip(weapon, origin, face, body):
+			WeaponFx.tip_star(node.get_parent(), node.position + Vector2(0, -10))
+		_wound(c, float(weapon["dmg"]) * WeaponMath.damage_scale(weapon, origin, face, body), origin, float(weapon["force"]))
 	return hits
 
 func shot(from: Vector2, to: Vector2, damage: float) -> bool:

@@ -42,3 +42,5 @@
 2026-11-30 | Run 55: the open PLAN item "guards/cameras at the bank" turned out to be built already (the vault wing job) | Ticked it and built city street traffic as the Phase 3 slice instead
 2026-11-30 | Run 55: the first full check failed 4 screens: the road traffic's per-obstacle length list did not grow when city cars were added as obstacles (the unit tests never run the views together) | Fixed and re-ran the whole check
 2026-11-30 | Run 55: E-W city streets are one-way, because cars park on both kerbs and leave one free row | Chosen over removing parked cars (the hot-wiring feature needs them)
+2026-11-30 | Run 56: the dealer subagent chained read-only commands (one with git status) although its brief forbade it | It reported this itself; it reported no commit, push or delete. I reviewed its police diff and tests
+2026-11-30 | Run 56: the chase tests forced two balance choices in the smoke slice: a shorter throw, and an officer who lost you in smoke must get within 150 px (not 220) to spot you again | Kept both; hands-on check listed in PLAYTEST.md

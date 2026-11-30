@@ -784,5 +784,22 @@
   "name": "Hardwood",
   "price": 18,
   "stack": 99
+ },
+ "smoke_bomb": {
+  "name": "Smoke Bomb",
+  "price": 6,
+  "stack": 99
+ },
+ "sword_iron": {
+  "name": "Iron Sword Blade",
+  "price": 150,
+  "stack": 1,
+  "rarity": "silver"
+ },
+ "spear_iron": {
+  "name": "Iron Spearhead",
+  "price": 130,
+  "stack": 1,
+  "rarity": "silver"
  }
 }

@@ -7,6 +7,7 @@ const STAR_SPEED := 8.0         # extra speed per star
 const ARREST_RADIUS := 14.0
 const SIGHT := 220.0
 const SPAWN_RING := 260.0
+const SPOT_AGAIN := 150.0       # an officer who lost you in smoke has to get this close (clear line) to pick you up again
 
 static func speed(star_n: int) -> float:
 	return CHASE_SPEED + STAR_SPEED * star_n
@@ -34,6 +35,42 @@ static func any_sees(cops: Array, target: Vector2) -> bool:
 		if sees(c, target):
 			return true
 	return false
+
+static func track(memo: Dictionary, pos: Vector2, target: Vector2, clouds: Array) -> Dictionary:
+	## One officer's knowledge. memo: {} to start, then {last, lost}; clouds: [{pos, r}] (SmokeMath).
+	## A cloud across the sight line blinds them: they make for the spot where they last saw you, and stay lost
+	## until they really see you again (within SPOT_AGAIN, line clear). Returns {goal, blind}; no arrest while blind.
+	if not memo.has("last"):
+		memo["last"] = target
+		memo["lost"] = false
+	var covered := SmokeMath.any_blocks(clouds, pos, target)
+	if covered:
+		memo["lost"] = true
+	elif bool(memo["lost"]) and pos.distance_to(target) <= SPOT_AGAIN:
+		memo["lost"] = false
+	if not bool(memo["lost"]):
+		memo["last"] = target
+	return {"goal": memo["last"], "blind": bool(memo["lost"])}
+
+static func any_sees_clear(cops: Array, memos: Array, target: Vector2, clouds: Array) -> bool:
+	## any_sees, but an officer whose sight line crosses smoke sees nothing, and one who lost you (memos, same
+	## order as cops, from track) counts only once close enough to pick you up again.
+	for i in cops.size():
+		var reach := SPOT_AGAIN if bool(memos[i].get("lost", false)) else SIGHT
+		if (cops[i] as Vector2).distance_to(target) <= reach and not SmokeMath.any_blocks(clouds, cops[i], target):
+			return true
+	return false
+
+static func chase_tick(memo: Dictionary, grab: Dictionary, pos: Vector2, target: Vector2, star_n: int, dt: float, clouds: Array) -> Dictionary:
+	## One officer's whole frame, used by PoliceView and the chase tests: look, run, reach.
+	## Returns {pos, event (TelegraphMath), blind}. An officer keeps running while reaching: planting here would
+	## let any walker slip a 5-star arrest. A blind one drops any grab already winding up.
+	var look := track(memo, pos, target, clouds)
+	var to := step(pos, look["goal"], star_n, dt)
+	if bool(look["blind"]):
+		grab["wind"] = -1.0
+		return {"pos": to, "event": TelegraphMath.IDLE, "blind": true}
+	return {"pos": to, "event": arrest_tick(grab, to, target, dt), "blind": false}
 
 static func spawn_positions(center: Vector2, n: int) -> Array:
 	var out := []

@@ -26,6 +26,8 @@ var shake_total := 0.2
 var shake_amp := 1.0
 var _last_frame := 0
 var held: Sprite2D
+var _tool_sheet: Texture2D = load("res://assets/sprites/held_tools.png")
+var _spear_tex: Texture2D = load("res://assets/sprites/spear_held.png")
 var refl: Sprite2D
 var fish_pose := -1   # body pose column while casting / reeling (FishingWorldView)
 var bow_drawn := false   # drawn-bow stance while standing still (BowView)
@@ -72,7 +74,7 @@ func _ready() -> void:
 	add_child(refl)
 	held = Sprite2D.new()
 	held.texture = load("res://assets/sprites/held_tools.png")
-	held.hframes = 9
+	held.hframes = held.texture.get_width() / 16   # one 16px frame per held tool
 	held.visible = false
 	held.centered = true
 	add_child(held)
@@ -226,16 +228,31 @@ func swing() -> void:
 	tool_t = swing_total
 	squash_left = 0.22
 
+func _hold_sheet(tex: Texture2D, frames: int) -> void:
+	if held.texture != tex:
+		held.frame = 0
+		held.texture = tex
+		held.hframes = frames
+
 func _update_held() -> void:
 	var f := ToolUse.held_frame(held_tool)
 	if tool_t <= 0.0 or f < 0 or fish_pose >= 0:
 		held.visible = false
 		return
 	held.visible = true
-	held.frame = f
-	held.flip_h = facing == PlayerMath.Facing.LEFT
 	var k := PoseMath.progress(tool_t, swing_total)
 	var col := PoseMath.frame(held_tool, k)
+	if held_tool == "spear":   # its own long sprite, laid along the way you face and pushed through the fists
+		_hold_sheet(_spear_tex, 1)
+		held.flip_h = false
+		held.offset = Vector2(6, 0)
+		held.position = PoseMath.grip(col, facing) * sprite.scale + PoseMath.reach_offset(held_tool, k, facing).round()
+		held.z_index = -1 if PoseMath.behind(col, facing) else 1
+		held.rotation = CombatModel.facing_vec(facing).angle()
+		return
+	_hold_sheet(_tool_sheet, _tool_sheet.get_width() / 16)
+	held.frame = f
+	held.flip_h = facing == PlayerMath.Facing.LEFT
 	if PoseMath.has_grip(col):   # posed tools: the handle sits in the drawn fists
 		held.offset = PoseMath.grip_offset(held_tool, held.flip_h)
 		held.position = PoseMath.grip(col, facing) * sprite.scale

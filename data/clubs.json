@@ -4,5 +4,13 @@
  },
  "club_iron": {
   "dmg_mult": 1.8
+ },
+ "sword_iron": {
+  "for": "sword",
+  "dmg_mult": 1.4
+ },
+ "spear_iron": {
+  "for": "spear",
+  "dmg_mult": 1.35
  }
 }

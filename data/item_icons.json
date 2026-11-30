@@ -130,5 +130,10 @@
  "pine_cone": 113,
  "sap": 114,
  "hardwood": 115,
- "franchise_deed": 77
+ "smoke_bomb": 116,
+ "sword_iron": 117,
+ "spear_iron": 118,
+ "franchise_deed": 77,
+ "sword": 119,
+ "spear": 120
 }

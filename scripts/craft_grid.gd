@@ -12,14 +12,23 @@ static func cell_rect(i: int) -> Rect2:
 const LIST_ORIGIN := Vector2(150, 60)
 const LIST_ROW := 34.0
 const LIST_MAX := 8   # more rows than this would leave the 360px screen: switch to the two-column grid
+const TIGHT_MAX := 16   # past this the two columns need slightly shorter rows to stay on screen
+const TIGHT_ROW := 29.0
 
 static func list_rect(i: int, count: int) -> Rect2:
 	## Row i of a stove/anvil style menu: a single column, or the craft grid when the list is long.
+	if count > TIGHT_MAX:
+		var step := Vector2(CELL.x, TIGHT_ROW)
+		return Rect2(GRID + Vector2(i % COLS, i / COLS) * step, step - Vector2(4, 2))
 	if count > LIST_MAX:
 		return cell_rect(i)
 	return Rect2(LIST_ORIGIN + Vector2(0, i * LIST_ROW), Vector2(340, LIST_ROW - 3))
 
 static func list_panel(count: int) -> Rect2:
+	if count > TIGHT_MAX:
+		var tight := panel_rect(count)
+		tight.size.y = 52.0 + ((count + COLS - 1) / COLS) * TIGHT_ROW
+		return tight
 	if count > LIST_MAX:
 		return panel_rect(count)
 	return Rect2(LIST_ORIGIN - Vector2(10, 34), Vector2(360, 60.0 + count * LIST_ROW))

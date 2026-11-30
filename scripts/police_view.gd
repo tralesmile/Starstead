@@ -13,6 +13,7 @@ var hud: WantedHud
 var home := Vector2.ZERO
 var gen: WorldGen
 var combat: CombatView
+var smoke: SmokeView   # smoke bombs: clouds hide the player from officers
 
 func setup(w: Node2D, p: Node2D, hud_parent: Node, g: WorldGen) -> void:
 	world = w
@@ -75,10 +76,12 @@ func _process(delta: float) -> void:
 	var cp: Array = []
 	for c in cops:
 		cp.append((c as Node2D).position)
-	heat = WantedMath.decay(heat, delta, PoliceModel.any_sees(cp, player.position), ReputationModel.decay_mult(GameState.rep_honest, GameState.rep_street))
+	var clouds: Array = [] if smoke == null else smoke.circles()
+	var memos: Array = cops.map(func(c: Node2D) -> Dictionary: return c.get_meta("memo", {}))
+	heat = WantedMath.decay(heat, delta, PoliceModel.any_sees_clear(cp, memos, player.position, clouds), ReputationModel.decay_mult(GameState.rep_honest, GameState.rep_street))
 	var n := stars()
 	hud.heat = heat
-	hud.seen = PoliceModel.any_sees(cp, player.position)
+	hud.seen = PoliceModel.any_sees_clear(cp, memos, player.position, clouds)
 	if n != WantedMath.stars(heat) or cops.size() != WantedMath.police_count(n):
 		_sync_cops()
 	for c in cops:
@@ -89,16 +92,37 @@ func _process(delta: float) -> void:
 		if combat != null and combat.is_down(cn):
 			grab["wind"] = -1.0
 			show_windup(cn)
+			_show_lost(cn, false)
 			continue  # knocked out
+		if not cn.has_meta("memo"):
+			cn.set_meta("memo", {})
 		var before := cn.position
-		# an officer keeps running while reaching: planting here would let any walker slip a 5-star arrest
-		cn.position = PoliceModel.step(cn.position, player.position, n, delta)
+		var r := PoliceModel.chase_tick(cn.get_meta("memo"), grab, cn.position, player.position, n, delta, clouds)
+		cn.position = r["pos"]
 		_animate(cn, cn.position - before, delta)
-		var ev := PoliceModel.arrest_tick(grab, cn.position, player.position, delta)
 		show_windup(cn)
-		if ev == TelegraphMath.HIT:
+		_show_lost(cn, r["blind"])
+		if r["event"] == TelegraphMath.HIT:
 			_arrest()
 			return
+
+func _show_lost(cn: Node2D, on: bool) -> void:
+	## A "?" over an officer who has lost you in the smoke.
+	var mark := cn.get_node_or_null("Lost") as Label
+	if mark == null:
+		if not on:
+			return
+		mark = Label.new()
+		mark.name = "Lost"
+		mark.text = "?"
+		mark.z_index = 15
+		mark.position = Vector2(-5, -64)
+		mark.add_theme_font_size_override("font_size", 16)
+		mark.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+		mark.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.05))
+		mark.add_theme_constant_override("outline_size", 5)
+		cn.add_child(mark)
+	mark.visible = on
 
 func show_windup(cn: Node2D) -> void:
 	TelegraphMark.show_on(cn, cn.get_node("Sprite") as Sprite2D, TelegraphMath.progress(cn.get_meta("grab"), TelegraphMath.COP_WINDUP), 50.0)

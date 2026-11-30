@@ -42,9 +42,7 @@ func attack(weapon_id: String) -> int:
 	if cd > 0.0:
 		return 0
 	var chain := CombatModel.chain_len(combo, since_hit)
-	var base := CombatModel.weapon(weapon_id)
-	if weapon_id == "club":
-		base = CombatModel.with_mult(base, CombatModel.club_mult(GameState.bag, DataDB.load_json("clubs")))
+	var base := CombatModel.carried(weapon_id, GameState.bag, DataDB.load_json("clubs"))
 	var w := CombatModel.combo_weapon(base, chain)
 	cd = CombatModel.cooldown(weapon_id)
 	var face := CombatModel.facing_vec(player.facing)
@@ -59,6 +57,7 @@ func attack(weapon_id: String) -> int:
 	if extra_targets.is_valid():
 		for t in extra_targets.call():
 			targets.append([t[0], t[1], false])
+	WeaponFx.spawn(world, player.position, w, face)
 	for t in targets:
 		var node: Node2D = t[0]
 		if not is_instance_valid(node):
@@ -66,13 +65,16 @@ func attack(weapon_id: String) -> int:
 		var s := _state(node, t[1])
 		if float(s["down"]) > 0.0:
 			continue
-		if not CombatModel.in_swing(origin, face, node.position + Vector2(0, -8), float(w["range"])):
+		var chest := node.position + Vector2(0, -8)
+		if not WeaponMath.strikes(w, origin, face, chest):
 			continue
 		hits += 1
 		# chest height on both; cops wear vests
 		HitSparkFx.spawn(node.get_parent(), TelegraphMath.contact_point(player.position + Vector2(0, -18), node.position + Vector2(0, -18), 9.0),
 			TelegraphMath.material_for("cop" if t[2] else "person"), bool(w["finisher"]))
-		_hurt(node, s, float(w["dmg"]), float(w["force"]), player.position)
+		if WeaponMath.at_tip(w, origin, face, chest):
+			WeaponFx.tip_star(node.get_parent(), node.position + Vector2(0, -18))
+		_hurt(node, s, float(w["dmg"]) * WeaponMath.damage_scale(w, origin, face, chest), float(w["force"]), player.position)
 	if hunt_cb.is_valid():
 		hits += int(hunt_cb.call(origin, face, w))
 	combo = CombatModel.combo_next(combo, since_hit, hits > 0)

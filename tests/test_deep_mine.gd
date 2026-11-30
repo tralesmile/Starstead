@@ -121,4 +121,4 @@ func test_deep_recipes_and_tool_tiers_at_the_anvil() -> void:
 	var inv := Inventory.new(10, {})
 	inv.add("pickaxe_gold", 1)
 	check_eq(ToolUse.axe_power(inv, DataDB.load_json("pickaxes"), "pickaxe"), 4)
-	check(CraftGrid.panel_rect(forge.size()).end.y <= 360.0, "anvil list fits the screen")
+	check(CraftGrid.list_panel(forge.size()).grow(6).end.y <= 360.0, "anvil list fits the screen")

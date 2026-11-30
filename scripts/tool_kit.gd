@@ -4,15 +4,15 @@ extends RefCounted
 ## Old saves without a tool list own everything.
 
 const STARTER := ["hoe", "axe", "hand"]
-const ALWAYS := ["turnip_seed", "sprinkler", "crab_pot", "snare", "fertiliser", "scarecrow", "acorn", "pine_cone", "hand"]   # seeds and placeables are gated by the bag count instead
+const ALWAYS := ["turnip_seed", "sprinkler", "crab_pot", "snare", "fertiliser", "scarecrow", "acorn", "pine_cone", "smoke_bomb", "hand"]   # seeds and placeables are gated by the bag count instead
 
-const SWAP_TOOLS := ["bow"]   # tools that share a hotbar slot instead of having their own
+const MELEE := ["club", "sword", "spear", "bow"]   # weapons that share hotbar slot 8
+const SWAP_TOOLS := ["sword", "spear", "bow"]   # tools that share a hotbar slot instead of having their own
 
 static func melee_tool(idx: int, owned: Array) -> String:
-	## Slot 8: the club, or the bow when it is chosen and owned (or when it is the only weapon you have).
-	if "bow" in owned and (idx % 2 == 1 or not "club" in owned):
-		return "bow"
-	return "club"
+	## Slot 8 steps through the weapons you own (press 8 again); the club stands there when you own none.
+	var have := MELEE.filter(func(t: String) -> bool: return t in owned)
+	return "club" if have.is_empty() else String(have[posmod(idx, have.size())])
 
 static func start() -> Array:
 	return STARTER.duplicate()

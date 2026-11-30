@@ -6,7 +6,7 @@ extends RefCounted
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
-## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
+## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
 var m
 
@@ -1020,14 +1020,17 @@ func on_process() -> void:
 	if "--steal-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 14:
 		GameState.rep_street = 200   # odds 90%
 		m.car_theft.try_steal(0, 12.0)
-	if "--dealer-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 6:   # screenshot helper: the alley dealer window with a street name
-		GameState.rep_street = 35
+	var dealer_known := "--dealer-demo=known" in OS.get_cmdline_user_args()   # one tier lower: the smoke row is still locked
+	if (dealer_known or "--dealer-demo" in OS.get_cmdline_user_args()) and Engine.get_process_frames() == 6:   # screenshot helper: the alley dealer window with a street name
+		GameState.rep_street = 15 if dealer_known else 35
 		GameState.rep_honest = 32
 		GameState.money = 400
 		m.police.add_heat(50.0)
 		m.player.position = (Vector2(HarbourModel.DEALER_CELL) + Vector2(0.5, 1.6)) * 32.0
-	if "--dealer-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 12:
+	if (dealer_known or "--dealer-demo" in OS.get_cmdline_user_args()) and Engine.get_process_frames() == 12:
 		m.dealer.open()
+	if "--smoke-demo" in OS.get_cmdline_user_args():
+		_smoke_demo()
 	if "--alarm-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 20:   # siren flash in the room
 		m.robbery.model.add_noise(50.0)
 	if "--till-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 14 and m.interior.active:   # stand at the counter of a closed shop
@@ -1207,6 +1210,9 @@ func on_process() -> void:
 	for a in OS.get_cmdline_user_args():   # screenshot helper: freeze a tool swing (--pose-demo=axe|hoe|can|bow --pose-phase=0..1 --pose-face=down|left|up|right)
 		if a.begins_with("--pose-demo="):
 			_pose_demo(a.substr(12))
+	for a in OS.get_cmdline_user_args():   # screenshot helper: a real sword or spear blow into officers, frozen on the strike (--weapon-demo=sword|spear [--pose-face=])
+		if a.begins_with("--weapon-demo="):
+			_weapon_demo(a.substr(14), Engine.get_process_frames())
 	if "--swing-demo" in OS.get_cmdline_user_args():  # screenshot helper: hold the axe mid-swing
 		m.player.held_tool = "axe"
 		m.player.facing = PlayerMath.Facing.RIGHT
@@ -1238,7 +1244,7 @@ func _spark_demo(frame: int) -> void:
 		var wind: Dictionary = m.cave.bats[-1]
 		wind["data"]["wind"] = 0.34
 		m.cave.show_windup(wind)
-		m.cave.club_swing(1.0, 48.0, 0.0)
+		m.cave.melee_swing({"dmg": 1.0, "range": 48.0, "force": 0.0})
 		(hit["sprite"] as Sprite2D).modulate = Color.WHITE
 		return
 	m.police.set_process(false)
@@ -1256,6 +1262,75 @@ func _spark_demo(frame: int) -> void:
 	m.combat.since_hit = 0.0
 	m.combat.cd = 0.0
 	m.combat.attack("club")
+
+## --smoke-demo: three stars, a real use_tool throw eastwards, then the officers charge into the cloud.
+func _smoke_demo() -> void:
+	var f := Engine.get_process_frames()
+	if f == 6:
+		m.hud.legend_on = false
+		GameState.bag.add(SmokeView.ID, 3)
+		m.hotbar.selected = ToolUse.TOOLS.find("sprinkler")
+		m.hotbar.place_idx = Hotbar.PLACEABLES.find(SmokeView.ID)
+		m.police.add_heat(50.0)
+		for c in m.police.cops:
+			(c as Node2D).position = m.player.position + Vector2(0, 700)
+	if f == 8:
+		m.player.facing = PlayerMath.Facing.RIGHT
+		var ev := InputEventAction.new()
+		ev.action = "use_tool"
+		ev.pressed = true
+		m._unhandled_input(ev)
+	if f > 8 and f < 22:   # keep them waiting off screen while the pot is in the air
+		for c in m.police.cops:
+			(c as Node2D).position = m.player.position + Vector2(0, 700)
+	if f == 22:
+		m.police.heat = 50.0
+		m.police.add_heat(0.0)
+		var spots := [Vector2(235, 2), Vector2(262, -34), Vector2(255, 40), Vector2(300, 12)]
+		for i in m.police.cops.size():
+			(m.police.cops[i] as Node2D).position = m.player.position + spots[i % spots.size()]
+	if f == 30:
+		var blind := 0
+		for c in m.police.cops:
+			blind += 1 if bool((c as Node2D).get_meta("memo", {}).get("lost", false)) else 0
+		print("SMOKEDEMO clouds=%d cops=%d blind=%d bombs=%d" % [m.smoke.clouds.size(), m.police.cops.size(), blind, GameState.bag.count(SmokeView.ID)])
+
+func _weapon_demo(kind: String, frame: int) -> void:
+	if frame == 3:
+		m.police.add_heat(60.0)
+		if not kind in GameState.tools_owned:
+			GameState.tools_owned.append(kind)
+		m.hotbar.selected = ToolUse.TOOLS.find("club")
+		m.hotbar.melee_idx = ToolKit.MELEE.filter(func(t: String) -> bool: return t in GameState.tools_owned).find(kind)
+	if frame < 20:
+		return
+	var face: int = PlayerMath.Facing.RIGHT
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pose-face="):
+			face = maxi(["down", "left", "up", "right"].find(a.substr(12)), 0)
+	m.player.facing = face
+	m.player.held_tool = kind
+	m.player.pose_hold = 0.5
+	if frame != 20:
+		return
+	m.police.set_process(false)
+	WeaponFx.hold = 0.04
+	HitSparkFx.hold = 0.04
+	var f := CombatModel.facing_vec(face)
+	var side := f.orthogonal()
+	var spots := [f * 52.0, f * 30.0 + side * 24.0, f * 30.0 - side * 24.0] if kind == "sword" else [f * 54.0, f * 33.0 + side * 3.0, f * 30.0 + side * 40.0]
+	for i in m.police.cops.size():
+		(m.police.cops[i] as Node2D).position = m.player.position + (spots[i] if i < spots.size() else Vector2(0, 600))
+	m.combat.cd = 0.0
+	var hits: int = m.combat.attack(kind)
+	for c in m.police.cops:
+		var spr: Sprite2D = (c as Node2D).get_child(0) as Sprite2D
+		if m.combat.foes.has(c):
+			m.combat.foes[c]["flash"] = 0.0
+			m.combat.foes[c]["kv"] = Vector2.ZERO
+		spr.modulate = Color.WHITE
+	Engine.time_scale = 1.0
+	print("WEAPONDEMO %s hits=%d cops=%d" % [kind, hits, m.police.cops.size()])
 
 func _pose_demo(kind: String) -> void:
 	var phase := 0.15

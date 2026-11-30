@@ -27,6 +27,7 @@ var car_theft: CarTheftView
 var traffic: RoadTrafficView
 var city_traffic: CityTrafficView
 var police: PoliceView
+var smoke: SmokeView
 var robbery: RobberyView
 var combat: CombatView
 var animals: AnimalView
@@ -309,6 +310,11 @@ func _ready() -> void:
 	combat.car = car
 	combat.hunt_cb = animals.hunt
 	police.combat = combat
+	smoke = SmokeView.new()
+	smoke.setup(world, player, weather)
+	smoke.message.connect(_say)
+	police.smoke = smoke
+	add_child(smoke)
 	npcs.combat = combat
 	folk.combat = combat
 	combat.extra_targets = folk.targets
@@ -1232,30 +1238,35 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 	if e.is_action_pressed("use_tool") and not ToolKit.owns(GameState.tools_owned, hotbar.current()):
 		_say("You have no %s yet - press {craft} to craft it from wood" % hotbar.current().replace("_", " "))
+	elif e.is_action_pressed("use_tool") and hotbar.current() == SmokeView.ID:
+		smoke.throw_bomb()
 	elif e.is_action_pressed("use_tool") and hotbar.current() == "rod":
 		_rod_pressed()
 	elif e.is_action_pressed("use_tool") and hotbar.current() == "bow":
 		bow.press()
-	elif e.is_action_pressed("use_tool") and hotbar.current() == "club":
-		if GameState.energy.can_use("club") and combat.cd <= 0.0 and not swing_hit.busy():
-			GameState.energy.spend("club")
-			player.held_tool = "club"
+	elif e.is_action_pressed("use_tool") and hotbar.current() in HAND_WEAPONS:
+		var blade := hotbar.current()
+		if GameState.energy.can_use(blade) and combat.cd <= 0.0 and not swing_hit.busy():
+			GameState.energy.spend(blade)
+			player.held_tool = blade
 			player.swing()
 			sfx_director.play("swing")
-			swing_hit.queue(PoseMath.strike_delay("club"), _club_strike)
+			swing_hit.queue(PoseMath.strike_delay(blade), _club_strike.bind(blade))
 	elif e.is_action_pressed("use_tool") and not swing_hit.busy():
 		var held := hotbar.current()
 		player.held_tool = held
 		player.swing()
 		swing_hit.queue(PoseMath.strike_delay(held), _apply_tool.bind(held, _target_cell()))
 
-## The club lands on the strike frame: step into the blow, then hit. The cooldown counts from the press.
-func _club_strike() -> void:
+## A hand weapon lands on the strike frame: step into the blow, then hit. The cooldown counts from the press.
+const HAND_WEAPONS := ["club", "sword", "spear"]
+
+func _club_strike(blade: String) -> void:
 	if car.driving or cave.active:
 		return
 	player.lunge(CombatModel.chain_len(combat.combo, combat.since_hit))
-	combat.attack("club")
-	combat.cd = maxf(combat.cd - PoseMath.strike_delay("club"), 0.0)
+	combat.attack(blade)
+	combat.cd = maxf(combat.cd - PoseMath.strike_delay(blade), 0.0)
 
 ## Bare fists on small game, a few frames after the press.
 func _fist_strike() -> void:
@@ -1709,16 +1720,16 @@ func _indoors() -> bool:
 
 func _cave_tool() -> void:
 	var tool := hotbar.current()
-	if tool == "club":
-		if GameState.energy.can_use("club") and combat.cd <= 0.0 and not swing_hit.busy():
-			GameState.energy.spend("club")
-			player.held_tool = "club"
+	if tool in HAND_WEAPONS:
+		if GameState.energy.can_use(tool) and combat.cd <= 0.0 and not swing_hit.busy():
+			GameState.energy.spend(tool)
+			player.held_tool = tool
 			player.swing()
-			combat.cd = CombatModel.cooldown("club")
-			swing_hit.queue(PoseMath.strike_delay("club"), _mine_club_strike)
+			combat.cd = CombatModel.cooldown(tool)
+			swing_hit.queue(PoseMath.strike_delay(tool), _mine_club_strike.bind(tool))
 		return
 	if tool != "pickaxe":
-		_say("Use the pickaxe on ore, the club on bats")
+		_say("Use the pickaxe on ore, a weapon on monsters")
 		return
 	if not GameState.energy.can_use("pickaxe"):
 		_say("Too tired to mine")
@@ -1729,12 +1740,13 @@ func _cave_tool() -> void:
 	player.swing()
 	swing_hit.queue(PoseMath.strike_delay(tool), _mine_strike)
 
-func _mine_club_strike() -> void:
+func _mine_club_strike(blade: String) -> void:
 	if not cave.active or cave.busy:
 		return
 	player.lunge(0)
-	var w := CombatModel.with_mult(CombatModel.weapon("club"), CombatModel.club_mult(GameState.bag, DataDB.load_json("clubs")))
-	cave.club_swing(float(w["dmg"]), float(w["range"]) + 10.0, float(w["force"]))
+	var w := CombatModel.carried(blade, GameState.bag, DataDB.load_json("clubs"))
+	w["range"] = float(w["range"]) + 10.0   # monsters are drawn larger than their feet
+	cave.melee_swing(w)
 
 func _mine_strike() -> void:
 	if not cave.active or cave.busy:

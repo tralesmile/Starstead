@@ -1189,7 +1189,73 @@ def hardwood():
 for _f in (acorn, pine_cone, sap, hardwood):
     icons[_f.__name__] = _f
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp']  # appended after the last old icon, in this order
+def sword_icon(light, mid, dark):
+    """Same drawing as held frame 9 in gen_tools.py, in any blade metal."""
+    def f():
+        i = Ic()
+        for x in range(7, 13):
+            i.px(x, 14 - x, light); i.px(x, 15 - x, mid); i.px(x + 1, 15 - x, dark)
+        i.px(13, 1, light); i.px(14, 1, light); i.px(13, 2, mid)
+        i.line(3, 7, 7, 11, "#5c463c"); i.px(3, 7, "#8c705c"); i.px(4, 8, "#7a6050")                    # crossguard
+        i.px(4, 11, "#b0643c"); i.px(3, 12, "#703c26"); i.px(4, 10, "#8c4e30"); i.px(3, 11, "#b0643c")  # leather grip
+        i.px(1, 13, "#e8a45c"); i.px(2, 13, "#d4803e"); i.px(1, 14, "#d4803e"); i.px(2, 14, "#965228")  # pommel
+        return i
+    return f
+icons['sword'] = sword_icon("#fac882", "#d4803e", "#965228")
+icons['sword_iron'] = sword_icon("#eef2f6", "#b0bac4", "#6e7886")
+
+def spear():
+    i = Ic()                                          # same drawing as held frame 10 in gen_tools.py
+    for x in range(1, 9):
+        i.px(x, 15 - x, "#ba844e" if x % 3 else "#96643a")
+    for x, y in ((2, 14), (4, 12), (6, 10)):
+        i.px(x, y, "#96643a")
+    for y, x0, x1 in ((1, 12, 14), (2, 11, 14), (3, 10, 13), (4, 10, 13), (5, 10, 12), (6, 9, 9)):
+        i.rect(x0, y, x1, y, "#b0bac4")
+    for x, y in ((12, 1), (13, 1), (11, 2), (10, 3), (10, 4), (10, 5)):
+        i.px(x, y, "#e8eef4")
+    for x, y in ((14, 2), (13, 3), (13, 4), (12, 5), (11, 5)):
+        i.px(x, y, "#6e7886")
+    for x, y in ((11, 4), (12, 3), (13, 2)):
+        i.px(x, y, "#8a94a2")
+    for x, y, c in ((8, 7, "#d63e30"), (9, 7, "#d63e30"), (8, 6, "#f0644c"), (9, 8, "#a02824"), (9, 9, "#d63e30"), (9, 10, "#a02824"), (7, 6, "#d63e30")):
+        i.px(x, y, c)
+    return i
+icons['spear'] = spear
+
+def spear_iron():
+    i = Ic()                                          # loose forged head: pointed leaf blade, pinched neck, bronze collar, socket, no shaft
+    # u runs along the 45 degree axis toward the tip, v across it (negative = lit upper left)
+    half = {13: 0, 12: 0, 11: 1, 10: 1, 9: 2, 8: 2, 7: 3, 6: 3, 5: 4, 4: 3, 3: 2, 2: 1, 1: 0, 0: 0, -1: 0}
+    for y in range(S):
+        for x in range(S):
+            u, v = x - y, x + y - 15
+            if u in half and abs(v) <= half[u]:
+                i.px(x, y, "#6e7886" if v == 0 and 1 < u < 11 else "#e8eef4" if v < -1 else "#c4ccd6" if v < 0 else "#a4aeba" if v < 2 else "#6e7886")
+            elif u in (-2, -3) and abs(v) <= 2:
+                i.px(x, y, "#e8a45c" if v < 0 else "#b8702c")   # bronze collar
+            elif -9 <= u <= -4 and abs(v) <= 1:
+                i.px(x, y, "#c4ccd6" if v < 0 else "#8a94a2" if v == 0 else "#5a6270")
+    i.px(3, 12, "#3c3a44")                            # hollow mouth for the shaft
+    return i
+icons['spear_iron'] = spear_iron
+
+def smoke_bomb():
+    i = Ic()                                          # round dark clay pot, cork neck, lit fuse
+    i.ell(7, 10, 5.3, 4.6, "#5e4640")
+    for x, y in ((11, 10), (11, 11), (10, 12), (9, 13), (8, 13), (7, 14), (6, 14)):
+        if (x, y) in i.p:
+            i.px(x, y, "#44302e")                     # shaded lower right
+    i.ell(5.5, 8.8, 2.2, 1.7, "#86665a"); i.px(4, 8, "#c4a090"); i.px(5, 8, "#c4a090")
+    i.line(4, 12, 10, 12, "#a87c50")                  # twine band
+    i.rect(5, 4, 9, 5, "#8a6450"); i.rect(5, 4, 9, 4, "#b08868")                                        # rim
+    i.px(8, 3, "#e8d4a0"); i.px(9, 2, "#e8d4a0"); i.px(10, 2, "#c8b480")                                # fuse
+    i.px(12, 2, "#fff6c0"); i.px(12, 1, "#ffc83c"); i.px(13, 2, "#ffc83c"); i.px(12, 3, "#f07820"); i.px(11, 2, "#f07820")
+    i.px(14, 0, "#ffc83c"); i.px(14, 4, "#f07820")    # sparks
+    return i
+icons['smoke_bomb'] = smoke_bomb
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""

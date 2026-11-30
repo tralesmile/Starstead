@@ -175,6 +175,65 @@ func _door_steps() -> void:
 		await _frames(1)
 	_expect(m.robbery.guest == "city_house2" and not m.robbery.model.residents_awake(), "and a guest raises no alarm")
 
+## The back-alley dealer sells smoke bombs to a click; the placeables slot picks them and F throws one.
+## Forged blades share slot 8: each press steps to the next one owned, and F swings whatever is out.
+func _blade_steps() -> void:
+	var owned_before: Array = GameState.tools_owned.duplicate()
+	GameState.tools_owned.erase("bow")
+	for id in ["sword", "spear"]:
+		if not id in GameState.tools_owned:
+			GameState.tools_owned.append(id)
+	m.hotbar.melee_idx = 0
+	for blade in ["sword", "spear"]:
+		await _frames(8)
+		await _tap(KEY_8)
+		_expect(m.hotbar.current() == blade, "8 again brings out the %s" % blade)
+		var before: float = GameState.energy.value
+		_key(KEY_F, true)
+		await _frames(1)
+		_key(KEY_F, false)
+		_expect(GameState.energy.value < before and m.swing_hit.busy() and m.player.held_tool == blade, "F swings the %s" % blade)
+		await _frames(4)
+		_expect(not m.swing_hit.busy() and m.combat.cd > 0.0, "the %s blow lands" % blade)
+	await _frames(8)
+	await _tap(KEY_8)
+	_expect(m.hotbar.current() == "club", "8 comes round to the club")
+	GameState.tools_owned = owned_before
+
+func _smoke_steps() -> void:
+	var back: Vector2 = m.player.position
+	var street: int = GameState.rep_street
+	GameState.rep_street = 35
+	GameState.money += 500
+	m.player.position = (Vector2(HarbourModel.DEALER_CELL) + Vector2(0.5, 1.6)) * 32.0
+	m.player.facing = PlayerMath.Facing.UP
+	await _frames(6)
+	await _tap(KEY_E)
+	_expect(m.dealer.visible, "E opens the back-alley dealer")
+	if m.dealer.visible:
+		var money: int = GameState.money
+		var had: int = GameState.bag.count(SmokeView.ID)
+		await _click(DealerModel.row_rect(2).get_center())
+		_expect(GameState.bag.count(SmokeView.ID) == had + DealerModel.SMOKE_PACK and GameState.money == money - DealerModel.SMOKE_PRICE, "a click buys a pack of smoke bombs")
+		await _tap(KEY_ESCAPE)
+		_expect(not m.dealer.visible and not m.pause_view.active, "Esc closes the dealer without pausing")
+	for i in Hotbar.PLACEABLES.size() + 1:
+		if m.hotbar.current() == SmokeView.ID:
+			break
+		await _tap(KEY_0)
+	_expect(m.hotbar.current() == SmokeView.ID, "0 cycles the placeables to the smoke bomb")
+	var held: int = GameState.bag.count(SmokeView.ID)
+	await _tap(KEY_F)
+	_expect(GameState.bag.count(SmokeView.ID) == held - 1 and m.smoke.pots.size() == 1, "F throws one")
+	for i in 30:
+		if not m.smoke.clouds.is_empty():
+			break
+		await _frames(1)
+	_expect(m.smoke.pots.is_empty() and not m.smoke.clouds.is_empty(), "and the pot breaks into a cloud")
+	GameState.rep_street = street
+	m.player.position = back
+	await _frames(4)
+
 func _run() -> void:
 	await _frames(4)
 	var bag: Inventory = GameState.bag
@@ -259,6 +318,7 @@ func _run() -> void:
 	_expect(GameState.energy.value < energy and m.swing_hit.busy() and m.combat.cd <= 0.0, "F starts a club swing that has not landed yet")
 	await _frames(2)
 	_expect(not m.swing_hit.busy() and m.combat.cd > 0.0, "the club blow lands a moment later")
+	await _blade_steps()
 
 	var car: CarView = m.car
 	var home: Vector2 = car.position
@@ -288,6 +348,7 @@ func _run() -> void:
 			break
 	_expect(stepped, "and can walk away")
 
+	await _smoke_steps()
 	await _gift_steps()
 	await _neighbour_steps()
 	await _door_steps()

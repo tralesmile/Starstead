@@ -77,5 +77,6 @@ func test_banded_clubs_scale_damage() -> void:
 	check_eq(float(w["range"]), float(CombatModel.weapon("club")["range"]), "other stats unchanged")
 	var items: Dictionary = DataDB.load_json("items")
 	var rec: Dictionary = DataDB.load_json("crafting")
+	var anvil: Dictionary = DataDB.load_json("forge")
 	for id in clubs:
-		check(items.has(id) and rec.has(id), "%s is an item and craftable" % id)
+		check(items.has(id) and (rec.has(id) or anvil.has(id)), "%s is an item and craftable" % id)

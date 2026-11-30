@@ -691,24 +691,30 @@ func use_tool(tool: String, power: int) -> String:
 		tw.tween_property(node, "position:x", node.position.x, 0.04)
 	return "Hit"
 
-func club_swing(damage: float, reach: float, force: float) -> int:
-	## Cone test against bats; returns how many were hit.
+func melee_swing(w: Dictionary) -> int:
+	## A blow of weapon `w` against the mine's monsters (and the Warden); returns how many were hit.
 	if not active:
 		return 0
 	var face := CombatModel.facing_vec(player.facing)
 	var origin := player.position + Vector2(0, -8)
 	var hits := 0
+	var streak := WeaponFx.spawn(world, player.position, w, face)
+	if streak != null:
+		nodes.append(streak)
 	for b in bats.duplicate():
 		var d: Dictionary = b["data"]
 		var bp: Vector2 = (d["pos"] as Vector2) + Vector2(0, -14)
-		if not CombatModel.in_swing(origin, face, bp, reach):
+		if not WeaponMath.strikes(w, origin, face, bp):
 			continue
 		hits += 1
 		var kind: String = d.get("kind", "bat")
 		nodes.append(HitSparkFx.spawn(world, TelegraphMath.contact_point(origin, bp, 9.0), TelegraphMath.material_for(kind)))
+		var damage: float = float(w["dmg"]) * WeaponMath.damage_scale(w, origin, face, bp)
+		if WeaponMath.at_tip(w, origin, face, bp):
+			nodes.append(WeaponFx.tip_star(world, bp))
 		var dmg: float = CaveModel.crab_damage(damage) if d.get("kind", "bat") == "crab" else damage
-		_hurt_monster(b, dmg, (bp - origin).normalized() * 220.0 * force)
-	if boss != null and boss.club_swing(origin, face, damage, reach):
+		_hurt_monster(b, dmg, (bp - origin).normalized() * 220.0 * float(w["force"]))
+	if boss != null and boss.melee_swing(origin, face, w):
 		hits += 1
 		var girth := TelegraphMath.contact_point(origin, boss.model.pos + Vector2(0, -20), 22.0)
 		nodes.append(HitSparkFx.spawn(world, girth, TelegraphMath.material_for("warden")))

@@ -158,6 +158,8 @@ static func tool_plant(tool: String) -> float:
 	match tool:
 		"axe", "pickaxe", "club":
 			return 0.35
+		"spear":
+			return 0.45
 		"hoe", "scythe":
 			return 0.55
 		"watering_can", "rod", "hand", "":

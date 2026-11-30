@@ -6,6 +6,9 @@ extends RefCounted
 const WEAPONS := {
 	"fist": {"dmg": 4.0, "range": 28.0, "force": 0.6, "cooldown": 0.35},
 	"club": {"dmg": 10.0, "range": 38.0, "force": 1.2, "cooldown": 0.5},
+	# forged blades (data/forge.json); motion and hit shapes live in WeaponMath
+	"sword": {"dmg": 12.0, "range": 42.0, "force": 0.9, "cooldown": 0.42, "shape": "sweep", "cone": WeaponMath.SWEEP_CONE_COS},
+	"spear": {"dmg": 12.0, "range": 62.0, "force": 1.7, "cooldown": 0.68, "shape": "thrust", "half": 11.0},
 }
 const MAX_HP := 30.0
 const DOWN_SECONDS := 6.0
@@ -96,11 +99,15 @@ static func lunge_velocity(face: Vector2, chain: int, decay: float) -> Vector2:
 	## The push that slides lunge_px(chain) before `decay` (px/s per second) stops it: v = sqrt(2 * decay * d).
 	return face.normalized() * sqrt(2.0 * decay * lunge_px(chain))
 
-static func club_mult(inv: Inventory, clubs: Dictionary) -> float:
-	## Best banded club in the bag scales the base club's damage (1.0 with the plain club).
+## The weapon as it is in your hands: base stats times the best upgrade you carry (data/clubs.json).
+static func carried(id: String, inv: Inventory, upgrades: Dictionary) -> Dictionary:
+	return with_mult(weapon(id), club_mult(inv, upgrades, id))
+
+static func club_mult(inv: Inventory, clubs: Dictionary, weapon_id: String = "club") -> float:
+	## Best upgrade in the bag for this weapon scales its damage (1.0 with the plain one).
 	var best := 1.0
 	for id in clubs:
-		if inv.count(String(id)) > 0:
+		if String(clubs[id].get("for", "club")) == weapon_id and inv.count(String(id)) > 0:
 			best = maxf(best, float(clubs[id]["dmg_mult"]))
 	return best
 

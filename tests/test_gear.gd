@@ -32,7 +32,7 @@ func test_forge_recipes_are_valid_and_craftable() -> void:
 	var r: Dictionary = DataDB.load_json("forge")
 	var items: Dictionary = DataDB.load_json("items")
 	for id in r:
-		check(items.has(r[id]["makes"]), id + " is an item")
+		check(items.has(r[id]["makes"]) or r[id]["makes"] in ToolKit.MELEE, id + " is an item or a weapon")
 		for n in r[id]["needs"]:
 			check(items.has(n), id + " needs real item " + n)
 	var b := Inventory.new()

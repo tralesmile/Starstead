@@ -88,15 +88,16 @@ static func boulder_props(cm: CaveModel, origin: Vector2) -> Array:
 func _place() -> void:
 	body.position = model.pos
 
-func club_swing(origin: Vector2, face: Vector2, damage: float, reach: float) -> bool:
+func melee_swing(origin: Vector2, face: Vector2, w: Dictionary) -> bool:
 	if model.state == "dead":
 		return false
 	var body := model.pos + Vector2(0, -20)
 	# the Warden is wide: allow for its girth on top of the weapon's reach
 	var near := body - (body - origin).limit_length(22.0)
-	if not CombatModel.in_swing(origin, face, near, reach):
+	if not WeaponMath.strikes(w, origin, face, near):
 		return false
-	var res := model.take_hit(damage)
+	# the Warden is a wall of stone: the spear's tip counts when you strike from the end of its reach
+	var res := model.take_hit(float(w["dmg"]) * WeaponMath.damage_scale(w, origin, face, near))
 	flash = 1.0 if model.state == "recover" or res["dead"] else 0.45
 	sound.emit("hit", 1.0, 0.6 if model.state == "recover" else 1.4)
 	if res["dead"]:
