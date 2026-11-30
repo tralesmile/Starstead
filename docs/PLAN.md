@@ -254,6 +254,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 53 queue
+- [ ] Run 53 Phase 3 slice: neighbours page with hearts + help-wanted requests from residents (CLAIMED 2026-11-30)
+- [ ] Run 53 graphics: new traffic body styles (pickup, van, taxi, police car) (CLAIMED 2026-11-30)
+- [ ] Run 53 physics/feel: crops and plants bend and spring back when walked through (CLAIMED 2026-11-30)
+- [ ] Run 53 feel: watered soil darkens as the drops land (CLAIMED 2026-11-30)
+
 ## Run 52 queue
 - [x] Run 52 Phase 3 slice: resident friendship and gifts (Friendship + data/friendship.json + GiftView: daily hello, loved/liked/disliked, 8 hearts, thank-you presents at 2/4/6, a welcome present forgives a scare, saved; real-input tested). [ ] next: a neighbours page listing hearts, friend-only scenes and requests, friendship for villagers outside Port Halden, birthdays
 - [x] Run 52 graphics: herringbone plazas with medallions, stone-slab quay with coping, dropped kerbs with tactile strips, puddles on all paving. [ ] next: quay wall depth, winter frost check on the new stone
