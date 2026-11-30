@@ -313,6 +313,7 @@ func _ready() -> void:
 	smoke = SmokeView.new()
 	smoke.setup(world, player, weather)
 	smoke.message.connect(_say)
+	smoke.sound.connect(func(n: String, gain: float, pitch: float): sfx_director.play(n, gain, pitch))
 	police.smoke = smoke
 	add_child(smoke)
 	npcs.combat = combat
@@ -1250,7 +1251,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			GameState.energy.spend(blade)
 			player.held_tool = blade
 			player.swing()
-			sfx_director.play("swing")
+			sfx_director.play("swing", 1.0, WeaponMath.swing_pitch(blade))
 			swing_hit.queue(PoseMath.strike_delay(blade), _club_strike.bind(blade))
 	elif e.is_action_pressed("use_tool") and not swing_hit.busy():
 		var held := hotbar.current()

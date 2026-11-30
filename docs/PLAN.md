@@ -257,7 +257,7 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 56 queue
 - [x] Run 56 Phase 3 slice: swords and spears forged at the anvil (WeaponMath: the sword cleaves about 200 degrees; the spear thrusts a narrow 62 px lane, 1.35x at the tip, 0.6x when crowded, hardest knockback, slower; iron upgrades; slot 8 steps through owned weapons; monsters, Warden, animals, people; tested). [ ] next: hands-on balance against boars and the Warden, strike sounds per weapon, car body kits
-- [x] Run 56 Phase 3 slice: dealer stock by street tier; smoke bombs (2 for $60 at Connected) blind officers whose sight crosses the cloud, no arrest through it (SmokeMath, PoliceModel.chase_tick, chase tests). [ ] next: fake plates for hot cars, throwing in the mine and indoors, throw and burst sounds, in-game wall bounce check
+- [x] Run 56 Phase 3 slice: dealer stock by street tier; smoke bombs (2 for $60 at Connected) blind officers whose sight crosses the cloud, no arrest through it (SmokeMath, PoliceModel.chase_tick, chase tests). [ ] next: fake plates for hot cars, throwing in the mine and indoors, in-game wall bounce check. [x] clay clink by landing speed, burst whump, a different swing pitch for sword and spear (not heard by anyone)
 - [x] Run 56 graphics: wooden dealer window with icon rows and locked tiers; sword, spear and smoke bomb art; blade streaks, spear speed lines and tip star; layered pixel smoke
 - [x] Run 56 physics/feel: thrown pot arc with damped bounces and downwind drifting cloud; spear draw-back and shoot-out, sword whip curve (tested)
 

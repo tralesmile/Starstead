@@ -4,6 +4,7 @@ extends Node2D
 ## pixel smoke cloud, and tells the police which sight lines the clouds cover. All art is drawn in code.
 
 signal message(msg: String)
+signal sound(name: String, gain: float, pitch: float)
 
 const ID := "smoke_bomb"
 const PUFF_PX := 20           # radius of the pre-painted puff, scaled to size
@@ -66,7 +67,11 @@ func _physics_process(delta: float) -> void:
 		var p: Dictionary = pots[i]
 		var s: Dictionary = p["state"]
 		var n: Node2D = p["node"]
+		var hops := int(s["bounces"])
+		var falling := float(s["vz"])
 		SmokeMath.pot_step(s, delta, _blocked)
+		if int(s["bounces"]) > hops:
+			sound.emit("mine", 0.5 * SmokeMath.clink_gain(falling), 1.7)   # fired clay on stone
 		n.position = s["pos"]
 		n.queue_redraw()
 		if s["done"]:
@@ -75,6 +80,7 @@ func _physics_process(delta: float) -> void:
 			pots.remove_at(i)
 
 func burst(at: Vector2) -> void:
+	sound.emit("splash", 0.9, 0.55)   # a low, soft whump as the pot breaks open
 	var n := Node2D.new()
 	n.position = at
 	n.z_index = 12   # smoke hangs in front of people, roofs and treetops

@@ -47,6 +47,10 @@ static func pot_step(p: Dictionary, dt: float, blocked: Callable = Callable()) -
 	p["vz"] = -float(p["vz"]) * BOUNCE_Z
 	p["vel"] = p["vel"] * BOUNCE_GROUND
 
+## How loud the pot clinks on a landing, from how fast it was falling (px/s): a hard first hop, a softer second.
+static func clink_gain(fall_speed: float) -> float:
+	return clampf(absf(fall_speed) / 220.0, 0.15, 1.0)
+
 static func radius(age: float) -> float:
 	if age < 0.0 or age >= LIFE:
 		return 0.0

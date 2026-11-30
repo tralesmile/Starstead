@@ -44,6 +44,10 @@ static func damage_scale(w: Dictionary, origin: Vector2, face: Vector2, target: 
 static func at_tip(w: Dictionary, origin: Vector2, face: Vector2, target: Vector2) -> bool:
 	return damage_scale(w, origin, face, target) > 1.0
 
+## Pitch of the swing's whoosh: the sword hisses high, the heavy spear jab sits low; the club is as it was.
+static func swing_pitch(id: String) -> float:
+	return {"sword": 1.25, "spear": 0.78}.get(id, 1.0)
+
 ## Spear travel along the facing direction over swing progress k: drawn back, shot out, held, drawn home.
 static func thrust_ext(k: float) -> float:
 	if k <= 0.0 or k >= 1.0:

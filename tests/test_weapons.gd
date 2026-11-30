@@ -98,3 +98,9 @@ func test_forge_makes_blades() -> void:
 	check_eq(ToolKit.craft(owned, r["sword"], bag), "")
 	check("sword" in owned and bag.count("copper_bar") == 0)
 	check(r.has("spear") and r.has("sword_iron") and r.has("spear_iron"))
+
+func test_each_weapon_has_its_own_whoosh_and_the_pot_clinks_by_impact() -> void:
+	check(WeaponMath.swing_pitch("sword") > WeaponMath.swing_pitch("club") and WeaponMath.swing_pitch("spear") < WeaponMath.swing_pitch("club"))
+	check(SmokeMath.clink_gain(-200.0) > SmokeMath.clink_gain(-80.0), "harder landing, louder")
+	check_eq(SmokeMath.clink_gain(-900.0), 1.0)
+	check(SmokeMath.clink_gain(0.0) > 0.0)
