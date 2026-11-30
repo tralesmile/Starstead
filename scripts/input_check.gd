@@ -55,6 +55,52 @@ func _expect(ok: bool, what: String) -> void:
 func _slot_center(i: int) -> Vector2:
 	return WoodUI.grid_slot_rect(InventoryView.ORIGIN, i).get_center()
 
+## A resident met in the street: E says hello, E again opens the present list, clicks and keys work in it.
+func _gift_steps() -> void:
+	GameState.bag.add("kale", 3)
+	GameState.clock.minutes = 0.0
+	while NpcSchedule.hour_of(GameState.clock.minutes) < 8.35:
+		GameState.clock.minutes += 5.0
+	var out := Commute.outside(NpcSchedule.hour_of(GameState.clock.minutes)).filter(func(w): return Friendship.is_resident(String(w["name"])))
+	_expect(not out.is_empty(), "somebody is walking to work")
+	if out.is_empty():
+		return
+	var who := String(out[0]["name"])
+	m.player.position = out[0]["pos"] + Vector2(0, 22)
+	await _frames(6)
+	if not m.commute.bodies.has(who):
+		_expect(false, "%s is drawn in the street" % who)
+		return
+	var body: Node2D = m.commute.bodies[who]["node"]
+	m.player.position = body.position + Vector2(0, 22)
+	await _frames(1)
+	await _tap(KEY_E)
+	var met := ""
+	for n in GameState.friendship.greeted:
+		met = String(n)
+	_expect(met != "" and GameState.friendship.points_of(met) > 0, "E greets a resident and counts for friendship")
+	m.player.position = (m.commute.bodies[met]["node"] as Node2D).position + Vector2(0, 22) if m.commute.bodies.has(met) else m.player.position
+	await _frames(1)
+	await _tap(KEY_E)
+	_expect(m.gift_view.visible, "E again opens the present list")
+	if not m.gift_view.visible:
+		return
+	await _tap(KEY_ESCAPE)
+	_expect(not m.gift_view.visible and not m.pause_view.active, "Esc closes the present list without pausing")
+	await _tap(KEY_E)
+	_expect(m.gift_view.visible, "and E opens it again")
+	if not m.gift_view.visible:
+		return
+	var i: int = m.gift_view.entries.find("kale")
+	for k in i:
+		await _tap(KEY_S)
+	_expect(m.gift_view.selected == i, "the walk keys move down the list")
+	var had: int = GameState.bag.count("kale")
+	var energy: float = GameState.energy.value
+	await _click(Friendship.row_rect(i - m.gift_view.top).get_center())
+	_expect(not m.gift_view.visible and GameState.bag.count("kale") == had - 1, "a click on the picked row gives one kale")
+	_expect(is_equal_approx(GameState.energy.value, energy) and not m.swing_hit.busy(), "and that click swings no tool")
+
 func _run() -> void:
 	await _frames(4)
 	var bag: Inventory = GameState.bag
@@ -146,6 +192,8 @@ func _run() -> void:
 			stepped = true
 			break
 	_expect(stepped, "and can walk away")
+
+	await _gift_steps()
 
 	var total := passed + failed
 	if failed == 0:

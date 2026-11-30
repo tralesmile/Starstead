@@ -63,7 +63,7 @@ func prompt() -> String:
 	var s := near_slot()
 	if s.is_empty():
 		return ""
-	return "E: Hot-wire the %s car (%d%%)" % [String(s["lock"]), int(100.0 * CarTheft.hotwire_chance(GameState.rep_street / 5, String(s["lock"])))]
+	return "{interact}: Hot-wire the %s car (%d%%)" % [String(s["lock"]), int(100.0 * CarTheft.hotwire_chance(GameState.rep_street / 5, String(s["lock"])))]
 
 ## Returns true when the key press was used up.
 func try_steal(crowd: int, hour: float) -> bool:

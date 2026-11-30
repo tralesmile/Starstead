@@ -146,6 +146,187 @@ vec3 paving_stones(vec2 ip, float edge_moss) {
 	return c;
 }
 
+// paving flavour from the data alpha: 0.5 pavement, 0.58 plaza (CityModel.PLAZAS), 0.66 harbour quay (World._city_alpha)
+int pave_style(ivec2 t) {
+	vec4 c = texelFetch(data, clamp(t, ivec2(0), ivec2(int(data_size) - 1)), 0);
+	if (c.g < 0.5 || c.a < 0.54 || c.a >= 0.75) return 0;
+	return c.a < 0.62 ? 1 : 2;
+}
+bool water_cell(ivec2 t) { return texelFetch(data, clamp(t, ivec2(0), ivec2(int(data_size) - 1)), 0).r < 0.5; }
+
+// plaza: honey-sandstone herringbone (18x9 bricks), with a radial medallion in the middle of each square
+const vec2 PLAZA_HUB_W = vec2(5840.0, 200.0);   // centre of CityModel.PLAZAS[0] in world pixels
+const vec2 PLAZA_HUB_E = vec2(6480.0, 200.0);   // centre of PLAZAS[1], under the fountain
+const float HUB_R = 76.0;
+vec3 plaza_stones(vec2 ip) {
+	vec3 grout = vec3(0.520, 0.440, 0.345);
+	vec2 hub = ip.x < 6160.0 ? PLAZA_HUB_W : PLAZA_HUB_E;
+	vec2 q = ip + 0.5 - hub;
+	float r = length(q);
+	vec3 c;
+	if (r < HUB_R) {
+		float a = atan(q.y, q.x) / 6.2831853 + 0.5;
+		float lit = dot(q / max(r, 1.0), vec2(-0.707, -0.707));
+		if (r < 25.0) {
+			// eight-point star: long cardinal and short diagonal rays, each split into a lit and a shaded half
+			float sa = a * 8.0;
+			float f = abs(fract(sa + 0.5) - 0.5) * 2.0;               // 0 on a ray, 1 between rays
+			float len = mod(floor(sa + 0.5), 2.0) < 0.5 ? 22.0 : 16.0;
+			float tip = mix(len, 7.0, min(f * 1.6, 1.0));
+			c = vec3(0.800, 0.715, 0.545);
+			if (r < tip) c = fract(sa + 0.5) < 0.5 ? vec3(0.665, 0.390, 0.275) : vec3(0.500, 0.285, 0.215);
+			else if (r < tip + 1.2) c = vec3(0.330, 0.245, 0.200);
+			if (r < 4.0) c = lit > 0.0 ? vec3(0.900, 0.820, 0.620) : vec3(0.720, 0.610, 0.440);
+			if (r > 23.5) c = grout * 0.75;
+		} else {
+			float ring = floor((r - 25.0) / 12.75);
+			float rin = 25.0 + ring * 12.75;
+			float n = floor(6.2831853 * (rin + 6.0) / 15.0);
+			float sa = a * n + mod(ring, 2.0) * 0.5;
+			float h = ihash(vec2(mod(floor(sa), n), ring + 31.0));
+			c = mod(ring, 2.0) < 0.5 ? vec3(0.715, 0.665, 0.570) : vec3(0.655, 0.455, 0.340);
+			if (ring > 2.5) c = vec3(0.760, 0.690, 0.545);
+			c *= 0.95 + 0.09 * h;
+			float v = r - rin;
+			float u = fract(sa) * 6.2831853 * r / n;
+			if (v < 2.2 || u < 2.0) c *= lit > 0.0 ? 1.11 : 0.92;
+			else if (v > 10.5) c *= lit > 0.0 ? 0.92 : 1.07;
+			if (v < 1.1 || u < 1.0) c = grout * 0.9;
+			if (r > HUB_R - 1.5) c = vec3(0.360, 0.285, 0.225);
+		}
+	} else {
+		vec2 cell = floor(ip / 9.0);
+		float k = mod(cell.x - cell.y, 4.0);
+		bool flat_b = k < 1.5;
+		vec2 org = flat_b ? vec2(cell.x - k, cell.y) : vec2(cell.x, cell.y - (3.0 - k));
+		vec2 size = flat_b ? vec2(18.0, 9.0) : vec2(9.0, 18.0);
+		vec2 l = ip - org * 9.0;
+		float h = ihash(org + 23.0);
+		c = vec3(0.725, 0.635, 0.480);
+		if (h < 0.20) c = vec3(0.690, 0.590, 0.455);
+		else if (h > 0.82) c = vec3(0.765, 0.680, 0.520);
+		else if (h > 0.70) c = vec3(0.710, 0.570, 0.430);
+		if (!flat_b) c *= 0.955;                                   // the two lay directions catch the light differently
+		if (l.x < 2.0 || l.y < 2.0) c *= 1.075;
+		else if (l.x > size.x - 2.0 || l.y > size.y - 2.0) c *= 0.905;
+		if (l.x < 1.0 || l.y < 1.0) c = grout;
+		if (r < HUB_R + 4.0) c = r < HUB_R + 1.0 ? grout * 0.85 : vec3(0.800, 0.725, 0.570) * (r < HUB_R + 2.5 ? 1.05 : 0.93);
+	}
+	c *= 0.96 + 0.08 * band(fbm(ip / 90.0 + 14.0), 6.0);
+	if (ihash(floor(ip / 2.0) + 67.0) > 0.965) c *= 0.945;
+	return c;
+}
+// warm border band round a plaza; d = pixels in from its edge
+vec3 plaza_border(vec2 ip, float d, float along) {
+	vec3 grout = vec3(0.400, 0.300, 0.235);
+	if (d < 1.0) return vec3(0.330, 0.250, 0.200);
+	if (d < 3.0) return vec3(0.830, 0.760, 0.600);
+	if (d < 4.0) return grout;
+	if (d < 12.0) {
+		float seg = mod(along, 8.0);
+		vec3 c = vec3(0.665, 0.400, 0.285) * (0.93 + 0.14 * ihash(vec2(floor(along / 8.0), 41.0)));
+		if (d < 5.0 || (seg >= 1.0 && seg < 2.0)) c *= 1.13;
+		if (d >= 11.0 || seg >= 7.0) c *= 0.86;
+		return seg < 1.0 ? grout : c;
+	}
+	if (d < 13.0) return grout;
+	if (d < 15.0) return vec3(0.820, 0.750, 0.590) * (mod(along, 24.0) < 1.0 ? 0.75 : 1.0);
+	return grout * 1.1;
+}
+
+// harbour quay: big weathered grey slabs in 24px courses, 34..58px long
+vec3 quay_slabs(vec2 ip) {
+	float row = floor(ip.y / 24.0);
+	float ry = ip.y - row * 24.0;
+	float sx = ip.x + floor(ihash(vec2(row, 113.0)) * 46.0);
+	float k = floor(sx / 46.0);
+	float j0 = k * 46.0 + floor(ihash(vec2(k, row + 7.0)) * 13.0) - 6.0;
+	if (sx < j0) { k -= 1.0; j0 = k * 46.0 + floor(ihash(vec2(k, row + 7.0)) * 13.0) - 6.0; }
+	float j1 = (k + 1.0) * 46.0 + floor(ihash(vec2(k + 1.0, row + 7.0)) * 13.0) - 6.0;
+	if (sx >= j1) { k += 1.0; j0 = j1; j1 = (k + 1.0) * 46.0 + floor(ihash(vec2(k + 1.0, row + 7.0)) * 13.0) - 6.0; }
+	float x = sx - j0;
+	float w = j1 - j0;
+	vec2 id = vec2(k, row);
+	float h = ihash(id + 119.0);
+	vec3 c = vec3(0.505, 0.525, 0.525);
+	if (h < 0.28) c = vec3(0.465, 0.490, 0.505);
+	else if (h > 0.76) c = vec3(0.545, 0.540, 0.505);
+	// salt bloom and damp stains in soft flat patches
+	float blot = fbm(ip / 21.0 + 57.0);
+	if (blot > 0.60) c *= 1.07;
+	else if (blot < 0.36) c *= 0.915;
+	c *= 0.95 + 0.10 * band(fbm(ip / 100.0 + 8.0), 5.0);
+	float pit = ihash(floor(ip / 2.0) + 131.0);
+	if (pit > 0.95) c *= 0.89;
+	else if (pit < 0.025) c *= 1.10;
+	vec3 joint = vec3(0.255, 0.270, 0.285);
+	if (ry < 3.0 || x < 3.0) c *= 1.12;
+	else if (ry > 21.0 || x > w - 2.5) c *= 0.84;
+	bool chip = (min(x - 1.0, w - x) + min(ry - 1.0, 23.0 - ry)) < 2.0 + floor(ihash(id + floor(vec2(x, ry) / 12.0)) * 3.0);   // worn corners
+	if (ry < 1.0 || x < 1.0 || chip) c = joint;
+	if (ihash(id + 137.0) > 0.86) {
+		float cx = floor(w * (0.3 + 0.4 * ihash(id + 139.0)) + (ry - 12.0) * (h > 0.5 ? 0.55 : -0.55) + floor(ihash(vec2(floor(ry / 3.0), k + row)) * 3.0));
+		if (floor(x) == cx && ry > 1.0) c = joint * 1.15;
+		else if (floor(x) == cx + 1.0 && ry > 1.0) c *= 1.10;
+	}
+	if ((ry < 2.0 || x < 2.0) && fbm(ip / 38.0 + 91.0) > 0.60 && ihash(ip + 143.0) > 0.35) c = sg(MOSS) * 0.62;   // weed in the joints
+	return c;
+}
+// coping: a course of long pale granite blocks along every edge that drops to the water; dir points at the water
+vec3 quay_coping(vec2 ip, float d, ivec2 dir, float along) {
+	bool lit_edge = dir.y < 0 || (dir.y == 0 && dir.x < 0);
+	float seg = mod(along, 32.0);
+	vec3 c = vec3(0.715, 0.705, 0.655) * (0.94 + 0.10 * ihash(vec2(floor(along / 32.0), 149.0)));
+	if (ihash(floor(ip / 2.0) + 151.0) > 0.93) c *= 0.91;
+	if (d < 1.0) return vec3(0.165, 0.180, 0.200);
+	if (d < 3.0) return c * (lit_edge ? 1.22 : 0.72);        // nosing: sunlit on north and west, turned away on south and east
+	if (d >= 11.0) return d < 12.0 ? vec3(0.235, 0.250, 0.265) : c * 0.55;
+	if (d >= 10.0) c *= lit_edge ? 0.85 : 1.14;
+	if (seg < 1.0) return vec3(0.330, 0.335, 0.340);
+	if (seg < 2.0) c *= 1.10;
+	else if (seg >= 31.0) c *= 0.86;
+	return c;
+}
+
+// dropped kerb: the kerb sinks flush where this pavement cell faces a zebra, with a tactile strip behind it
+bool zebra_toward(ivec2 t, ivec2 o) {   // is the cell at t+o a crossing that people reach by walking along o?
+	vec4 c = texelFetch(data, clamp(t + o, ivec2(0), ivec2(int(data_size) - 1)), 0);
+	if (c.g < 0.5 || c.a > 0.25) return false;
+	return o.y == 0 ? (c.a > 0.04 && c.a < 0.12) : c.a > 0.12;
+}
+vec3 dropped_kerb(vec3 under, vec2 ip, vec2 lp, ivec2 tcell, ivec2 dir) {
+	bool vert = dir.x != 0;
+	float d = nb_dist(lp, dir);
+	if (d >= 16.0) return under;
+	float u = vert ? lp.y : lp.x;
+	ivec2 ax = vert ? ivec2(0, 1) : ivec2(1, 0);
+	bool end0 = !zebra_toward(tcell - ax, dir);
+	bool end1 = !zebra_toward(tcell + ax, dir);
+	float e = min(end0 ? u : 99.0, end1 ? 31.0 - u : 99.0);   // distance to an end of the whole ramp
+	vec3 c = under;
+	if (d < 8.0) {   // the lowered stones: flush, smooth, a shade darker toward the road
+		c = vec3(0.610, 0.600, 0.565) * (0.965 + 0.06 * ihash(vec2(floor((vert ? ip.y : ip.x) / 16.0), 157.0)));
+		if (d < 1.0) c = vec3(0.300, 0.295, 0.295);
+		else if (d < 3.0) c *= 0.90;
+		if (d >= 7.0) c = vec3(0.435, 0.405, 0.360);
+		if (mod(vert ? ip.y : ip.x, 16.0) < 1.0 && d >= 1.0) c *= 0.84;
+	}
+	// sloping side stones at each end, from full kerb height down to the road
+	if (e < 5.0 && d < 8.0 && d >= 1.0) {
+		c = vec3(0.735, 0.725, 0.680) * (1.0 - 0.28 * clamp((7.0 - d) / 7.0 * e / 5.0, 0.0, 1.0));
+		if (e < 1.0) c = vec3(0.880, 0.855, 0.770);
+		else if (e >= 4.0) c = vec3(0.420, 0.400, 0.370);
+	}
+	if (d >= 8.0 && e >= 3.0) {   // tactile strip: ochre blister tiles in a 1px dark frame
+		c = vec3(0.800, 0.625, 0.275);
+		vec2 g = mod(ip, 3.0);
+		if (g.x < 2.0 && g.y < 2.0) c = (g.x < 1.0 && g.y < 1.0) ? vec3(0.965, 0.820, 0.470) : vec3(0.855, 0.690, 0.325);
+		else if (g.x < 2.0 || g.y < 2.0) c = vec3(0.735, 0.560, 0.240);
+		if (d < 9.0 || d >= 15.0 || e < 4.0) c = vec3(0.350, 0.265, 0.160);
+	}
+	return c;
+}
+
 vec3 city_paving(vec2 px, ivec2 tcell) {
 	vec2 ip = floor(px);
 	vec2 lp = mod(ip, 32.0);
@@ -153,17 +334,27 @@ vec3 city_paving(vec2 px, ivec2 tcell) {
 	// nearest road edge and nearest soft (grass) edge, remembering which side it is on
 	float rd = 99.0; ivec2 rdir = ivec2(0);
 	float gd = 99.0; ivec2 gdir = ivec2(0);
+	// plus the nearest water edge (quay coping) and the nearest way out of a plaza (its border band)
+	int style = pave_style(tcell);
+	float wd = 99.0; ivec2 wdir = ivec2(0);
+	float bd = 99.0; ivec2 bdir = ivec2(0);
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		ivec2 o = ivec2(i, j);
 		if (o == ivec2(0)) continue;
 		int kd = cell_kind(tcell + o);
-		if (kd == 1) continue;
 		float dd = nb_dist(lp, o);
+		// straight sides win ties against diagonals, so edge courses run unbroken
+		if (style == 1 && pave_style(tcell + o) != 1 && (dd < bd || (dd == bd && (i == 0 || j == 0)))) { bd = dd; bdir = o; }
+		if (kd == 1) continue;
 		if (kd == 0) { if (dd < rd) { rd = dd; rdir = o; } }
+		else if (style == 2 && water_cell(tcell + o)) { if (dd < wd || (dd == wd && (i == 0 || j == 0))) { wd = dd; wdir = o; } }
 		else if (dd < gd) { gd = dd; gdir = o; }
 	}
-	vec3 c = paving_stones(ip, 1.0 - smoothstep(3.0, 18.0, gd));
-	if (mod(wc.x, 4.0) == 0.0 && mod(wc.y, 4.0) == 0.0) {      // terracotta inlay every 4th tile: a small set diamond
+	vec3 c;
+	if (style == 1) c = plaza_stones(ip);
+	else if (style == 2) c = quay_slabs(ip);
+	else c = paving_stones(ip, 1.0 - smoothstep(3.0, 18.0, gd));
+	if (style == 0 && mod(wc.x, 4.0) == 0.0 && mod(wc.y, 4.0) == 0.0) {      // terracotta inlay every 4th tile: a small set diamond
 		vec2 q = abs(lp - vec2(15.5, 15.5));
 		float m = q.x + q.y;
 		if (m < 10.0) {
@@ -174,7 +365,15 @@ vec3 city_paving(vec2 px, ivec2 tcell) {
 			else if (q.x < 0.9 || q.y < 0.9) c *= 0.82;
 		}
 	}
-	if (gd < 6.0 && gd < rd) {
+	if (bd < 16.0 && bd < rd) {
+		bool bvert = bdir.x != 0 && nb_dist(lp, ivec2(bdir.x, 0)) >= bd;
+		c = plaza_border(ip, bd, bvert ? ip.y : ip.x);
+	}
+	if (wd < 13.0 && wd < rd) {
+		bool wvert = wdir.x != 0 && nb_dist(lp, ivec2(wdir.x, 0)) >= wd;
+		c = quay_coping(ip, wd, wdir, wvert ? ip.y : ip.x);
+	}
+	if (gd < 6.0 && gd < rd && !(style == 1 && bd <= gd)) {
 		// clean edging where paving meets grass: a course of small setts with a crisp outline
 		float along = (gdir.x != 0 && nb_dist(lp, ivec2(gdir.x, 0)) <= gd) ? ip.y : ip.x;
 		float seg = mod(along, 8.0);
@@ -216,6 +415,10 @@ vec3 city_paving(vec2 px, ivec2 tcell) {
 		if (rd >= 6.0) k = rd < 7.0 ? vec3(0.435, 0.405, 0.360) : c * 0.9;   // joint + soft contact line behind the kerb
 		c = k;
 	}
+	for (int n = 0; n < 4; n++) {
+		ivec2 o = n == 0 ? ivec2(1, 0) : (n == 1 ? ivec2(-1, 0) : (n == 2 ? ivec2(0, 1) : ivec2(0, -1)));
+		if (zebra_toward(tcell, o)) c = dropped_kerb(c, ip, lp, tcell, o);
+	}
 	c *= mix(vec3(1.0), vec3(0.955, 0.975, 1.03), season_frost);
 	c = mix(c, vec3(0.86, 0.89, 0.95), season_frost * 0.22 * step(0.5, fbm(ip / 40.0 + 9.0)));   // patchy frost in winter
 	return c * (1.0 - 0.17 * wet);
@@ -228,6 +431,14 @@ float paint_wear(vec2 ip) {
 	float a = 0.93 - 0.2 * smoothstep(0.45, 0.65, n);
 	if (chip + n * 0.55 > 1.22) a = 0.22;
 	return a;
+}
+
+// rain on slabs: the same PuddleMath water as everywhere else, so every splash has a puddle under it
+vec3 paving_rain(vec3 col, vec2 px, vec2 tile) {
+	float pud = puddle_at(px);
+	col = puddle_paint(col, px, pud, vec3(0.40, 0.50, 0.62) * (0.88 + 0.24 * fbm(tile * 5.0 + TIME * 0.18)), vec3(0.82, 0.86, 0.88), 0.62);
+	col += vec3(0.45) * step(0.983, hash(floor(px / 2.0) + floor(TIME * 3.0) + 41.0)) * step(0.35, pud) * pud;
+	return mix(col, vec3(0.80, 0.87, 0.94), rain_ring(px) * step(0.45, pud) * 0.7);
 }
 
 vec3 city_asphalt(vec2 px, ivec2 tcell, vec4 cc) {
@@ -346,7 +557,8 @@ vec3 city_asphalt(vec2 px, ivec2 tcell, vec4 cc) {
 		else if (gd < 5.0 && ihash(floor(ip / 2.0) + 43.0) > 0.72) c = vec3(0.455, 0.425, 0.365);
 	}
 	// the raised pavement casts a two-step shadow down and to the right
-	if (cell_kind(ivec2(floor((px - vec2(2.0, 3.0)) / 32.0 - origin_tiles)) + ivec2(int(data_pad))) == 1) c *= 0.62;
+	if (zebra) { }                                                     // the kerbs beside a crossing are dropped flush
+	else if (cell_kind(ivec2(floor((px - vec2(2.0, 3.0)) / 32.0 - origin_tiles)) + ivec2(int(data_pad))) == 1) c *= 0.62;
 	else if (cell_kind(ivec2(floor((px - vec2(4.0, 6.0)) / 32.0 - origin_tiles)) + ivec2(int(data_pad))) == 1) c *= 0.82;
 	return c;
 }
@@ -359,8 +571,18 @@ void fragment() {
 	// 3/4 view bank: where land lies just NORTH of shore/water we see the bank's vertical stone face
 	float sN = sdf_at(tile - vec2(0.0, 0.55));
 	float sS = sdf_at(tile + vec2(0.0, 0.3));
+	// the harbour quay is built stone: its cells ignore the wavy natural shore, and the water beside it laps a straight wall
+	ivec2 here = ivec2(floor(tile - origin_tiles)) + ivec2(int(data_pad));
+	bool on_quay = pave_style(here) == 2;
+	bool by_quay = false;
+	if (!on_quay && water_cell(here)) {
+		for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (pave_style(here + ivec2(i, j)) == 2) by_quay = true;
+		if (by_quay) { sdf = min(sdf, -0.3); sS = min(sS, -0.3); }
+	}
 	vec3 col;
-	if (sdf < 0.42 && sN >= 0.42 && sdf > -0.6) {
+	if (on_quay) {
+		col = paving_rain(city_paving(px, here), px, tile);
+	} else if (sdf < 0.42 && sN >= 0.42 && sdf > -0.6) {
 		// ---- bank face: stacked mossy stones, darker toward the waterline
 		float k = clamp((0.42 - sdf) / 1.0, 0.0, 1.0);
 		vec4 v = voronoi(tile * vec2(2.6, 4.0) + 11.0);
@@ -412,6 +634,25 @@ void fragment() {
 		float lap = 0.22 + 0.16 * sin(TIME * 0.9 + fbm(tile * 1.7) * 6.0);
 		float fz = smoothstep(0.1, 0.0, abs(depth - lap)) * step(0.45, fbm(tile * 4.0 + TIME * 0.1));
 		col = mix(col, vec3(0.90, 0.97, 0.94), fz * 0.8 * (1.0 - smoothstep(0.2, 0.5, depth)));
+		if (by_quay) {
+			vec2 lp = mod(floor(px), 32.0);
+			if (pave_style(here + ivec2(0, -1)) == 2) {
+				if (lp.y < 12.0) {          // the front of the quay wall: two courses of dark blocks, weedy at the waterline
+					float crs = floor(lp.y / 6.0);
+					float bx = mod(floor(px.x) + crs * 11.0, 22.0);
+					col = vec3(0.335, 0.350, 0.355) * (0.92 + 0.14 * ihash(vec2(floor((floor(px.x) + crs * 11.0) / 22.0), crs + 163.0)));
+					if (mod(lp.y, 6.0) < 1.0 || bx < 1.0) col = vec3(0.180, 0.195, 0.210);
+					else if (mod(lp.y, 6.0) < 2.0) col *= 1.16;
+					if (lp.y < 2.0) col = vec3(0.150, 0.165, 0.185);                                    // shadow under the coping
+					if (lp.y >= 8.0 && ihash(floor(px / 2.0) + 167.0) > 0.45) col = mix(col, MOSS * 0.55, 0.8);
+					if (lp.y >= 11.0) col = vec3(0.120, 0.190, 0.220);
+				} else if (lp.y < 13.0 + step(0.5, fbm(vec2(px.x / 9.0, TIME * 0.7)))) col = mix(col, vec3(0.88, 0.96, 0.94), 0.75);
+				else if (lp.y < 21.0) col *= 0.74;
+			} else if (pave_style(here + ivec2(-1, 0)) == 2) {
+				if (lp.x < 1.0) col = vec3(0.150, 0.165, 0.185);
+				else if (lp.x < 7.0) col *= 0.70;                                                      // shadow thrown east
+			} else if (pave_style(here + ivec2(1, 0)) == 2 && lp.x > 29.0) col = mix(col, vec3(0.88, 0.96, 0.94), 0.45 + 0.25 * sin(TIME + px.y * 0.2));
+		}
 		col = floor(col * 24.0) / 24.0;
 	} else if (sdf < 0.42) {
 		// ---- shoreline: mossy rounded stones
@@ -484,7 +725,7 @@ void fragment() {
 					col += vec3(0.5) * step(0.98, hash(floor(px / 2.0) + floor(TIME * 3.0))) * step(0.35, pud) * pud;
 					col = mix(col, vec3(0.74, 0.82, 0.92), rain_ring(px) * step(0.45, pud) * 0.7);
 				} else {
-					col = city_paving(px, tcell);
+					col = paving_rain(city_paving(px, tcell), px, tile);
 				}
 			}
 		}

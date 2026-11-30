@@ -35,6 +35,9 @@ var gen: WorldGen
 var model := AnimalModel.new(DataDB.load_json("animals"))
 var critters: Array = []  # {st, node, sprite, wild, prog, target, t, frames, cols}
 var riding = null
+var car: Node2D          # set by main: animals scatter from it (AnimalDodge)
+var scares: Dictionary = {}   # species id -> dodges started (QA)
+var feathers_shed := 0
 var mount_stamina := 1.0
 var mount_winded := false
 var stamina_bar: ColorRect
@@ -201,6 +204,7 @@ func shot(from: Vector2, to: Vector2, damage: float) -> bool:
 func _wound(c: Dictionary, damage: float, from: Vector2, force: float) -> void:
 	var node: Node2D = c["node"]
 	c["hp"] = CombatModel.hit(float(c["hp"]), damage)
+	c.erase("dodge")   # a hit interrupts a leap from the car
 	node.position += HitMath.knockback(from, node.position, force) * 0.5
 	var spr: Sprite2D = c["sprite"]
 	spr.modulate = Color(1.6, 0.7, 0.7)
@@ -338,6 +342,8 @@ func _move_critters(delta: float) -> void:
 			s.frame = int(c["step"]) % 2
 			continue
 		s.offset.y = -float((LOOK.get(c["id"], LOOK["chicken"]) as Dictionary).y)
+		if _car_scatter(c, delta):
+			continue
 		var spd := float(model.animals[c["id"]]["wild_speed"])
 		var move := Vector2.ZERO
 		if c["wild"]:
@@ -399,6 +405,70 @@ func _move_critters(delta: float) -> void:
 			s.frame = int(c["step"]) % 2
 		else:
 			s.frame = 0
+
+func _dodge_free(wild: bool) -> Callable:
+	return func(p: Vector2) -> bool:
+		var cell := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
+		return _land(cell) and (not wild or AnimalModel.wild_ok(cell))
+
+func _car_scatter(c: Dictionary, delta: float) -> bool:
+	## Leap, flap or plod out of the way of the player's car. True while the dodge owns this animal's frame.
+	if car == null:
+		return false
+	var node: Node2D = c["node"]
+	var s: Sprite2D = c["sprite"]
+	var free := _dodge_free(bool(c["wild"]))
+	var before := node.position
+	var d := AnimalDodge.drive(c, String(c["id"]), node.position, car, free, delta)
+	if d["busy"]:
+		node.position = d["pos"]
+		s.offset.y -= float(d["height"])
+		var face: Vector2 = d["face"]
+		if absf(face.x) > 0.5:
+			s.flip_h = face.x < 0.0
+		if float(d["height"]) > 3.0:
+			s.frame = 1
+		elif node.position.distance_to(before) > 0.2:
+			c["step"] = c["step"] + delta * 12.0
+			s.frame = int(c["step"]) % 2
+		else:
+			s.frame = 0
+		if d["started"]:
+			scares[c["id"]] = int(scares.get(c["id"], 0)) + 1
+			c["t"] = 0.0   # pick a fresh wander target afterwards, not the one back across the road
+			c["target"] = node.position
+		if d["takeoff"]:
+			_shed_feathers(node, int(AnimalDodge.profile(c["id"]).get("feathers", 0)))
+	if bool(car.get("driving")) and float(d["height"]) < 3.0:
+		var pushed := AnimalDodge.shove(node.position, car.position, car.get("heading"), delta, free)
+		if pushed != node.position:
+			if c.has("dodge"):
+				AnimalDodge.nudge(c["dodge"], pushed - node.position)
+			node.position = pushed
+	return d["busy"]
+
+func _shed_feathers(at: Node2D, count: int) -> void:
+	## A few loose feathers left hanging where the bird took off, rocking down slowly.
+	for i in count:
+		var f := Polygon2D.new()
+		f.polygon = PackedVector2Array([Vector2(-3, 0), Vector2(0, -1.3), Vector2(3, 0), Vector2(0, 1.3)])
+		f.color = Color(0.97, 0.95, 0.9) if i % 3 != 0 else Color(0.82, 0.62, 0.4)
+		f.position = at.position + Vector2(randf_range(-8, 8), randf_range(-2, 2))
+		f.z_index = 5
+		world.add_child(f)
+		var lift := randf_range(10.0, 24.0)
+		var sway := randf_range(5.0, 11.0) * (1.0 if i % 2 == 0 else -1.0)
+		f.position.y -= 8.0
+		var rest := f.position + Vector2(sway, 10.0)
+		var tw := f.create_tween()
+		tw.tween_property(f, "position", f.position + Vector2(sway * 1.6, -lift), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(f, "position", rest + Vector2(-sway, -8.0), 0.55).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(f, "rotation", -0.8 * signf(sway), 0.55)
+		tw.tween_property(f, "position", rest, 0.55).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(f, "rotation", 0.5 * signf(sway), 0.55)
+		tw.tween_property(f, "modulate:a", 0.0, 0.4)
+		tw.tween_callback(f.queue_free)
+		feathers_shed += 1
 
 func _update_stamina(c: Dictionary, speed: float, delta: float) -> void:
 	var full := AnimalModel.ride_mult(model.ride_speed(c["st"]))

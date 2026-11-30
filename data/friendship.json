@@ -1,0 +1,339 @@
+{
+ "greet_points": 12,
+ "per_heart": 100,
+ "max_hearts": 8,
+ "gifts_per_week": 2,
+ "points": {
+  "loved": 80,
+  "liked": 45,
+  "neutral": 15,
+  "disliked": -30
+ },
+ "quality_mult": {
+  "silver": 1.25,
+  "gold": 1.5
+ },
+ "scare_points": -20,
+ "crime_points": -50,
+ "residents": {
+  "Mr. Okafor": {
+   "loved": [
+    "pumpkin_pie",
+    "golden_koi"
+   ],
+   "liked": [
+    "turnip",
+    "potato",
+    "tomato",
+    "egg",
+    "jam"
+   ],
+   "disliked": [
+    "slime_gel",
+    "bat_wing"
+   ],
+   "hint": "Nothing beats a slice of pumpkin pie.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "potato_seed": 8
+     },
+     "line": "Spare stock from the back. Plant them well."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "fertiliser": 10
+     },
+     "line": "The supplier sent too much. Take it."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "sprinkler": 2
+     },
+     "line": "You're family now. Save your back."
+    }
+   ]
+  },
+  "Mrs. Okafor": {
+   "loved": [
+    "jam",
+    "strawberry"
+   ],
+   "liked": [
+    "tomato",
+    "milk",
+    "cheese",
+    "egg"
+   ],
+   "disliked": [
+    "raw_meat",
+    "coal"
+   ],
+   "hint": "A jar of jam would make my week.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "fried_egg": 3
+     },
+     "line": "You look hungry. Eat these."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "turnip_stew": 4
+     },
+     "line": "I made far too much stew."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "pumpkin_pie": 3
+     },
+     "line": "My best pies, for my best neighbour."
+    }
+   ]
+  },
+  "Ife Okafor": {
+   "loved": [
+    "shell",
+    "strawberry_tart",
+    "pearl"
+   ],
+   "liked": [
+    "sea_glass",
+    "feather",
+    "acorn",
+    "pine_cone"
+   ],
+   "disliked": [
+    "turnip",
+    "kale"
+   ],
+   "hint": "I'm collecting shells from the sea.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "worm_bait": 15
+     },
+     "line": "I dug these up for you!"
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "glow_bait": 10
+     },
+     "line": "They GLOW. You can have some."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "sea_glass": 3
+     },
+     "line": "My treasure. Don't lose it."
+    }
+   ]
+  },
+  "Mrs. Lindqvist": {
+   "loved": [
+    "goat_cheese",
+    "cloth"
+   ],
+   "liked": [
+    "wool",
+    "milk",
+    "pickles"
+   ],
+   "disliked": [
+    "smuggle_crate",
+    "raw_meat"
+   ],
+   "hint": "Good goat cheese is so hard to find.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "hay": 20
+     },
+     "line": "For your animals, dear."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "leather_boots": 1
+     },
+     "line": "My husband's old boots. Still good."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "fur_coat": 1
+     },
+     "line": "Keep one of your animals warm."
+    }
+   ]
+  },
+  "Dev Rao": {
+   "loved": [
+    "kale_soup",
+    "tuna"
+   ],
+   "liked": [
+    "kale",
+    "sardine",
+    "mackerel",
+    "grilled_fish"
+   ],
+   "disliked": [
+    "jerky",
+    "smuggle_crate"
+   ],
+   "hint": "After a shift I could live on kale soup.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "tomato_salad": 3
+     },
+     "line": "Doctor's orders: eat something green."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "kale_soup": 4
+     },
+     "line": "My mother's recipe. It fixes anything."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "hunters_stew": 5
+     },
+     "line": "For the long shifts out there."
+    }
+   ]
+  },
+  "Tamsin Rao": {
+   "loved": [
+    "pumpkin_butter",
+    "sea_glass"
+   ],
+   "liked": [
+    "corn",
+    "radish",
+    "tomato_salad"
+   ],
+   "disliked": [
+    "slime_gel",
+    "crab_shell"
+   ],
+   "hint": "I'm mad about pumpkin butter.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "radish_seed": 10
+     },
+     "line": "Left over from the town garden."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "corn_seed": 12
+     },
+     "line": "The allotment sends its regards."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "pumpkin_seed": 15
+     },
+     "line": "Grow something for the harvest fair."
+    }
+   ]
+  },
+  "Odette Delacroix": {
+   "loved": [
+    "pearl",
+    "jam"
+   ],
+   "liked": [
+    "cheese",
+    "strawberry",
+    "shell"
+   ],
+   "disliked": [
+    "coal",
+    "stone",
+    "wood"
+   ],
+   "hint": "I haven't held a real pearl in years.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "strawberry_seed": 8
+     },
+     "line": "From my window boxes."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "jerky": 6
+     },
+     "line": "Provisions. You wander so far."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "saddle": 1
+     },
+     "line": "I rode, once. It should be used."
+    }
+   ]
+  },
+  "Margaux Delacroix": {
+   "loved": [
+    "gold_bar",
+    "silver_bar"
+   ],
+   "liked": [
+    "pickles",
+    "copper_bar",
+    "carp"
+   ],
+   "disliked": [
+    "fibre",
+    "bat_wing"
+   ],
+   "hint": "I have a weakness for anything that shines.",
+   "rewards": [
+    {
+     "hearts": 2,
+     "items": {
+      "copper_bar": 3
+     },
+     "line": "A small return on your kindness."
+    },
+    {
+     "hearts": 4,
+     "items": {
+      "iron_bar": 4
+     },
+     "line": "Consider it interest."
+    },
+    {
+     "hearts": 6,
+     "items": {
+      "silver_bar": 3
+     },
+     "line": "A dividend for a trusted partner."
+    }
+   ]
+  }
+ }
+}

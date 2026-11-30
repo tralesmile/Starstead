@@ -53,7 +53,7 @@ static func steer_scale(speed: float) -> float:
 	return 1.0 - STEER_LOSS * clampf(speed / MAX_SPEED, 0.0, 1.0)
 
 const FUEL_MAX := 40.0
-const FUEL_BURN := 0.35   # units/s at full throttle (idle burns a little)
+const FUEL_BURN := 0.12   # units/s at full throttle (idle burns a little); a full tank covers the Earth gate round trip (tests/test_earth_gate.gd)
 const SKID_SLIP := 60.0
 
 static func is_skidding(vel: Vector2, heading: float) -> bool:

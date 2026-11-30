@@ -5,6 +5,7 @@ extends Node2D
 
 signal message(text: String)
 var player: Node2D
+var car: Node2D          # set by main: once the gate is open a car can drive in, and the dogs jump clear
 var dogs: Array = []   # {node, sprite, route: Array[Vector2], idx, chase, cd, t}
 
 func setup(p: Node2D) -> void:
@@ -32,6 +33,15 @@ func _process(delta: float) -> void:
 	for d in dogs:
 		var n: Node2D = d["node"]
 		d["cd"] = maxf(0.0, float(d["cd"]) - delta)
+		var dodge := AnimalDodge.drive(d, "dog", n.position, car, _dodge_free, delta)
+		if dodge["busy"]:
+			n.position = dodge["pos"]
+			(d["sprite"] as Sprite2D).offset.y = -10.0 - float(dodge["height"])
+			(d["sprite"] as Sprite2D).flip_h = (dodge["face"] as Vector2).x < 0.0
+			d["wind"] = -1.0   # the bite is off while it saves itself
+			show_windup(d)
+			continue
+		(d["sprite"] as Sprite2D).offset.y = -10.0
 		d["chase"] = YardGuard.sees(n.position, player.position, pc)
 		var target: Vector2 = player.position if bool(d["chase"]) else d["route"][d["idx"]]
 		var old := n.position
@@ -52,6 +62,14 @@ func _process(delta: float) -> void:
 			if player.has_method("shake"):
 				player.shake(1.5, 0.2)
 			message.emit("A guard dog bit you! -%d energy" % int(YardGuard.BITE_COST))
+
+var _solid: Dictionary = {}
+
+func _dodge_free(p: Vector2) -> bool:
+	if _solid.is_empty():
+		_solid = VanceYard.solid_cells()
+	var c := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
+	return VanceYard.in_rect(c) and not _solid.has(c)
 
 func show_windup(d: Dictionary) -> void:
 	TelegraphMark.show_on(d["node"], d["sprite"], TelegraphMath.progress(d, TelegraphMath.DOG_WINDUP), 28.0)

@@ -53,6 +53,7 @@ var swing_hit := SwingHit.new()
 var inv_view: InventoryView
 var journal_view: JournalView
 var story_view: StoryView
+var gift_view: GiftView
 var map_view: MapView
 var hud: Hud
 var chest_view: ChestView
@@ -272,6 +273,8 @@ func _ready() -> void:
 		animals.extra_solid[pc] = true
 	animals.setup(world, player, world.gen)
 	animals.message.connect(_say)
+	animals.car = car
+	yard_dogs.car = car
 	world.add_child(animals)
 	world.chunk_built.connect(func(ch: Vector2i) -> void: animals.populate_chunk(ch, String(world.stream.region_at(ch).get("id", "")), world.stream, GameState.clock.day))
 	world.chunk_dropped.connect(func(_ch: Vector2i) -> void: animals.drop_far(player.position))
@@ -433,6 +436,18 @@ func _ready() -> void:
 	commute.grudge_cb = interior.grudge_cb
 	commute.car = car
 	commute.near_miss.connect(_near_miss)
+	gift_view = GiftView.new()
+	gift_view.message.connect(func(t: String):
+		_say(t)
+		toast_t = 5.0)
+	gift_view.opened.connect(func():
+		player.velocity = Vector2.ZERO
+		player.move_v = Vector2.ZERO
+		player.set_physics_process(false))
+	gift_view.closed.connect(func(): player.set_physics_process(true))
+	add_child(gift_view)
+	commute.gifts = gift_view
+	interior.gifts = gift_view
 	commute.message.connect(func(t: String):
 		_say(t)
 		toast_t = 4.0)
@@ -567,7 +582,7 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or perk_view.visible or (welcome != null and welcome.active)
@@ -864,6 +879,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if rooms.shop_ui.visible:   # your Farm Shop window: above the map, story, journal, bag and the click-to-action rewrite
 		rooms.shop_ui.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if gift_view != null and gift_view.visible:   # a click here picks a present, never swings a tool
+		gift_view.handle(e)
 		get_viewport().set_input_as_handled()
 		return
 	if perk_view.handle_key(e):   # perk chooser grabs input above every other menu
@@ -1587,6 +1606,7 @@ func _car_spot() -> Vector2:
 	return player.position + Vector2(64, 0)
 
 func _near_miss(who: String, _at: Vector2) -> void:
+	GameState.friendship.add(who, int(Friendship.cfg()["scare_points"]))
 	if GameState.city_memory.near_miss(GameState.clock.day, GameState.clock.minutes, who):
 		police.add_heat(CityMemory.REPORT_HEAT)
 		_say("Someone rang the police about your driving!")

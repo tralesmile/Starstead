@@ -72,3 +72,21 @@ func test_ground_stays_wet_after_the_rain() -> void:
 	check(WeatherMath.ground_wet(1.0, 400.0) == 1.0, "soaked while raining")
 	check(WeatherMath.rain_now(1.0, 960.0) == 0.0 and WeatherMath.ground_wet(1.0, 960.0) > 0.6, "22:00: dry sky, wet street")
 	check(WeatherMath.ground_wet(1.0, 1200.0) < WeatherMath.ground_wet(1.0, 960.0), "slowly drying")
+
+func test_paving_flavours_are_puddle_ground() -> void:
+	# ground.gdshader picks pavement / plaza / quay stonework from the data alpha, and rains on all three
+	var plaza: Vector2i = CityModel.PLAZAS[0].position + Vector2i(2, 2)
+	var walk := Vector2i(190, 5)
+	var quay: Vector2i = HarbourModel.BOARD
+	check(is_equal_approx(World._city_alpha(WorldGen.PATH, walk), 0.5), "pavement")
+	check(is_equal_approx(World._city_alpha(WorldGen.PATH, plaza), 0.58), "plaza")
+	check(is_equal_approx(World._city_alpha(WorldGen.PATH, quay), 0.66), "quay")
+	check(World._city_alpha(WorldGen.PATH, Vector2i(10, 10)) == 1.0, "dirt path unchanged")
+	check(PuddleMath.capable(WorldGen.PATH + 2), "the game splashes on every paved tile the shader wets")
+
+func test_plaza_medallions_sit_on_the_plazas() -> void:
+	var src := FileAccess.get_file_as_string("res://assets/shaders/ground.gdshader")
+	for i in CityModel.PLAZAS.size():
+		var r: Rect2i = CityModel.PLAZAS[i]
+		var hub := Vector2((r.position.x + r.size.x * 0.5) * 32.0, 200.0)
+		check(src.contains("PLAZA_HUB_%s = vec2(%.1f, %.1f)" % ["W" if i == 0 else "E", hub.x, hub.y]), "hub %d" % i)

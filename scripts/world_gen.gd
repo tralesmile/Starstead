@@ -38,6 +38,7 @@ var tufts: Array[Vector2i] = []   # grass tuft cells (separate RNG so the layout
 var dock: Array[Vector2i] = []    # walkable dock cells over water, nearest the spawn
 var sdf := PackedFloat32Array()   # signed distance to shore in tiles (water < 0)
 
+var bridge: Dictionary = {}    # homestead cells the plank bridge covers (walkable; terrain underneath unchanged)
 var road_cells: Dictionary = {}   # local cell -> true, painted as PATH (RoadNet)
 
 func _init(s: int = 1, ch: Vector2i = HOME, biome: Dictionary = {}, roads: Dictionary = {}) -> void:
@@ -118,6 +119,10 @@ func generate() -> void:
 				# outside the homestead the main road crosses lakes on a causeway (the home chunk keeps its old layout)
 				if not is_water(tiles[(y + dy) * SIZE + x]) or not is_home():
 					tiles[(y + dy) * SIZE + x] = PATH + r.randi() % 3
+			if not is_home():   # one-cell shoulders over water: the 2-wide stair-stepped causeway pinched shut for the car
+				for dy in [-1, 2]:
+					if is_water(tiles[(y + dy) * SIZE + x]):
+						tiles[(y + dy) * SIZE + x] = PATH + (x + y + dy) % 3   # no r.randi(): prop layout must not shift
 	for y in SIZE:
 		for x in SIZE:
 			var wc := Vector2i(x + _ox, y + _oy)
@@ -186,6 +191,7 @@ func generate() -> void:
 	compute_sdf()
 	if is_home():
 		_place_dock()
+		_place_bridge()
 	for y in SIZE:
 		for x in SIZE:
 			var c := Vector2i(x, y)
@@ -193,6 +199,8 @@ func generate() -> void:
 				continue
 			var d := -sdf[y * SIZE + x]
 			var roll2 := r.randf()
+			if bridge.has(c):
+				continue   # no reeds or lilies through the deck (after the roll, so the rest of the layout never shifts)
 			if d < 1.0 and roll2 < 0.18:
 				reeds.append(c)
 			elif d >= 1.0 and d < 3.5 and roll2 < 0.12:
@@ -293,6 +301,21 @@ func _place_dock() -> void:
 		return
 	for k in range(1, 4):
 		dock.append(best + best_dir * k)
+
+const BRIDGE_SHORE := 1.0   # the deck starts this far inland, so the shore collision band is covered too
+
+func _place_bridge() -> void:
+	## The main road meets the lake west and east of the spawn: a four-wide plank deck carries it over.
+	bridge.clear()
+	for x in SIZE:
+		var sy := RoadNet.spine_y(x)
+		for dy in range(-1, 2):
+			var y := sy + dy
+			if y >= 0 and y < SIZE and sdf[y * SIZE + x] < BRIDGE_SHORE:
+				bridge[Vector2i(x, y)] = true
+
+func has_bridge(c: Vector2i) -> bool:
+	return bridge.has(c)
 
 func sdf_at(x: int, y: int) -> float:
 	if x < 0 or y < 0 or x >= SIZE or y >= SIZE:

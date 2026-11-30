@@ -41,7 +41,7 @@ const WOOD := Color(0.55, 0.34, 0.17)
 const WOOD_L := Color(0.73, 0.49, 0.26)
 const INK := Color(0.24, 0.15, 0.08)
 const PAPER := Color(0.94, 0.87, 0.68)
-const PANEL := Rect2(4, 4, 132, 52)
+const PANEL := Rect2(4, 4, 160, 52)
 
 func _rtext(right_base: Vector2, txt: String, size: int, col: Color) -> void:
 	## Right-aligned text ending at right_base.x (draw_string ignores alignment without a width).
@@ -114,7 +114,7 @@ func _draw_bars() -> void:
 	_frame(PANEL)
 	var hour := float(c.hour()) + float(c.minute()) / 60.0
 	_dial(PANEL.position + Vector2(17, 20), hour)
-	bars.draw_string(font, PANEL.position + Vector2(33, 15), HudText.date_text(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+	bars.draw_string(font, PANEL.position + Vector2(33, 15), HudText.hud_date(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 	_rtext(PANEL.position + Vector2(PANEL.size.x - 6, 15), c.time_string(), 11, INK)
 	bars.draw_rect(Rect2(PANEL.position + Vector2(33, 19), Vector2(PANEL.size.x - 39, 1)), PAPER.darkened(0.2))
 	_coin(PANEL.position + Vector2(38, 27))

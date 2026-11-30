@@ -226,6 +226,11 @@ func _step_hiker(h: Dictionary, delta: float) -> void:
 	var sign_ := 1.0 if bool(h["fwd"]) else -1.0
 	var wait := float(h["wait"]) if h.has("wait") else 0.0
 	var before := body.position
+	var dive := CarDodge.drive(h, body, h["sprite"], car, _verge_free, delta)   # jumps clear of your car
+	if dive["busy"]:
+		h["off"] = body.position - (RoadTraffic.lane_point(pts, float(h["dist"]), bool(h["fwd"]), RoadTraffic.VERGE)["pos"] as Vector2)
+		(h["sprite"] as Sprite2D).frame = NpcLook.frame(h["outfit"], h["face"], 0)
+		return
 	if player.position.distance_to(body.position) < 22.0:
 		wait = 0.5   # stops to let you by
 	if wait > 0.0:
@@ -233,7 +238,10 @@ func _step_hiker(h: Dictionary, delta: float) -> void:
 	else:
 		h["dist"] = float(h["dist"]) + sign_ * float(h["speed"]) * delta
 	var lp := RoadTraffic.lane_point(pts, float(h["dist"]), bool(h["fwd"]), RoadTraffic.VERGE)
-	body.position = lp["pos"]
+	var off: Vector2 = h.get("off", Vector2.ZERO)
+	off = off.move_toward(Vector2.ZERO, float(h["speed"]) * delta)   # strolls back to the verge after a dive
+	h["off"] = off
+	body.position = (lp["pos"] as Vector2) + off
 	h["face"] = NpcSchedule.facing_of(body.position - before, int(h["face"]))
 	var moving := body.position.distance_to(before) > 0.01
 	h["t"] = float(h["t"]) + (delta if moving else 0.0)
@@ -241,6 +249,13 @@ func _step_hiker(h: Dictionary, delta: float) -> void:
 	if body.position.distance_to(player.position) > RoadTraffic.DESPAWN or float(h["dist"]) < -40.0 or float(h["dist"]) > len + 40.0 or not _allowed(body.position) or hikers.size() > RoadTraffic.hiker_target(_hour()) + 1:
 		body.queue_free()
 		hikers.erase(h)
+
+func _verge_free(p: Vector2) -> bool:
+	if world == null or not "gen" in world:
+		return true
+	var c := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
+	var g = world.gen
+	return g.sdf_at(c.x, c.y) >= 0.5 and not (c in g.trees) and not (c in g.rocks) and not (c in g.bushes) and not GameState.nodes.is_solid(c) and not (GameState.build.placed.has(c) and GameState.build.defs[GameState.build.placed[c]].solid)
 
 func clear() -> void:
 	for v in cars:

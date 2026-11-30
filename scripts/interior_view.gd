@@ -18,6 +18,7 @@ signal safe_requested(building: Dictionary)
 signal alarm_requested(building: Dictionary)
 signal till_requested(building: Dictionary)
 signal message(msg: String)
+var gifts: GiftView   # hello first, then presents
 signal vault_requested
 
 const ORIGIN := Vector2(9000, 9000)
@@ -368,7 +369,7 @@ func prompt() -> String:
 	if a.is_empty():
 		for r in residents:
 			if r["state"] != "sleep" and is_instance_valid(r["node"]) and (r["node"] as Node2D).position.distance_to(player.position) < 52.0:
-				return KeyBinds.fill("{interact}: Talk to %s" % r["name"])
+				return KeyBinds.fill(("{interact}: Give %s a present" if gifts != null and gifts.can_offer(String(r["name"])) else "{interact}: Talk to %s") % r["name"])
 	match String(a.get("action", "")):
 		"garage": return KeyBinds.fill("{interact}: Garage services")
 		"cook": return KeyBinds.fill("{interact}: Cook at the stove")
@@ -396,7 +397,11 @@ func interact() -> bool:
 		for r in residents:
 			if r["state"] != "sleep" and is_instance_valid(r["node"]) and (r["node"] as Node2D).position.distance_to(player.position) < 52.0:
 				var g: bool = grudge_cb.is_valid() and bool(grudge_cb.call(String(building.get("id", ""))))
-				message.emit(Household.greeting(String(r["name"]), g, float(hour_cb.call()) if hour_cb.is_valid() else 12.0))
+				var line := Household.greeting(String(r["name"]), g, float(hour_cb.call()) if hour_cb.is_valid() else 12.0)
+				if gifts != null:
+					gifts.meet(String(r["name"]), line, g)
+				else:
+					message.emit(line)
 				return true
 	match String(a.get("action", "")):
 		"garage":

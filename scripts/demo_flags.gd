@@ -4,6 +4,7 @@ extends RefCounted
 ## `m` is the Main node. Flags: --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
+## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
 ## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
@@ -372,6 +373,16 @@ func save_roundtrip() -> void:
 	else:
 		print("SCRIPT save roundtrip failed: loaded=%s wiped=%s differing=%s" % [ok, wiped, bad])
 
+func _gift_demo(frame: int) -> void:
+	## --gift-demo: say hello to Dev Rao, then open the present list with a few things in the bag.
+	if frame != 6:
+		return
+	for pair in [["kale_soup", 2], ["kale_gold", 3], ["jerky", 4], ["wood", 20], ["egg", 6], ["strawberry", 5], ["shell", 2], ["gold_bar", 1], ["milk", 2], ["fibre", 9], ["coal", 3]]:
+		GameState.bag.add(pair[0], pair[1])
+	GameState.friendship.add("Dev Rao", 260)
+	GameState.friendship.known["Dev Rao"] = {"kale_soup": "loved", "jerky": "disliked", "kale": "liked"}
+	m.gift_view.open("Dev Rao", false)
+
 func _dodge_demo(frame: int) -> void:
 	## Drive east along a Port Halden street at two walkers standing in the lane; print whether they got clear.
 	var at := Vector2(176 * 32, 16)
@@ -398,7 +409,79 @@ func _dodge_demo(frame: int) -> void:
 		print("DODGE knocked down: ", down, "  ended off the line by ", offs, " px  scares: ", GameState.city_memory.misses.size())
 		Input.action_release("move_up")
 
+var _herd: Array = []        # --herd-demo: the animals in the car's way
+var _herd_at := Vector2.ZERO
+var _herd_under: Dictionary = {}
+var _herd_off_land := 0
+var _herd_top: Dictionary = {}
+
+func _herd_demo(frame: int) -> void:
+	## Drive east through a mixed herd on open grass; print who scattered and whether anyone stayed under the car.
+	if frame == 3:
+		m.car.collision_mask = 0   # this demo is about the animals: a prop in a late-built chunk must not wreck the car
+		var pc := Vector2i((m.player.position / 32.0).floor())
+		var best := Vector2i.MAX
+		for dy in range(-40, 41):
+			for dx in range(-50, 51):
+				var c := pc + Vector2i(dx, dy)
+				if best != Vector2i.MAX and (c - pc).length_squared() >= (best - pc).length_squared():
+					continue
+				var open := true
+				for x in range(-2, 14):
+					for y in range(-2, 3):
+						var cell := c + Vector2i(x, y)
+						if open and not (m.animals._land(cell) and AnimalModel.wild_ok(cell)):
+							open = false
+				if open:
+					best = c
+		if best == Vector2i.MAX:
+			print("HERD no open strip found")
+			return
+		_herd_at = Vector2(best) * 32.0 + Vector2(16, 16)
+		for c in m.animals.critters.duplicate():   # clear the stage of the roaming wild ones
+			if c["wild"] and (c["node"] as Node2D).position.distance_to(_herd_at + Vector2(240, 0)) < 450.0:
+				(c["node"] as Node2D).queue_free()
+				m.animals.critters.erase(c)
+		m.player.position = _herd_at
+		m.car.restore(_herd_at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+		m.car.enter()
+		var line := [["rabbit", 120, -7], ["chicken", 140, 9], ["deer", 175, -5], ["sheep", 190, 10], ["cow", 220, -9], ["chicken", 235, 8], ["rabbit", 260, 4], ["boar", 285, -4]]
+		for a in line:
+			m.animals._spawn(a[0], _herd_at + Vector2(a[1], a[2]), null)
+			m.animals.critters[-1]["t"] = 30.0
+			_herd.append(m.animals.critters[-1])
+		m.animals.scares.clear()
+	if _herd.is_empty():
+		return
+	if frame >= 8 and frame < 28:
+		m.car.vel = Vector2(170, 0)
+		Input.action_press("move_up")
+	for i in _herd.size():
+		var c: Dictionary = _herd[i]
+		var pos: Vector2 = (c["node"] as Node2D).position
+		var lift: float = -(c["sprite"] as Sprite2D).offset.y - float(AnimalView.LOOK[c["id"]]["y"])
+		_herd_top[c["id"]] = maxf(float(_herd_top.get(c["id"], 0.0)), lift)
+		if not m.animals._land(Vector2i((pos / 32.0).floor())):
+			_herd_off_land += 1
+		if lift < 3.0 and CarBody.in_footprint(pos - m.car.position, m.car.heading, -4.0):
+			_herd_under[i] = true
+	if frame == 28:
+		var off: Array = []
+		for c in _herd:
+			off.append("%s %d" % [c["id"], int(absf((c["node"] as Node2D).position.y - _herd_at.y))])
+		var tops: Array = []
+		for id in _herd_top:
+			tops.append("%s %d" % [id, int(_herd_top[id])])
+		print("HERD spawned %d scattered %s feathers %d under_car %d off_land %d car_drove %d px  car_health %d  highest %s  ended off the line %s" % [_herd.size(), m.animals.scares, m.animals.feathers_shed, _herd_under.size(), _herd_off_land, int(m.car.position.x - _herd_at.x), int(m.car.health), tops, off])
+		Input.action_release("move_up")
+
 func on_process() -> void:
+	if "--stream-bench" in OS.get_cmdline_user_args():
+		_stream_bench()
+	if "--herd-demo" in OS.get_cmdline_user_args():
+		_herd_demo(Engine.get_process_frames())
+	if "--gift-demo" in OS.get_cmdline_user_args():
+		_gift_demo(Engine.get_process_frames())
 	if "--dodge-demo" in OS.get_cmdline_user_args():
 		_dodge_demo(Engine.get_process_frames())
 	if "--spark-demo" in OS.get_cmdline_user_args():
@@ -1030,3 +1113,41 @@ func _pose_demo(kind: String) -> void:
 		var v := PourView.make(m.player.position + PourMath.spout(face) * m.player.sprite.scale, at)
 		v.hold = 0.27
 		m.world.add_child(v)
+
+## --stream-bench (headless, add --ungate --fresh --fixed-fps 60): carries the player along the whole Earth gate
+## route (GateRoute) at 10 px a frame (2x the car's top speed) and prints one STREAM line, then quits.
+var _sb_pts := PackedVector2Array()
+var _sb_i := 0
+var _sb_last := 0
+var _sb_chunk: Array[float] = []
+var _sb_frame: Array[float] = []
+
+func _stream_bench() -> void:
+	var f := Engine.get_process_frames()
+	if f < 10:
+		return
+	var now := Time.get_ticks_usec()
+	if _sb_pts.is_empty():
+		for l in GateRoute.legs(m.world.stream.roads):
+			_sb_pts.append_array(l["pts"])
+		m.player.set_physics_process(false)
+		m.player.position = _sb_pts[0]
+		_sb_i = 1
+	elif _sb_i <= _sb_pts.size():
+		_sb_frame.append((now - _sb_last) / 1000.0)
+		if m.world.stream_ms > 1.0:
+			_sb_chunk.append(m.world.stream_ms)
+		if _sb_i == _sb_pts.size():
+			var sum := 0.0
+			for v in _sb_chunk:
+				sum += v
+			var fr := _sb_frame.duplicate()
+			fr.sort()
+			print("STREAM frames=%d chunk_frames=%d chunk_mean_ms=%.1f chunk_worst_ms=%.1f chunk_over_50=%d frame_median_ms=%.1f frame_p99_ms=%.1f frame_worst_ms=%.1f sync=%d" % [fr.size(), _sb_chunk.size(), sum / maxf(_sb_chunk.size(), 1), _sb_chunk.max() if not _sb_chunk.is_empty() else 0.0, _sb_chunk.filter(func(v): return v > 50.0).size(), fr[fr.size() / 2], fr[fr.size() * 99 / 100], fr[-1], m.world.stream_sync])
+			m.get_tree().quit()
+			_sb_i += 1
+			return
+		m.player.position = m.player.position.move_toward(_sb_pts[_sb_i], 10.0)
+		if m.player.position == _sb_pts[_sb_i]:
+			_sb_i += 1
+	_sb_last = now

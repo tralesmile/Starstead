@@ -88,6 +88,6 @@ func test_residents_on_doors() -> void:
 		if String(b["id"]).begins_with("city_house") or String(b["id"]).begins_with("city_apt"):
 			check(who != "", "named home %s" % b["id"])
 	var h := {"id": "city_house2", "name": "Townhouse 2"}
-	check_eq(CityFolk.door_label(h, false), "E: Townhouse 2 (Mrs. Lindqvist lives here) (locked)")
-	check_eq(CityFolk.door_label({"id": "city_house1", "name": "Townhouse 1"}, true), "E: Enter Townhouse 1 (The Okafor family live here)")
-	check_eq(CityFolk.door_label({"id": "city_bank", "name": "Halden Bank"}, true), "E: Enter Halden Bank")
+	check_eq(CityFolk.door_label(h, false), "{interact}: Townhouse 2 (Mrs. Lindqvist lives here) (locked)")
+	check_eq(CityFolk.door_label({"id": "city_house1", "name": "Townhouse 1"}, true), "{interact}: Enter Townhouse 1 (The Okafor family live here)")
+	check_eq(CityFolk.door_label({"id": "city_bank", "name": "Halden Bank"}, true), "{interact}: Enter Halden Bank")

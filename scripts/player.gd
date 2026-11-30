@@ -106,8 +106,9 @@ func _physics_process(delta: float) -> void:
 	var grip := 1.0
 	if gen != null and not indoors:
 		var c := Vector2i(floori(position.x / 32.0), floori(position.y / 32.0))
-		var on_path := WorldGen.is_road(gen.tile_at(c.x, c.y))
-		mult = PlayerMath.terrain_factor(gen.sdf_at(c.x, c.y), on_path) * PlayerMath.wet_speed(rain, on_path)
+		var deck := gen.has_bridge(c)
+		var on_path := deck or WorldGen.is_road(gen.tile_at(c.x, c.y))
+		mult = PlayerMath.terrain_factor(8.0 if deck else gen.sdf_at(c.x, c.y), on_path) * PlayerMath.wet_speed(rain, on_path)
 		grip = PlayerMath.wet_grip(rain, on_path) * PlayerMath.snow_grip(GameState.clock.season(), on_path)
 		mult *= PlayerMath.snow_speed(GameState.clock.season(), on_path)
 	_surf = PlayerMath.surface_ease(_surf, mult, delta)
@@ -175,7 +176,7 @@ func _physics_process(delta: float) -> void:
 	refl.visible = false if indoors else refl.visible
 	if gen != null and not indoors:
 		var rc := Vector2i(floori(position.x / 32.0), floori(position.y / 32.0))
-		refl.visible = gen.sdf_at(rc.x, rc.y + 1) < -0.2 or (rc in gen.dock) or gen.sdf_at(rc.x, rc.y) < 0.0
+		refl.visible = not gen.has_bridge(rc) and (gen.sdf_at(rc.x, rc.y + 1) < -0.2 or (rc in gen.dock) or gen.sdf_at(rc.x, rc.y) < 0.0)
 		refl.frame = sprite.frame
 		refl.scale = sprite.scale
 	var cam_v := move_v + ext_velocity

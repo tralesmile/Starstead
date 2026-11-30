@@ -1,6 +1,6 @@
 class_name PuddleMath
 extends RefCounted
-## Where rain puddles lie on dirt paths and city asphalt, and how they act on feet and tyres. Pure.
+## Where rain puddles lie on dirt paths, paving and city asphalt, and how they act on feet and tyres. Pure.
 ## One tileable noise field is shared by the ground shader (as a texture) and the game, so the puddle you see
 ## is exactly the puddle that splashes and mirrors.
 
@@ -102,7 +102,8 @@ static func mask_of(v: float, wet: float) -> float:
 static func mask_at(world_px: Vector2, wet: float) -> float:
 	return mask_of(noise_at(world_px), wet)
 
-## Puddles form in the ruts of dirt paths and on city asphalt (not on grass or paving slabs).
+## Puddles form in the ruts of dirt paths, on paving (pavements, plazas, quay: all PATH tiles) and on asphalt, not on grass.
+## ground.gdshader must paint water on exactly this ground, or feet splash in invisible puddles.
 static func capable(tile: int) -> bool:
 	return tile == WorldGen.ASPHALT or (tile >= WorldGen.PATH and tile < WorldGen.PATH + 3)
 

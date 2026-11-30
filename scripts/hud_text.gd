@@ -8,6 +8,10 @@ static func format(c: GameClock, money: int) -> String:
 static func date_text(c: GameClock) -> String:
 	return "%s %d" % [SEASONS[c.season()], ((c.day - 1) % GameClock.DAYS_PER_SEASON) + 1]
 
+static func hud_date(c: GameClock) -> String:
+	## The HUD line names the weekday too: shops, weekends and residents' days off depend on it.
+	return "%s %s" % [Household.day_name(c.day), date_text(c)]
+
 static func money_text(money: int) -> String:
 	## $1234567 -> "$1,234,567" (readable at a glance).
 	var s := str(absi(money))

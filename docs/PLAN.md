@@ -255,11 +255,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 52 queue
-- [ ] Run 52 Phase 3 slice: resident friendship and gifts (hearts, loved/liked/disliked, rewards, winning back an upset neighbour) (CLAIMED 2026-11-30)
-- [ ] Run 52 graphics: plaza and quay paving patterns, dropped kerbs at crossings, rain puddles on pavements (CLAIMED 2026-11-30)
-- [ ] Run 52 physics/feel: animals and dogs scatter from fast cars (CLAIMED 2026-11-30)
-- [ ] Run 52 Earth map gate: travel-time budget and chunk-streaming hitch audit from docs/EARTH_MAP.md (CLAIMED 2026-11-30)
-- [ ] Run 52 readability: weekday name on the HUD, key tokens for car, theft and commute prompts (CLAIMED 2026-11-30)
+- [x] Run 52 Phase 3 slice: resident friendship and gifts (Friendship + data/friendship.json + GiftView: daily hello, loved/liked/disliked, 8 hearts, thank-you presents at 2/4/6, a welcome present forgives a scare, saved; real-input tested). [ ] next: a neighbours page listing hearts, friend-only scenes and requests, friendship for villagers outside Port Halden, birthdays
+- [x] Run 52 graphics: herringbone plazas with medallions, stone-slab quay with coping, dropped kerbs with tactile strips, puddles on all paving. [ ] next: quay wall depth, winter frost check on the new stone
+- [x] Run 52 physics/feel: animals, hikers and yard dogs scatter from fast cars, each species its own way (AnimalDodge, tested, --herd-demo). [ ] next: hands-on feel at road speed, see hikers and dogs dodge in play
+- [x] Run 52 Earth gate audit: travel-time and drivability test (tests/test_earth_gate.gd), homestead plank bridge (the lake cut the west road), causeway shoulders, chunk streaming spread over frames (worst chunk work 261 -> 44 ms headless). [ ] next: a real timed play-through, find the rest of the 84 ms worst frame, rendered timing
+- [x] Run 52 readability: weekday on the HUD; car, theft, commute and door prompts use key tokens.
 
 ## Run 50 queue (PLAYTEST run)
 - [x] Run 50 graphics: cars at a believable size (about 58x32 px, was 28x16), 3/4 voxel renders from 32 headings with tinted paint, separate wheels and trim (tools/gen_car.py, CarSprite); colliders, lanes, traffic gaps, E reach, exit spot, lights and skid marks resized. [ ] next: other body styles (pickup, van, police car, race car), open doors, damage dents
@@ -310,6 +310,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 44 physics/feel: footfalls splash in puddles; cars throw spray, drag in water and aquaplane above 130 px/s (PuddleMath, tested). [ ] next: hands-on check of the aquaplane strength
 
 ## Backlog (ideas found by research; promote into phases)
+- Run 52: friendship and gifting (search returned titles/links only): https://stardewvalleywiki.com/Friendship , https://stardewvalleywiki.com/Gifts . Applied from our own knowledge of the genre: hearts, tastes, weekly gift limit. Ideas: birthdays, friend-only requests, a neighbours page | 2026-11-30
 - Run 49: shop-keeping feel, Moonlighter and the shop-sim genre (search returned titles/links only): https://siliconera.com/?p=709874 , https://gamedeveloper.com/design/the-appeal-of-the-shop-simulator-genre . Applied: customers you can watch buy. Idea (from knowledge of Moonlighter, not from these pages): the player sets prices and shoppers react with a face | 2026-11-27
 - Run 47: generative game music frameworks (search returned titles/links only): https://gamasutra.com/audio/deep-dive-generative-music-in-video-games , https://alexlaverty.github.io/blog/music-thats-never-the-same/ . Applied: composed loops per mood with rests. Idea: layer parts in and out with the time of day instead of cross-fading whole tracks | 2026-11-27
 - Run 46: boss readability and phases (search returned titles only): https://gamedeveloper.com/blogs/designing-for-difficulty-readability-in-arpgs , https://molbv.github.io/blog/2025-07-08-boss-phases.html . Applied: a second attack with its own warning shape and a clear punish window. Idea: introduce each attack alone before mixing them | 2026-11-27

@@ -133,7 +133,7 @@ func enter() -> void:
 	player.move_v = Vector2.ZERO
 	player.set_physics_process(false)
 	player.sprite.visible = false
-	toast.emit("Driving: arrows steer, F handbrake, E exit. Fuel %d%%" % int(100.0 * fuel / VehicleMath.FUEL_MAX))
+	toast.emit("Driving: arrows steer, {use_tool} handbrake, {interact} exit. Fuel %d%%" % int(100.0 * fuel / VehicleMath.FUEL_MAX))
 
 func leave() -> bool:
 	if vel.length() > 40.0:
@@ -169,13 +169,15 @@ func _physics_process(delta: float) -> void:
 		var g = world.gen if world != null and "gen" in world else null
 		if g != null:
 			var cc := Vector2i(floori(position.x / 32.0), floori(position.y / 32.0))
-			var tt: int = g.tile_at(cc.x, cc.y)
-			surf = VehicleMath.surface_cap(WorldGen.is_road(tt), g.sdf_at(cc.x, cc.y), player.rain, CityModel.is_sidewalk(cc) or HarbourModel.is_quay(cc))
-			grip_m = VehicleMath.surface_grip(tt, g.sdf_at(cc.x, cc.y), player.rain)
-			_mud = VehicleMath.mud_drag(tt, g.sdf_at(cc.x, cc.y), player.rain)
+			var deck: bool = g.has_bridge(cc)   # on the plank bridge the water underneath doesn't count
+			var tt: int = WorldGen.PATH if deck else g.tile_at(cc.x, cc.y)
+			var sd: float = 8.0 if deck else g.sdf_at(cc.x, cc.y)
+			surf = VehicleMath.surface_cap(WorldGen.is_road(tt), sd, player.rain, CityModel.is_sidewalk(cc) or HarbourModel.is_quay(cc))
+			grip_m = VehicleMath.surface_grip(tt, sd, player.rain)
+			_mud = VehicleMath.mud_drag(tt, sd, player.rain)
 			_smoke_tile = tt
-			_smoke_sdf = g.sdf_at(cc.x, cc.y)
-			_skid_a = VehicleMath.skid_alpha(tt, g.sdf_at(cc.x, cc.y), player.rain)
+			_smoke_sdf = sd
+			_skid_a = VehicleMath.skid_alpha(tt, sd, player.rain)
 			_on_circuit = CircuitModel.on_circuit(cc)
 			if CircuitModel.is_infield(cc):
 				surf = minf(surf, DriftScore.pit_cap(true))   # pit lane / infield speed limit

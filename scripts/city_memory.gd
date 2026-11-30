@@ -35,6 +35,11 @@ static func crime_words(kind: String) -> String:
 	return String({"theft": "help yourself to something that wasn't yours", "assault": "hit somebody", "car_theft": "take that car",
 		"hit_and_run": "crash and drive on", "robbery": "break in", "smuggling": "move those crates"}.get(kind, "do that"))
 
+func forgive(who: String) -> bool:
+	## A welcome present: they let go of the scare and what they saw. True when there was something to let go of.
+	var had := scared.erase(who)
+	return saw.erase(who) or had
+
 func remark(who: String, day: int) -> String:
 	## What `who` says instead of the usual hello, or "" when they hold nothing against you.
 	if saw.has(who) and day - int(saw[who]["day"]) <= SAW_DAYS:

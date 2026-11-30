@@ -37,7 +37,11 @@ var gate_props: Array = []           # {node, region} barricades currently in th
 var nodes_ref: ResourceNodes = null   # set by main (World must not touch autoloads: tests compile it)
 var season := 0
 var region_id := ""
-var stream_budget := 1             # chunks built per stream_update call
+var _pending: ChunkView = null     # the chunk being built over several frames
+var _pending_steps: Array[Callable] = []
+var stream_ms := 0.0                 # time the last stream_update spent (read by --stream-bench)
+var stream_sync := 0                 # chunks that had to be finished at once (start, teleport)
+const VIEW_CELLS := Vector2i(18, 12) # half the area that must exist right now around the player
 
 func build(seed_value: int = 1) -> void:
 	gen = WorldGen.new(seed_value)
@@ -64,6 +68,9 @@ func build(seed_value: int = 1) -> void:
 		var bush := _prop(PROP_TEX.bush, p, Vector2(20, 8), Vector2(0, -12))
 		Outline.set_sway(bush.get_child(0), 1.0, p.x + p.y)
 	_build_water_decor()
+	var deck := BridgeView.new()
+	deck.setup(gen)
+	add_child(deck)
 	_build_reflections()
 	_build_flowers()
 	_build_stall()
@@ -75,6 +82,11 @@ static func _city_alpha(t: int, wc: Vector2i) -> float:
 	if t == WorldGen.ASPHALT:
 		return [0.0, 0.08, 0.16][CityModel.zebra(wc)]   # asphalt alpha also flags the zebra bar direction
 	if WorldGen.is_road(t) and (CityModel.in_rect(wc) or HarbourModel.is_quay(wc) or VanceYard.is_yard(wc)):
+		if HarbourModel.is_quay(wc):
+			return 0.66   # big quay slabs and coping
+		for p in CityModel.PLAZAS:
+			if p.has_point(wc):
+				return 0.58   # plaza stonework
 		return 0.5
 	return 1.0
 
@@ -145,9 +157,9 @@ func _build_collision() -> void:
 	for y in WorldGen.SIZE:
 		for x in WorldGen.SIZE:
 			var c := Vector2i(x, y)
-			if WorldGen.is_water(gen.tile_at(x, y)) and not (c in gen.dock) and gen.sdf_at(x, y) <= -2.5:
+			if WorldGen.is_water(gen.tile_at(x, y)) and not (c in gen.dock) and not gen.has_bridge(c) and gen.sdf_at(x, y) <= -2.5:
 				layer.set_cell(c, 0, Vector2i(WorldGen.WATER_DEEP, 0))
-	var rects := ShoreMath.blocked_rects(func(t: Vector2i) -> float: return gen.sdf_at(clampi(t.x, 0, WorldGen.SIZE - 1), clampi(t.y, 0, WorldGen.SIZE - 1)), WorldGen.SIZE, func(t: Vector2i) -> bool: return t in gen.dock)
+	var rects := ShoreMath.blocked_rects(func(t: Vector2i) -> float: return gen.sdf_at(clampi(t.x, 0, WorldGen.SIZE - 1), clampi(t.y, 0, WorldGen.SIZE - 1)), WorldGen.SIZE, func(t: Vector2i) -> bool: return t in gen.dock or gen.has_bridge(t))
 	var shore := StaticBody2D.new()
 	for r in rects:
 		var cs := CollisionShape2D.new()
@@ -566,28 +578,83 @@ func _build_flowers() -> void:
 				return
 
 func stream_update(player_px: Vector2) -> void:
-	## Keeps the 3x3 chunks around the player built (one per call) and drops chunks beyond 2.
+	## Keeps the 3x3 chunks around the player built and drops chunks beyond 2. While walking or driving the work
+	## is spread out: one small step per call (generate ONE chunk's terrain, or ONE build step), at most one
+	## chunk dropped. A chunk that is already near the screen (game start, teleport) is finished at once.
+	var t0 := Time.get_ticks_usec()
 	var center := ChunkGrid.chunk_of_pos(player_px)
 	var loaded: Array = chunk_views.keys()
 	loaded.append(ChunkGrid.HOME)
+	if _pending != null:
+		loaded.append(_pending.chunk)
 	for ch in ChunkGrid.to_unload(loaded, center):
 		if chunk_views.has(ch):
 			(chunk_views[ch] as ChunkView).unload(self)
 			chunk_views.erase(ch)
 			chunk_dropped.emit(ch)
-	var built := 0
-	for ch in ChunkGrid.to_load(loaded, center):
-		var v := ChunkView.new()
-		v.build(self, stream.gen_for(ch))
-		chunk_views[ch] = v
-		chunk_built.emit(ch)
-		built += 1
-		if built >= stream_budget:
 			break
-	if built > 0:
-		set_season(season)
-		if nodes_ref != null:
-			sync_props(nodes_ref)
+		if _pending != null and _pending.chunk == ch:
+			_pending.unload(self)
+			_pending = null
+			break
+	var urgent := urgent_chunks(player_px)
+	var did_sync := false
+	for ch in urgent:
+		if ch == ChunkGrid.HOME or chunk_views.has(ch):
+			continue
+		if _pending == null or _pending.chunk != ch:
+			_finish_pending()
+			_start_chunk(ch)
+		_finish_pending()
+		stream_sync += 1
+		did_sync = true
+	if not did_sync:
+		if _pending != null:
+			_run_step()
+		else:
+			var want := ChunkGrid.to_load(loaded, center)
+			if not want.is_empty() and not _prewarm_one(want[0]):
+				_start_chunk(want[0])
+	stream_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+static func urgent_chunks(player_px: Vector2) -> Array[Vector2i]:
+	## Chunks that touch the area on or just beyond the screen.
+	var out: Array[Vector2i] = []
+	var c := Vector2i(floori(player_px.x / 32.0), floori(player_px.y / 32.0))
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			var ch := ChunkGrid.chunk_of_cell(c + Vector2i(dx, dy) * VIEW_CELLS)
+			if ChunkGrid.in_world(ch) and not (ch in out):
+				out.append(ch)
+	return out
+
+func _prewarm_one(ch: Vector2i) -> bool:
+	## Generates at most one missing terrain of `ch` and its neighbours (the ground image reads their edges).
+	for n in ChunkGrid.window(ch):
+		if not stream.gens.has(n):
+			stream.gen_for(n)
+			return true
+	return false
+
+func _start_chunk(ch: Vector2i) -> void:
+	_pending = ChunkView.new()
+	_pending_steps = _pending.build_steps(self, stream.gen_for(ch))
+
+func _finish_pending() -> void:
+	while _pending != null:
+		_run_step()
+
+func _run_step() -> void:
+	if not _pending_steps.is_empty():
+		(_pending_steps.pop_front() as Callable).call()
+		return
+	var v := _pending   # last step: hand the finished chunk over
+	_pending = null
+	chunk_views[v.chunk] = v
+	set_season(season)
+	if nodes_ref != null:
+		sync_props(nodes_ref)
+	chunk_built.emit(v.chunk)
 
 func refresh_gate_props() -> void:
 	## Remove barricades whose region the story has opened.

@@ -1,8 +1,8 @@
 extends BaseTest
 ## Player-visible text must follow the rebound keys: tokens like {interact}, filled by KeyBinds.fill().
 
-## Developer-only scripts, the binding rules themselves, and scripts whose default-key text goes through KeyBinds.adopt().
-const SKIP := ["demo_flags.gd", "input_check.gd", "key_binds.gd", "car_view.gd", "car_theft_view.gd", "commute_view.gd", "city_folk.gd"]
+## Developer-only scripts, the binding rules themselves (every other player-visible script uses tokens).
+const SKIP := ["demo_flags.gd", "input_check.gd", "key_binds.gd"]
 ## Ways a default key of a rebindable action has been spelled out in text.
 const HARDCODED := [
 	"(?<![\\w{])E(?=: | / | to | at | exit| off| buy| confirm| skip| hops|\\))",

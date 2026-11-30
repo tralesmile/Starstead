@@ -17,14 +17,25 @@ var sign_cells: Array[Vector2i] = []
 var tuft_cells: Array[Vector2i] = []
 
 func build(world: World, g: WorldGen) -> void:
+	for step in build_steps(world, g):
+		(step as Callable).call()
+
+func build_steps(world: World, g: WorldGen) -> Array[Callable]:
+	## The build cut into frame-sized pieces (World.stream_update runs one per frame); build() runs them all.
 	gen = g
 	chunk = g.chunk
 	origin = ChunkGrid.origin_cell(chunk)
-	_ground(world)
-	_collision(world)
-	_props(world)
-	_decor(world)
-	_flowers(world)
+	var rects: Array[Rect2] = []
+	return [_ground.bind(world), _deep_water.bind(world),
+		func() -> void: rects.assign(ShoreMath.blocked_rects_grid(gen.sdf, WorldGen.SIZE)),
+		func() -> void: _shore(world, rects),
+		_props.bind(world),
+		func() -> void:
+			_decor(world)
+			_flowers(world),
+		_extras.bind(world)]
+
+func _extras(world: World) -> void:
 	_signs(world)
 	_gates(world)
 	_cave_mouth(world)
@@ -73,14 +84,14 @@ func _ground(world: World) -> void:
 	world.chunk_mats.append(m)
 	_add(world, rect)
 
-func _collision(world: World) -> void:
+func _deep_water(world: World) -> void:
 	for y in WorldGen.SIZE:
 		for x in WorldGen.SIZE:
 			if gen.sdf_at(x, y) <= -2.5 and WorldGen.is_water(gen.tile_at(x, y)):
 				var c := origin + Vector2i(x, y)
 				world.layer.set_cell(c, 0, Vector2i(WorldGen.WATER_DEEP, 0))
 				layer_cells.append(c)
-	var rects := ShoreMath.blocked_rects(func(t: Vector2i) -> float: return gen.sdf_at(clampi(t.x, 0, WorldGen.SIZE - 1), clampi(t.y, 0, WorldGen.SIZE - 1)), WorldGen.SIZE, func(_t: Vector2i) -> bool: return false)
+func _shore(world: World, rects: Array[Rect2]) -> void:
 	var shore := StaticBody2D.new()
 	shore.position = Vector2(origin) * 32.0
 	for r in rects:
@@ -353,7 +364,7 @@ func _circuit(world: World) -> void:
 		_add(world, pit)
 	var dc: Vector2i = CircuitModel.PITCH_CELL + Vector2i(7, 2)
 	if ChunkGrid.chunk_of_cell(dc) == chunk:
-		_add(world, world.make_prop("res://assets/sprites/pit_flag.png", dc, Vector2(6, 6), Vector2(0, -20)))
+		nodes.append(world.make_prop("res://assets/sprites/pit_flag.png", dc, Vector2(6, 6), Vector2(0, -20)))   # make_prop already adds it
 		world.interactables.add(dc + Vector2i(0, 1), "derby", "{interact}: Animal derby")
 	for p in CircuitModel.props():
 		var c: Vector2i = p["cell"]

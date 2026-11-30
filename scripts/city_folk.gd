@@ -162,4 +162,4 @@ static func resident(building_id: String) -> String:
 static func door_label(b: Dictionary, open_door: bool) -> String:
 	var who := resident(String(b["id"]))
 	var home := " (%s live%s here)" % [who, "s" if not who.begins_with("The ") and not who.contains(" and ") and not who.begins_with("a ") and not who.begins_with("the ") else ""] if who != "" else ""
-	return ("E: Enter %s%s" if open_door else "E: %s%s (locked)") % [b["name"], home]
+	return ("{interact}: Enter %s%s" if open_door else "{interact}: %s%s (locked)") % [b["name"], home]

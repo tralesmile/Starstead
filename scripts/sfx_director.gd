@@ -60,7 +60,7 @@ static func water_nearness(gen, pos: Vector2) -> float:
 func _step() -> void:
 	var c := Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))
 	var on_wood: bool = c in m.world.gen.dock or IsleModel.is_jetty(c)
-	var name := SfxSynth.footstep_name(m.world.gen.tile_at(c.x, c.y), GameState.clock.season(), m._indoors(), m.rain_today, on_wood)
+	var name := SfxSynth.footstep_name(m.world.gen.tile_at(c.x, c.y), GameState.clock.season(), m._indoors(), m.rain_today, on_wood or m.world.gen.has_bridge(c))
 	play(name, 0.8 if m.player.sprinting else 0.5)
 
 func _menu_open() -> bool:

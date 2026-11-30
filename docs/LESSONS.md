@@ -51,3 +51,6 @@
 - Run 50: a subagent's tests can pass while a game rule breaks (planted police could never arrest a walker). Give timing changes a chase or play-through test and read the diff.
 - Run 50: hiding a StaticBody2D does not remove its collision; disable the shape too.
 - Run 51: when giving walkers a new standing spot at a destination, ease the offset in over the walk, or they jump on arrival (test_no_teleports_while_visible caught it).
+- Run 52: a map gate test that walks the real road against real colliders found two cut roads that 51 runs of screenshots missed; when a spec has a gate, turn it into a test early. The road to somewhere must be checked end to end, not per region.
+- Run 52: --input-check needs --ungate for steps in story-locked places, or the gate bounces the teleported player.
+- Run 52: tests cannot load classes that mention GameState (Hud, GiftView): keep sizes and layout in pure classes or use literals.

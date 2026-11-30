@@ -6,6 +6,7 @@ extends Node2D
 const TAG_REACH := 110.0   # px: name tags show this close (always with --commute-demo)
 
 signal message(text: String)
+var gifts: GiftView       # hello first, then presents
 var world: Node2D
 var player: Node2D
 var grudge_cb: Callable   # (home id) -> true when that house remembers a robbery
@@ -126,6 +127,7 @@ func on_crime(kind: String, pos: Vector2) -> void:
 	for who in at:
 		if CityFolk.witnesses([at[who]], pos) > 0:
 			GameState.city_memory.witness(who, kind, GameState.clock.day)
+			GameState.friendship.add(who, int(Friendship.cfg()["crime_points"]))
 
 func _near() -> Dictionary:
 	var people: Array = []
@@ -137,7 +139,9 @@ func _near() -> Dictionary:
 
 func prompt() -> String:
 	var p := _near()
-	return "" if p.is_empty() else "E: Greet %s" % p["name"]
+	if p.is_empty():
+		return ""
+	return ("{interact}: Give %s a present" if gifts != null and gifts.can_offer(String(p["name"])) else "{interact}: Greet %s") % p["name"]
 
 func greet() -> bool:
 	var p := _near()
@@ -149,5 +153,9 @@ func greet() -> bool:
 	b["face"] = NpcSchedule.facing_of(player.position - (b["node"] as Node2D).position, int(b["face"]))
 	var grudge: bool = grudge_cb.is_valid() and bool(grudge_cb.call(String(p["home"])))
 	var held := "" if grudge else GameState.city_memory.remark(who, GameState.clock.day)
-	message.emit(held if held != "" else Commute.greeting(p, grudge))
+	var line := held if held != "" else Commute.greeting(p, grudge)
+	if gifts != null:
+		gifts.meet(who, line, grudge)
+	else:
+		message.emit(line)
 	return true
