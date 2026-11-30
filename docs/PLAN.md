@@ -254,6 +254,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 56 queue
+- [ ] Run 56 Phase 3 slice: swords and spears (forged at the anvil, each with its own reach, arc, knockback and timing; against mine monsters, boars and fights) (CLAIMED 2026-11-30)
+- [ ] Run 56 Phase 3 slice: back-alley dealer stock by street tier with smoke bombs that break police sight, in a wooden window (CLAIMED 2026-11-30)
+
 ## Run 55 queue (PLAYTEST run)
 - [x] Run 55 Phase 3 slice: moving traffic in the Port Halden street grid (CityTraffic: one-way E-W streets on the middle row, two-lane avenue, through and turning routes, one car per crossroads, drivers wait at zebras and for anyone in their lane, honk, are solid to crash into; saved nothing; 900 s simulation test). [ ] next: hands-on crash and jam feel, drivers steering round a car left in their lane, engine/passing sounds, pedestrians looking before they cross, traffic cars over puddles and loose props
 - [x] Run 55 playtest fix: K quest log is a paged wooden journal inside the screen; no region title indoors or behind it. [ ] next: the back-alley dealer menu is still a plain debug box
