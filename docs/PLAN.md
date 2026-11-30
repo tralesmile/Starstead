@@ -254,6 +254,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 55 queue (PLAYTEST run)
+- [ ] Run 55 Phase 3 slice: moving traffic in the Port Halden street grid (right-hand loops, junction right of way, stop for people on zebras) (CLAIMED 2026-11-30)
+- [ ] Run 55 playtest fix: the K quest log runs off the screen (paged wooden journal); region title covers the back wall indoors (CLAIMED 2026-11-30)
+- [ ] Run 55 graphics: the dawn crows read as flying, not as birds standing on the water by the dock (CLAIMED 2026-11-30)
+- [ ] Run 55 physics/feel: drivers brake along a real stopping curve to their stop line (CLAIMED 2026-11-30)
+
 ## Run 54 queue
 - [x] Run 54 Phase 3 slice: residents answer the door (DoorVisit/DoorVisitView: E knocks when somebody is up, sneak+E picks or enters; whoever is in comes to the step, hello, presents and job hand-ins; at 2 hearts they ask you in for the day, and touching their things ends that), all 8 residents post jobs again, offers respect progress (animal and mine goods only once you can get them). [ ] next: let a grudge household accept an apology present at the door, friend-only scenes indoors, knock on the flats' tenants by name
 - [x] Run 54 graphics: flowers and tufts give way to tilled soil and built floors (GroundCover); the quay has a taller stone wall face with weed, foam, icicles in winter, and bank stones no longer cut holes in it. [ ] next: depth on the quay's east/west edges, player reflection showing on dry quay paving, rain shapes over the coping
