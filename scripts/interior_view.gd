@@ -369,7 +369,7 @@ func prompt() -> String:
 	if a.is_empty():
 		for r in residents:
 			if r["state"] != "sleep" and is_instance_valid(r["node"]) and (r["node"] as Node2D).position.distance_to(player.position) < 52.0:
-				return KeyBinds.fill(("{interact}: Give %s a present" if gifts != null and gifts.can_offer(String(r["name"])) else "{interact}: Talk to %s") % r["name"])
+				return KeyBinds.fill(gifts.prompt_for(String(r["name"]), "Talk to") if gifts != null else "{interact}: Talk to %s" % r["name"])
 	match String(a.get("action", "")):
 		"garage": return KeyBinds.fill("{interact}: Garage services")
 		"cook": return KeyBinds.fill("{interact}: Cook at the stove")

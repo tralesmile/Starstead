@@ -13,7 +13,7 @@ const VALUE := {"basic": 180, "alarmed": 320, "hardened": 520}
 static func _h(a: int, b: int, c: int) -> int:
 	return absi((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) % 1000
 
-## Cars parked today: [{id, cell, heading, paint, lock, value}], deterministic per day. About 40% of kerb slots hold a car.
+## Cars parked today: [{id, cell, heading, paint, style, lock, value}], deterministic per day. About 40% of kerb slots hold a car.
 static func slots(day: int) -> Array:
 	var out: Array = []
 	for r in ROWS:
@@ -23,7 +23,7 @@ static func slots(day: int) -> Array:
 				continue
 			var lock: String = LOCKS[0] if h < 240 else LOCKS[1] if h < 340 else LOCKS[2]
 			out.append({"id": "pc_%d_%d" % [x, r], "cell": Vector2i(x, r), "heading": PI if r % 2 != 0 else 0.0,
-				"paint": (h * 7) % 5, "lock": lock, "value": int(VALUE[lock])})
+				"paint": (h * 7) % 5, "style": VehicleStyles.parked_style(day * 4099 + x * 131 + r + 500), "lock": lock, "value": int(VALUE[lock])})
 	return out
 
 static func nearest(list: Array, pos: Vector2, taken: Array) -> Dictionary:

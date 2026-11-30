@@ -26,6 +26,12 @@ func _init() -> void:
 	add_child(canvas)
 	visible = false
 
+## What E on this resident will do; `plain` is the verb when there is nothing to hand over.
+func prompt_for(name: String, plain: String) -> String:
+	if GameState.requests.deliverable(name, GameState.clock.day, GameState.bag) >= 0:
+		return "{interact}: Bring %s the order" % name
+	return ("{interact}: Give %s a present" % name) if can_offer(name) else "{interact}: %s %s" % [plain, name]
+
 func can_offer(name: String) -> bool:
 	var f := GameState.friendship
 	var day: int = GameState.clock.day
@@ -33,6 +39,8 @@ func can_offer(name: String) -> bool:
 
 ## E on a resident. `line` is what they would say anyway.
 func meet(name: String, line: String, has_grudge: bool) -> void:
+	if _deliver(name, has_grudge):
+		return
 	if can_offer(name):
 		open(name, has_grudge)
 		return
@@ -45,6 +53,22 @@ func meet(name: String, line: String, has_grudge: bool) -> void:
 			line += "  \"%s\"" % h
 	message.emit(line)
 	_thank(name, has_grudge)
+
+## A finished "help wanted" job comes before the hello and the present list.
+func _deliver(name: String, has_grudge: bool) -> bool:
+	var day: int = GameState.clock.day
+	var r := GameState.requests.deliver(name, day, GameState.bag, has_grudge)
+	if r.is_empty():
+		return false
+	var f := GameState.friendship
+	var before := f.points_of(name)
+	if not has_grudge:
+		f.greet(name, day)
+	f.add(name, int(r["points"]))
+	GameState.money += int(r["cash"])
+	message.emit("%s  (gave %d x %s: +$%d, friendship +%d)" % [r["line"], r["n"], _name_of(r["item"]), r["cash"], f.points_of(name) - before])
+	_thank(name, has_grudge)
+	return true
 
 func _thank(name: String, has_grudge: bool) -> void:
 	var f := GameState.friendship
@@ -132,7 +156,7 @@ func _move(d: int) -> void:
 func _name_of(id: String) -> String:
 	return String(items.get(id, {}).get("name", id))
 
-func _heart(at: Vector2, full: float) -> void:
+static func heart(c: CanvasItem, at: Vector2, full: float) -> void:
 	## An 11x9 pixel heart: dark outline, filled from the left by `full`.
 	var shape := [[1, 3], [6, 8], [0, 9], [0, 9], [0, 9], [1, 8], [2, 7], [3, 6], [4, 5]]
 	for pass_i in 2:
@@ -144,12 +168,12 @@ func _heart(at: Vector2, full: float) -> void:
 				var x0 := float(s[0])
 				var w := float(s[1]) - x0 + 1.0
 				if pass_i == 0:
-					canvas.draw_rect(Rect2(at + Vector2(x0 - 1, y - 1), Vector2(w + 2, 3)), WoodUI.OUTLINE)
+					c.draw_rect(Rect2(at + Vector2(x0 - 1, y - 1), Vector2(w + 2, 3)), WoodUI.OUTLINE)
 				else:
-					canvas.draw_rect(Rect2(at + Vector2(x0, y), Vector2(w, 1)), Color(0.55, 0.45, 0.36))
+					c.draw_rect(Rect2(at + Vector2(x0, y), Vector2(w, 1)), Color(0.55, 0.45, 0.36))
 					var lit := clampf(full * 10.0 - x0, 0.0, w)
 					if lit > 0.0:
-						canvas.draw_rect(Rect2(at + Vector2(x0, y), Vector2(lit, 1)), Color(0.86, 0.20, 0.22) if y > 2 else Color(0.96, 0.40, 0.38))
+						c.draw_rect(Rect2(at + Vector2(x0, y), Vector2(lit, 1)), Color(0.86, 0.20, 0.22) if y > 2 else Color(0.96, 0.40, 0.38))
 
 func _draw_all() -> void:
 	var f := GameState.friendship
@@ -157,7 +181,7 @@ func _draw_all() -> void:
 	WoodUI.panel(canvas, panel, "A present for %s" % Commute.title(who), WoodUI.Trim.GINGHAM)
 	var per := float(Friendship.cfg()["per_heart"])
 	for i in int(Friendship.cfg()["max_hearts"]):
-		_heart(panel.position + Vector2(12 + i * 15, 31), clampf(f.points_of(who) / per - i, 0.0, 1.0))
+		heart(canvas, panel.position + Vector2(12 + i * 15, 31), clampf(f.points_of(who) / per - i, 0.0, 1.0))
 	WoodUI.text(canvas, panel.position + Vector2(138, 40), f.hint(who) if f.hint(who) != "" else "Get to know them to learn their tastes.", 9, WoodUI.INK_SOFT, panel.size.x - 146)
 	WoodUI.text(canvas, panel.position + Vector2(12, 56), "Click twice or press %s to give. Esc to keep your things." % KeyBinds.label("interact"), 9, WoodUI.INK_SOFT)
 	for i in mini(entries.size() - top, Friendship.ROWS):

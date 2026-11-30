@@ -13,10 +13,34 @@ var generic: Texture2D = load("res://assets/sprites/crop_generic.png")
 var rain := 0.0        # 0..1, set by Main
 var walker: Node2D     # the player: crops bend away when brushed past
 
+var _soaking := {}      # cell -> seconds since a pour started on dry soil there
+var soak_hold := -1.0   # QA (--soak-demo): freeze the soak at this age
+
+func soak(cells: Array) -> void:
+	for c in cells:
+		_soaking[c] = 0.0
+
+func _soak_blots(cell: Vector2i, age: float) -> void:
+	## Round dark patches that spread from where each drop lands, until the whole tile has darkened.
+	var centre := Vector2(cell) * 32.0 + Vector2(16, 16)
+	for i in PourMath.DROPS_PER_CELL:
+		var k := PourMath.drop_soak(i, age)
+		if k <= 0.0:
+			continue
+		var at := (centre + PourMath.spread(i)).round()
+		var w := roundf(2.0 + 5.0 * k)
+		var col := Color(0.13, 0.07, 0.04, 0.5 * (1.0 - PourMath.tile_soak(age)))
+		draw_rect(Rect2(at + Vector2(-w * 0.5, -1), Vector2(w, 3)), col)
+		draw_rect(Rect2(at + Vector2(-w * 0.5 + 1, -2), Vector2(maxf(w - 2.0, 1.0), 5)), col)
+
 func _ready() -> void:
 	z_index = -9
 
-func _process(_d: float) -> void:
+func _process(delta: float) -> void:
+	for c in _soaking.keys():
+		_soaking[c] = soak_hold if soak_hold >= 0.0 else float(_soaking[c]) + delta
+		if float(_soaking[c]) >= PourMath.soak_duration():
+			_soaking.erase(c)
 	queue_redraw()
 
 func _draw() -> void:
@@ -29,9 +53,14 @@ func _draw() -> void:
 	for cell in farm.soil:
 		var s = farm.soil[cell]
 		var m := Autotile.mask(joins, cell, [true])
-		var tex: Texture2D = wet if s.watered else dry
+		var soaking: bool = s.watered and _soaking.has(cell)
+		var tex: Texture2D = wet if s.watered and not soaking else dry
 		var dk := CropMath.rain_darken(rain, s.watered)
 		draw_texture_rect_region(tex, Rect2(Vector2(cell) * 32.0, Vector2(32, 32)), Rect2(Autotile.atlas_index(m) * 32, 0, 32, 32), Color(dk, dk, dk * 1.02))
+		if soaking:
+			var age: float = _soaking[cell]
+			draw_texture_rect_region(wet, Rect2(Vector2(cell) * 32.0, Vector2(32, 32)), Rect2(Autotile.atlas_index(m) * 32, 0, 32, 32), Color(dk, dk, dk * 1.02, PourMath.tile_soak(age)))
+			_soak_blots(cell, age)
 		var pd := CropMath.puddle(cell, rain)
 		if bool(pd["on"]):   # rain puddle: pale sky sheen with a lit rim and a ripple ring
 			var pc := Vector2(cell) * 32.0 + Vector2(float(pd["x"]), float(pd["y"]))
@@ -44,7 +73,7 @@ func _draw() -> void:
 			var ring := CropMath.puddle_ring(cell, 0, t)
 			draw_arc(Vector2.ZERO, prx * float(ring["r"]), 0.0, TAU, 16, Color(0.92, 0.97, 1.0, float(ring["a"]) * 0.8), 1.0)
 			draw_set_transform_matrix(Transform2D.IDENTITY)
-		if s.watered:   # wet soil catches the light: two tiny twinkles per tile
+		if s.watered and not soaking:   # wet soil catches the light: two tiny twinkles per tile
 			for gi in 2:
 				var g := CropMath.glint(cell, gi, t)
 				if float(g["a"]) > 0.05:

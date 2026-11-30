@@ -28,7 +28,7 @@ static func rows(mode: String) -> Array:
 		"indoors":
 			return [[move, "Walk"], [KeyBinds.label("sneak"), "Sneak"], [use, "Use / talk"], [KeyBinds.label("inventory"), "Bag"], ["F1", "Hide keys"]]
 		_:
-			return [[move, "Walk"], [KeyBinds.label("sprint"), "Sprint"], [KeyBinds.label("sneak"), "Sneak"], [use, "Use / talk"], [tool + "/Click", "Tool"], ["1-0", "Hotbar"], [KeyBinds.label("inventory"), "Bag"], [KeyBinds.label("craft"), "Craft"], [KeyBinds.label("journal"), "Fish log"], [KeyBinds.label("quests"), "Quests"], map, ["+/-", "Zoom"], ["Esc", "Pause"], ["F1", "Hide keys"]]
+			return [[move, "Walk"], [KeyBinds.label("sprint"), "Sprint"], [KeyBinds.label("sneak"), "Sneak"], [use, "Use / talk"], [tool + "/Click", "Tool"], ["1-0", "Hotbar"], [KeyBinds.label("inventory"), "Bag"], [KeyBinds.label("craft"), "Craft"], [KeyBinds.label("journal"), "Fish log"], [KeyBinds.label("quests"), "Quests"], [KeyBinds.label("neighbours"), "Friends"], map, ["+/-", "Zoom"], ["Esc", "Pause"], ["F1", "Hide keys"]]
 
 ## Width in px of the widest row at a given char width (for the panel).
 static func panel_width(mode: String, char_w: float = 5.0) -> float:

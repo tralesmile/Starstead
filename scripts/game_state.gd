@@ -29,6 +29,7 @@ var forestry := Forestry.new(DataDB.load_json("forestry"))  # tree seeds, saplin
 var build := BuildModel.new(DataDB.load_json("build"))
 var city_memory := CityMemory.new()  # near misses and what residents saw you do
 var friendship := Friendship.new()   # hearts, gifts and presents with the Port Halden residents
+var requests := NeighbourRequests.new()   # their "help wanted" jobs
 var farm_shop := FarmShopModel.new()  # goods stocked in a Farm Shop room you built
 var journal := FishJournal.new()
 var harbour := HarbourState.new()
@@ -89,7 +90,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "clock": clock.to_dict(), "energy": energy.value, "money": money, "bank_balance": bank_balance,
 		"inventory": inventory, "world": world, "world_state": world_state,
 		"rep_honest": rep_honest, "rep_street": rep_street,
-		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day,"warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
+		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day,"warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
 	}
 
 func from_dict(d: Dictionary) -> bool:
@@ -117,6 +118,7 @@ func from_dict(d: Dictionary) -> bool:
 	car_paint = int(d.get("car_paint", 0))
 	city_memory.from_dict(d.get("city_memory", {}))
 	friendship.from_dict(d.get("friendship", {}))
+	requests.from_dict(d.get("requests", {}))
 	licence = bool(d.get("licence", false))
 	stats = {}
 	for k in d.get("stats", {}):

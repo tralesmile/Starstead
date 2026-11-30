@@ -61,16 +61,20 @@ static func lane_point(pts: PackedVector2Array, dist: float, forward: bool, offs
 	var right := dir.rotated(PI * 0.5)
 	return {"pos": (s["pos"] as Vector2) + right * offset, "heading": dir.angle(), "done": s["done"]}
 
-static func gap_ahead(pos: Vector2, heading: float, obstacles: Array) -> float:
+static func gap_ahead(pos: Vector2, heading: float, obstacles: Array, extras: Array = []) -> float:
 	## Forward distance to the nearest obstacle inside the strip in front, INF when the way is clear.
+	## extras (optional, one per obstacle): px to take off for long bodies, so STOP_GAP stays bumper to bumper.
 	var f := Vector2.from_angle(heading)
 	var side := f.orthogonal()
 	var best := INF
-	for o in obstacles:
-		var rel: Vector2 = (o as Vector2) - pos
+	for i in obstacles.size():
+		var rel: Vector2 = (obstacles[i] as Vector2) - pos
 		var ahead := rel.dot(f)
-		if ahead > 0.0 and absf(rel.dot(side)) < BAND and ahead < best:
-			best = ahead
+		if ahead <= 0.0 or absf(rel.dot(side)) >= BAND:
+			continue
+		if i < extras.size():
+			ahead = maxf(ahead - float(extras[i]), 0.001)
+		best = minf(best, ahead)
 	return best
 
 static func follow_speed(cruise: float, gap: float) -> float:
@@ -82,9 +86,10 @@ static func follow_speed(cruise: float, gap: float) -> float:
 	var t := (gap - STOP_GAP) / (FREE_GAP - STOP_GAP)
 	return cruise * t * t * (3.0 - 2.0 * t)
 
-static func ease_speed(cur: float, target: float, delta: float) -> float:
-	## Brakes harder than it accelerates (cars stop in a few hundred px, pull away gently).
-	return move_toward(cur, target, (260.0 if target < cur else 70.0) * delta)
+static func ease_speed(cur: float, target: float, delta: float, style: String = VehicleStyles.SEDAN) -> float:
+	## Brakes harder than it accelerates (cars stop in a few hundred px, pull away gently). Rates per body style.
+	var st := VehicleStyles.stats(style)
+	return move_toward(cur, target, float(st["brake"] if target < cur else st["accel"]) * delta)
 
 static func honks(blocked_for: float) -> bool:
 	return blocked_for >= HONK_AFTER

@@ -12,7 +12,7 @@ var night := 0.0
 var roads: Array = []                # PackedVector2Array per road, in px
 var rain := 0.0   # set by main: rain 0..1 and fog 0..1 slow careful drivers
 var fog := 0.0
-var cars: Array = []                 # {node, body, sprite, road, dist, fwd, speed, cruise, blocked, light, honk}
+var cars: Array = []                 # {node, body, sprite, style, road, dist, fwd, speed, cruise, blocked, light, honk}
 var hikers: Array = []               # {node, sprite, outfit, road, dist, fwd, speed, t, face, wait}
 var rng := RandomNumberGenerator.new()
 var spawn_cd := 0.0
@@ -47,6 +47,17 @@ func _obstacles(skip: Node2D) -> Array:
 	for v in cars:
 		if v["node"] != skip:
 			out.append((v["node"] as Node2D).position)
+	return out
+
+func _extras(skip: Node2D, own: float) -> Array:
+	## Same order as _obstacles: px of extra bodywork between the two centres (VehicleStyles.extra_len).
+	var out: Array = [own]
+	if car != null:
+		var sp = car.get("sprite")
+		out.append(own + (VehicleStyles.extra_len((sp as CarSprite).style) if sp is CarSprite else 0.0))
+	for v in cars:
+		if v["node"] != skip:
+			out.append(own + VehicleStyles.extra_len(v["style"]))
 	return out
 
 func _process(delta: float) -> void:
@@ -103,8 +114,11 @@ func _try_spawn(hiker: bool) -> void:
 		if not RoadTraffic.in_view_ring(pos.distance_to(player.position), ring.x, ring.y) or not _allowed(pos):
 			continue
 		var clear := true
-		for o in _obstacles(null):
-			if (o as Vector2).distance_to(pos) < 90.0:
+		var own := 0.0 if hiker else VehicleStyles.extra_len(VehicleStyles.style_for(_serial + 1))
+		var obs := _obstacles(null)
+		var ext := _extras(null, own)
+		for i in obs.size():
+			if (obs[i] as Vector2).distance_to(pos) < 90.0 + float(ext[i]):
 				clear = false
 		if not clear:
 			continue
@@ -119,13 +133,16 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	var body := AnimatableBody2D.new()
 	body.sync_to_physics = false
 	body.position = lp["pos"]
+	var style := VehicleStyles.style_for(_serial)
+	var st := VehicleStyles.stats(style)
 	var sp := CarSprite.new()
+	sp.set_style(style)
 	var paint: Color = GarageModel.PAINTS[(_serial * 3) % GarageModel.PAINTS.size()]["color"]
-	sp.set_paint(paint * Color(0.92, 0.92, 0.92))
+	sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), _serial))
 	body.add_child(sp)
 	var cs := CollisionShape2D.new()
 	var rs := RectangleShape2D.new()
-	rs.size = Vector2(52, 26)
+	rs.size = st["box"]
 	cs.shape = rs
 	body.add_child(cs)
 	var light := PointLight2D.new()
@@ -149,14 +166,15 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	honk.add_theme_color_override("font_color", Color(1, 0.9, 0.4))
 	honk.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	honk.add_theme_constant_override("font_outline_size", 3)
-	honk.position = Vector2(-16, -50)
+	honk.position = Vector2(-16, float(st["label_y"]))
 	honk.visible = false
 	body.add_child(honk)
 	body.rotation = float(lp["heading"])
 	honk.rotation = -body.rotation   # keep the label upright
 	world.add_child(body)
-	var cruise := RoadTraffic.cruise_speed(_serial)
-	cars.append({"node": body, "sprite": sp, "road": ri, "dist": d, "fwd": fwd, "speed": cruise, "cruise": cruise,
+	var cruise := RoadTraffic.cruise_speed(_serial) * float(st["cruise"])
+	sp.settle(Vector2.from_angle(body.rotation) * cruise)   # already rolling: no lurch on the first frame
+	cars.append({"node": body, "sprite": sp, "style": style, "road": ri, "dist": d, "fwd": fwd, "speed": cruise, "cruise": cruise,
 		"blocked": 0.0, "stall": 0.0, "shove": Vector2.ZERO, "light": light, "tail": tail, "honk": honk, "honk_t": 0.0})
 
 func _add_hiker(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
@@ -180,9 +198,10 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	var sign_ := 1.0 if bool(v["fwd"]) else -1.0
 	var lp := RoadTraffic.lane_point(pts, along, bool(v["fwd"]))
 	var heading := float(lp["heading"])
-	var gap := RoadTraffic.gap_ahead(body.position, heading, _obstacles(body))
+	var style: String = v["style"]
+	var gap := RoadTraffic.gap_ahead(body.position, heading, _obstacles(body), _extras(body, VehicleStyles.extra_len(style)))
 	var target := RoadTraffic.follow_speed(RoadTraffic.weather_cruise(float(v["cruise"]), rain, fog), gap / RoadTraffic.weather_brake(rain))
-	if car != null and float(v["stall"]) <= 0.0 and CarBody.touching(car.position, car.heading, body.position, body.rotation, 3.0) and (car.get("vel") as Vector2).length() > 45.0:
+	if car != null and float(v["stall"]) <= 0.0 and CarBody.touching(car.position, car.heading, body.position, body.rotation, 3.0, VehicleStyles.extra_len(style)) and (car.get("vel") as Vector2).length() > 45.0:
 		var hit := RoadTraffic.hit_response((car.get("vel") as Vector2).length(), body.position - car.position)
 		v["stall"] = hit["stall"]
 		v["shove"] = hit["shove"]
@@ -194,7 +213,7 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	v["shove"] = RoadTraffic.shove_decay(v["shove"], delta)
 	if not _allowed(body.position):
 		target = 0.0
-	v["speed"] = RoadTraffic.ease_speed(float(v["speed"]), target, delta)
+	v["speed"] = RoadTraffic.ease_speed(float(v["speed"]), target, delta, style)
 	v["blocked"] = (float(v["blocked"]) + delta) if (target < 5.0 and float(v["speed"]) < 5.0) else 0.0
 	if RoadTraffic.honks(float(v["blocked"])) and float(v["honk_t"]) <= 0.0:
 		v["honk_t"] = 1.2
@@ -207,8 +226,9 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	var np := RoadTraffic.lane_point(pts, float(v["dist"]), bool(v["fwd"]))
 	body.position = (np["pos"] as Vector2) + (v["shove"] as Vector2)
 	body.rotation = lerp_angle(body.rotation, float(np["heading"]), clampf(delta * 6.0, 0.0, 1.0))
+	(v["sprite"] as CarSprite).feed(Vector2.from_angle(body.rotation) * float(v["speed"]), body.rotation, delta)   # lean and dive
 	(v["honk"] as Label).rotation = -body.rotation
-	(v["honk"] as Label).position = Vector2(-16, -50).rotated(-body.rotation)   # stays above the roof whichever way it faces
+	(v["honk"] as Label).position = Vector2(-16, float(VehicleStyles.stats(style)["label_y"])).rotated(-body.rotation)   # stays above the roof whichever way it faces
 	var light: PointLight2D = v["light"]
 	var braking := target < float(v["speed"]) - 2.0 or (float(v["speed"]) < 3.0 and target < 3.0)
 	(v["tail"] as PointLight2D).energy = 1.4 if braking else 0.35 * night

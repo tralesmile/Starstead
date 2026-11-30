@@ -54,3 +54,4 @@
 - Run 52: a map gate test that walks the real road against real colliders found two cut roads that 51 runs of screenshots missed; when a spec has a gate, turn it into a test early. The road to somewhere must be checked end to end, not per region.
 - Run 52: --input-check needs --ungate for steps in story-locked places, or the gate bounces the teleported player.
 - Run 52: tests cannot load classes that mention GameState (Hud, GiftView): keep sizes and layout in pure classes or use literals.
+- Run 53: grep before claiming too, not only before building (plants bending underfoot already existed). A system that sends the player to a person must check that the person can be reached (homebodies are only indoors, sometimes locked).

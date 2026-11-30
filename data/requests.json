@@ -1,0 +1,55 @@
+{
+ "days": 5,
+ "max_accepted": 2,
+ "cash_mult": 1.75,
+ "points": 60,
+ "residents": {
+  "Mr. Okafor": [
+   {"item": "turnip", "n": 5, "ask": "The stall is out of turnips."},
+   {"item": "potato", "n": 6, "ask": "Customers keep asking for potatoes."},
+   {"item": "tomato", "n": 6, "ask": "I need tomatoes for the front crate."},
+   {"item": "egg", "n": 4, "ask": "My egg man let me down."},
+   {"item": "corn", "n": 5, "ask": "Fresh corn would sell fast."}
+  ],
+  "Mrs. Okafor": [
+   {"item": "egg", "n": 4, "ask": "I'm baking and I'm short of eggs."},
+   {"item": "milk", "n": 2, "ask": "The pantry is out of milk."},
+   {"item": "strawberry", "n": 5, "ask": "Strawberries for a Sunday pudding?"},
+   {"item": "tomato", "n": 4, "ask": "My sauce needs ripe tomatoes."}
+  ],
+  "Ife Okafor": [
+   {"item": "acorn", "n": 5, "ask": "I'm making an acorn army!"},
+   {"item": "pine_cone", "n": 5, "ask": "Pine cones for my school project!"},
+   {"item": "shell", "n": 3, "ask": "My shell box has gaps."}
+  ],
+  "Mrs. Lindqvist": [
+   {"item": "milk", "n": 3, "ask": "Fresh milk, if you can spare it."},
+   {"item": "wool", "n": 2, "ask": "I want to knit again."},
+   {"item": "goat_cheese", "n": 1, "ask": "I'm longing for goat cheese."},
+   {"item": "pickles", "n": 1, "ask": "A jar of pickles, dear?"}
+  ],
+  "Dev Rao": [
+   {"item": "sardine", "n": 4, "ask": "Sardines for the night shift."},
+   {"item": "mackerel", "n": 3, "ask": "Fancy catching me some mackerel?"},
+   {"item": "kale", "n": 4, "ask": "I'm on a greens kick."},
+   {"item": "turnip", "n": 6, "ask": "The ward soup pot needs turnips."}
+  ],
+  "Tamsin Rao": [
+   {"item": "radish", "n": 6, "ask": "Radishes for the town garden stall."},
+   {"item": "corn", "n": 4, "ask": "Corn for the allotment supper."},
+   {"item": "pumpkin", "n": 3, "ask": "The Hall wants pumpkins on its steps."},
+   {"item": "wool", "n": 2, "ask": "The craft table needs wool."}
+  ],
+  "Odette Delacroix": [
+   {"item": "strawberry", "n": 5, "ask": "Strawberries, like the old summers."},
+   {"item": "egg", "n": 3, "ask": "A few eggs would see me through."},
+   {"item": "jam", "n": 1, "ask": "A jar of jam for my tea.", "seasons": [0, 1]},
+   {"item": "cheese", "n": 1, "ask": "A little cheese, if you please."}
+  ],
+  "Margaux Delacroix": [
+   {"item": "carp", "n": 2, "ask": "I have guests. Carp, two of them."},
+   {"item": "pickles", "n": 1, "ask": "Pickles. Good ones."},
+   {"item": "copper_bar", "n": 3, "ask": "Copper is a sound investment."}
+  ]
+ }
+}

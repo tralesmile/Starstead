@@ -255,10 +255,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 53 queue
-- [ ] Run 53 Phase 3 slice: neighbours page with hearts + help-wanted requests from residents (CLAIMED 2026-11-30)
-- [ ] Run 53 graphics: new traffic body styles (pickup, van, taxi, police car) (CLAIMED 2026-11-30)
-- [ ] Run 53 physics/feel: crops and plants bend and spring back when walked through (CLAIMED 2026-11-30)
-- [ ] Run 53 feel: watered soil darkens as the drops land (CLAIMED 2026-11-30)
+- [x] Run 53 Phase 3 slice: Neighbours page (O: hearts, hello, presents left, tastes found) and daily help-wanted jobs from residents (NeighbourRequests + data/requests.json, 2 at a time, 5 days, cash 1.75x value + 60 friendship, saved; tested). Only residents met outdoors post jobs. [ ] next: residents answer the door (then the 3 homebodies post jobs too), offers that respect progress (no mine or animal goods before you have them), friend-only scenes
+- [x] Run 53 graphics: pickup, delivery van, taxi and police body styles from 32 headings; traffic mixes them, parked cars include pickups and vans (gen_car.py, VehicleStyles with accel/brake/lean per style; traffic cars now lean too). [ ] next: open doors, damage dents, hands-on look at moving traffic
+- [x] Run 53 physics/feel: loose cones, bins and crates in Port Halden that cars and shins send tumbling, bounce off walls and skid to rest; the city rights them out of sight (PropPhysics, tested, --props-demo). [ ] next: walkers step round fallen props, traffic cars hit them, litter from a burst bin, not saved
+- [x] Run 53 feel: watered soil darkens as the drops land, in spreading blots (PourMath.tile_soak, tested). [ ] next: meadow flowers still draw over freshly tilled soil
 
 ## Run 52 queue
 - [x] Run 52 Phase 3 slice: resident friendship and gifts (Friendship + data/friendship.json + GiftView: daily hello, loved/liked/disliked, 8 hearts, thank-you presents at 2/4/6, a welcome present forgives a scare, saved; real-input tested). [ ] next: a neighbours page listing hearts, friend-only scenes and requests, friendship for villagers outside Port Halden, birthdays
@@ -462,3 +462,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-11-27 run 48, research; search returned titles/links only)
 - Rooms that count as homes/shops: https://terraria.wiki.gg/wiki/House and https://terraria.wiki.gg/wiki/Room (Terraria's valid-house rules). Ideas: a room check the player can run that lists what is missing (done), villagers who move into valid rooms or shop in them, room comfort bonuses.
+
+## Backlog additions (2026-11-30 run 53, research; search returned titles/links only)
+- Help-wanted board and special orders: https://stardewvalleywiki.com/Help_Wanted and https://stardewvalleywiki.com/Special_Orders (from memory, not read this run). Ideas: a physical notice board in the plaza, bigger week-long town orders that unlock things, fishing and monster jobs beside item deliveries.

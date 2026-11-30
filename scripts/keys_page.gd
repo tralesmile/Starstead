@@ -5,9 +5,9 @@ extends RefCounted
 const PANEL := Rect2(100, 40, 440, 280)
 const PER_COL := 7
 const ROW_H := 21.0
-const RESET := 13   # item ids after the actions
-const BACK := 14
-const COUNT := 15
+const RESET := 14   # item ids after the actions
+const BACK := 15
+const COUNT := 16
 const FIXED := ["Fixed: Esc pause   F1 key list   1-0 hotbar   +/- zoom   N mute",
 	"Arrows walk   Space use   I bag   B build (Q R H X)   G gear   T swipe",
 	"P perk   L laps   R race reset   S sort bag   Shift+{interact} / Shift+click"]

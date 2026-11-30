@@ -101,6 +101,41 @@ func _gift_steps() -> void:
 	_expect(not m.gift_view.visible and GameState.bag.count("kale") == had - 1, "a click on the picked row gives one kale")
 	_expect(is_equal_approx(GameState.energy.value, energy) and not m.swing_hit.busy(), "and that click swings no tool")
 
+## The Neighbours page: its key, a click on Accept, closing, and E handing a finished job over.
+func _neighbour_steps() -> void:
+	if m.gift_view.visible:
+		await _tap(KEY_ESCAPE)
+	GameState.requests = NeighbourRequests.new()
+	await _tap(KEY_O)
+	_expect(m.friends_page.visible, "O opens the Neighbours page")
+	if not m.friends_page.visible:
+		return
+	await _tap(KEY_TAB)
+	_expect(not m.friends_page.visible and not m.inv_view.visible, "Tab only closes it, no bag on top")
+	await _tap(KEY_O)
+	await _tap(KEY_M)
+	_expect(m.friends_page.visible and not m.map_view.is_open(), "the map cannot open on top of it")
+	var was: Vector2 = m.player.position
+	_key(KEY_D, true)
+	await _frames(4)
+	_key(KEY_D, false)
+	await _frames(2)
+	_expect(m.player.position.distance_to(was) < 1.0, "nobody walks while it is open")
+	await _click(NeighbourRequests.offer_rect().get_center())
+	_expect(GameState.requests.accepted.size() == 1, "a click accepts today's request")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.friends_page.visible and not m.pause_view.active, "Esc closes the page without pausing")
+	await _tap(KEY_O)
+	await _tap(KEY_O)
+	_expect(not m.friends_page.visible, "O closes it too")
+	if GameState.requests.accepted.is_empty():
+		return
+	var job: Dictionary = GameState.requests.accepted[0]
+	GameState.bag.add(String(job["item"]), int(job["n"]))
+	var money: int = GameState.money
+	m.gift_view.meet(String(job["who"]), "Hi!", false)
+	_expect(GameState.requests.accepted.is_empty() and GameState.money == money + int(job["cash"]) and not m.gift_view.visible, "meeting them hands the job over before any present list")
+
 func _run() -> void:
 	await _frames(4)
 	var bag: Inventory = GameState.bag
@@ -194,6 +229,7 @@ func _run() -> void:
 	_expect(stepped, "and can walk away")
 
 	await _gift_steps()
+	await _neighbour_steps()
 
 	var total := passed + failed
 	if failed == 0:

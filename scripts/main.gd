@@ -54,6 +54,8 @@ var inv_view: InventoryView
 var journal_view: JournalView
 var story_view: StoryView
 var gift_view: GiftView
+var street_props: StreetPropsView
+var friends_page: NeighboursPage
 var map_view: MapView
 var hud: Hud
 var chest_view: ChestView
@@ -220,6 +222,13 @@ func _ready() -> void:
 	puddles.splashed.connect(func(gain: float, pitch: float): sfx_director.play("splash", gain, pitch))
 	car.puddles = puddles
 	world.add_child(puddles)
+	street_props = StreetPropsView.new().setup(world, player, car)
+	add_child(street_props)
+	street_props.clattered.connect(func(at: Vector2, kind: String, strength: float):
+		if not Sfx.vehicles_hushed:   # a hollow clonk: high for a cone, low for a crate
+			sfx_director.play("step_wood", 0.35 + 0.6 * strength, {"cone": 1.5, "bin": 0.9, "crate": 0.6}[kind])
+		ambient.puff(at, 2 + int(strength * 6.0), 90.0)
+		player.shake(0.6 + 1.6 * strength, 0.1))
 	police = PoliceView.new()
 	police.setup(world, player, self, world.gen)
 	police.message.connect(_say)
@@ -448,6 +457,11 @@ func _ready() -> void:
 	add_child(gift_view)
 	commute.gifts = gift_view
 	interior.gifts = gift_view
+	friends_page = NeighboursPage.new()   # shares the present list's wiring: same toast, same walking lock
+	friends_page.opened.connect(func(): gift_view.opened.emit())
+	friends_page.closed.connect(func(): gift_view.closed.emit())
+	friends_page.message.connect(func(t: String): gift_view.message.emit(t))
+	add_child(friends_page)
 	commute.message.connect(func(t: String):
 		_say(t)
 		toast_t = 4.0)
@@ -582,7 +596,7 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or perk_view.visible or (welcome != null and welcome.active)
@@ -883,6 +897,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if gift_view != null and gift_view.visible:   # a click here picks a present, never swings a tool
 		gift_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if friends_page.route(e, func() -> bool: return not _overlay_open() and not car.driving and not cave.active and not interior.busy and fishing.state == Fishing.State.IDLE):
 		get_viewport().set_input_as_handled()
 		return
 	if perk_view.handle_key(e):   # perk chooser grabs input above every other menu
@@ -1284,6 +1301,11 @@ func _apply_tool(tool: String, cell: Vector2i) -> void:
 	tree_fall.model.bonus_wood = int(PerkModel.value(GameState.perks, "wood_bonus"))
 	if tool == "axe" and tree_fall.hit_log(cell, player.position):
 		return  # chopping a fallen trunk into logs
+	var was_wet := {}   # soil already dark before this swing (only dry soil soaks in on screen)
+	if tool == "watering_can":
+		for c in GameState.farm.soil:
+			if GameState.farm.soil[c].watered:
+				was_wet[c] = true
 	var msg := ToolUse.apply(tool, cell, GameState.farm, GameState.bag, GameState.clock.season(), world.gen, GameState.nodes, GameState.energy, dl, axe_table)
 	if msg == "" and tool == "hand" and combat.cd <= 0.0 and GameState.energy.can_use("club"):   # bare fists on small game
 		swing_hit.queue(PoseMath.FIST_DELAY, _fist_strike)   # nothing else to do with an empty hand: throw a punch
@@ -1345,6 +1367,7 @@ func _apply_tool(tool: String, cell: Vector2i) -> void:
 	if msg == "Watered":
 		GameState.can.use()
 		_pour_fx(line_cells)
+		farm_view.soak(line_cells.filter(func(c: Vector2i) -> bool: return not was_wet.has(c)))
 	if msg != "" and (tool == "axe" or tool == "pickaxe"):
 		_hit_feedback(cell, tool, msg.begins_with("Got"))
 	if msg != "":

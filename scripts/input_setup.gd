@@ -17,6 +17,7 @@ const ACTIONS := {
 	"map": [KEY_M],
 	"journal": [KEY_J],
 	"quests": [KEY_K],
+	"neighbours": [KEY_O],
 }
 const PAD := {
 	"interact": JOY_BUTTON_A,

@@ -8,7 +8,7 @@ const SETUP := preload("res://scripts/input_setup.gd")
 ## [action, name on the Controls page] in page order.
 const LIST := [["move_up", "Walk up"], ["move_down", "Walk down"], ["move_left", "Walk left"], ["move_right", "Walk right"],
 	["sprint", "Sprint"], ["sneak", "Sneak"], ["interact", "Use / talk"], ["use_tool", "Tool / brake"], ["inventory", "Bag"],
-	["craft", "Craft"], ["map", "Map"], ["journal", "Fish log / job"], ["quests", "Quests"]]
+	["craft", "Craft"], ["map", "Map"], ["journal", "Fish log / job"], ["quests", "Quests"], ["neighbours", "Neighbours"]]
 const MOVES := ["move_up", "move_down", "move_left", "move_right"]
 const HOLDS := ["sprint", "sneak"]
 const RESERVED := {

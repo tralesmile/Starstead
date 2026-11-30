@@ -35,11 +35,12 @@ func _build() -> void:
 		n.position = (Vector2(s["cell"]) + Vector2(0.5, 0.5)) * 32.0
 		n.rotation = float(s["heading"])
 		var sp := CarSprite.new()
-		sp.set_paint((GarageModel.PAINTS[int(s["paint"])]["color"] as Color) * Color(0.92, 0.92, 0.92))
+		sp.set_style(s["style"])
+		sp.set_paint(_slot_color(s) * Color(0.92, 0.92, 0.92))
 		n.add_child(sp)
 		var cs := CollisionShape2D.new()
 		var rs := RectangleShape2D.new()
-		rs.size = Vector2(52, 26)
+		rs.size = VehicleStyles.stats(s["style"])["box"]
 		cs.shape = rs
 		n.add_child(cs)
 		n.set_meta("shape", cs)
@@ -89,7 +90,9 @@ func try_steal(crowd: int, hour: float) -> bool:
 	car.heading = float(s["heading"])
 	car.vel = Vector2.ZERO
 	car.rotation = car.heading
-	car.sprite.set_paint(GarageModel.PAINTS[int(s["paint"])]["color"])
+	car.sprite.set_style(s["style"])   # looks and bounces like what you took; it drives like any car
+	car.sprite.set_paint(_slot_color(s))
+	car.sprite.settle()
 	car.enter()
 	GameState.rep_street += 2
 	GameState.rep_honest = maxi(0, GameState.rep_honest - 2)
@@ -99,6 +102,9 @@ func try_steal(crowd: int, hour: float) -> bool:
 	else:
 		toast.emit("Engine sparks to life, nobody saw")
 	return true
+
+func _slot_color(s: Dictionary) -> Color:
+	return VehicleStyles.body_color(s["style"], GarageModel.PAINTS[int(s["paint"])]["color"], int(s["cell"].x) * 7 + int(s["cell"].y))
 
 func _remove_parked(id: String) -> void:
 	## A taken car is gone: hidden AND no longer solid (it used to stay as an invisible wall under your wheels).
@@ -125,7 +131,9 @@ func sell() -> int:
 	car.heading = own_heading
 	car.rotation = own_heading
 	car.health = VehicleMath.HEALTH_MAX
+	car.sprite.set_style(VehicleStyles.SEDAN)
 	car.sprite.set_paint(GarageModel.PAINTS[own_paint]["color"])
+	car.sprite.settle()
 	hot = {}
 	toast.emit("The chop shop pays $%d. Your own car is waiting where you left it." % price)
 	return price

@@ -141,7 +141,7 @@ func prompt() -> String:
 	var p := _near()
 	if p.is_empty():
 		return ""
-	return ("{interact}: Give %s a present" if gifts != null and gifts.can_offer(String(p["name"])) else "{interact}: Greet %s") % p["name"]
+	return gifts.prompt_for(String(p["name"]), "Greet") if gifts != null else "{interact}: Greet %s" % p["name"]
 
 func greet() -> bool:
 	var p := _near()

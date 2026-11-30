@@ -25,6 +25,23 @@ static func at(from: Vector2, to: Vector2, u: float) -> Vector2:
 	var y := lerpf(from.y, to.y, u * u) - sin(u * PI) * (LIFT + absf(to.x - from.x) * 0.12)
 	return Vector2(x, y)
 
+const SOAK_TIME := 0.35   # a landed drop keeps spreading this long
+
+## 0..1: how far into the soil drop `i` has soaked, `age` seconds after the pour began.
+static func drop_soak(i: int, age: float) -> float:
+	return clampf((age - birth(i) - FLIGHT) / SOAK_TIME, 0.0, 1.0)
+
+## 0..1: how dark a freshly watered tile is, following its drops as they land (eased, never goes back).
+static func tile_soak(age: float) -> float:
+	var sum := 0.0
+	for i in DROPS_PER_CELL:
+		sum += drop_soak(i, age)
+	var k := sum / DROPS_PER_CELL
+	return k * k * (3.0 - 2.0 * k)
+
+static func soak_duration() -> float:
+	return EMIT_TIME + FLIGHT + SOAK_TIME
+
 ## Everything is over once the last drop's ring has faded.
 static func duration() -> float:
 	return EMIT_TIME + FLIGHT + RING_TIME

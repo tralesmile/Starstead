@@ -2,7 +2,7 @@ class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
-## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo
+## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
@@ -58,6 +58,8 @@ func on_ready() -> void:
 		GameState.clock.minutes = 13.0 * 60.0
 	if "--mud-demo" in OS.get_cmdline_user_args():   # screenshot helper: boots caked in mud
 		m.player._mud = 1.0
+	if "--fleet-demo" in OS.get_cmdline_user_args():   # screenshot helper: every body style at four headings on a Port Halden street (--at= moves it)
+		_fleet_demo.call_deferred()
 	if "--traffic-demo" in OS.get_cmdline_user_args():   # screenshot helper: cars and a hiker close to the camera on the open road
 		m.traffic.ring = Vector2(70.0, 230.0)
 		m.traffic.spawn_cd = 0.0
@@ -309,6 +311,41 @@ func _dry_lot(from: Vector2i) -> Vector2i:
 	return from
 
 ## Nearest 7x4 patch of free grass around `from` (for demos that need room).
+func _fleet_demo() -> void:
+	var args := OS.get_cmdline_user_args()
+	var placed := false
+	var zoomed := false
+	for a in args:
+		placed = placed or a.begins_with("--at=")
+		zoomed = zoomed or a.begins_with("--zoom=")
+	if not placed:
+		m.player.position = Vector2(182.0, 3.0) * 32.0
+	if not zoomed:
+		m.player.zoom_step = TargetMath.step_for_zoom(1.0)   # the whole line-up fits at 1x
+		m.player.zoom_bias = 0
+		m.player.camera.zoom = Vector2.ONE
+		m.player._base_zoom = 1.0
+	m.traffic.set_process(false)   # only the line-up in shot
+	m.traffic.clear()
+	m.car_theft.visible = false
+	var headings := [0.0, PI * 0.25, PI * 0.5, PI * 1.25]
+	var rows := [-112.0, -46.0, 34.0, 112.0]
+	var columns := [-220.0, -128.0, -40.0, 64.0, 164.0]   # the player stands between van and taxi
+	for layer in m.find_children("*", "CanvasLayer", true, false):   # nothing over the line-up
+		layer.visible = false
+	for col in VehicleStyles.ORDER.size():
+		var style: String = VehicleStyles.ORDER[col]
+		for row in headings.size():
+			var n := Node2D.new()
+			n.position = (m.player.position + Vector2(columns[col], rows[row])).round()
+			n.rotation = headings[row]
+			var sp := CarSprite.new()
+			sp.set_style(style)
+			var paint: Color = GarageModel.PAINTS[(col * 2) % GarageModel.PAINTS.size()]["color"]
+			sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), 3))
+			n.add_child(sp)
+			m.world.add_child(n)
+
 func _clear_patch(from: Vector2i) -> Vector2i:
 	for r in range(0, 28):
 		for dy in range(-r, r + 1):
@@ -345,6 +382,7 @@ func save_roundtrip() -> void:
 	g.forestry.register(g.nodes)
 	g.nodes.hit(pc + Vector2i(4, 3), "axe")
 	g.hoops.record(21, 12, 11)
+	g.requests.accept(11)
 	g.build.place(pc + Vector2i(5, 0), "floor", 9.0, false, g.bag)
 	g.bag.add("wood", 40)
 	g.build.place(pc + Vector2i(5, 0), "bed", 9.0, false, g.bag)
@@ -372,6 +410,25 @@ func save_roundtrip() -> void:
 		print("save roundtrip ok (%d keys)" % before.size())
 	else:
 		print("SCRIPT save roundtrip failed: loaded=%s wiped=%s differing=%s" % [ok, wiped, bad])
+
+func _requests_demo(frame: int) -> void:
+	## --requests-demo: yesterday's job accepted (half gathered), today's on offer, some hearts and tastes, the page open.
+	if frame != 6:
+		return
+	var day: int = maxi(GameState.clock.day, 2)
+	GameState.clock.day = day
+	GameState.requests.accept(day - 1)
+	for r in GameState.requests.accepted:
+		GameState.bag.add(String(r["item"]), int(r["n"]) / 2)
+	var f := GameState.friendship
+	f.add("Dev Rao", 330)
+	f.add("Mrs. Okafor", 150)
+	f.add("Ife Okafor", 60)
+	f.greet("Dev Rao", day)
+	f.give("Dev Rao", "kale", day)
+	f.known["Dev Rao"] = {"kale": "liked", "kale_soup": "loved", "jerky": "disliked", "sardine": "liked"}
+	f.known["Mrs. Okafor"] = {"jam": "loved", "egg": "liked"}
+	m.friends_page.open()
 
 func _gift_demo(frame: int) -> void:
 	## --gift-demo: say hello to Dev Rao, then open the present list with a few things in the bag.
@@ -408,6 +465,29 @@ func _dodge_demo(frame: int) -> void:
 			offs.append(int(node.position.y - at.y))
 		print("DODGE knocked down: ", down, "  ended off the line by ", offs, " px  scares: ", GameState.city_memory.misses.size())
 		Input.action_release("move_up")
+
+## --props-demo: drive east through the roadworks cones; freezes mid-tumble and prints a PROPS line.
+func _props_demo(frame: int) -> void:
+	var at := Vector2(197 * 32 - 70, 2 * 32 + 12)
+	if frame == 4:
+		m.player.position = at
+		m.car.restore(at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+		m.car.enter()
+	if frame == 8:
+		m.car.restore(at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+		m.car.vel = Vector2(170, 0)
+		m.car.sprite.settle(m.car.vel)
+		Input.action_press("move_up")
+	if frame == 15:
+		Input.action_release("move_up")
+		var flying := 0
+		var moved := 0
+		for s in m.street_props.states:
+			flying += 1 if float(s["z"]) > 0.0 else 0
+			moved += 1 if (s["pos"] as Vector2).distance_to(s["home"]) > 4.0 else 0
+		print("PROPS moved: ", moved, "  in the air: ", flying, "  car speed: ", int(m.car.vel.length()))
+		m.street_props.hold = true
+		m.car.set_physics_process(false)
 
 var _herd: Array = []        # --herd-demo: the animals in the car's way
 var _herd_at := Vector2.ZERO
@@ -480,8 +560,12 @@ func on_process() -> void:
 		_stream_bench()
 	if "--herd-demo" in OS.get_cmdline_user_args():
 		_herd_demo(Engine.get_process_frames())
+	if "--requests-demo" in OS.get_cmdline_user_args():
+		_requests_demo(Engine.get_process_frames())
 	if "--gift-demo" in OS.get_cmdline_user_args():
 		_gift_demo(Engine.get_process_frames())
+	if "--props-demo" in OS.get_cmdline_user_args():
+		_props_demo(Engine.get_process_frames())
 	if "--dodge-demo" in OS.get_cmdline_user_args():
 		_dodge_demo(Engine.get_process_frames())
 	if "--spark-demo" in OS.get_cmdline_user_args():
@@ -1112,6 +1196,11 @@ func _pose_demo(kind: String) -> void:
 			at.append(TargetMath.center_of(c))
 		var v := PourView.make(m.player.position + PourMath.spout(face) * m.player.sprite.scale, at)
 		v.hold = 0.27
+		for a in OS.get_cmdline_user_args():   # --soak-demo=SECONDS: freeze the soil that long into the pour
+			if a.begins_with("--soak-demo="):
+				v.hold = a.substr(12).to_float()
+				m.farm_view.soak_hold = v.hold
+				m.farm_view.soak(cells)
 		m.world.add_child(v)
 
 ## --stream-bench (headless, add --ungate --fresh --fixed-fps 60): carries the player along the whole Earth gate

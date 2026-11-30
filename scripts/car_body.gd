@@ -54,8 +54,12 @@ static func targets(acc: Vector2) -> Vector2:
 	return Vector2(clampf(-acc.x / BRAKE_ACC, -1.0, 1.0) * MAX_LEAN * 0.8,
 		clampf(-acc.y / TURN_ACC, -1.0, 1.0) * MAX_LEAN * 0.8)
 
-static func step(state: Dictionary, acc: Vector2, delta: float) -> Dictionary:
-	var t := targets(acc)
+static func step(state: Dictionary, acc: Vector2, delta: float, soft: float = 1.0, lean: float = 1.0) -> Dictionary:
+	## soft > 1: slacker, floatier springs. lean > 1: a taller body that moves further (VehicleStyles). 1,1 = sedan.
+	var t := targets(acc) * lean
+	var stiff := STIFF / soft
+	var damp := DAMP / sqrt(soft)
+	var limit := MAX_LEAN * maxf(lean, 1.0)
 	var out := state.duplicate()
 	var left := clampf(delta, 0.0, 0.25)
 	while left > 0.0001:   # small substeps keep the spring stable at any frame rate
@@ -63,9 +67,9 @@ static func step(state: Dictionary, acc: Vector2, delta: float) -> Dictionary:
 		left -= h
 		for axis in [["pitch", t.x], ["roll", t.y]]:
 			var k: String = axis[0]
-			var v: float = out[k + "_v"] + ((float(axis[1]) - float(out[k])) * STIFF - float(out[k + "_v"]) * DAMP) * h
+			var v: float = out[k + "_v"] + ((float(axis[1]) - float(out[k])) * stiff - float(out[k + "_v"]) * damp) * h
 			out[k + "_v"] = v
-			out[k] = clampf(float(out[k]) + v * h, -MAX_LEAN, MAX_LEAN)
+			out[k] = clampf(float(out[k]) + v * h, -limit, limit)
 		var z := float(out.get("heave", 0.0))
 		var zv := float(out.get("heave_v", 0.0))
 		zv += (-z * HEAVE_STIFF - zv * HEAVE_DAMP) * h
@@ -91,15 +95,16 @@ static func in_footprint(rel: Vector2, heading: float, grow: float = 0.0) -> boo
 	var local := rel.rotated(-heading)
 	return absf(local.x) <= HALF_LEN + grow and absf(local.y) <= HALF_WID - 2.0 + grow
 
-static func corners(pos: Vector2, heading: float, grow: float = 0.0) -> PackedVector2Array:
-	var f := Vector2.from_angle(heading) * (HALF_LEN - 1.0 + grow)
+static func corners(pos: Vector2, heading: float, grow: float = 0.0, extra_len: float = 0.0) -> PackedVector2Array:
+	var f := Vector2.from_angle(heading) * (HALF_LEN - 1.0 + grow + extra_len)
 	var r := Vector2.from_angle(heading + PI * 0.5) * (HALF_WID - 2.0 + grow)
 	return PackedVector2Array([pos + f + r, pos + f - r, pos - f - r, pos - f + r])
 
-static func touching(a_pos: Vector2, a_head: float, b_pos: Vector2, b_head: float, grow: float = 0.0) -> bool:
+static func touching(a_pos: Vector2, a_head: float, b_pos: Vector2, b_head: float, grow: float = 0.0, b_extra: float = 0.0) -> bool:
+	## b_extra: how much longer than a sedan the second car is, at each end.
 	## Two car footprints overlap (separating axis test): passing in the next lane is not a hit.
 	var a := corners(a_pos, a_head, grow)
-	var b := corners(b_pos, b_head)
+	var b := corners(b_pos, b_head, 0.0, b_extra)
 	for h in [a_head, a_head + PI * 0.5, b_head, b_head + PI * 0.5]:
 		var axis := Vector2.from_angle(h)
 		var amin := INF; var amax := -INF; var bmin := INF; var bmax := -INF
