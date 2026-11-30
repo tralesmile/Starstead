@@ -563,6 +563,88 @@ vec3 city_asphalt(vec2 px, ivec2 tcell, vec4 cc) {
 	return c;
 }
 
+// the water beside the quay. We look at the south side in 3/4 view, so it shows a 23px wall: coping lip, shadowed
+// recess, three stone courses that turn dark and wet, a weed band, then lapping foam and a soft shadow on the water.
+const float QUAY_WATERLINE = 23.0;
+vec3 quay_face(vec3 water, vec2 px, vec2 lp, bool end_w, bool end_e) {
+	vec2 ip = floor(px);
+	float line = QUAY_WATERLINE + floor(sin(TIME * 1.7 + ip.x * 0.19) * 0.7 + vnoise(vec2(ip.x / 7.0, TIME * 0.8)) * 1.6 - 0.6);   // the swell rides up and down
+	if (lp.y >= line) {
+		float below = lp.y - line;
+		vec3 c = water;
+		if (below < 7.0) c *= below < 3.0 ? 0.62 : 0.80;                                              // the wall's shadow, two soft steps
+		else if (below < 9.0 && mod(ip.x + ip.y, 2.0) < 1.0) c *= 0.88;
+		// broken reflection of the coping, wobbling
+		float wob = floor(sin(TIME * 1.3 + ip.y * 1.9) * 2.5);
+		if (below >= 3.0 && below < 8.0 && mod(ip.y, 2.0) < 1.0 && ihash(vec2(floor((ip.x + wob) / 7.0), ip.y)) > 0.66) c = mix(c, vec3(0.47, 0.58, 0.57), 0.38);
+		float foam = vnoise(vec2(ip.x / 5.0 + TIME * 0.35, TIME * 0.5));
+		vec3 white = mix(vec3(0.84, 0.94, 0.92), vec3(0.93, 0.96, 1.0), season_frost);
+		if (below < 1.0) c = mix(c, white, 0.45 + 0.5 * step(0.42, foam));
+		else if (below < 2.0 && foam > 0.58) c = mix(c, white, 0.7);
+		else if (below < 4.0 && foam > 0.74 && ihash(ip + floor(TIME * 2.0)) > 0.5) c = mix(c, white, 0.5);
+		return c;
+	}
+	vec3 c;
+	if (lp.y < 5.0) {                  // front of the coping blocks (same 32px joints as their tops)
+		float seg = mod(ip.x, 32.0);
+		c = vec3(0.520, 0.515, 0.490) * (0.94 + 0.10 * ihash(vec2(floor(ip.x / 32.0), 149.0)));
+		if (lp.y < 1.0) c = vec3(0.830, 0.815, 0.750);                                                // the lip catches the sky
+		else if (lp.y >= 4.0) c *= 0.72;
+		if (seg < 1.0 && lp.y >= 1.0) c = vec3(0.250, 0.260, 0.275);
+		else if (seg < 2.0 && lp.y >= 1.0) c *= 1.14;
+		c = mix(c, vec3(0.88, 0.91, 0.96), season_frost * (lp.y < 2.0 ? 0.75 : 0.12));
+	} else {
+		float crs = floor((lp.y - 5.0) / 6.0);                                                        // courses at 5, 11, 17
+		float cy = lp.y - 5.0 - crs * 6.0;
+		float sx = ip.x + crs * 13.0;
+		float bx = mod(sx, 24.0);
+		float h = ihash(vec2(floor(sx / 24.0), crs + 163.0));
+		c = (crs < 0.5 ? vec3(0.395, 0.405, 0.400) : (crs < 1.5 ? vec3(0.315, 0.335, 0.345) : vec3(0.205, 0.245, 0.265))) * (0.90 + 0.20 * h);
+		if (cy < 1.0 || bx < 1.0) c *= 0.56;                                                          // mortar
+		else if (cy < 2.0 || bx < 2.0) c *= 1.20;
+		else if (cy >= 5.0 || bx >= 23.0) c *= 0.84;
+		if (ihash(floor(ip / 2.0) + 167.0) > 0.92) c *= 0.88;
+		if (lp.y < 7.0) c *= 0.55;                                                                    // overhang shadow
+		else if (lp.y < 8.0) c *= 0.78;
+		// tide mark: the stone below is wet, with a few glints
+		float tidemark = 13.0 + floor(vnoise(vec2(ip.x / 9.0, 3.0)) * 3.0);
+		if (lp.y >= tidemark) {
+			c *= vec3(0.80, 0.86, 0.90);
+			if (ihash(ip + 191.0) > 0.975) c += vec3(0.16, 0.20, 0.22) * (0.6 + 0.4 * sin(TIME * 2.0 + ip.x));
+		}
+		// weed band: ragged tufts climbing from the waterline
+		float tuft = 17.0 + floor(ihash(vec2(floor(ip.x / 2.0), 173.0)) * 3.0 + vnoise(vec2(ip.x / 13.0, 9.0)) * 5.0 - 2.0);
+		if (lp.y >= tuft) {
+			vec3 weed = mix(vec3(0.185, 0.300, 0.150), vec3(0.330, 0.330, 0.240), season_frost);
+			float w = ihash(ip + 179.0);
+			if (w > 0.22) c = weed * (w > 0.82 ? 1.38 : (lp.y > 20.0 ? 0.72 : 1.0));
+		}
+		// rain: water running off the coping
+		float run = ihash(vec2(ip.x, 193.0));
+		if (wet > 0.05 && run > 0.93 && fract((lp.y / 18.0) - TIME * (1.1 + run * 0.4) + run * 31.0) < 0.28) c = mix(c, vec3(0.68, 0.78, 0.86), 0.55 * wet);
+	}
+	// winter: clusters of short icicles hanging from the lip
+	float ice = ihash(vec2(floor(ip.x / 3.0), 181.0));
+	float hang = 5.0 + floor(ice * 5.0) * step(0.45, vnoise(vec2(ip.x / 17.0, 21.0)));
+	if (season_frost > 0.1 && lp.y >= 4.0 && lp.y < hang && mod(ip.x, 3.0) < (lp.y < 6.0 ? 2.0 : 1.0))
+		c = mix(c, mod(ip.x, 3.0) < 1.0 ? vec3(0.82, 0.89, 0.97) : vec3(0.56, 0.68, 0.81), lp.y > hang - 2.0 ? 0.65 : 0.9);
+	if ((end_w && lp.x < 2.0) || (end_e && lp.x > 29.0)) c *= 0.55;                                    // the wall turns the corner
+	return c * (1.0 - 0.17 * wet);
+}
+vec3 quay_water_edge(vec3 col, vec2 px, ivec2 here) {
+	vec2 lp = mod(floor(px), 32.0);
+	bool west = pave_style(here + ivec2(-1, 0)) == 2;
+	bool east = pave_style(here + ivec2(1, 0)) == 2;
+	if (pave_style(here + ivec2(0, -1)) == 2) {
+		col = quay_face(col, px, lp, !west && pave_style(here + ivec2(-1, -1)) != 2, !east && pave_style(here + ivec2(1, -1)) != 2);
+		if (west && lp.x < 6.0) col *= lp.x < 1.0 ? 0.5 : 0.72;                                        // inside corner against a pier
+	} else if (west) {
+		if (lp.x < 1.0) col = vec3(0.150, 0.165, 0.185);
+		else if (lp.x < 7.0) col *= 0.70;                                                             // shadow thrown east
+	} else if (east && lp.x > 29.0) col = mix(col, vec3(0.88, 0.96, 0.94), 0.45 + 0.25 * sin(TIME + px.y * 0.2));
+	return col;
+}
+
 void fragment() {
 	vec2 px = floor(UV * chunk_px) + 0.5 + origin_tiles * 32.0;      // world pixel centre
 	vec2 tile = px / 32.0;                       // tile units
@@ -582,7 +664,7 @@ void fragment() {
 	vec3 col;
 	if (on_quay) {
 		col = paving_rain(city_paving(px, here), px, tile);
-	} else if (sdf < 0.42 && sN >= 0.42 && sdf > -0.6) {
+	} else if (!by_quay && sdf < 0.42 && sN >= 0.42 && sdf > -0.6) {
 		// ---- bank face: stacked mossy stones, darker toward the waterline
 		float k = clamp((0.42 - sdf) / 1.0, 0.0, 1.0);
 		vec4 v = voronoi(tile * vec2(2.6, 4.0) + 11.0);
@@ -634,26 +716,8 @@ void fragment() {
 		float lap = 0.22 + 0.16 * sin(TIME * 0.9 + fbm(tile * 1.7) * 6.0);
 		float fz = smoothstep(0.1, 0.0, abs(depth - lap)) * step(0.45, fbm(tile * 4.0 + TIME * 0.1));
 		col = mix(col, vec3(0.90, 0.97, 0.94), fz * 0.8 * (1.0 - smoothstep(0.2, 0.5, depth)));
-		if (by_quay) {
-			vec2 lp = mod(floor(px), 32.0);
-			if (pave_style(here + ivec2(0, -1)) == 2) {
-				if (lp.y < 12.0) {          // the front of the quay wall: two courses of dark blocks, weedy at the waterline
-					float crs = floor(lp.y / 6.0);
-					float bx = mod(floor(px.x) + crs * 11.0, 22.0);
-					col = vec3(0.335, 0.350, 0.355) * (0.92 + 0.14 * ihash(vec2(floor((floor(px.x) + crs * 11.0) / 22.0), crs + 163.0)));
-					if (mod(lp.y, 6.0) < 1.0 || bx < 1.0) col = vec3(0.180, 0.195, 0.210);
-					else if (mod(lp.y, 6.0) < 2.0) col *= 1.16;
-					if (lp.y < 2.0) col = vec3(0.150, 0.165, 0.185);                                    // shadow under the coping
-					if (lp.y >= 8.0 && ihash(floor(px / 2.0) + 167.0) > 0.45) col = mix(col, MOSS * 0.55, 0.8);
-					if (lp.y >= 11.0) col = vec3(0.120, 0.190, 0.220);
-				} else if (lp.y < 13.0 + step(0.5, fbm(vec2(px.x / 9.0, TIME * 0.7)))) col = mix(col, vec3(0.88, 0.96, 0.94), 0.75);
-				else if (lp.y < 21.0) col *= 0.74;
-			} else if (pave_style(here + ivec2(-1, 0)) == 2) {
-				if (lp.x < 1.0) col = vec3(0.150, 0.165, 0.185);
-				else if (lp.x < 7.0) col *= 0.70;                                                      // shadow thrown east
-			} else if (pave_style(here + ivec2(1, 0)) == 2 && lp.x > 29.0) col = mix(col, vec3(0.88, 0.96, 0.94), 0.45 + 0.25 * sin(TIME + px.y * 0.2));
-		}
 		col = floor(col * 24.0) / 24.0;
+		if (by_quay) col = quay_water_edge(col, px, here);
 	} else if (sdf < 0.42) {
 		// ---- shoreline: mossy rounded stones
 		vec4 v = voronoi(tile * vec2(2.2, 2.8));

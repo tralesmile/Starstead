@@ -12,6 +12,9 @@ var world: Node2D
 var police: PoliceView
 var player: Node2D
 var active := ""        # house id currently being robbed
+var guest := ""         # home you are inside by invitation: nobody minds until you touch their things
+var _guest_in := false
+var door_cb: Callable   # (building, burglar's prompt) -> the door prompt (DoorVisitView)
 var alerted := false
 var indoors_cb: Callable   # () -> id of the home the player stands in ("" outside / public building)
 var hour_cb: Callable      # () -> hour of day
@@ -42,7 +45,12 @@ func _process(delta: float) -> void:
 			if model.noise <= 0.0:
 				active = ""
 	var inside: String = String(indoors_cb.call()) if indoors_cb.is_valid() else ""
-	if inside != "":
+	if inside != "" and inside == guest:
+		_guest_in = true
+	elif _guest_in:   # you have left (the door fade comes first on the way in, so wait until you were inside)
+		guest = ""
+		_guest_in = false
+	if inside != "" and inside != guest:
 		active = inside
 		var st: Array = sneaking_cb.call() if sneaking_cb.is_valid() else [false, false, false]
 		model.tick_steps(inside, delta, bool(st[0]), bool(st[1]), bool(st[2]))
@@ -52,7 +60,7 @@ func _process(delta: float) -> void:
 		_neighbours(inside, hr, delta)
 		if model.alarm_check(inside):
 			_alarm(inside)
-	if inside == "":
+	if inside == "" or inside == guest:
 		report = maxf(report - 0.15 * delta, 0.0)
 		reported = reported and report > 0.0
 		model.wake_override = -1.0
@@ -66,7 +74,8 @@ func _process(delta: float) -> void:
 		alerted = false
 		spotter = ""
 	for b in town.buildings:
-		world.interactables.cells[b["door"]]["prompt"] = _prompt(b)
+		var text := _prompt(b)
+		world.interactables.cells[b["door"]]["prompt"] = door_cb.call(b, text) if door_cb.is_valid() else text
 
 func _watch(id: String, delta: float, sneaking: bool) -> void:
 	## Awake residents in the room notice you: suspicion climbs while one of them can see you.
@@ -186,6 +195,17 @@ func cut_alarm(b: Dictionary) -> void:
 		message.emit("Snip. The alarm goes quiet")
 	else:
 		_alarm(id)
+
+## A guest who goes through the drawers is a burglar after all: the household takes it personally.
+func betray() -> void:
+	if guest == "":
+		return
+	model.house(guest)["locked"] = false   # you are already inside
+	for m in Household.members(guest):
+		GameState.friendship.add(String(m["name"]), int(Friendship.cfg()["crime_points"]))
+	guest = ""
+	_guest_in = false
+	message.emit("So much for being a guest. They won't forget this.")
 
 func interact(cell: Vector2i) -> void:
 	var b := building_at(cell)

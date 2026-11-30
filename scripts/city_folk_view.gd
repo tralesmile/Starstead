@@ -16,6 +16,7 @@ signal message(text: String)
 var combat: CombatView   # knocked-out walkers lie still until they get up
 var car: Node2D          # people dive out of its way (CarDodge)
 signal near_miss(who: String, pos: Vector2)
+var props_cb: Callable   # (pos) -> loose street props nearby to walk round (StreetPropsView.obstacles_near)
 
 func targets() -> Array:
 	## [node, sprite] pairs for CombatView (club swings and car hits).
@@ -193,6 +194,7 @@ func _nearest_walkable(c: Vector2i) -> Vector2i:
 func _step(w: Dictionary, delta: float) -> void:
 	var body: Node2D = w["node"]
 	if _down(w):
+		w["off"] = Vector2.ZERO   # the sidestep is where they now are
 		w["path"] = [] as Array[Vector2i]   # after getting up: limp home through the nearest door
 		w["leaving"] = true
 		w["wait"] = 1.0
@@ -200,6 +202,7 @@ func _step(w: Dictionary, delta: float) -> void:
 	var spr: Sprite2D = w["sprite"]
 	var dive := CarDodge.drive(w, body, spr, car, _free_px, delta)
 	if bool(dive["busy"]):
+		w["off"] = Vector2.ZERO
 		_dive_look(w, dive)
 		return
 	var before := body.position
@@ -219,6 +222,12 @@ func _step(w: Dictionary, delta: float) -> void:
 		w["wait"] = 0.4
 		return
 	var target := CityFolk.cell_px(path[0], w["lane"])
+	var off: Vector2 = w.get("off", Vector2.ZERO)
+	var base := body.position - off   # where the path has them; `off` is the sidestep round loose props
+	var heading: Vector2 = w.get("heading", Vector2.ZERO)
+	if base.distance_to(target) > 4.0:
+		heading = base.direction_to(target)
+		w["heading"] = heading
 	var speed := CityFolk.COP_SPEED if bool(w["cop"]) else CityFolk.SPEED
 	var panic := float(w["panic"])
 	if panic > 0.0:
@@ -226,23 +235,30 @@ func _step(w: Dictionary, delta: float) -> void:
 		speed *= CityFolk.PANIC_SPEED
 		if float(w["panic"]) <= 0.0:
 			(w["alarm"] as Label).visible = false
-	body.position = body.position.move_toward(target, speed * delta)
+	var stride := base.move_toward(target, speed * delta) - base
+	base += stride
 	var others: Array = []
 	for o in walkers:
 		if o != w and not _down(o):
 			var op: Vector2 = (o["node"] as Node2D).position
-			if op.distance_squared_to(body.position) < 400.0:
+			if op.distance_squared_to(base + off) < 400.0:
 				others.append(op)
 	if not others.is_empty():
-		var np := body.position + CityFolk.separation(body.position, others) * delta
-		if CityFolk.walkable(Vector2i(floori(np.x / 32.0), floori(np.y / 32.0)), blocked):
-			body.position = np
-	if body.position.distance_to(target) < 0.5:
+		var push := CityFolk.separation(base + off, others) * delta
+		if _pavement_px(base + off + push):
+			base += push
+			stride += push
+	var obstacles: Array = props_cb.call(base) if props_cb.is_valid() else []
+	body.position = base + PropAvoid.steer(w, base, heading, obstacles, delta, _pavement_px, PropAvoid.SLEW * maxf(speed / CityFolk.SPEED, 1.0))
+	if base.distance_to(target) < 0.5:
 		path.pop_front()
-	var d := body.position - before
+	var d := stride if stride != Vector2.ZERO else body.position - before   # face along the path, not the sidestep
 	w["face"] = NpcSchedule.facing_of(d, int(w["face"]))
 	w["t"] = float(w["t"]) + delta
 	spr.frame = NpcLook.frame(w["outfit"], w["face"], PlayerMath.walk_frame_hd(float(w["t"]) * 0.8, true))
+
+func _pavement_px(p: Vector2) -> bool:
+	return CityFolk.walkable(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)), blocked)
 
 func _free_px(p: Vector2) -> bool:
 	return not blocked.has(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)))

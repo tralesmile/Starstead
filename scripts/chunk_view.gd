@@ -134,6 +134,8 @@ func _decor(world: World) -> void:
 	r.seed = gen.seed_value + 5 + chunk.x * 31 + chunk.y * 977
 	var lily := load("res://assets/sprites/lily_pads.png")
 	for c in gen.lilies:
+		if HarbourModel.is_quay(origin + c + Vector2i(0, -1)):
+			continue   # that water cell shows the quay's wall face (ground shader)
 		for k in r.randi_range(1, 3):
 			var s := LilyPad.new()
 			s.texture = lily
@@ -147,6 +149,8 @@ func _decor(world: World) -> void:
 			_add(world, s)
 	var reed := load("res://assets/sprites/reeds.png")
 	for c in gen.reeds:
+		if HarbourModel.is_quay(origin + c + Vector2i(0, -1)):
+			continue
 		var s := Sprite2D.new()
 		s.texture = reed
 		s.flip_h = r.randf() < 0.5
@@ -162,6 +166,7 @@ func _decor(world: World) -> void:
 		Outline.set_sway(s, 1.5, c.x * 0.9 + c.y)
 		s.z_index = -3
 		_add(world, s)
+		world.add_decor(s, GroundCover.TUFT_ART)
 		world.tufts_by_cell[origin + c] = s
 		tuft_cells.append(origin + c)
 
@@ -219,6 +224,7 @@ func _flowers(world: World) -> void:
 			s.z_index = -3
 			_add(world, s)
 			world.flower_sprites.append(s)
+			world.add_decor(s, GroundCover.FLOWER_ART, true)
 			flowers.append(s)
 			count += 1
 			if count >= 400:
@@ -448,6 +454,9 @@ func _vance_yard(world: World) -> void:
 func unload(world: World) -> void:
 	for c in layer_cells:
 		world.layer.erase_cell(c)
+	for n in nodes:
+		if is_instance_valid(n) and n.has_meta("decor_cells"):
+			world.forget_decor(n)
 	for c in cells:
 		world.props.erase(c)
 		world.stumps.erase(c)

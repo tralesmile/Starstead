@@ -5,6 +5,7 @@ extends RefCounted
 ## one lapses). Delivering pays cash and friendship. Wanted items are never ones a shop sells. Pure and saved;
 ## NeighboursPage is the window and GiftView.meet hands the goods over.
 
+var posted: Dictionary = {}   # the offer as first read today (so taming a hen at noon cannot swap it)
 var accepted: Array = []   # {day (offered), who, item, n, last (final day to deliver), cash, points}
 var taken_day := 0         # the last day whose offer was taken, so it cannot be taken twice
 
@@ -49,23 +50,37 @@ static func _scramble(x: int) -> int:
 	h = ((h ^ (h >> 15)) * 2246822519) & 0xffffffff
 	return h ^ (h >> 13)
 
-## Only people you can meet out of doors post jobs: delivering must never mean picking a lock.
-## (Homebodies' wants stay in data/requests.json for when residents answer the door.)
-static func goes_out(who: String) -> bool:
+## Can you reach `who` to hand the goods over? Everyone in a household can: out in the street, or at their own door
+## (DoorVisit), so a delivery never means picking a lock.
+static func can_meet(who: String) -> bool:
 	for home in Household.cfg()["homes"]:
 		for m in Household.members(home):
 			if String(m["name"]) == who:
-				return Commute.away_window(String(m["routine"])).x >= 0.0
+				return true
 	return false
 
-## The one request of `day`: {day, who, item, n, cash, points, ask}. The same day always gives the same one.
-static func offer(day: int) -> Dictionary:
+## What you are able to get hold of, for offers that respect progress: the species you keep, plus "mine".
+static func progress(animals: Array, mine_visited: bool) -> Array:
+	var out: Array = []
+	for a in animals:
+		out.append(String(a.get("id", "")))
+	if mine_visited:
+		out.append("mine")
+	return out
+
+## A want may list "needs": any one of those lets it be asked. `have` of ["*"] means everything.
+static func reachable(want: Dictionary, have: Array) -> bool:
+	var needs: Array = want.get("needs", [])
+	return needs.is_empty() or "*" in have or needs.any(func(n): return n in have)
+
+## The one request of `day`: {day, who, item, n, cash, points, ask}. The same day and progress always give the same one.
+static func offer(day: int, have: Array = ["*"]) -> Dictionary:
 	var season := season_of(day)
 	var people: Array = []
 	var wants: Array = []
 	for who in cfg()["residents"]:
-		var ok: Array = (cfg()["residents"][who] as Array).filter(func(w): return in_season(w, season))
-		if not ok.is_empty() and goes_out(String(who)):
+		var ok: Array = (cfg()["residents"][who] as Array).filter(func(w): return in_season(w, season) and reachable(w, have))
+		if not ok.is_empty() and can_meet(String(who)):
 			people.append(String(who))
 			wants.append(ok)
 	if people.is_empty() or day < 1:
@@ -78,8 +93,12 @@ static func offer(day: int) -> Dictionary:
 	return {"day": day, "who": people[p], "item": item, "n": n, "cash": reward_cash(item, n), "points": int(cfg()["points"]), "ask": String(w["ask"])}
 
 ## Today's offer if it has not been taken yet, else {}.
-func open_offer(day: int) -> Dictionary:
-	return {} if taken_day == day else offer(day)
+func open_offer(day: int, have: Array = ["*"]) -> Dictionary:
+	if taken_day == day:
+		return {}
+	if int(posted.get("day", -1)) != day:
+		posted = offer(day, have)
+	return posted.duplicate()
 
 static func days_left(r: Dictionary, day: int) -> int:
 	return maxi(int(r["last"]) - day + 1, 0)
@@ -88,20 +107,20 @@ static func days_left(r: Dictionary, day: int) -> int:
 func expire(day: int) -> void:
 	accepted = accepted.filter(func(r): return int(r["last"]) >= day)
 
-func accept_refusal(day: int) -> String:
+func accept_refusal(day: int, have: Array = ["*"]) -> String:
 	expire(day)
-	if open_offer(day).is_empty():
+	if open_offer(day, have).is_empty():
 		return "Nothing new until tomorrow."
 	if accepted.size() >= int(cfg()["max_accepted"]):
 		return "Finish a job first: %d at a time." % int(cfg()["max_accepted"])
 	return ""
 
 ## -> {ok, line}
-func accept(day: int) -> Dictionary:
-	var why := accept_refusal(day)
+func accept(day: int, have: Array = ["*"]) -> Dictionary:
+	var why := accept_refusal(day, have)
 	if why != "":
 		return {"ok": false, "line": why}
-	var r := offer(day)
+	var r := open_offer(day, have)
 	r.erase("ask")
 	r["last"] = day + int(cfg()["days"]) - 1
 	accepted.append(r)
@@ -151,10 +170,16 @@ func deliver(who: String, day: int, bag: Inventory, grudge: bool = false) -> Dic
 	return {"item": r["item"], "n": int(r["n"]), "cash": int(r["cash"]), "points": pts, "line": "%s: %s" % [who, line]}
 
 func to_dict() -> Dictionary:
-	return {"accepted": accepted.duplicate(true), "taken_day": taken_day}
+	return {"accepted": accepted.duplicate(true), "taken_day": taken_day, "posted": posted.duplicate()}
 
 func from_dict(d: Dictionary) -> void:
 	taken_day = int(d.get("taken_day", 0))
+	posted = {}
+	var saved: Dictionary = d.get("posted", {})
+	if cfg()["residents"].has(saved.get("who", "")) and items().has(saved.get("item", "")):
+		posted = saved.duplicate()
+		for key in ["day", "n", "cash", "points"]:   # JSON numbers come back as floats
+			posted[key] = int(posted.get(key, 0))
 	accepted = []
 	for r in d.get("accepted", []):
 		if cfg()["residents"].has(r.get("who", "")) and items().has(r.get("item", "")):

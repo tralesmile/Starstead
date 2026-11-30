@@ -38,7 +38,7 @@ func open() -> void:
 	note = ""
 	visible = true
 	_refresh()
-	cursor = 0 if GameState.requests.accept_refusal(_day) == "" else 1
+	cursor = 0 if GameState.requests.accept_refusal(_day, _have()) == "" else 1
 	opened.emit()
 
 func close() -> void:
@@ -57,7 +57,7 @@ func route(e: InputEvent, can_open: Callable) -> bool:
 	return false
 
 func accept() -> void:
-	var r := GameState.requests.accept(GameState.clock.day)
+	var r := GameState.requests.accept(GameState.clock.day, _have())
 	note = String(r["line"])
 	if r["ok"]:
 		message.emit(note)
@@ -95,7 +95,7 @@ func _icon(id: String, at: Vector2, size: float) -> void:
 
 func _draw_requests(day: int) -> void:
 	var q := GameState.requests
-	var o := q.open_offer(day)
+	var o := q.open_offer(day, _have())
 	var r := NeighbourRequests.offer_rect()
 	var why := q.accept_refusal(day)
 	WoodUI.row(canvas, r, cursor == 0, why == "")
@@ -170,3 +170,6 @@ func _draw_all() -> void:
 		lines[0] = note
 	for k in lines.size():
 		WoodUI.text(canvas, Vector2(panel.position.x + 10, foot + 11 + k * 11), lines[k], 9, WoodUI.INK, panel.size.x - 20)
+
+func _have() -> Array:
+	return NeighbourRequests.progress(GameState.animals, int(GameState.stats.get("cave_visits", 0)) > 0 or int(GameState.skill_xp.get("mining", 0)) > 0)

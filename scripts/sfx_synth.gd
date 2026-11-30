@@ -10,7 +10,7 @@ const NAMES: Array[String] = [
 	"step_grass", "step_path", "step_wood", "step_snow", "step_wet", "chop", "tree_fall", "mine", "hoe",
 	"water_pour", "splash", "pickup", "coin", "bow_draw", "bow_twang", "bow_perfect", "arrow_hit", "swing",
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
-	"door_open", "door_close", "reel_click", "line_snap"]
+	"door_open", "door_close", "reel_click", "line_snap", "knock"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -225,6 +225,14 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 			_noise(b, rng, 0.0, 0.05, 0.6, 0.3, 0.05, 0.001, 3.0)
 			_noise(b, rng, 0.07, 0.015, 0.5, 0.5, 0.12, 0.001, 3.0)    # latch drops
 			peak = 0.45
+		"knock":
+			b = _buf(0.52)
+			for i in 3:  # knuckles on a plank door: a woody thud with a sharp front
+				var t := 0.15 * i
+				_noise(b, rng, t, 0.012, 0.6, 0.5 * k, 0.1, 0.001, 3.0)
+				_tone(b, t, 0.1, 165.0 * k, 110.0 * k, 0.9 - 0.12 * i, 0.001, 4.0)
+				_tone(b, t, 0.04, 390.0 * k, 350.0 * k, 0.3, 0.001, 3.0)
+			peak = 0.55
 		"reel_click":
 			b = _buf(0.04)
 			_noise(b, rng, 0.0, 0.012, 0.8, 0.6, 0.2, 0.001, 2.0)

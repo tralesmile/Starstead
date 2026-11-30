@@ -41,6 +41,9 @@ func _process(delta: float) -> void:
 		_soaking[c] = soak_hold if soak_hold >= 0.0 else float(_soaking[c]) + delta
 		if float(_soaking[c]) >= PourMath.soak_duration():
 			_soaking.erase(c)
+	var host := get_parent()   # flowers and tufts give way to tilled soil and built floors (GroundCover)
+	if host != null and "world" in host and host.world != null:
+		host.world.cover_decor(GameState.farm.soil, GameState.build.placed)
 	queue_redraw()
 
 func _draw() -> void:

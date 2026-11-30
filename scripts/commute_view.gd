@@ -13,6 +13,7 @@ var grudge_cb: Callable   # (home id) -> true when that house remembers a robber
 var car: Node2D           # residents dive out of its way (CarDodge)
 signal near_miss(who: String, pos: Vector2)
 var tags_always := false
+var props_cb: Callable    # (pos) -> loose street props nearby to walk round (StreetPropsView.obstacles_near)
 var bodies: Dictionary = {}   # name -> {node, sprite, tag, outfit, face, t, info}
 var _held: Dictionary = {}    # name -> seconds they keep standing to chat
 
@@ -77,6 +78,7 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	var spr: Sprite2D = b["sprite"]
 	var dive := CarDodge.drive(b, body, spr, car, _free_px, delta)
 	if bool(dive["busy"]):
+		b["off"] = Vector2.ZERO
 		var tag: Label = b["tag"]
 		if bool(dive["started"]):
 			near_miss.emit(who, body.position)
@@ -87,15 +89,30 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 		tag.visible = true
 		return
 	var before := body.position
+	var stride := Vector2.ZERO
 	var hold := float(_held.get(who, 0.0)) - delta
 	if hold > 0.0:   # stopped to chat; they catch up with their timetable afterwards
 		_held[who] = hold
 	else:
 		_held.erase(who)
 		var target: Vector2 = info["pos"]
-		var gap := before.distance_to(target)
-		body.position = target if gap > 160.0 else before.move_toward(target, maxf(gap * 2.0, 40.0) * delta)
-	var d := body.position - before
+		var off: Vector2 = b.get("off", Vector2.ZERO)
+		var base := before - off   # on the timetable's line; only the drawn body steps round loose props
+		var gap := base.distance_to(target)
+		var jumped := gap > 160.0
+		var next := target if jumped else base.move_toward(target, maxf(gap * 2.0, 40.0) * delta)
+		if jumped:
+			b["off"] = Vector2.ZERO
+		stride = next - base
+		var heading: Vector2 = info.get("dir", Vector2.ZERO)
+		heading = heading.normalized() if heading != Vector2.ZERO else stride.normalized()
+		var obstacles: Array = props_cb.call(next) if props_cb.is_valid() else []
+		if stride.length() > 0.05:
+			off = PropAvoid.steer(b, next, heading, obstacles, delta, _pavement_px)
+		else:
+			off = b.get("off", Vector2.ZERO)
+		body.position = next + off
+	var d := stride if stride.length() > 0.05 else body.position - before
 	var moving := d.length() > 0.05
 	b["face"] = NpcSchedule.facing_of(d, int(b["face"])) if moving else int(b["face"])
 	b["t"] = float(b["t"]) + delta if moving else 0.0
@@ -106,6 +123,10 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	l.visible = tags_always or player.position.distance_to(body.position) < TAG_REACH
 
 var _blocked: Dictionary = {}
+
+func _pavement_px(p: Vector2) -> bool:
+	_free_px(p)   # fills _blocked
+	return CityFolk.walkable(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)), _blocked)
 
 func _free_px(p: Vector2) -> bool:
 	if _blocked.is_empty():

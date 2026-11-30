@@ -22,6 +22,8 @@ var lily_pads: Array[LilyPad] = []
 var lanterns: Array[Lantern] = []
 var reed_sprites: Array[Sprite2D] = []
 var tuft_sprites: Array[Sprite2D] = []
+var decor_by_cell: Dictionary = {}   # cell -> Array of flower/tuft sprites whose art sits on it
+var covered: Dictionary = {}         # cells under tilled soil or a built piece (GroundCover)
 var tufts_by_cell: Dictionary = {}   # world cell -> Sprite2D (homestead + streamed chunks): the scythe cuts them for hay
 var _reed_push: Dictionary = {}
 var interactables := Interactables.new()
@@ -200,8 +202,11 @@ func cut_tuft(c: Vector2i) -> bool:
 	if not tufts_by_cell.has(c):
 		return false
 	var s: Sprite2D = tufts_by_cell[c]
+	if is_instance_valid(s) and not s.visible:
+		return false   # hidden under soil or a floor
 	tufts_by_cell.erase(c)
 	if is_instance_valid(s):
+		forget_decor(s)
 		reed_sprites.erase(s)
 		s.queue_free()
 	return true
@@ -280,6 +285,7 @@ func _build_water_decor() -> void:
 		s.z_index = -3
 		add_child(s)
 		tuft_sprites.append(s)
+		add_decor(s, GroundCover.TUFT_ART)
 		tufts_by_cell[c] = s
 		reed_sprites.append(s)  # tufts part around the walker too (ReedMath)
 	if gen.dock.size() > 0:
@@ -380,7 +386,38 @@ func set_season(season: int) -> void:
 					var c := SeasonMath.tree_tint(season, k)
 					spr.modulate = Color(c.r, c.g, c.b, spr.modulate.a)
 	for f in flower_sprites:
-		(f as Node2D).visible = SeasonMath.flowers_visible(season)
+		_show_decor(f)
+
+# --- ground decor under soil and floors ---
+func add_decor(s: Sprite2D, art: Rect2, flower: bool = false) -> void:
+	var cells := GroundCover.cells_under(s.position, art)
+	s.set_meta("decor_cells", cells)
+	s.set_meta("flower", flower)
+	for c in cells:
+		if not decor_by_cell.has(c):
+			decor_by_cell[c] = []
+		decor_by_cell[c].append(s)
+	_show_decor(s)
+
+func forget_decor(s: Sprite2D) -> void:
+	for c in s.get_meta("decor_cells", []):
+		if decor_by_cell.has(c):
+			decor_by_cell[c].erase(s)
+			if decor_by_cell[c].is_empty():
+				decor_by_cell.erase(c)
+
+func cover_decor(soil: Dictionary, placed: Dictionary) -> void:
+	## Called every frame: only sprites on cells whose cover changed are touched.
+	var now := GroundCover.covered_cells(soil, placed)
+	var diff := GroundCover.changed(covered, now)
+	covered = now
+	for c in diff:
+		for s in decor_by_cell.get(c, []):
+			_show_decor(s)
+
+func _show_decor(s: Sprite2D) -> void:
+	var in_season := not bool(s.get_meta("flower", false)) or SeasonMath.flowers_visible(season)
+	s.visible = in_season and not GroundCover.is_hidden(s.get_meta("decor_cells", []), covered)
 
 static func make_shadow(width: float) -> Sprite2D:
 	## Soft oval drop shadow under a prop/character (drawn above ground, below sprites).
@@ -572,6 +609,7 @@ func _build_flowers() -> void:
 			s.z_index = -3
 			add_child(s)
 			flower_sprites.append(s)
+			add_decor(s, GroundCover.FLOWER_ART, true)
 			reed_sprites.append(s)  # flowers bend away from the walker like tufts
 			count += 1
 			if count >= 520:

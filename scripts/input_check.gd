@@ -136,6 +136,45 @@ func _neighbour_steps() -> void:
 	m.gift_view.meet(String(job["who"]), "Hi!", false)
 	_expect(GameState.requests.accepted.is_empty() and GameState.money == money + int(job["cash"]) and not m.gift_view.visible, "meeting them hands the job over before any present list")
 
+func _door_steps() -> void:
+	if m.gift_view.visible:
+		await _tap(KEY_ESCAPE)
+	var house: Dictionary = {}
+	for b in m.town.buildings:
+		if b["id"] == "city_house2":
+			house = b
+	GameState.clock.minutes = 12 * 60 - 6 * 60   # noon: Mrs. Lindqvist is up
+	m.robbery.model.house("city_house2")["locked"] = true
+	m.robbery.model.house("city_house2")["grudge"] = false
+	GameState.friendship.add("Mrs. Lindqvist", 250)
+	m.player.position = (Vector2(house["door"]) + Vector2(0.5, 1.45)) * 32.0
+	m.player.facing = PlayerMath.Facing.UP
+	await _frames(4)
+	_expect("Knock" in m.prompt.text, "a home with somebody up offers a knock")
+	await _tap(KEY_E)
+	_expect(m.doorstep.home == "city_house2" and not m.interior.active, "E knocks and picks no lock")
+	for i in 40:
+		if m.doorstep.visit.get("phase", "") == "step":
+			break
+		await _frames(1)
+	_expect(m.doorstep.visit.get("phase", "") == "step" and GameState.friendship.greeted_today("Mrs. Lindqvist", GameState.clock.day), "she comes to the door and says hello")
+	await _frames(2)
+	await _tap(KEY_E)
+	_expect(m.gift_view.visible and m.gift_view.who == "Mrs. Lindqvist", "E on the step opens the present list")
+	await _tap(KEY_ESCAPE)
+	m.player.position += Vector2(0, 150)
+	await _frames(8)
+	_expect(m.doorstep.home == "", "walking off closes the door")
+	m.player.position -= Vector2(0, 150)
+	await _frames(4)
+	await _tap(KEY_E)
+	for i in 12:
+		await _frames(1)
+	_expect(m.interior.active and m.robbery.guest == "city_house2", "a friend is asked in")
+	for i in 30:   # long enough for a stranger standing in front of her to be noticed
+		await _frames(1)
+	_expect(m.robbery.guest == "city_house2" and not m.robbery.model.residents_awake(), "and a guest raises no alarm")
+
 func _run() -> void:
 	await _frames(4)
 	var bag: Inventory = GameState.bag
@@ -230,6 +269,7 @@ func _run() -> void:
 
 	await _gift_steps()
 	await _neighbour_steps()
+	await _door_steps()
 
 	var total := passed + failed
 	if failed == 0:

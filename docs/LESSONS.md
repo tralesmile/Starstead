@@ -55,3 +55,6 @@
 - Run 52: --input-check needs --ungate for steps in story-locked places, or the gate bounces the teleported player.
 - Run 52: tests cannot load classes that mention GameState (Hud, GiftView): keep sizes and layout in pure classes or use literals.
 - Run 53: grep before claiming too, not only before building (plants bending underfoot already existed). A system that sends the player to a person must check that the person can be reached (homebodies are only indoors, sometimes locked).
+- Run 54: a flag set just before a fading room change is cleared by a per-frame "have I left?" check, because you are not inside until the fade ends. Wait until you have been inside once. The real-input step caught it; the unit tests could not.
+- Run 54: unit tests do not compile view scripts that mention GameState: run the new demo flag (or --input-check) straight after writing a view, and pipe through head, as one parse error floods the log.
+- Run 54: compare a helper's before/after frames yourself; identical frames mean "before" was not the old code (use git show HEAD:<file> to re-shoot).

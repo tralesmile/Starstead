@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Loose street furniture sheet, 6 frames of 24x24 (original, CC0). Deterministic.
-0 cone, 1 cone on its side, 2 bin, 3 bin on its side, 4 crate, 5 crate tipped. Ground line at y=21 for upright ones."""
+0 cone, 1 cone on its side, 2 bin, 3 bin on its side, 4 crate, 5 crate tipped. Ground line at y=21 for upright ones.
+Also litter.png: 6 frames of 8x8, two poses each of crumpled paper, a drinks can and an apple core."""
 import os
 from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -84,3 +85,23 @@ for i, f in enumerate(frames):
     sheet.paste(f, (i * 24, 0))
 sheet.save(os.path.join(ROOT, "assets/sprites/street_props.png"))
 print("wrote street_props.png")
+
+# litter that bursts from a knocked-over bin: . clear, k outline, others from the palette
+PAL = {"k": OUT, "w": WHITE[1], "h": WHITE[2], "s": WHITE[0], "r": (196, 54, 46), "R": (238, 100, 78), "m": (150, 156, 166),
+       "g": (232, 214, 158), "G": (190, 166, 108), "a": (178, 44, 40), "l": (92, 140, 56)}
+LITTER = [
+    ["........", "..kkk...", ".khhwk..", "khwswwk.", "kwwwswk.", ".kswwk..", "..kkk...", "........"],  # paper, crumpled
+    ["........", "...kkkk.", "..khhwk.", ".khsswk.", ".kwwswk.", "kwsswk..", "kkkkk...", "........"],  # paper, a torn sheet
+    ["........", ".kkkkk..", ".kmhmk..", ".kRRrk..", ".khwsk..", ".kRrrk..", ".kmmmk..", ".kkkkk.."],  # can, upright
+    ["........", "........", ".kkkkkk.", "kmRRwRmk", "khrrwrmk", "kmrrwrmk", ".kkkkkk.", "........"],  # can, rolling
+    ["....l...", "...kk...", ".kaaaak.", "..kggk..", "..kgGk..", "..kggk..", ".kaaaak.", "..kkkk.."],  # apple core, upright
+    ["........", "........", "kk....kk", "kakkkkak", "kaggGgak", "kakkkkak", "kk....kk", "........"],  # apple core, flat
+]
+litter = Image.new("RGBA", (8 * len(LITTER), 8), (0, 0, 0, 0))
+for i, rows in enumerate(LITTER):
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row[:8]):
+            if ch != ".":
+                litter.putpixel((i * 8 + x, y), PAL[ch] + (255,))
+litter.save(os.path.join(ROOT, "assets/sprites/litter.png"))
+print("wrote litter.png")

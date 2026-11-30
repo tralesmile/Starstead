@@ -54,6 +54,7 @@ var inv_view: InventoryView
 var journal_view: JournalView
 var story_view: StoryView
 var gift_view: GiftView
+var doorstep: DoorVisitView
 var street_props: StreetPropsView
 var friends_page: NeighboursPage
 var map_view: MapView
@@ -229,6 +230,10 @@ func _ready() -> void:
 			sfx_director.play("step_wood", 0.35 + 0.6 * strength, {"cone": 1.5, "bin": 0.9, "crate": 0.6}[kind])
 		ambient.puff(at, 2 + int(strength * 6.0), 90.0)
 		player.shake(0.6 + 1.6 * strength, 0.1))
+	street_props.clinked.connect(func(strength: float):
+		if not Sfx.vehicles_hushed:   # spilled cans tinkling on the pavement
+			sfx_director.play("step_wood", strength, 2.4))
+	folk.props_cb = street_props.obstacles_near
 	police = PoliceView.new()
 	police.setup(world, player, self, world.gen)
 	police.message.connect(_say)
@@ -422,9 +427,15 @@ func _ready() -> void:
 		player.set_physics_process(false)
 		chest_view.open())
 	interior.service_requested.connect(func(a): CityActions.run(self, a))
-	interior.loot_requested.connect(func(b): robbery.interact(b["door"]))
-	interior.safe_requested.connect(func(b): robbery.crack_safe(b))
-	interior.alarm_requested.connect(func(b): robbery.cut_alarm(b))
+	interior.loot_requested.connect(func(b):
+		_guest_betrays(b)
+		robbery.interact(b["door"]))
+	interior.safe_requested.connect(func(b):
+		_guest_betrays(b)
+		robbery.crack_safe(b))
+	interior.alarm_requested.connect(func(b):
+		_guest_betrays(b)
+		robbery.cut_alarm(b))
 	interior.till_requested.connect(func(b): robbery.crack_till(b))
 	interior.vault_requested.connect(_open_bankjob)
 	robbery.alarm_rang.connect(func(_id): interior.ring_alarm())
@@ -443,6 +454,7 @@ func _ready() -> void:
 	commute = CommuteView.new()   # named residents walking their daily routines
 	commute.setup(world, player)
 	commute.grudge_cb = interior.grudge_cb
+	commute.props_cb = street_props.obstacles_near
 	commute.car = car
 	commute.near_miss.connect(_near_miss)
 	gift_view = GiftView.new()
@@ -457,6 +469,14 @@ func _ready() -> void:
 	add_child(gift_view)
 	commute.gifts = gift_view
 	interior.gifts = gift_view
+	doorstep = DoorVisitView.new().setup(world, player)
+	doorstep.gifts = gift_view
+	doorstep.hour_cb = hour_now
+	doorstep.grudge_cb = func(id: String) -> bool: return bool(robbery.model.house(id)["grudge"])
+	doorstep.message.connect(_say)
+	doorstep.sound.connect(func(n: String): sfx_director.play(n))
+	robbery.door_cb = doorstep.door_prompt
+	add_child(doorstep)
 	friends_page = NeighboursPage.new()   # shares the present list's wiring: same toast, same walking lock
 	friends_page.opened.connect(func(): gift_view.opened.emit())
 	friends_page.closed.connect(func(): gift_view.closed.emit())
@@ -819,6 +839,8 @@ func _process(delta: float) -> void:
 		prompt.text = JobModel.join_prompt(prompt.text, jobs.prompt())   # J works on the doorstep, E goes in
 	if not _indoors() and not shop.visible and not car.driving and near.is_empty() and npc_near.is_empty() and commute.prompt() != "":
 		prompt.text = KeyBinds.adopt(commute.prompt())
+	if not _indoors() and not shop.visible and not car.driving and doorstep.prompt() != "":
+		prompt.text = doorstep.prompt()
 	if prompt.text == "" and not _indoors() and not car.driving and player.position.distance_to(_stall_pos()) < StallTheft.REACH:
 		prompt.text = "T: Swipe something (risky)"
 	var an_near := animals.near(player.position)
@@ -1093,6 +1115,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if String(nn.get("id", "")) == "vance":
 				story_view.event("vance_talk")
 			return
+		if doorstep.talk():
+			return
 		if it.is_empty() and not _indoors() and commute.greet():
 			return
 		var an := animals.near(player.position)
@@ -1108,6 +1132,11 @@ func _unhandled_input(e: InputEvent) -> void:
 				if robbery.break_in(bb):
 					interior.enter(bb)
 					story_view.event("enter_" + String(bb["id"]))
+			elif not bb.is_empty() and doorstep.is_guest(String(bb["id"])) and doorstep.home != String(bb["id"]):
+				robbery.guest = String(bb["id"])
+				interior.enter(bb)
+			elif not bb.is_empty() and doorstep.knock(bb, player.sneaking or Input.is_action_pressed("sneak")):
+				pass
 			elif not bb.is_empty() and (String(bb["id"]) in InteriorModel.PUBLIC or not robbery.model.house(String(bb["id"]))["locked"]):
 				interior.enter(bb)
 				story_view.event("enter_" + String(bb["id"]))
@@ -1116,6 +1145,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		if it.get("kind", "") == "cave":
 			cave.enter(GameState.clock.day)
+			GameState.bump("cave_visits")
 			story_view.event("enter_cave")
 			return
 		if it.get("kind", "") == "pitch" or it.get("kind", "") == "league" or it.get("kind", "") == "bike" or it.get("kind", "") == "streethoop":
@@ -1660,6 +1690,11 @@ func _near_workshop(p: Vector2) -> bool:
 		if b["id"] == "workshop" and p.distance_to(TownModel.sprite_bottom_center(b)) < 160.0:
 			return true
 	return false
+
+func _guest_betrays(b: Dictionary) -> void:
+	if robbery.guest == String(b["id"]):
+		doorstep.uninvite(robbery.guest)
+		robbery.betray()
 
 func _indoors() -> bool:
 	return interior.active or cave.active

@@ -430,6 +430,21 @@ func _requests_demo(frame: int) -> void:
 	f.known["Mrs. Okafor"] = {"jam": "loved", "egg": "liked"}
 	m.friends_page.open()
 
+func _door_demo(frame: int, mode: String) -> void:
+	## --knock-door-demo[=friend|prompt]: stand at Mrs. Lindqvist's door and knock (friend: three hearts, so she asks you in).
+	for b in m.town.buildings:
+		if b["id"] != "city_house2":
+			continue
+		if frame == 4:
+			if mode == "friend":
+				GameState.friendship.add("Mrs. Lindqvist", 300)
+			m.player.position = (Vector2(b["door"]) + Vector2(0.5, 1.55)) * 32.0
+			m.player.facing = PlayerMath.Facing.UP
+		elif frame == 8 and mode != "prompt":
+			print("DOOR knock: ", m.doorstep.knock(b, false))
+		elif frame == 38 and mode != "prompt":
+			print("DOOR answered: ", m.doorstep.who, " ", m.doorstep.visit.get("phase", "gone"), " guest=", m.doorstep.is_guest("city_house2"))
+
 func _gift_demo(frame: int) -> void:
 	## --gift-demo: say hello to Dev Rao, then open the present list with a few things in the bag.
 	if frame != 6:
@@ -466,13 +481,70 @@ func _dodge_demo(frame: int) -> void:
 		print("DODGE knocked down: ", down, "  ended off the line by ", offs, " px  scares: ", GameState.city_memory.misses.size())
 		Input.action_release("move_up")
 
-## --props-demo: drive east through the roadworks cones; freezes mid-tumble and prints a PROPS line.
+## --props-demo: drive east through the roadworks cones; a bin on the plaza edge is knocked over and spills litter, and
+## a pedestrian walks round a standing crate (dots mark the way they went); freezes mid-tumble and prints PROPS and SIDESTEP lines.
+var _pd_walker: Dictionary = {}
+var _pd_bin := -1
+var _pd_prop := Vector2.ZERO
+var _pd_trail: Line2D
+var _pd_start := Vector2.ZERO
+var _pd_near := INF
+var _pd_off := 0.0
+
 func _props_demo(frame: int) -> void:
 	var at := Vector2(197 * 32 - 70, 2 * 32 + 12)
+	var sp: StreetPropsView = m.street_props
 	if frame == 4:
 		m.player.position = at
 		m.car.restore(at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
 		m.car.enter()
+		var bins: Array = []
+		var crates: Array = []
+		for i in sp.states.size():
+			if sp.states[i]["kind"] == "bin":
+				bins.append(i)
+			elif sp.states[i]["kind"] == "crate":
+				crates.append(i)
+		_pd_prop = Vector2(197 * 32 + 20, 3 * 32 + 15)
+		_pd_bin = bins[0]
+		for pair in [[_pd_bin, Vector2(at.x + 150, 3 * 32 + 22)], [crates[0], _pd_prop]]:
+			sp.states[pair[0]] = PropPhysics.rest(sp.states[pair[0]]["kind"], pair[1])
+			sp._show(pair[0])
+	if frame == 10:
+		sp.knock(_pd_bin, Vector2(95, 30))
+	if frame == 4:
+		m.folk.car = null   # this walker is here to show the sidestep, not the leap from the car
+	if frame == 5 and not m.folk.walkers.is_empty():
+		for w in m.folk.walkers:
+			if not bool(w["cop"]):
+				_pd_walker = w
+				break
+		for w in m.folk.walkers:   # nobody else crowding the demo walker (separation would nudge its line about)
+			var other: Node2D = w["node"]
+			if w != _pd_walker and other.position.distance_to(_pd_prop) < 90.0:
+				other.position += Vector2(0, 260)
+				w["wait"] = 30.0
+		_pd_start = Vector2(_pd_prop.x - 25.0, 3.55 * 32.0)
+		(_pd_walker["node"] as Node2D).position = _pd_start
+		_pd_walker["lane"] = 0.0
+		_pd_walker["wait"] = 0.0
+		_pd_walker["off"] = Vector2.ZERO
+		_pd_walker["side"] = 0
+		var path: Array[Vector2i] = []
+		for x in range(197, 207):
+			path.append(Vector2i(x, 3))
+		_pd_walker["path"] = path
+		_pd_walker["kind"] = "plaza"
+		_pd_trail = Line2D.new()
+		_pd_trail.width = 1.0
+		_pd_trail.default_color = Color(1.0, 0.95, 0.4, 0.9)
+		_pd_trail.z_index = 5
+		m.world.add_child(_pd_trail)
+	if frame > 5 and frame <= 17 and not _pd_walker.is_empty() and is_instance_valid(_pd_walker["node"]):
+		var pos: Vector2 = (_pd_walker["node"] as Node2D).position
+		_pd_trail.add_point(pos)
+		_pd_near = minf(_pd_near, pos.distance_to(_pd_prop))
+		_pd_off = maxf(_pd_off, (_pd_walker.get("off", Vector2.ZERO) as Vector2).length())
 	if frame == 8:
 		m.car.restore(at, 0.0, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
 		m.car.vel = Vector2(170, 0)
@@ -482,12 +554,17 @@ func _props_demo(frame: int) -> void:
 		Input.action_release("move_up")
 		var flying := 0
 		var moved := 0
-		for s in m.street_props.states:
+		for s in sp.states:
 			flying += 1 if float(s["z"]) > 0.0 else 0
 			moved += 1 if (s["pos"] as Vector2).distance_to(s["home"]) > 4.0 else 0
-		print("PROPS moved: ", moved, "  in the air: ", flying, "  car speed: ", int(m.car.vel.length()))
-		m.street_props.hold = true
+		print("PROPS moved: ", moved, "  in the air: ", flying, "  car speed: ", int(m.car.vel.length()), "  litter bits: ", sp.litter_count())
+		sp.hold = true
 		m.car.set_physics_process(false)
+	if frame == 17 and not _pd_walker.is_empty() and is_instance_valid(_pd_walker["node"]):
+		var end: Vector2 = (_pd_walker["node"] as Node2D).position
+		var past := end.x > _pd_prop.x and _pd_start.x < _pd_prop.x
+		var round_it := past and _pd_off > 6.0 and _pd_near > float(PropPhysics.KINDS["crate"]["radius"])
+		print("SIDESTEP walker went round the crate: ", round_it, "  max sidestep ", int(round(_pd_off)), " px  closest ", int(round(_pd_near)), " px  now ", int(end.x - _pd_prop.x), " px past it")
 
 var _herd: Array = []        # --herd-demo: the animals in the car's way
 var _herd_at := Vector2.ZERO
@@ -564,6 +641,9 @@ func on_process() -> void:
 		_requests_demo(Engine.get_process_frames())
 	if "--gift-demo" in OS.get_cmdline_user_args():
 		_gift_demo(Engine.get_process_frames())
+	for ka in OS.get_cmdline_user_args():
+		if ka == "--knock-door-demo" or ka.begins_with("--knock-door-demo="):
+			_door_demo(Engine.get_process_frames(), ka.get_slice("=", 1) if ka.contains("=") else "")
 	if "--props-demo" in OS.get_cmdline_user_args():
 		_props_demo(Engine.get_process_frames())
 	if "--dodge-demo" in OS.get_cmdline_user_args():

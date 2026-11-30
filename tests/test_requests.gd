@@ -39,7 +39,7 @@ func test_offer_is_deterministic_in_season_and_varied() -> void:
 		if not src.is_empty():
 			var seasons: Array = src[o["item"]].get("season", src[o["item"]].get("seasons", []))
 			check(seasons.any(func(x): return int(x) == s), "day %d %s out of season" % [d, o["item"]])
-	check_eq(people.size(), 5, "everyone you can meet outdoors asks sooner or later (the 3 homebodies wait for door answering)")
+	check_eq(people.size(), 8, "everyone asks sooner or later")
 	check_eq(NeighbourRequests.season_of(29), 1)
 	check(not NeighbourRequests.in_season({"item": "pumpkin"}, 0))
 	check(not NeighbourRequests.in_season({"item": "jam", "seasons": [0.0, 1.0]}, 3))
@@ -172,8 +172,38 @@ func test_friends_key_is_free_and_rebindable() -> void:
 	check_eq(KeyBinds.refusal("neighbours", KEY_O), "")
 	check(["O", "Friends"] in KeyLegend.rows("foot"))
 
-func test_no_job_needs_a_burglary() -> void:
-	for day in range(1, 120):
+func test_every_asker_can_be_reached_and_homebodies_post_again() -> void:
+	var askers := {}
+	for day in range(1, 600):
 		var o := NeighbourRequests.offer(day)
 		check(not o.is_empty(), "an offer on day %d" % day)
-		check(NeighbourRequests.goes_out(String(o["who"])), "%s can be met outdoors" % o["who"])
+		check(NeighbourRequests.can_meet(String(o["who"])), "%s can be met" % o["who"])
+		askers[o["who"]] = true
+	check_eq(askers.size(), 8, "homebodies answer their doors, so everyone posts jobs")
+
+func test_offers_respect_progress() -> void:
+	var gated := {"egg": "chicken", "milk": "cow", "cheese": "cow", "wool": "sheep", "goat_cheese": "goat", "copper_bar": "mine"}
+	for day in range(1, 400):
+		var fresh := NeighbourRequests.offer(day, [])
+		check(not fresh.is_empty(), "a new farmer still gets an offer on day %d" % day)
+		check(not gated.has(fresh.get("item", "")), "day %d asks a new farmer for %s" % [day, fresh.get("item", "")])
+		var hens := NeighbourRequests.offer(day, ["chicken"])
+		check(not gated.has(hens.get("item", "")) or hens["item"] == "egg", "only eggs open up with hens")
+	check_eq(NeighbourRequests.progress([{"id": "cow"}], false), ["cow"])
+	check_eq(NeighbourRequests.progress([], true), ["mine"])
+
+func test_the_posted_offer_does_not_swap_during_the_day() -> void:
+	var day := -1
+	for d in range(1, 400):
+		if NeighbourRequests.offer(d, []) != NeighbourRequests.offer(d):
+			day = d
+			break
+	check(day > 0, "some day differs with progress")
+	var q := NeighbourRequests.new()
+	var first := q.open_offer(day, [])
+	check_eq(q.open_offer(day, ["*"]), first, "taming something at noon keeps the morning's offer")
+	var again := NeighbourRequests.new()
+	again.from_dict(JSON.parse_string(JSON.stringify(q.to_dict())))
+	check_eq(again.open_offer(day, ["*"]), first, "and so does loading")
+	check(bool(again.accept(day, ["*"])["ok"]))
+	check_eq(again.accepted[0]["who"], first["who"])
