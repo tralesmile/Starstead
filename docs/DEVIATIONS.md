@@ -39,3 +39,6 @@
 2026-11-30 | Run 54: the props subagent ran tools/screenshot.sh once without SHOT_DIR, which clears mv*.png in /tmp | Only throwaway frames could be affected; no check was running. No action
 2026-11-30 | Run 54: the art subagent's before/after quay frames were identical, so they did not show its change | Re-shot the committed shader against the new one at the same spot and compared those; the change is real
 2026-11-30 | Run 54: traffic cars knocking props was planned but traffic never comes near them | Skipped, with a test that fails if a road ever does
+2026-11-30 | Run 55: the open PLAN item "guards/cameras at the bank" turned out to be built already (the vault wing job) | Ticked it and built city street traffic as the Phase 3 slice instead
+2026-11-30 | Run 55: the first full check failed 4 screens: the road traffic's per-obstacle length list did not grow when city cars were added as obstacles (the unit tests never run the views together) | Fixed and re-ran the whole check
+2026-11-30 | Run 55: E-W city streets are one-way, because cars park on both kerbs and leave one free row | Chosen over removing parked cars (the hot-wiring feature needs them)

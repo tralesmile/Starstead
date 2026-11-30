@@ -12,6 +12,8 @@ var _perch: Array = []     # ripe cells with a perched crow
 var _perch_t := 99.0
 var _fled := {}            # cell -> seconds since the crow was startled
 var _fled_day := -1
+var _flock_at := Vector2.ZERO   # where the dawn flock took off from, latched once a day
+var _flock_day := -1
 var rain := 0.0   # current rain 0..1, set by main (cloud shadows vanish under overcast)
 
 func _ready() -> void:
@@ -96,11 +98,7 @@ func _draw() -> void:
 				draw_rect(Rect2((mp + Vector2(dirx * ak * 7.0, -ak * 5.0)).round() - Vector2(bsz, bsz) * 0.5, Vector2(bsz, bsz)), Color(0.93, 0.97, 1.0, 0.7 * (1.0 - ak) * cold) * unlit)
 	var ca := CrowMath.age(mins)
 	if ca >= 0.0 and rain < 0.6 and not player.indoors:
-		for i in CrowMath.COUNT:
-			var cp := (c + CrowMath.pos(i, ca)).round()
-			var fr := CrowMath.frame(i, t)
-			draw_rect(Rect2(cp + Vector2(-4, 10), Vector2(8, 2)), Color(0, 0, 0, 0.12 * CrowMath.alpha(ca)))   # ground shadow
-			draw_texture_rect_region(crow_tex, Rect2(cp - Vector2(8, 8), Vector2(16, 16)), Rect2(fr * 16, 0, 16, 16), Color(1, 1, 1, CrowMath.alpha(ca)))
+		_draw_flock(c, ca)
 	_draw_perched_crows(c, mins, t)
 	var storm := WeatherMath.tree_wind(rain, 0.0).y
 	if storm > 0.05 and not player.indoors:
@@ -120,6 +118,29 @@ func _draw() -> void:
 		for i in LEAVES:
 			var p := (c + AmbientMath.leaf_pos(i, t)).round()
 			draw_rect(Rect2(p, Vector2(2, 1)), Color(0.55, 0.65, 0.2, 0.8 * (1.0 - night * 2.0)))
+
+func _draw_flock(c: Vector2, ca: float) -> void:
+	if GameState.clock.day != _flock_day:   # the flock belongs to the ground it showed up on, not to the walking player
+		_flock_day = GameState.clock.day
+		_flock_at = c
+	var fade := CrowMath.alpha(ca)
+	for i in CrowMath.COUNT:   # every shadow first, so no shadow lies across another bird
+		var g := (_flock_at + CrowMath.ground(i, ca)).round()
+		var h := CrowMath.altitude(i, ca)
+		var sz := CrowMath.shadow_size(h)
+		var shade := Color(0.02, 0.04, 0.08, CrowMath.shadow_alpha(h) * fade)
+		var left := g.x - floorf(sz.x * 0.5)
+		draw_rect(Rect2(left, g.y - 1.0, sz.x, sz.y - 1.0), shade)   # two stacked bars: a pixel oval
+		draw_rect(Rect2(left + 1.0, g.y + sz.y - 2.0, sz.x - 2.0, 1.0), shade)
+	for i in CrowMath.COUNT:
+		var up := CrowMath.airborne(i, ca) or CrowMath.altitude(i, ca) > 0.0
+		var fr := CrowMath.frame(i, t) if up else CrowMath.STAND_FRAME
+		_draw_crow((_flock_at + CrowMath.pos(i, ca)).round(), fr, fade)
+
+func _draw_crow(feet: Vector2, fr: int, a: float) -> void:
+	## crow.png cells have the standing bird's feet on row 18; flight frames share that body line.
+	var cell := float(CrowMath.CELL)
+	draw_texture_rect_region(crow_tex, Rect2(feet - Vector2(cell * 0.5, 18.0), Vector2(cell, cell)), Rect2(fr * cell, 0, cell, cell), Color(1, 1, 1, a))
 
 func _draw_perched_crows(c: Vector2, mins: float, tt: float) -> void:
 	if GameState.clock.day != _fled_day:
@@ -151,7 +172,7 @@ func _draw_perched_crows(c: Vector2, mins: float, tt: float) -> void:
 			var cp := (base + CrowMath.flee_offset(i, ft, base - c)).round()
 			var a := CrowMath.flee_alpha(ft)
 			draw_rect(Rect2(base + Vector2(-4, 4), Vector2(8, 2)), Color(0, 0, 0, 0.1 * a))
-			draw_texture_rect_region(crow_tex, Rect2(cp - Vector2(8, 8), Vector2(16, 16)), Rect2(CrowMath.frame(i, tt) * 16, 0, 16, 16), Color(1, 1, 1, a))
+			_draw_crow(cp + Vector2(0, 6), CrowMath.frame(i, tt), a)
 			continue
 		var dip := roundf(CrowMath.peck(i, tt))
 		var p := base.round()

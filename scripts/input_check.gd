@@ -207,6 +207,27 @@ func _run() -> void:
 
 	await _tap(KEY_K)
 	_expect(m.story_view.log_open(), "K opens the quest log")
+	var page: int = m.story_view.page
+	var stood: Vector2 = m.player.position
+	_key(KEY_D, true)
+	await _frames(8)
+	_key(KEY_D, false)
+	await _frames(1)
+	_expect(m.story_view.page == page + 1 and m.player.position == stood, "D turns the journal page and does not walk")
+	await _tap(KEY_A)
+	_expect(m.story_view.page == page, "A turns back")
+	await _tap(KEY_RIGHT)
+	await _tap(KEY_LEFT)
+	await _tap(KEY_RIGHT)
+	_expect(m.story_view.page == page + 1, "arrow keys turn pages")
+	await _click(JournalPages.prev_rect().get_center())
+	_expect(m.story_view.page == page, "clicking the back arrow turns back")
+	await _click(JournalPages.next_rect().get_center())
+	_expect(m.story_view.page == page + 1 and m.story_view.log_open(), "clicking the forward arrow turns on")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.story_view.log_open() and not m.pause_view.active, "Esc closes the journal without pausing")
+	await _tap(KEY_K)
+	_expect(m.story_view.page == page, "reopening returns to the current step")
 	await _tap(KEY_K)
 	_expect(not m.story_view.log_open(), "K closes the quest log")
 

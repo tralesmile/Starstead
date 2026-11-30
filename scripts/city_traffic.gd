@@ -1,0 +1,360 @@
+class_name CityTraffic
+extends RefCounted
+## Pure rules and simulation for moving traffic in the Port Halden street grid.
+## The E-W streets are one-way down their middle row (cars park along both kerbs); the avenue has two lanes,
+## keeping right. Cars follow fixed routes (straight through, or one right/left turn at a junction), brake along
+## a real stopping curve to whatever limits them, take turns at the three junctions (one car in a box at a time)
+## and wait at zebras while somebody is on the stripes.
+
+const CELL := 32.0
+const AVE_NORTH_X := 193.0 * CELL + 4.0     # northbound lane centre (east side of the avenue)
+const AVE_SOUTH_X := 192.0 * CELL - 4.0    # southbound lane centre (west side); about 40 px apart
+const AVE_TOP := -21.0 * CELL
+const AVE_BOTTOM := 28.0 * CELL            # just north of the main spine road, which has its own traffic
+const WEST_X := 166.5 * CELL
+const EAST_X := 218.5 * CELL
+## middle-row centre line and travel direction (+1 east, -1 west) of each E-W street, matching the parked cars
+const STREET_Y := {-13: -11.5 * CELL, -1: 0.5 * CELL, 12: 13.5 * CELL}
+const STREET_DIR := {-13: -1, -1: -1, 12: 1}
+const TURN_R := 36.0
+
+const BRAKE := 130.0         # px/s^2 a driver plans to stop with
+const HARD_BRAKE := 320.0    # px/s^2 the tyres can manage
+const ACCEL := 70.0
+const TURN_SPEED := 52.0     # px/s through a corner
+const CAR_GAP := 82.0        # centre to centre at which a queued car stands (bodies are about 58 long)
+const PERSON_GAP := 52.0     # centre to person: a short stop in front of somebody in the road
+const LINE_MARGIN := 34.0    # a car's centre waits this far short of a line, so its nose stays behind it
+const ASK_DIST := 110.0      # px before the line at which a driver asks for the junction
+const EXIT_ROOM := 36.0      # less than the gap between the avenue lanes
+const TAIL := 34.0           # the junction is free again once the car's centre is this far past it
+const FADE := 72.0           # px at each end of a route over which a car fades in or out
+const BAND := 24.0           # half-width of the strip along the route that counts as "in my way"
+const LOOK := 260.0          # how far down its route a driver looks
+const STEP := 8.0
+const SPAWN_CLEAR := 150.0   # no new car this close to another
+
+static func _turn_points(corner: Vector2, from_dir: Vector2, to_dir: Vector2) -> PackedVector2Array:
+	## A rounded corner: quadratic curve from TURN_R before the corner to TURN_R after it.
+	var a := corner - from_dir * TURN_R
+	var b := corner + to_dir * TURN_R
+	var out := PackedVector2Array()
+	for i in 9:
+		var t := float(i) / 8.0
+		out.append(a.lerp(corner, t).lerp(corner.lerp(b, t), t))
+	return out
+
+static func _turning(start: Vector2, corner: Vector2, end: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array([start])
+	out.append_array(_turn_points(corner, (corner - start).normalized(), (end - corner).normalized()))
+	out.append(end)
+	return out
+
+## [{id, pts}] every way a car may cross town.
+static func route_lines() -> Array:
+	var out: Array = [
+		{"id": "ave_north", "pts": PackedVector2Array([Vector2(AVE_NORTH_X, AVE_BOTTOM), Vector2(AVE_NORTH_X, AVE_TOP)])},
+		{"id": "ave_south", "pts": PackedVector2Array([Vector2(AVE_SOUTH_X, AVE_TOP), Vector2(AVE_SOUTH_X, AVE_BOTTOM)])},
+	]
+	for row in STREET_Y:
+		var y: float = STREET_Y[row]
+		var east: bool = STREET_DIR[row] > 0
+		var from_x := WEST_X if east else EAST_X
+		var to_x := EAST_X if east else WEST_X
+		out.append({"id": "st%d" % row, "pts": PackedVector2Array([Vector2(from_x, y), Vector2(to_x, y)])})
+		# off the avenue into this street, and from this street onto the avenue (both lanes)
+		for north in [true, false]:
+			var lane_x := AVE_NORTH_X if north else AVE_SOUTH_X
+			var ave_in := Vector2(lane_x, AVE_BOTTOM if north else AVE_TOP)
+			var ave_out := Vector2(lane_x, AVE_TOP if north else AVE_BOTTOM)
+			var corner := Vector2(lane_x, y)
+			out.append({"id": "%s_into%d" % ["n" if north else "s", row], "pts": _turning(ave_in, corner, Vector2(to_x, y))})
+			out.append({"id": "from%d_%s" % [row, "n" if north else "s"], "pts": _turning(Vector2(from_x, y), corner, ave_out)})
+	return out
+
+## The square of asphalt where each street crosses the avenue.
+static func junctions() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for s in CityModel.STREETS:
+		out.append(Rect2(Vector2(CityModel.AVENUE.position.x, s.position.y) * CELL, Vector2(CityModel.AVENUE.size.x, s.size.y) * CELL))
+	return out
+
+## Every zebra as a px rect (whole width of the road it crosses).
+static func zebras() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for s in CityModel.STREETS:
+		out.append(Rect2(Vector2(CityModel.AVENUE.position.x, s.position.y - 1) * CELL, Vector2(CityModel.AVENUE.size.x, 1) * CELL))
+		for x in [188, 195]:
+			out.append(Rect2(Vector2(x, s.position.y) * CELL, Vector2(2, s.size.y) * CELL))
+	return out
+
+## Stretches of a route inside each rect: [{i, s0, s1}] in route order.
+static func spans(pts: PackedVector2Array, rects: Array[Rect2]) -> Array:
+	var out: Array = []
+	var length := RoadTraffic.length(pts)
+	for i in rects.size():
+		var s0 := -1.0
+		var s1 := -1.0
+		var s := 0.0
+		while s <= length:
+			if rects[i].has_point(RoadTraffic.sample(pts, s)["pos"]):
+				if s0 < 0.0:
+					s0 = s
+				s1 = s
+			s += 4.0
+		if s0 >= 0.0:
+			out.append({"i": i, "s0": s0, "s1": s1})
+	out.sort_custom(func(a, b): return float(a["s0"]) < float(b["s0"]))
+	return out
+
+# --- physics ---
+
+## The fastest speed from which a car braking at `brake` still stops within `dist` px.
+static func stop_speed(dist: float, brake: float = BRAKE) -> float:
+	return sqrt(2.0 * brake * maxf(dist, 0.0))
+
+## Distance needed to stop from `speed`.
+static func stop_dist(speed: float, brake: float = BRAKE) -> float:
+	return speed * speed / (2.0 * brake)
+
+## One step toward `cruise` with `dist` px of road left before the car must be standing (INF = open road).
+## Returns {speed, move}: never moves past the stop point unless even HARD_BRAKE cannot hold it.
+static func drive(speed: float, cruise: float, dist: float, delta: float) -> Dictionary:
+	var target := cruise
+	if dist < INF:
+		# the speed that still lets this frame's travel plus the stop after it fit in the road left
+		var half := BRAKE * delta * 0.5
+		target = minf(cruise, maxf(sqrt(maxf(half * half + 2.0 * BRAKE * (dist - speed * delta * 0.5), 0.0)) - half, 0.0))
+		if dist > 0.5:
+			target = maxf(target, minf(6.0, cruise))   # creep the last pixels instead of stalling short
+	var v := speed
+	if target >= v:
+		v = minf(v + ACCEL * delta, target)
+	else:
+		v = maxf(v - HARD_BRAKE * delta, target)
+	var move := (speed + v) * 0.5 * delta
+	if dist < INF and move >= maxf(dist, 0.0) and stop_dist(speed, HARD_BRAKE) <= dist + 1.0:
+		move = maxf(dist, 0.0)
+		v = 0.0
+	if v < 1.5 and dist < 1.5:
+		v = 0.0
+		move = 0.0
+	return {"speed": v, "move": move}
+
+# --- simulation ---
+
+var routes: Array = []       # {id, pts, len, juncs, zebs, turn: Vector2(s0, s1) or (-1, -1)}
+var cars: Array = []         # {id, route, s, speed, cruise, pos, heading, blocked, why, hold, style}
+var holder: Dictionary = {}  # junction index -> car id
+var _zebras: Array[Rect2] = []
+
+func _init() -> void:
+	_zebras = zebras()
+	var boxes := junctions()
+	for r in route_lines():
+		var pts: PackedVector2Array = r["pts"]
+		var turn := Vector2(-1, -1)
+		if pts.size() > 2:
+			var s0 := pts[0].distance_to(pts[1])
+			var s := s0
+			for i in range(1, pts.size() - 2):
+				s += pts[i].distance_to(pts[i + 1])
+			turn = Vector2(s0, s)
+		routes.append({"id": r["id"], "pts": pts, "len": RoadTraffic.length(pts), "juncs": spans(pts, boxes), "zebs": spans(pts, _zebras), "turn": turn})
+
+func route_index(id: String) -> int:
+	for i in routes.size():
+		if routes[i]["id"] == id:
+			return i
+	return -1
+
+func pose(route: int, s: float) -> Dictionary:
+	var pts: PackedVector2Array = routes[route]["pts"]
+	var p := RoadTraffic.sample(pts, s)
+	var ahead: Vector2 = RoadTraffic.sample(pts, minf(s + 10.0, float(routes[route]["len"])))["pos"]
+	var back: Vector2 = RoadTraffic.sample(pts, maxf(s - 10.0, 0.0))["pos"]
+	return {"pos": p["pos"], "heading": (ahead - back).angle()}
+
+## A new car at distance s along a route, or {} when something is too close to put it there.
+func spawn(id: int, route: int, s: float, cruise: float, style: String, avoid: Array = []) -> Dictionary:
+	var p := pose(route, s)
+	var at: Vector2 = p["pos"]
+	for c in cars:
+		if (c["pos"] as Vector2).distance_to(at) < SPAWN_CLEAR:
+			return {}
+	for q in avoid:
+		if (q as Vector2).distance_to(at) < SPAWN_CLEAR:
+			return {}
+	for box in junctions():
+		if box.grow(60.0).has_point(at):
+			return {}
+	var car := {"id": id, "route": route, "s": s, "speed": cruise, "cruise": cruise, "pos": at, "heading": p["heading"],
+		"blocked": 0.0, "why": "", "stall": 0.0, "style": style}
+	if _limit(car, [], [])["dist"] < stop_dist(cruise):
+		car["speed"] = 0.0   # born next to a line: start from rest rather than skid over it
+	cars.append(car)
+	return car
+
+func remove(car: Dictionary) -> void:
+	for j in holder.keys():
+		if holder[j] == car["id"]:
+			holder.erase(j)
+	cars.erase(car)
+
+static func fade(s: float, length: float) -> float:
+	return clampf(minf(s, length - s) / FADE, 0.0, 1.0)
+
+static func zebra_busy(rect: Rect2, people: Array) -> bool:
+	var area := rect.grow(6.0)
+	for q in people:
+		if area.has_point(q):
+			return true
+	return false
+
+## How far this car may still travel before it has to stand, and why ("", "car", "person", "zebra", "junction").
+func _limit(car: Dictionary, people: Array, obstacles: Array) -> Dictionary:
+	var best := INF
+	var why := ""
+	var others: Array = obstacles.duplicate()
+	for c in cars:
+		if c["id"] != car["id"]:
+			others.append(c["pos"])
+	var gap := path_gap(int(car["route"]), float(car["s"]), others)
+	if gap - CAR_GAP < best:
+		best = gap - CAR_GAP
+		why = "car"
+	var pgap := path_gap(int(car["route"]), float(car["s"]), people)
+	if pgap - PERSON_GAP < best:
+		best = pgap - PERSON_GAP
+		why = "person"
+	var r: Dictionary = routes[int(car["route"])]
+	var s: float = car["s"]
+	var speed: float = car["speed"]
+	for z in r["zebs"]:
+		var d := float(z["s0"]) - LINE_MARGIN - s
+		# only a line still ahead that the car can still stop for; one it is already on it drives off
+		if d < -3.0 or stop_dist(speed, HARD_BRAKE) > d + 3.0 or d >= best:
+			continue
+		if zebra_busy(_zebras[int(z["i"])], people):
+			best = d
+			why = "zebra"
+	for k in (r["juncs"] as Array).size():
+		var j: Dictionary = r["juncs"][k]
+		var ji := int(j["i"])
+		if holder.get(ji, -1) == car["id"]:
+			continue
+		var line := _junction_line(r, j)
+		var d := line - s
+		if d < -3.0 or d >= best:
+			continue
+		best = d
+		why = "junction"
+	return {"dist": best, "why": why}
+
+## Where a car waits for a junction: behind its edge, or behind the zebra just before it.
+func _junction_line(r: Dictionary, j: Dictionary) -> float:
+	var edge := float(j["s0"])
+	for z in r["zebs"]:
+		if float(z["s0"]) < edge and edge - float(z["s1"]) < 40.0:
+			edge = float(z["s0"])
+	return edge - LINE_MARGIN
+
+## May the box be claimed: nobody holds it, the zebras on the way in and out are empty and the exit has room.
+func _can_take(car: Dictionary, j: Dictionary, people: Array, obstacles: Array) -> bool:
+	if holder.has(int(j["i"])):
+		return false
+	var r: Dictionary = routes[int(car["route"])]
+	var line := _junction_line(r, j)
+	for z in r["zebs"]:
+		if float(z["s0"]) >= line and float(z["s0"]) - float(j["s1"]) < 100.0 and zebra_busy(_zebras[int(z["i"])], people):
+			return false
+	var exit_at: Vector2 = RoadTraffic.sample(r["pts"], float(j["s1"]) + TAIL + 24.0)["pos"]
+	for c in cars:
+		if c["id"] != car["id"] and (c["pos"] as Vector2).distance_to(exit_at) < EXIT_ROOM and float(c["speed"]) < 20.0:
+			return false
+	for q in obstacles:
+		if (q as Vector2).distance_to(exit_at) < EXIT_ROOM:
+			return false
+	return true
+
+## Distance along the car's own route to the nearest of `list` standing in its path (INF when clear). Following the
+## route rather than the nose means a car in a corner is not stopped by something parked straight ahead of the bonnet.
+func path_gap(route: int, s: float, list: Array) -> float:
+	var r: Dictionary = routes[route]
+	var here: Vector2 = RoadTraffic.sample(r["pts"], s)["pos"]
+	var near: Array = []
+	for q in list:
+		if here.distance_squared_to(q) < LOOK * LOOK + BAND * BAND:
+			near.append(q)
+	var best := INF
+	if near.is_empty():
+		return best
+	var d := STEP
+	while d <= LOOK and s + d <= float(r["len"]):
+		var smp := RoadTraffic.sample(r["pts"], s + d)
+		for q in near:
+			var rel: Vector2 = (q as Vector2) - (smp["pos"] as Vector2)
+			var along: float = rel.dot(smp["dir"])
+			if absf(along) <= STEP * 0.5 + 0.5 and absf(rel.cross(smp["dir"])) < BAND:
+				best = minf(best, d + along)
+		if best < INF:
+			break
+		d += STEP
+	return best
+
+func _junction_step(car: Dictionary, people: Array, obstacles: Array) -> void:
+	var r: Dictionary = routes[int(car["route"])]
+	var s: float = car["s"]
+	for j in r["juncs"]:
+		var ji := int(j["i"])
+		var line := _junction_line(r, j)
+		if holder.get(ji, -1) == car["id"]:
+			if s > float(j["s1"]) + TAIL:
+				holder.erase(ji)
+			elif s < line - 1.0 and float(car["blocked"]) > 3.0:
+				holder.erase(ji)   # still short of the line and stuck: let somebody else use it
+		elif s >= line - ASK_DIST and s <= line + 3.0 and _can_take(car, j, people, obstacles):
+			holder[ji] = car["id"]
+
+## One frame for every car. people: positions on foot (they have right of way on zebras);
+## obstacles: other vehicles not in this list (your car, road traffic). weather scales cruise speed.
+## Returns the cars that reached the end of their route (already removed).
+func step(delta: float, people: Array, obstacles: Array, weather: float = 1.0) -> Array:
+	var gone: Array = []
+	for car in cars:
+		var r: Dictionary = routes[int(car["route"])]
+		_junction_step(car, people, obstacles)
+		var lim := _limit(car, people, obstacles)
+		var cruise: float = float(car["cruise"]) * weather
+		var turn: Vector2 = r["turn"]
+		if turn.x >= 0.0:
+			var s_now: float = car["s"]
+			if s_now < turn.y:
+				cruise = minf(cruise, sqrt(TURN_SPEED * TURN_SPEED + 2.0 * BRAKE * maxf(turn.x - s_now, 0.0)))
+		if float(car["stall"]) > 0.0:
+			car["stall"] = float(car["stall"]) - delta
+			car["speed"] = 0.0
+		var d := drive(float(car["speed"]), cruise, float(lim["dist"]), delta)
+		car["speed"] = 0.0 if float(car["stall"]) > 0.0 else float(d["speed"])
+		if float(car["stall"]) <= 0.0:
+			car["s"] = float(car["s"]) + float(d["move"])
+		car["why"] = lim["why"] if float(car["speed"]) < float(car["cruise"]) * weather - 1.0 else ""
+		car["blocked"] = float(car["blocked"]) + delta if float(car["speed"]) < 3.0 else 0.0
+		var p := pose(int(car["route"]), float(car["s"]))
+		car["pos"] = p["pos"]
+		car["heading"] = p["heading"]
+		if float(car["s"]) >= float(r["len"]) - 1.0:
+			gone.append(car)
+	for car in gone:
+		remove(car)
+	return gone
+
+## How many cars should be moving in town at this hour.
+static func target_count(hour: float) -> int:
+	if hour < 5.0 or hour >= 23.0:
+		return 1
+	if hour < 7.0 or hour >= 20.0:
+		return 2
+	if (hour >= 7.5 and hour < 9.5) or (hour >= 16.0 and hour < 18.5):
+		return 7
+	return 5

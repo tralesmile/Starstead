@@ -19,6 +19,7 @@ var spawn_cd := 0.0
 var _serial := 0
 var ring := Vector2(RoadTraffic.SPAWN_MIN, RoadTraffic.SPAWN_MAX)   # demo flags pull it in so a screenshot shows traffic
 var honks := 0                       # count, for QA
+var others_cb: Callable = Callable()   # () -> positions of other AI cars (city street traffic)
 
 func setup(w: Node2D, p: Node2D, c: Node2D, net: RoadNet) -> void:
 	world = w
@@ -47,6 +48,8 @@ func _obstacles(skip: Node2D) -> Array:
 	for v in cars:
 		if v["node"] != skip:
 			out.append((v["node"] as Node2D).position)
+	if others_cb.is_valid():
+		out.append_array(others_cb.call())
 	return out
 
 func _extras(skip: Node2D, own: float) -> Array:
@@ -58,6 +61,9 @@ func _extras(skip: Node2D, own: float) -> Array:
 	for v in cars:
 		if v["node"] != skip:
 			out.append(own + VehicleStyles.extra_len(v["style"]))
+	if others_cb.is_valid():
+		for q in others_cb.call():
+			out.append(own)
 	return out
 
 func _process(delta: float) -> void:
@@ -129,16 +135,17 @@ func _try_spawn(hiker: bool) -> void:
 			_add_car(ri, d, fwd, lp)
 		return
 
-func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
+static func make_car(serial: int, at: Vector2, rot: float) -> Dictionary:
+	## One AI car body (also used by the city street traffic): {node, sprite, style, light, tail, honk}.
 	var body := AnimatableBody2D.new()
 	body.sync_to_physics = false
-	body.position = lp["pos"]
-	var style := VehicleStyles.style_for(_serial)
+	body.position = at
+	var style := VehicleStyles.style_for(serial)
 	var st := VehicleStyles.stats(style)
 	var sp := CarSprite.new()
 	sp.set_style(style)
-	var paint: Color = GarageModel.PAINTS[(_serial * 3) % GarageModel.PAINTS.size()]["color"]
-	sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), _serial))
+	var paint: Color = GarageModel.PAINTS[(serial * 3) % GarageModel.PAINTS.size()]["color"]
+	sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), serial))
 	body.add_child(sp)
 	var cs := CollisionShape2D.new()
 	var rs := RectangleShape2D.new()
@@ -169,13 +176,33 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	honk.position = Vector2(-16, float(st["label_y"]))
 	honk.visible = false
 	body.add_child(honk)
-	body.rotation = float(lp["heading"])
-	honk.rotation = -body.rotation   # keep the label upright
+	body.rotation = rot
+	honk.rotation = -rot   # keep the label upright
+	return {"node": body, "sprite": sp, "style": style, "light": light, "tail": tail, "honk": honk}
+
+static func dress_car(v: Dictionary, speed: float, delta: float, braking: bool, night_k: float, honking: bool) -> void:
+	## Per-frame looks shared by all AI cars: body lean, BEEP label above the roof, brake and head lights.
+	var body: Node2D = v["node"]
+	(v["sprite"] as CarSprite).feed(Vector2.from_angle(body.rotation) * speed, body.rotation, delta)   # lean and dive
+	var honk: Label = v["honk"]
+	honk.visible = honking
+	honk.rotation = -body.rotation
+	honk.position = Vector2(-16, float(VehicleStyles.stats(v["style"])["label_y"])).rotated(-body.rotation)   # stays above the roof whichever way it faces
+	var tail: PointLight2D = v["tail"]
+	tail.energy = 1.4 if braking else 0.35 * night_k
+	tail.visible = braking or night_k > 0.05
+	var light: PointLight2D = v["light"]
+	light.energy = 1.2 * night_k
+	light.visible = night_k > 0.05
+
+func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
+	var v := make_car(_serial, lp["pos"], float(lp["heading"]))
+	var body: Node2D = v["node"]
 	world.add_child(body)
-	var cruise := RoadTraffic.cruise_speed(_serial) * float(st["cruise"])
-	sp.settle(Vector2.from_angle(body.rotation) * cruise)   # already rolling: no lurch on the first frame
-	cars.append({"node": body, "sprite": sp, "style": style, "road": ri, "dist": d, "fwd": fwd, "speed": cruise, "cruise": cruise,
-		"blocked": 0.0, "stall": 0.0, "shove": Vector2.ZERO, "light": light, "tail": tail, "honk": honk, "honk_t": 0.0})
+	var cruise := RoadTraffic.cruise_speed(_serial) * float(VehicleStyles.stats(v["style"])["cruise"])
+	(v["sprite"] as CarSprite).settle(Vector2.from_angle(body.rotation) * cruise)   # already rolling: no lurch on the first frame
+	v.merge({"road": ri, "dist": d, "fwd": fwd, "speed": cruise, "cruise": cruise, "blocked": 0.0, "stall": 0.0, "shove": Vector2.ZERO, "honk_t": 0.0})
+	cars.append(v)
 
 func _add_hiker(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	var body := Node2D.new()
@@ -221,20 +248,12 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	var ht := float(v["honk_t"])
 	if ht > 0.0:
 		v["honk_t"] = ht - delta
-	(v["honk"] as Label).visible = float(v["honk_t"]) > 0.0 or float(v["stall"]) > 0.0
 	v["dist"] = along + sign_ * float(v["speed"]) * delta
 	var np := RoadTraffic.lane_point(pts, float(v["dist"]), bool(v["fwd"]))
 	body.position = (np["pos"] as Vector2) + (v["shove"] as Vector2)
 	body.rotation = lerp_angle(body.rotation, float(np["heading"]), clampf(delta * 6.0, 0.0, 1.0))
-	(v["sprite"] as CarSprite).feed(Vector2.from_angle(body.rotation) * float(v["speed"]), body.rotation, delta)   # lean and dive
-	(v["honk"] as Label).rotation = -body.rotation
-	(v["honk"] as Label).position = Vector2(-16, float(VehicleStyles.stats(style)["label_y"])).rotated(-body.rotation)   # stays above the roof whichever way it faces
-	var light: PointLight2D = v["light"]
 	var braking := target < float(v["speed"]) - 2.0 or (float(v["speed"]) < 3.0 and target < 3.0)
-	(v["tail"] as PointLight2D).energy = 1.4 if braking else 0.35 * night
-	(v["tail"] as PointLight2D).visible = braking or night > 0.05
-	light.energy = 1.2 * night
-	light.visible = night > 0.05
+	dress_car(v, float(v["speed"]), delta, braking, night, float(v["honk_t"]) > 0.0 or float(v["stall"]) > 0.0)
 	if RoadTraffic.should_despawn(body.position.distance_to(player.position), float(v["dist"]), len):
 		body.queue_free()
 		cars.erase(v)

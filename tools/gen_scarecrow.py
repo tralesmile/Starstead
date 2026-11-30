@@ -39,22 +39,89 @@ d.rectangle([11, 5, 22, 6], fill=(90, 50, 30))                                  
 d.point((4, 8), fill=(90, 56, 30)); d.point((28, 9), fill=(90, 56, 30))
 im.save(os.path.join(ROOT, "assets", "sprites", "scarecrow.png")); print("wrote scarecrow.png")
 
-# crow sheet: 4 frames 16x16 (wings up, mid, down, mid), facing right
-BLK = (28, 28, 38); LT = (74, 78, 100); BEAK = (232, 176, 60)
-sheet = Image.new("RGBA", (64, 16), (0, 0, 0, 0))
-for f, wing in enumerate(("up", "mid", "down", "mid")):
-    fr = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); g = ImageDraw.Draw(fr)
-    g.ellipse([4, 7, 12, 12], fill=BLK, outline=OUT)                           # body
-    g.polygon([(3, 9), (0, 10), (1, 12), (4, 8)], fill=BLK, outline=OUT)      # tail
-    g.ellipse([10, 5, 14, 9], fill=BLK, outline=OUT)                           # head
-    g.polygon([(14, 7), (16, 8), (14, 8)], fill=BEAK)
-    g.point((12, 6), fill=(255, 255, 255))
-    g.line([(5, 8), (10, 8)], fill=LT)
-    pts = {"up": [(6, 8), (3, 1), (8, 3), (10, 8)], "mid": [(5, 8), (1, 6), (9, 6), (10, 8)],
-           "down": [(5, 9), (4, 15), (9, 14), (10, 10)]}[wing]
-    g.polygon(pts, fill=(40, 40, 54), outline=OUT)
-    a, b = pts[1], pts[2]
-    g.line([a, ((a[0] + b[0]) // 2, (a[1] + b[1]) // 2)], fill=LT)
-    g.line([(6, 12), (6, 14)], fill=(110, 80, 40)); g.line([(9, 12), (9, 14)], fill=(110, 80, 40))
-    sheet.paste(fr, (f * 16, 0))
+# crow sheet: 5 frames 24x24, facing right: wings up, level, down, recovering, then standing (feet on row 18).
+# Drawn as pixel maps: in flight the wings are far bigger than the body and there are no legs, so it reads as flying.
+PAL = {"#": (22, 20, 30, 255), "k": (38, 38, 54, 255), "l": (84, 92, 124, 255), "b": (232, 176, 60, 255),
+       "w": (255, 255, 255, 255), "n": (62, 40, 22, 255)}
+UP = (2, [
+    "....##..................",
+    "....#l#.................",
+    ".....#l##...............",
+    ".....#kll#..##..........",
+    "......#kll#.#l#.........",
+    "......#kkll##kl#........",
+    ".......#kkll#kkl#.......",
+    ".......#kkkll#kk#.......",
+    "........#kkkl#kk###.....",
+    "........#kkkkkk##kk#....",
+    "..##....#kkkkkk#kkwk#...",
+    "..#kk####kkkkkkkkkkkbb..",
+    "...#kkkkkkkkkkkkkkk#b...",
+    "..#kkk###kkkkkkkk###....",
+    "..###....########.......",
+])
+LEVEL = (5, [
+    "..........###...........",
+    ".........#lll##.........",
+    "..........#kkll#........",
+    "...........#kkkl#.......",
+    "............#kkk#.###...",
+    "..##.....####kkk##kk#...",
+    "..#kk####kkkkkkkkkkwk#..",
+    "...#kkkkkkkkkkkkkkkkkbb.",
+    "..#kkk###kllllkkkk##b...",
+    "..###...#kkkkkl####.....",
+    ".......#kkkkll#.........",
+    "......#kkkll##..........",
+    "....##kkll#.............",
+    "...#llll##..............",
+    "....####................",
+])
+DOWN = (9, [
+    "..................###...",
+    "..##.....########.#kk#..",
+    "..#kk####kllllkkk#kkwk#.",
+    "...#kkkkkkkkkkllkkkkkbb.",
+    "..#kkk###lllkkkkkkk#b...",
+    "..###...#kkkkkkl####....",
+    "........#kkkkll#........",
+    ".......#kkkkl#..........",
+    ".......#kkkl#...........",
+    "......#kkll#............",
+    "......#kll#.............",
+    ".....#ll##..............",
+    ".....##.................",
+])
+HALF = (6, [
+    "...####.................",
+    "...#llll##..............",
+    "....##kklll##...........",
+    "......##kkkll#..........",
+    "........##kkkl#...###...",
+    "..##.....###kkk#.#kk#...",
+    "..#kk####kkkkkkkkkkwk#..",
+    "...#kkkkkkkkkkkkkkkkkbb.",
+    "..#kkk###kkkkkkkkk##b...",
+    "..###....##########.....",
+])
+STAND = (8, [
+    "..............###.......",
+    ".............#kkk#......",
+    ".............#kkwk#.....",
+    ".......######kkkkkbb....",
+    "......#llllllkkkk#b.....",
+    "....##kkkkkllkkkk#......",
+    "...#kkk#kkkkkkkk#.......",
+    "..#kk##.##kkkk##........",
+    "..###.....####..........",
+    ".........n...n..........",
+    "........nn..nn..........",
+])
+sheet = Image.new("RGBA", (24 * 5, 24), (0, 0, 0, 0))
+for f, (top, rows) in enumerate((UP, LEVEL, DOWN, HALF, STAND)):
+    for y, row in enumerate(rows):
+        assert len(row) == 24, (f, y, len(row))
+        for x, ch in enumerate(row):
+            if ch != ".":
+                sheet.putpixel((f * 24 + x, top + y), PAL[ch])
 sheet.save(os.path.join(ROOT, "assets", "sprites", "crow.png")); print("wrote crow.png")

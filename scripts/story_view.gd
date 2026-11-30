@@ -1,6 +1,7 @@
 class_name StoryView
 extends CanvasLayer
-## Story glue: forwards game events to GameState.story, pays rewards, shows a banner when a beat lands, and the K quest log.
+## Story glue: forwards game events to GameState.story, pays rewards, shows a banner when a beat lands, and the K quest
+## journal (a paged wooden window; paging and layout maths are in JournalPages).
 
 signal said(msg: String)
 signal closed
@@ -10,6 +11,7 @@ var banner := ""
 var banner_t := 0.0
 var _poll_t := 0.0
 var _was_drawing := false
+var page := 0
 
 func _init() -> void:
 	layer = 9
@@ -27,12 +29,27 @@ var _log := false
 
 func toggle_log() -> void:
 	_log = not _log
+	if _log:
+		page = JournalPages.current_page(pages())
 	canvas.queue_redraw()   # without this the closed log stays painted (no redraw once idle)
 	if not _log:
 		closed.emit()
 
 func event(name: String) -> void:
 	_land(GameState.story.notify(name))
+
+static func _measure(size: int) -> Callable:
+	return func(t: String) -> float: return ThemeDB.fallback_font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+func _parsed() -> Dictionary:
+	return JournalPages.parse(GameState.story.log_lines(GameState.debt_paid, GameState.stats))
+
+func pages() -> Array:
+	return JournalPages.build(_parsed()["groups"], _measure(JournalPages.FONT_SIZE))
+
+func turn(d: int) -> void:
+	page = JournalPages.turn(page, d, pages().size())
+	canvas.queue_redraw()
 
 var _fee_seen := -1
 
@@ -61,13 +78,23 @@ func handle(e: InputEvent) -> bool:
 	if e is InputEventKey and e.is_action_pressed("quests"):
 		toggle_log()
 		return true
-	if _log and (e.is_action_pressed("pause") or e.is_action_pressed("inventory")):
+	if not _log:
+		return false
+	var click := e as InputEventMouseButton
+	if e.is_action_pressed("pause") or e.is_action_pressed("inventory") or (click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT):
 		toggle_log()
 		return true
-	return _log and (e is InputEventKey or e is InputEventMouseButton)
+	if e.is_action_pressed("move_left"):   # A or the left arrow
+		turn(-1)
+	elif e.is_action_pressed("move_right"):
+		turn(1)
+	elif click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		turn(JournalPages.arrow_at(click.position))
+	return e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton
 
 func _process(delta: float) -> void:
-	banner_t = maxf(0.0, banner_t - delta)
+	if not _log:   # a story banner waits behind the open journal
+		banner_t = maxf(0.0, banner_t - delta)
 	canvas.size = get_viewport().get_visible_rect().size
 	if banner_t > 0.0 or _log or _was_drawing:
 		canvas.queue_redraw()
@@ -75,7 +102,7 @@ func _process(delta: float) -> void:
 
 func _draw_all() -> void:
 	var font := ThemeDB.fallback_font
-	if banner_t > 0.0 and banner != "":
+	if banner_t > 0.0 and banner != "" and not _log:
 		var a := clampf(banner_t, 0.0, 1.0)
 		var w := minf(canvas.size.x - 40.0, 520.0)
 		var lines := Dialogue.wrap(banner, int(w / 5.6))
@@ -87,14 +114,53 @@ func _draw_all() -> void:
 		for i in lines.size():
 			canvas.draw_string(font, r.position + Vector2(8, 24 + i * 13), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, a))
 	if _log:
-		var rows := GameState.story.log_lines(GameState.debt_paid, GameState.stats)
-		var panel := Rect2(90, 24, 460, 30.0 + rows.size() * 14.0)
-		canvas.draw_rect(panel.grow(2), Color(0.16, 0.1, 0.06))
-		canvas.draw_rect(panel, Color(0.16, 0.18, 0.28, 0.97))
-		canvas.draw_string(font, panel.position + Vector2(10, 16), "%s    %d/%d beats" % [GameState.story.current_act(), GameState.story.steps_done(), GameState.story.total_steps()], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.9, 0.55))
-		for i in rows.size():
-			var t := str(rows[i])
-			var col := Color(0.7, 0.95, 0.7) if t.contains("[x]") else (Color(1, 0.95, 0.5) if t.contains("[>]") else (Color(1, 1, 1) if not t.begins_with("  ") else Color(0.75, 0.78, 0.85)))
-			canvas.draw_string(font, panel.position + Vector2(10, 32 + i * 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, col)
-		canvas.draw_string(font, panel.position + Vector2(10, panel.size.y - 16), ReputationModel.summary(GameState.rep_honest, GameState.rep_street), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.7, 1.0, 0.8))
-		canvas.draw_string(font, panel.position + Vector2(10, panel.size.y - 4), KeyBinds.fill("{quests} or Esc to close"), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1, 1, 1, 0.7))
+		_draw_journal()
+
+func _draw_journal() -> void:
+	var data := _parsed()
+	var list := pages()
+	var win := JournalPages.WINDOW
+	var left := win.position.x + JournalPages.MARGIN
+	var inner := JournalPages.foot_width()
+	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color(0.05, 0.03, 0.02, 0.45))
+	WoodUI.panel(canvas, win, "Journal  -  %s" % GameState.story.current_act(), WoodUI.Trim.SAWDUST)
+	WoodUI.plank_note(canvas, win, "%d/%d beats" % [GameState.story.steps_done(), GameState.story.total_steps()])
+	if not list.is_empty():
+		page = clampi(page, 0, list.size() - 1)
+		WoodUI.text(canvas, Vector2(left, win.position.y + JournalPages.HEAD_Y), JournalPages.heading(list[page]), 12, WoodUI.INK, inner)
+		for r in list[page]["rows"]:
+			_draw_step(r)
+	var y := win.position.y + JournalPages.FOOT_Y
+	canvas.draw_rect(Rect2(left, y - 11.0, inner, 1), Color(0.36, 0.21, 0.10, 0.45))
+	for line in JournalPages.footer(data["debt"], ReputationModel.summary(GameState.rep_honest, GameState.rep_street), _measure(JournalPages.FOOT_SIZE)):
+		WoodUI.text(canvas, Vector2(left, y), line["text"], JournalPages.FOOT_SIZE, WoodUI.PRICE if line["debt"] else WoodUI.GOOD, inner)
+		y += JournalPages.FOOT_LINE_H
+	_draw_arrow(JournalPages.prev_rect(), -1, page > 0)
+	_draw_arrow(JournalPages.next_rect(), 1, page < list.size() - 1)
+	var mid := JournalPages.prev_rect().end.x + 6.0
+	var mid_w := JournalPages.next_rect().position.x - 6.0 - mid
+	var base := JournalPages.prev_rect().position.y
+	WoodUI.text(canvas, Vector2(mid, base + 9), "Page %d of %d" % [page + 1, list.size()], 10, WoodUI.INK, mid_w, HORIZONTAL_ALIGNMENT_CENTER)
+	WoodUI.text(canvas, Vector2(mid, base + 19), KeyBinds.fill("{move_left}/{move_right} or arrows turn the page.  {quests} or Esc closes."), 8, WoodUI.INK_SOFT, mid_w, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_step(r: Dictionary) -> void:
+	var rect: Rect2 = r["rect"]
+	var state := str(r["state"])
+	WoodUI.row(canvas, rect, state == ">", true)
+	var box := Rect2(rect.position + Vector2(6, 5), Vector2(10, 10))
+	WoodUI.icon_well(canvas, box)
+	if state == "x":
+		canvas.draw_polyline(PackedVector2Array([box.position + Vector2(2, 5), box.position + Vector2(4, 8), box.position + Vector2(9, 1)]), WoodUI.GOOD, 2.0)
+	elif state == ">":
+		canvas.draw_colored_polygon(PackedVector2Array([box.position + Vector2(3, 2), box.position + Vector2(8, 5), box.position + Vector2(3, 8)]), WoodUI.BAD)
+	var col := WoodUI.GOOD if state == "x" else (WoodUI.INK if state == ">" else WoodUI.INK_SOFT)
+	var lines: PackedStringArray = r["lines"]
+	for i in lines.size():
+		WoodUI.text(canvas, rect.position + Vector2(JournalPages.TEXT_X, 14 + i * JournalPages.LINE_H), lines[i], JournalPages.FONT_SIZE, col, JournalPages.text_width())
+
+func _draw_arrow(r: Rect2, d: int, enabled: bool) -> void:
+	var hover := enabled and r.has_point(canvas.get_local_mouse_position())
+	canvas.draw_rect(r, WoodUI.WOOD_D if enabled else WoodUI.INK_SOFT)
+	canvas.draw_rect(r.grow(-1), (WoodUI.GOLD.lightened(0.25) if hover else WoodUI.GOLD) if enabled else WoodUI.PAPER.darkened(0.2))
+	var c := r.get_center()
+	canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(6 * d, 0), c + Vector2(-4 * d, -6), c + Vector2(-4 * d, 6)]), WoodUI.INK if enabled else WoodUI.INK_SOFT)

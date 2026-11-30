@@ -60,6 +60,9 @@ func on_ready() -> void:
 		m.player._mud = 1.0
 	if "--fleet-demo" in OS.get_cmdline_user_args():   # screenshot helper: every body style at four headings on a Port Halden street (--at= moves it)
 		_fleet_demo.call_deferred()
+	if "--citytraffic-demo" in OS.get_cmdline_user_args():   # screenshot helper: city cars may appear close to the camera
+		m.city_traffic.spawn_min = 90.0
+		m.city_traffic.spawn_cd = 0.0
 	if "--traffic-demo" in OS.get_cmdline_user_args():   # screenshot helper: cars and a hiker close to the camera on the open road
 		m.traffic.ring = Vector2(70.0, 230.0)
 		m.traffic.spawn_cd = 0.0
@@ -685,6 +688,8 @@ func on_process() -> void:
 		print("fish event ", m.event_fish, " at ", s)
 		if s.x >= 0:
 			m.player.position = Vector2(s) * 32.0 + Vector2(60, -14)
+	if "--citytraffic-debug" in OS.get_cmdline_user_args() and Engine.get_process_frames() % 40 == 0:
+		print("CITYTRAFFIC ", m.player.position, "\n", m.city_traffic.debug_text())
 	if "--traffic-debug" in OS.get_cmdline_user_args() and Engine.get_process_frames() % 40 == 0:
 		print("TRAFFIC ", m.player.position, "\n", m.traffic.debug_text())
 	if "--treasure-demo" in OS.get_cmdline_user_args() and m.fishing.state == Fishing.State.REELING and not m.fishing.treasure_on:  # screenshot helper: a chest in the reel track
@@ -705,11 +710,23 @@ func on_process() -> void:
 		m.police.commit("theft", m.player.position)
 	if "--map-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: world map open
 		m.map_view.toggle()
-	if "--story-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: quest log with a few beats done
+	if m._arg_prefix("--story-demo") and Engine.get_process_frames() == 3:  # screenshot helper: quest journal with a few beats done (=N: show page N; --story-late: one step left)
 		GameState.story.notify("enter_farmhouse")
 		GameState.debt_paid = 500
 		m.story_view.poll(2)
+		if "--story-late" in OS.get_cmdline_user_args():
+			var ids := []
+			for q in GameState.story.quests:
+				for s in q["steps"]:
+					ids.append(str(s["id"]))
+			GameState.story.from_array(ids.slice(0, -1))
+			GameState.debt_paid = 2500
+			GameState.rep_honest = 100
+			GameState.rep_street = 100
 		m.story_view.toggle_log()
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--story-demo="):
+				m.story_view.turn(int(a.get_slice("=", 1)) - 1 - m.story_view.page)
 	if "--hunt-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: wildlife around the player, a deer and a rabbit right in front of the club
 		GameState.bag.add("club", 1)
 		for id in ["deer", "rabbit", "boar"]:

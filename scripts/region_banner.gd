@@ -4,6 +4,8 @@ extends CanvasLayer
 
 var label: Label
 var _t := -1.0
+## True while indoors or behind the journal: no new title, and one on screen fades out quickly and is dropped.
+var suppressed := false
 
 func _init() -> void:
 	layer = 20
@@ -17,6 +19,8 @@ func _init() -> void:
 	add_child(label)
 
 func show_region(name: String) -> void:
+	if suppressed:
+		return
 	label.text = name
 	_t = 0.0
 
@@ -24,6 +28,11 @@ func _process(delta: float) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	label.size = Vector2(vs.x, 40)
 	label.position = Vector2(0, vs.y * 0.16)
+	if suppressed:
+		label.modulate.a = move_toward(label.modulate.a, 0.0, delta * 4.0)
+		if label.modulate.a <= 0.0:
+			_t = -1.0
+		return
 	if _t >= 0.0:
 		_t += delta
 		label.modulate.a = ChunkGrid.banner_alpha(_t)

@@ -25,6 +25,7 @@ var dialogue: DialogueView
 var car: CarView
 var car_theft: CarTheftView
 var traffic: RoadTrafficView
+var city_traffic: CityTrafficView
 var police: PoliceView
 var robbery: RobberyView
 var combat: CombatView
@@ -267,6 +268,10 @@ func _ready() -> void:
 		var rid := String(world.stream.region_at(ChunkGrid.chunk_of_cell(Vector2i(floori(pos.x / 32.0), floori(pos.y / 32.0)))).get("id", ""))
 		return StoryGate.lock_message(gate_keeper.gates, rid, GameState.story.done) == ""
 	world.add_child(traffic)
+	city_traffic = CityTrafficView.new()   # moving cars in the Port Halden streets
+	city_traffic.setup(world, player, car, traffic)
+	traffic.others_cb = city_traffic.positions
+	add_child(city_traffic)
 	race.add_gate(car.position)   # homestead track start line where the car is parked
 	race.add_gate(CircuitModel.start_px(), false, false)   # the circuit's own chequered line is already painted
 	add_child(race)
@@ -486,6 +491,8 @@ func _ready() -> void:
 		_say(t)
 		toast_t = 4.0)
 	world.add_child(commute)
+	city_traffic.folk = folk
+	city_traffic.commute = commute
 	interior.woke_cb = func() -> bool: return robbery.model.residents_awake()
 	robbery.sneaking_cb = func() -> Array: return [player.velocity.length() > 8.0, player.sprinting, player.sneaking]
 	interior.dog_cb = func(id: String) -> bool: return bool(robbery.model.house(id)["dog"])
@@ -626,7 +633,7 @@ func _click_menu_open() -> bool:
 	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view]:
 		if v != null and v.visible:
 			return true
-	return false
+	return story_view.log_open()   # the journal's page arrows
 
 func _open_pause() -> void:
 	var place := "mine" if cave.active else ("building" if interior.active else "")
@@ -813,6 +820,7 @@ func _process(delta: float) -> void:
 		(l as PointLight2D).energy = 1.3 * lamp_k * float(l.get_meta("dim", 1.0))
 		(l as PointLight2D).visible = lamp_k > 0.01
 	world.part_reeds(player.position, delta)
+	region_banner.suppressed = _indoors() or story_view.log_open()
 	if not _indoors():
 		world.stream_update(player.position)
 		var reg: Dictionary = world.region_now(player.position)

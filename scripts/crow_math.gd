@@ -1,6 +1,6 @@
 class_name CrowMath
 extends RefCounted
-## Dawn crow flock: a few crows lift off the fields in the first minutes of the day and flap away over the trees.
+## Dawn crow flock: a few crows hop up off the ground in the first minutes of the day and flap away overhead.
 
 const COUNT := 5
 const WINDOW := 24.0   # game minutes after 06:00 the flock is in the air
@@ -11,21 +11,66 @@ static func age(minutes: float) -> float:
 		return -1.0
 	return minutes / WINDOW
 
-static func pos(i: int, a: float) -> Vector2:
-	## Offset from the player: starts low on the ground nearby, climbs up-right, spreading out; each bird its own lane.
+# The flight is a ground path (where the shadow falls) plus a height above it; the bird is drawn that much higher on screen.
+const CRUISE := 58.0    # px above the ground at the top of the climb
+const CLIMB := 0.17     # share of the window from leaving the ground to cruise height (about 3 s)
+const SPEED := 640.0    # ground px per whole window once under way (about 38 px/s)
+const EASE := 0.03      # run-up: the bird gathers speed over roughly this share
+const HOP := 0.018      # a short crouch-hop just before leaving (about 0.3 s)
+const HOP_HEIGHT := 3.0
+const SHEET_FRAMES := 5  # crow.png: four wing frames, then the standing bird
+const STAND_FRAME := 4
+const CELL := 24         # px per crow.png frame
+## Where each bird waits, from the flock anchor (the player when the flock shows up): the open ground beside the
+## player, never on him or on the dock to the west of the spawn.
+const STARTS := [Vector2(47, 5), Vector2(63, -8), Vector2(31, 17), Vector2(69, 19), Vector2(81, -9)]
+
+static func takeoff(i: int) -> float:
+	## Share of the window at which bird i leaves the ground; the outer birds go first, one after another.
+	return 0.05 + 0.017 * float(COUNT - 1 - i)
+
+static func airborne(i: int, a: float) -> bool:
+	return a > takeoff(i)
+
+static func ground(i: int, a: float) -> Vector2:
+	## Ground point under bird i (offset from the anchor): still until take-off, then away to the east, fanning out.
+	var u := maxf(a - takeoff(i), 0.0)
+	var dist := SPEED * (u - EASE * (1.0 - exp(-u / EASE)))
 	var lane := float(i) - float(COUNT - 1) * 0.5
-	var start := Vector2(-50.0 + lane * 14.0, 30.0 + fposmod(float(i) * 37.0, 20.0))
-	var dir := Vector2(1.0, -0.55 - 0.08 * lane).normalized()
-	var dist := a * 360.0 * (0.9 + 0.05 * float(i))
-	return start + dir * dist + Vector2(0.0, sin(a * 18.0 + float(i)) * 4.0)
+	return STARTS[i] + Vector2(1.0, -0.2 - 0.09 * lane).normalized() * dist
+
+static func altitude(i: int, a: float) -> float:
+	## Height above the ground in px: 0 standing, one small hop, then a steady climb to cruise height.
+	var u := a - takeoff(i)
+	if u <= 0.0:
+		var h := (u + HOP) / HOP   # 0..1 through the hop
+		return HOP_HEIGHT * sin(h * PI) if h > 0.0 else 0.0
+	var k := clampf(u / CLIMB, 0.0, 1.0)
+	var cruise := CRUISE + 5.0 * float((i * 3) % COUNT) - 10.0
+	return cruise * (1.0 - (1.0 - k) * (1.0 - k))
+
+static func pos(i: int, a: float) -> Vector2:
+	## Where the bird itself is (offset from the anchor): its ground point raised by its height, with a slight bob aloft.
+	var h := altitude(i, a)
+	var bob := sin(a * 70.0 + float(i) * 1.9) * 2.0 * clampf(h / CRUISE, 0.0, 1.0)
+	return ground(i, a) + Vector2(0.0, bob - h)
+
+static func shadow_size(h: float) -> Vector2:
+	## Ground shadow in px: smaller the higher the bird.
+	var k := clampf(h / CRUISE, 0.0, 1.0)
+	return Vector2(roundf(lerpf(10.0, 5.0, k)), roundf(lerpf(4.0, 2.0, k)))
+
+static func shadow_alpha(h: float) -> float:
+	## And fainter.
+	return lerpf(0.34, 0.17, clampf(h / CRUISE, 0.0, 1.0))
 
 static func alpha(a: float) -> float:
 	## Fully visible, fading over the last 20% of the flight.
 	return clampf((1.0 - a) / 0.2, 0.0, 1.0)
 
 static func frame(i: int, t: float) -> int:
-	## Wing frame 0..3 (sheet of four 16px frames), each bird out of step.
-	return int(fposmod(t * 9.0 + float(i) * 0.7, 4.0))
+	## Wing frame 0..3 (up, level, down, recovering), each bird out of step.
+	return int(fposmod(t * 10.0 + float(i) * 1.3, 4.0))
 
 # ---- crows perched on ripe crops (daytime, uncovered by a scarecrow) ----
 const PERCH_START := 60.0    # minutes after 06:00 (07:00)

@@ -58,3 +58,5 @@
 - Run 54: a flag set just before a fading room change is cleared by a per-frame "have I left?" check, because you are not inside until the fade ends. Wait until you have been inside once. The real-input step caught it; the unit tests could not.
 - Run 54: unit tests do not compile view scripts that mention GameState: run the new demo flag (or --input-check) straight after writing a view, and pipe through head, as one parse error floods the log.
 - Run 54: compare a helper's before/after frames yourself; identical frames mean "before" was not the old code (use git show HEAD:<file> to re-shoot).
+- Run 55: two parallel arrays (obstacle positions and their extra lengths) must be extended together; grep for every list built "in the same order as" another before appending to one.
+- Run 55: for AI vehicles, test a long seeded simulation (finishes, longest wait, closest pair): it found overlapping lanes and a mutual wait that single-car tests passed. Judge "something ahead" along the route, not along the nose, or corners see parked cars.
