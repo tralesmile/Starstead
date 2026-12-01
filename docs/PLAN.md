@@ -259,8 +259,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 63 queue
-- [ ] Run 63 Phase 4 slice 2: fly your own rocket to the Moon and walk it (low gravity, suit air, landing dome, rocks to mine, fly home) (CLAIMED 2026-12-01)
-- [ ] Run 63: terrain-generation hitch off the main thread; grazers keep off the rocket pad; delivered crates pile up there (CLAIMED 2026-12-01)
+- [x] Run 63 Phase 4 slice 2: fly your own rocket from the pad ($150 fuel, 2 h each way, take off before 21:00; lift-off, coast and descent screens, skippable), walk Crater Marius (a 44x30 basin: lander, landing dome that refills suit air, a rift only a low-gravity leap crosses, regolith / lunar ice / ilmenite that return daily, grandmother's claim flag beyond the rift, suit air gauge with an arrow home, rescue tether at 0 air), quest Act 3 "First Light", saved (MoonModel/MoonWalk/FlightMath tested + real keys). [ ] next: Moon domes you can build, greenhouse farming, buggy racing, moon market prices (sell there), a second Moon site, oxygen tanks as gear
+- [x] Run 63: terrain generation moved to a worker thread with prefetch (ChunkStream.GenJob; main-thread generations 44 -> 3; worst frame not reliably better, noise as large as the gain). [ ] next: split ChunkView._props (worst step, ~47 ms) and the shore rectangle maths (~27 ms) so the worst frame drops
+- [x] Run 63: grazers keep off the whole rocket pad and the delivered-materials pile grows in four stages (goods and metal bars; ShipModel.pile_stage, AnimalModel keep-out rules, tested)
+
+## Run 63 notes
+- Research (run 63, 1 search, titles only): Starbound moons and low-gravity play https://www.pcgamer.com/uk/starbound-so-far-spelunking-eyeball-trees-and-moons-of-doom/ ; https://www.gamesradar.com/moon-gamings-weirdest-coolest-moments-lunar-surface . Weakest vs Starbound/Terraria: nothing past the home planet to do with the rocket (fixed: the Moon walk). Ideas: oxygen as the Moon's resource clock (done), moon-only gear (pressure suit tanks), a Moon market that pays more for farm goods.
 
 ## Run 62 queue
 - [x] Run 62 Phase 4 slice 1: build your own Moon rocket beside the barn from Act 3: five parts (data/moonship.json: silver and gold bars and the Warden Core now have a use), partial material delivery, shipwrights' pay, assembly nights, then a farm-crane lift; new quest "Her Own Rocket" (ShipModel/ShipView/ShipSite, tested + real keys). [ ] next: the flight to the Moon (fuel, launch of your own ship, Moon chunk with low gravity), hands-on price and material balance

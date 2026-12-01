@@ -4,6 +4,7 @@ extends CharacterBody2D
 
 var facing: int = PlayerMath.Facing.DOWN
 var speed_mult := 1.0  # >1 while riding
+var lunar: MoonWalk = null   # set on the Moon (MoonView): low-gravity walking and leaps
 var hop_h := 0.0       # px the mount is off the ground (HopMath); AnimalView sets it
 var air_lock := Vector2.ZERO   # take-off heading held while airborne
 var held_still := false        # a race countdown holds you at the line
@@ -142,20 +143,27 @@ func _physics_process(delta: float) -> void:
 	sneaking = Input.is_action_pressed("sneak") and not sprinting
 	var sp := _sprint
 	_skid_cd -= delta
-	if _skid_cd <= 0.0 and PlayerMath.is_skid(move_v, input):
+	if lunar != null:
+		pass   # the Moon throws its own dust (MoonView)
+	elif _skid_cd <= 0.0 and PlayerMath.is_skid(move_v, input):
 		skid.emit(PlayerMath.skid_dust_amount(move_v.length()))
 		_skid_cd = 0.25
 	elif _skid_cd <= 0.0 and PlayerMath.slide_dust_amount(move_v.length(), input.length()) > 0:
 		skid.emit(PlayerMath.slide_dust_amount(move_v.length(), input.length()))
 		_skid_cd = 0.12
-	move_v = PlayerMath.accelerate(move_v, input, delta, PlayerMath.SPEED * mult * sp * PlayerMath.sneak_mult(sneaking) * PlayerMath.boots_mult(GameState.bag.count("leather_boots")) * PlayerMath.tired_mult(GameState.energy.value) * PlayerMath.load_mult(GameState.bag.fill_fraction()) * speed_mult * PlayerMath.swing_slow(tool_t, PlayerMath.tool_plant(held_tool)) * PlayerMath.stagger_mult(_stagger_left, _stagger_total) * aim_slow, grip)
+	var top_speed := PlayerMath.SPEED * mult * sp * PlayerMath.sneak_mult(sneaking) * PlayerMath.boots_mult(GameState.bag.count("leather_boots")) * PlayerMath.tired_mult(GameState.energy.value) * PlayerMath.load_mult(GameState.bag.fill_fraction()) * speed_mult * PlayerMath.swing_slow(tool_t, PlayerMath.tool_plant(held_tool)) * PlayerMath.stagger_mult(_stagger_left, _stagger_total) * aim_slow
+	if lunar != null:
+		move_v = lunar.step(move_v, input, delta, top_speed)
+		hop_h = lunar.height()
+	else:
+		move_v = PlayerMath.accelerate(move_v, input, delta, top_speed, grip)
 	knock = HitMath.decay(knock, delta)
 	velocity = move_v + knock
 	facing = PlayerMath.facing_for(input, facing)  # face where the stick points, even while braking
 	var pre_v := velocity
 	move_and_slide()
 	_stagger_left = maxf(_stagger_left - delta, 0.0)
-	if _stagger_left <= 0.0 and speed_mult <= 1.0:
+	if _stagger_left <= 0.0 and speed_mult <= 1.0 and lunar == null:
 		var imp := PlayerMath.bump_impact(pre_v - knock, get_real_velocity() - knock)
 		if imp > 0.0:   # sprinted head-on into a tree, rock or wall: stagger, dust, shake
 			var st := PlayerMath.stumble(imp)
@@ -178,13 +186,17 @@ func _physics_process(delta: float) -> void:
 		col = PoseMath.BOW_DRAWN
 	if fish_pose >= 0 and not moving:
 		col = fish_pose
+	if lunar != null and lunar.airborne and tool_t <= 0.0:
+		col = 2   # legs tucked mid-leap
 	sprite.frame = facing * PlayerMath.SHEET_COLS + col
 	sprite.offset.y = -22.0 - hop_h
-	if moving and tool_t <= 0.0:
+	if moving and tool_t <= 0.0 and (lunar == null or not lunar.airborne):
 		if PlayerMath.footstep_due(_last_frame, col):
 			footstep.emit()
 	_last_frame = col
 	_update_held()
+	if lunar != null:
+		held.position.y -= hop_h
 	refl.visible = false if indoors else refl.visible
 	if gen != null and not indoors:
 		var rc := Vector2i(floori(position.x / 32.0), floori(position.y / 32.0))

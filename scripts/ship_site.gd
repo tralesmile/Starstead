@@ -32,6 +32,7 @@ var _t := 0.0
 var _root: Node2D
 var _rocket: Sprite2D
 var _crates: Sprite2D
+var _bars: Sprite2D
 var _load: Sprite2D
 var _cable: Node2D
 var _bodies: Array[CollisionShape2D] = []
@@ -56,7 +57,11 @@ func setup(p: Player) -> ShipSite:
 	_rocket.region_enabled = true
 	_root.add_child(_rocket)
 	_crates = _sprite("moonship_crates", Vector2(STACK_X - 40, -30))
+	_crates.region_enabled = true
 	_root.add_child(_crates)
+	_bars = _sprite("moonship_crates", Vector2(STACK_X - 11, -25))
+	_bars.region_enabled = true
+	_root.add_child(_bars)
 	for spec in [[MAST - BASE + Vector2(10, -150), Color(1.0, 0.76, 0.42), 2.6, 0.9], [Vector2(0, -46), Color(0.45, 0.72, 1.0), 1.4, 0.7]]:
 		var lamp := PointLight2D.new()   # a work lamp on the crane, and the finished rocket's own blue glow
 		lamp.texture = Lantern.light_texture()
@@ -122,7 +127,7 @@ func prompt() -> String:
 		"building":
 			return "{interact}: Moon rocket (assembling)"
 		"done":
-			return "{interact}: Look over your Moon rocket"
+			return "{interact}: Your Moon rocket (look over it, or fly)"
 	return "{interact}: Work on your Moon rocket (%d of %d parts)" % [s.installed, s.parts.size()]
 
 func refresh() -> void:
@@ -138,13 +143,18 @@ func refresh() -> void:
 	_rocket.region_rect = Rect2(64.0 * s.installed, 0, 64, 160)
 	var st := s.state(GameState.clock.day)
 	var waiting := st == "building" or st == "crane"
-	_crates.visible = not running and not waiting and not s.stock.is_empty()
+	_show_pile(_crates, 0, 0 if running or waiting else ShipModel.pile_stage(s.current().get("items", {}), s.stock, false))
+	_show_pile(_bars, 1, 0 if running or waiting else ShipModel.pile_stage(s.current().get("items", {}), s.stock, true))
 	if not running:
 		_load.visible = waiting
 		if waiting:   # the assembled part sits on the ground under the jib
 			_load.region_rect = Rect2(48.0 * s.installed, 0, 48, 48)
 			_load.position = Vector2(STACK_X - 24, JIB_Y + GROUND_LEN - 2.0)
 			_load.rotation = 0.0
+
+func _show_pile(sprite: Sprite2D, row: int, stage: int) -> void:
+	sprite.visible = stage > 0
+	sprite.region_rect = Rect2(40.0 * maxi(stage - 1, 0), 32.0 * row, 40, 32)
 
 ## Starts the crane. False when no part is waiting.
 func start_lift(wind: float) -> bool:
@@ -159,6 +169,7 @@ func start_lift(wind: float) -> bool:
 	_load.region_rect = Rect2(48.0 * s.installed, 0, 48, 48)
 	_load.visible = true
 	_crates.visible = false
+	_bars.visible = false
 	_from = player.camera.get_screen_center_position()
 	_cam = Camera2D.new()
 	_cam.zoom = player.camera.zoom

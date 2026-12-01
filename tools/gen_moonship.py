@@ -8,7 +8,8 @@ Writes into assets/sprites/:
   moonship_parts.png  5 frames of 48x48, the crane load for parts 1..5, lifting eye at (24,2).
   moonship_pad.png    224x128 ground decal.
   moonship_crane.png  112x192 farm gantry crane, mast centre x=16, foot y=190, jib underside y=18.
-  moonship_crates.png 40x32 delivered materials.
+  moonship_flight.png 64x160 the finished rocket off its mount, on landing struts (flight screens and the Moon).
+  moonship_crates.png 160x64 delivered materials: 40x32 frames, columns = levels 1..4, row 0 goods, row 1 metal bars.
 Light from the top-left, 1px dark outlines. An optional argument saves a 4x preview there.
 """
 import math, os, random, sys
@@ -343,6 +344,32 @@ def ship(stage):
 
 
 # ---------------------------------------------------------------- crane loads
+def flight_ship():
+    """The finished rocket off its launch mount: no deck, no scaffold, a pair of splayed landing struts."""
+    im, d = img(64, 160)
+    legs, ld = img(64, 160)
+    for foot, hip in ((8, 20), (55, 43)):
+        ld.line([(hip, 128), (foot, 155)], fill=IRON[2], width=3)
+        ld.line([(hip, 128), (foot, 155)], fill=IRON[4])
+        ld.rectangle([foot - 4, 154, foot + 4, 157], fill=IRON[3])
+        ld.line([(foot - 4, 157), (foot + 4, 157)], fill=IRON[1])
+    outline(legs)
+    im.alpha_composite(legs)
+    r, rd = img(64, 160)
+    fins_skin(rd)
+    hull(rd, True)
+    nose(rd)
+    finish_paint(rd)
+    glow_window(rd)
+    outline(r)
+    im.alpha_composite(r)
+    n, nd = img(64, 160)
+    nozzle(nd)
+    outline(n)
+    im.alpha_composite(n)
+    return im
+
+
 def sling(im, anchors):
     """Ropes from the lifting eye at (24,2) down to the anchor points, then the iron eye."""
     d = ImageDraw.Draw(im)
@@ -558,47 +585,93 @@ def crane():
     return im
 
 
-def crates():
+def crate(d, x0, y0, x1, y1):
+    d.rectangle([x0, y0, x1, y1], fill=WOOD[3])
+    d.rectangle([x0, y0, x1, y0 + 2], fill=WOOD[4])
+    d.line([(x0 + 2, y0 + 4), (x1 - 2, y1 - 2)], fill=WOOD[1], width=2)
+    d.rectangle([x0, y0 + 3, x0 + 1, y1], fill=WOOD[2])
+    d.rectangle([x1 - 1, y0 + 3, x1, y1], fill=WOOD[1])
+    d.line([(x0, y1), (x1, y1)], fill=WOOD[0])
+    d.line([(x0, y0 + 3), (x1, y0 + 3)], fill=WOOD[1])
+    for px, py in ((x0 + 1, y0 + 1), (x1 - 1, y0 + 1), (x0 + 1, y1 - 2), (x1 - 1, y1 - 2)):
+        d.point((px, py), fill=IRON[0])
+
+
+def ingot(d, x, y, ramp):
+    d.polygon([(x + 2, y), (x + 9, y), (x + 11, y + 4), (x, y + 4)], fill=ramp[2])
+    d.line([(x + 2, y), (x + 9, y)], fill=ramp[4]); d.line([(x + 2, y + 1), (x + 8, y + 1)], fill=ramp[3])
+    d.line([(x, y + 4), (x + 11, y + 4)], fill=ramp[0])
+
+
+def layered(im, draws):
+    """Each piece gets its own 1px outline, painted back to front."""
+    for fn in draws:
+        layer, d = img(40, 32)
+        fn(d)
+        outline(layer)
+        im.alpha_composite(layer)
+
+
+def goods(level):
+    """Crates and sundries (everything that is not a metal bar), level 1..4."""
+    im, d = img(40, 32)
+    shadow(d, [1, 24, [22, 38, 38, 39][level - 1], 31], 75)
+
+    def front(d):
+        crate(d, 2, 15, 18, 28)
+        d.rectangle([7, 21, 13, 25], fill=TEAL[2]); d.line([(7, 21), (13, 21)], fill=TEAL[4])
+
+    def side(d):
+        crate(d, 21, 17, 35, 28)
+
+    def top(d):
+        crate(d, 9, 3, 24, 15)
+
+    def coil(d):                                             # copper pipe leaning on the pile
+        d.ellipse([26, 7, 37, 19], outline=COPPER[2], width=3)
+        d.arc([27, 8, 36, 18], 150, 290, fill=COPPER[4])
+
+    def timber(d):                                           # a few sawn lengths laid across the front
+        for x0, y in ((17, 26), (20, 23)):
+            d.rectangle([x0, y, x0 + 18, y + 2], fill=WOOD[2])
+            d.line([(x0, y), (x0 + 18, y)], fill=WOOD[4])
+            d.rectangle([x0 + 17, y, x0 + 18, y + 2], fill=CREAM[2])
+        d.line([(25, 22), (25, 29)], fill=ROPE_D); d.line([(26, 22), (26, 29)], fill=ROPE)
+
+    layered(im, [[front], [front, side], [top, front, side], [top, coil, front, side, timber]][level - 1])
+    return im
+
+
+def bars(level):
+    """Metal bars stacked on a pallet, level 1..4."""
     im, d = img(40, 32)
     shadow(d, [1, 24, 39, 31], 75)
 
-    def crate(x0, y0, x1, y1):
-        d.rectangle([x0, y0, x1, y1], fill=WOOD[3])
-        d.rectangle([x0, y0, x1, y0 + 2], fill=WOOD[4])
-        d.line([(x0 + 2, y0 + 4), (x1 - 2, y1 - 2)], fill=WOOD[1], width=2)
-        d.rectangle([x0, y0 + 3, x0 + 1, y1], fill=WOOD[2])
-        d.rectangle([x1 - 1, y0 + 3, x1, y1], fill=WOOD[1])
-        d.line([(x0, y1), (x1, y1)], fill=WOOD[0])
-        d.line([(x0, y0 + 3), (x1, y0 + 3)], fill=WOOD[1])
-        for px, py in ((x0 + 1, y0 + 1), (x1 - 1, y0 + 1), (x0 + 1, y1 - 2), (x1 - 1, y1 - 2)):
-            d.point((px, py), fill=IRON[0])
+    def pallet(d):
+        d.rectangle([2, 27, 37, 29], fill=WOOD[2]); d.line([(2, 27), (37, 27)], fill=WOOD[4])
+        for x in (4, 19, 33):
+            d.rectangle([x, 29, x + 2, 30], fill=WOOD[1])
 
-    def ingot(x, y, ramp):
-        d.polygon([(x + 2, y), (x + 9, y), (x + 11, y + 4), (x, y + 4)], fill=ramp[2])
-        d.line([(x + 2, y), (x + 9, y)], fill=ramp[4]); d.line([(x + 2, y + 1), (x + 8, y + 1)], fill=ramp[3])
-        d.line([(x, y + 4), (x + 11, y + 4)], fill=ramp[0])
-
-    back, bd = img(40, 32)
-    d = bd
-    crate(9, 2, 24, 15)
-    outline(back)
-    im.alpha_composite(back)
-    for box in ((2, 13, 18, 28),):
-        layer, d = img(40, 32)
-        crate(*box)
-        d.rectangle([7, 19, 13, 23], fill=TEAL[2]); d.line([(7, 19), (13, 19)], fill=TEAL[4])
-        outline(layer)
-        im.alpha_composite(layer)
-    for x, y, ramp in ((19, 24, COPPER), (27, 24, IRON), (23, 19, COPPER), (27, 12, BRASS)):
-        layer, d = img(40, 32)
-        if ramp is BRASS:                                    # coil of copper pipe leaning on the pile
-            d.ellipse([27, 8, 37, 19], outline=COPPER[2], width=3)
-            d.arc([28, 9, 36, 18], 150, 290, fill=COPPER[4])
-        else:
-            ingot(x, y, ramp)
-        outline(layer)
-        im.alpha_composite(layer)
+    # bottom row first, so each higher bar sits on top
+    if level < 3:
+        spots = [(3, 22, IRON), (15, 22, COPPER), (27, 22, IRON), (9, 17, COPPER)]
+        if level == 1:
+            spots = [(8, 22, IRON), (21, 22, COPPER)]
+    else:
+        spots = [(3, 22, IRON), (15, 22, COPPER), (27, 22, IRON), (3, 17, COPPER), (15, 17, IRON), (27, 17, COPPER),
+                 (9, 12, IRON), (21, 12, BRASS), (15, 7, COPPER)]
+        spots = spots[:7 if level == 3 else 9]
+    layered(im, [pallet] + [lambda d, b=b: ingot(d, *b) for b in spots])
     return im
+
+
+def crates():
+    """4x2 sheet of 40x32: columns are levels 1..4, row 0 goods, row 1 metal bars."""
+    out = Image.new("RGBA", (160, 64), (0, 0, 0, 0))
+    for i in range(4):
+        out.paste(goods(i + 1), (40 * i, 0))
+        out.paste(bars(i + 1), (40 * i, 32))
+    return out
 
 
 def strip(frames):
@@ -631,6 +704,7 @@ def main():
         "moonship_pad": pad(),
         "moonship_crane": crane(),
         "moonship_crates": crates(),
+        "moonship_flight": flight_ship(),
     }
     for k, im in items.items():
         im.save(os.path.join(SP, k + ".png"))

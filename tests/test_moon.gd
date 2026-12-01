@@ -1,0 +1,215 @@
+extends BaseTest
+
+const DT := 1.0 / 60.0
+
+func _fly(w: MoonWalk, v: Vector2, input: Vector2, dt: float = DT) -> Dictionary:
+	var pos := Vector2.ZERO
+	var top := 0.0
+	var secs := 0.0
+	while w.airborne and secs < 10.0:
+		v = w.step(v, input, dt, PlayerMath.SPEED)
+		pos += v * dt
+		top = maxf(top, w.h)
+		secs += dt
+	return {"pos": pos, "apex": top, "secs": secs}
+
+func test_leap_is_high_and_floaty() -> void:
+	check(absf(MoonWalk.air_time() - 1.4) < 0.01)
+	check(MoonWalk.air_time() > HopMath.DUR * 2.0, "much longer in the air than a hop on Earth")
+	var w := MoonWalk.new()
+	var v := w.leap(Vector2.ZERO, Vector2.ZERO)
+	var r := _fly(w, v, Vector2.ZERO)
+	check(absf(r["secs"] - MoonWalk.air_time()) <= DT * 1.5, "air time %f" % r["secs"])
+	check(absf(r["apex"] - MoonWalk.apex()) < 0.5, "apex %f" % r["apex"])
+	check_eq(r["pos"], Vector2.ZERO, "a standing leap comes straight down")
+
+func test_arc_does_not_depend_on_frame_rate() -> void:
+	var heights := []
+	for dt in [1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0]:
+		var w := MoonWalk.new()
+		w.leap(Vector2.ZERO, Vector2.ZERO)
+		var left := 0.7
+		while left > 0.00001:
+			var h := minf(dt, left)
+			w.step(Vector2.ZERO, Vector2.ZERO, h, 90.0)
+			left -= h
+		heights.append(w.h)
+	check(absf(heights[0] - heights[2]) < 0.05, str(heights))
+
+func test_moving_leap_carries_far_enough_to_cross_the_rift() -> void:
+	var w := MoonWalk.new()
+	var up := Vector2(0, -1)
+	var v := w.leap(up * 40.0, up)
+	check(v.length() >= MoonWalk.PUSH - 0.01)
+	var r := _fly(w, v, up)
+	check(-r["pos"].y > 110.0, "carries %f px" % -r["pos"].y)
+	check(-r["pos"].y < 200.0, "but does not fly across the basin")
+	check(w.landed, "reports the touchdown")
+	check(not w.can_leap(), "a short recovery before the next leap")
+	for i in 20:
+		w.step(Vector2.ZERO, Vector2.ZERO, DT, 90.0)
+	check(w.can_leap())
+
+func test_air_steering_is_weak() -> void:
+	var w := MoonWalk.new()
+	var v := w.leap(Vector2(90, 0), Vector2(1, 0))
+	var r := _fly(w, v, Vector2(-1, 0))
+	check(r["pos"].x > 50.0, "holding back does not stop a leap: %f" % r["pos"].x)
+
+func test_moon_walk_starts_and_stops_slowly() -> void:
+	var w := MoonWalk.new()
+	var moon := w.step(Vector2.ZERO, Vector2(1, 0), 0.1, 90.0)
+	var earth := PlayerMath.accelerate(Vector2.ZERO, Vector2(1, 0), 0.1, 90.0)
+	check(moon.length() < earth.length() * 0.6, "slower start")
+	var v := Vector2(76, 0)
+	var slide := 0.0
+	for i in 120:
+		v = w.step(v, Vector2.ZERO, DT, 90.0)
+		slide += v.x * DT
+	check(slide > 6.0 and slide < 48.0, "glides a bit, not ice: %f" % slide)
+	check_eq(v, Vector2.ZERO)
+
+func test_walking_bounds_and_standing_is_flat() -> void:
+	var w := MoonWalk.new()
+	var v := Vector2.ZERO
+	var top := 0.0
+	for i in 120:
+		v = w.step(v, Vector2(1, 0), DT, 90.0)
+		top = maxf(top, w.height())
+	check(top > 2.0 and top <= MoonWalk.BOB + 0.01, "bound %f" % top)
+	for i in 120:
+		v = w.step(v, Vector2.ZERO, DT, 90.0)
+	check_eq(w.height(), 0.0)
+
+func test_vacuum_dust_is_a_clean_parabola() -> void:
+	for i in 12:
+		var v := MoonWalk.dust_vel(i, 12, Vector2.ZERO, 30.0)
+		check(v.y < 0.0, "every grain leaves the ground")
+		var life := MoonWalk.dust_life(v)
+		var end := MoonWalk.dust_pos(Vector2.ZERO, v, life)
+		check(absf(end.y) < 0.01, "lands at boot height")
+		check(absf(end.x - v.x * life) < 0.01, "no drag sideways")
+
+func test_site_blocks_and_the_rift_can_be_leapt() -> void:
+	var m := MoonModel.new()
+	for d in [1, 4, 33]:
+		m.set_day(d)
+		var lanes := 0
+		for x in range(1, MoonModel.W - 1):
+			if not m.solid(Vector2i(x, MoonModel.RIFT_Y - 1)) and not m.solid(Vector2i(x, MoonModel.RIFT_Y + 1)):
+				lanes += 1
+		check(lanes >= 30, "open lips to leap from")
+		var seen := _reach(m, MoonModel.ARRIVE)
+		var all := 0
+		for c in m.ores:
+			var near := false
+			for dir in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+				if seen.has(c + dir):
+					near = true
+			if near:
+				all += 1
+		check(all >= m.ores.size() - 2, "day %d: %d of %d ores reachable" % [d, all, m.ores.size()])
+		check(seen.has(MoonModel.CLAIM), "the claim can be reached")
+
+## Flood fill on foot, treating the rift as crossable straight over (north-south).
+func _reach(m: MoonModel, from: Vector2i) -> Dictionary:
+	var seen := {from: true}
+	var open: Array = [from]
+	while not open.is_empty():
+		var c: Vector2i = open.pop_back()
+		for dir in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var n: Vector2i = c + dir
+			if MoonModel.is_rift(n):
+				if dir.y == 0:
+					continue
+				n += dir
+			if not seen.has(n) and not m.solid(n):
+				seen[n] = true
+				open.append(n)
+	return seen
+
+func test_the_rift_splits_the_basin() -> void:
+	var m := MoonModel.new()
+	m.set_day(2)
+	for c in m.ores:
+		if m.ores[c]["kind"] == "ilmenite":
+			check(c.y < MoonModel.RIFT_Y, "the best ore needs the leap")
+
+func test_mining_stays_mined_today_and_comes_back() -> void:
+	var m := MoonModel.new()
+	m.set_day(3)
+	var c: Vector2i = m.ores.keys()[0]
+	var n := m.ores.size()
+	var res := {}
+	for i in 6:
+		res = m.hit_ore(c, 1)
+		if res.has("id"):
+			break
+	check(res.has("id"))
+	var back := MoonModel.new()
+	back.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
+	back.set_day(3)
+	check_eq(back.ores.size(), n - 1, "a save keeps today's rocks mined")
+	back.set_day(4)
+	check_eq(back.ores.size(), n, "a new day restocks")
+
+func test_suit_air() -> void:
+	var m := MoonModel.new()
+	var far := MoonModel.cell_px(MoonModel.CLAIM)
+	var said := []
+	var secs := 0.0
+	while secs < 200.0:
+		var r := m.breathe(0.1, far, false)
+		secs += 0.1
+		if r != "":
+			said.append(r)
+		if r == "out":
+			break
+	check_eq(said, ["low", "out"])
+	check(absf(secs - MoonModel.AIR_MAX) < 1.0)
+	var door := MoonModel.cell_px(MoonModel.DOME_DOOR)
+	for i in 30:
+		m.breathe(0.1, door, false)
+	check_eq(m.air, MoonModel.AIR_MAX, "the dome refills quickly")
+	m.breathe(10.0, far, true)
+	check(absf(m.air - (MoonModel.AIR_MAX - 18.0)) < 0.01, "sprinting breathes harder")
+
+func test_air_covers_a_round_trip_to_the_claim() -> void:
+	var there := MoonModel.cell_px(MoonModel.CLAIM).distance_to(MoonModel.cell_px(MoonModel.ARRIVE))
+	var secs := 2.0 * there * 1.4 / (PlayerMath.SPEED * MoonWalk.WALK_MULT)
+	check(secs < MoonModel.AIR_MAX * 0.6, "there and back with room to mine: %f s" % secs)
+
+func test_takeoff_rules() -> void:
+	check_eq(MoonModel.why_not(true, 500, 120.0, false), "")
+	check(MoonModel.why_not(false, 500, 120.0, false) != "")
+	check(MoonModel.why_not(true, 10, 120.0, false) != "")
+	check(MoonModel.why_not(true, 500, 950.0, false) != "")
+	check(MoonModel.why_not(true, 500, 120.0, true) != "")
+	check(MoonModel.LAST_TAKEOFF + MoonModel.FLIGHT_MINUTES < 1200.0, "the latest flight still lands before the 2 am collapse")
+
+func test_a_days_haul_pays_for_the_fuel_without_breaking_the_economy() -> void:
+	var items: Dictionary = DataDB.load_json("items")
+	var icons: Dictionary = DataDB.load_json("item_icons")
+	for kind in MoonModel.ORES:
+		var id: String = MoonModel.ORES[kind]["item"]
+		check(items.has(id) and icons.has(id), id)
+	var total := 0
+	var m := MoonModel.new()
+	m.set_day(9)
+	for c in m.ores:
+		var spec: Dictionary = MoonModel.ORES[m.ores[c]["kind"]]
+		total += int(items[spec["item"]]["price"]) * int(spec["n"])
+	check(total > MoonModel.FUEL_COST * 4, "worth the trip: %d" % total)
+	check(total < 2000, "clearing the whole site is capped: %d" % total)
+
+func test_flight_timing() -> void:
+	check_eq(FlightMath.phase(0.0), "lift")
+	check_eq(FlightMath.phase(FlightMath.LIFT + 0.1), "coast")
+	check_eq(FlightMath.phase(FlightMath.LENGTH - 0.1), "descent")
+	check_eq(FlightMath.phase(FlightMath.LENGTH), "done")
+	check_eq(FlightMath.climb(1.0), 1.0)
+	check_eq(FlightMath.descent_height(1.0), 0.0)
+	var rate := (FlightMath.descent_height(0.95) - FlightMath.descent_height(1.0)) / 0.05
+	check(rate < 0.2, "touches down softly")
+	check(FlightMath.radius_behind(1.0) < FlightMath.radius_behind(0.0))
+	check(FlightMath.radius_ahead(1.0) > FlightMath.radius_ahead(0.0))

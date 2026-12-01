@@ -70,6 +70,9 @@ func test_full_run_and_save() -> void:
 	check_eq(m.active()["step"]["id"], "ship_site", "acts 1 and 2 done, the rocket follows")
 	for e in ["ship_open", "ship_part", "ship_done"]:
 		m.notify(e)
+	check_eq(m.active()["step"]["id"], "moon_land", "then the Moon")
+	for e in ["moon_land", "moon_flag", "moon_home"]:
+		m.notify(e)
 	check(m.finished(), "all quests done")
 	check_eq(m.goal_text(), "")
 	var m2 := _m()

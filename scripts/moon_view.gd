@@ -1,0 +1,457 @@
+class_name MoonView
+extends Node
+## Crater Marius in play (Act 3). Like the mine, the site is built far from the map and the player is moved in:
+## low-gravity walking and leaps (MoonWalk), bootprints that stay, vacuum dust, suit air with a gauge and an
+## arrow home, pickaxe mining, the claim flag, and the lander that flies you back. Rules: MoonModel.
+
+signal message(msg: String)
+signal sound(name: String, gain: float, pitch: float)
+signal story_event(name: String)
+signal ore_broken(id: String, n: int, pos: Vector2)
+signal rescued(energy: float)
+signal home_wanted
+
+const ORIGIN := Vector2(40000, 40000)
+const CELL_OFFSET := Vector2i(1250, 1250)   # ORIGIN / 32
+const LIGHT := Color(0.93, 0.95, 1.0)
+const SKY := 5 * 32.0                       # stars and Earth above the north rim
+const STRIDE := 15.0                        # px between bootprints
+const MAX_PRINTS := 400
+const RIFT_BAND := 6.0                      # landing this close to the rift's solid strip drops you in
+
+var world: Node2D
+var player: Player
+var model: MoonModel
+var walk: MoonWalk
+var active := false
+var outside_pos := Vector2.ZERO
+var nodes: Array = []
+var ore_nodes: Dictionary = {}
+var prints: Array = []        # {pos, dir, side}
+var grains: Array = []        # {from, v, t, life}
+var takeoff := Vector2.ZERO
+var t := 0.0
+var _walked := 0.0
+var _last := Vector2.ZERO
+var _side := 1.0
+var _beep := 0.0
+var _tex := {}
+var _sky: Node2D
+var _ground: Node2D
+var _print_layer: Node2D
+var _fx: Node2D
+var _flag: Sprite2D
+var _hud: Control
+
+func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
+	world = w
+	player = p
+	model = m
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	_hud = Control.new()
+	_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.draw.connect(_draw_hud)
+	_hud.visible = false
+	layer.add_child(_hud)
+	add_child(layer)
+	return self
+
+func _t(name_: String) -> Texture2D:
+	if not _tex.has(name_):
+		_tex[name_] = load("res://assets/sprites/%s.png" % name_)
+	return _tex[name_]
+
+static func px(c: Vector2i) -> Vector2:
+	return ORIGIN + Vector2(c) * 32.0
+
+## The player's spot measured from the site's top-left corner.
+func local() -> Vector2:
+	return player.position - ORIGIN
+
+func enter(day: int, return_to: Vector2) -> void:
+	if active:
+		return
+	outside_pos = return_to
+	model.set_day(day)
+	model.air = MoonModel.AIR_MAX
+	prints.clear()
+	grains.clear()
+	_build()
+	active = true
+	walk = MoonWalk.new()
+	player.lunar = walk
+	player.move_v = Vector2.ZERO
+	player.velocity = Vector2.ZERO
+	player.knock = Vector2.ZERO
+	player.position = ORIGIN + MoonModel.cell_px(MoonModel.ARRIVE)
+	player.facing = PlayerMath.Facing.DOWN
+	player.cam_focus = player.position
+	_last = player.position
+	player.collision_mask = 3
+	player.camera.limit_left = int(ORIGIN.x)
+	player.camera.limit_top = int(ORIGIN.y - SKY)
+	player.camera.limit_right = int(ORIGIN.x + MoonModel.W * 32)
+	player.camera.limit_bottom = int(ORIGIN.y + MoonModel.H * 32)
+	_hud.visible = true
+
+func leave_site() -> void:
+	if not active:
+		return
+	active = false
+	for n in nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	nodes.clear()
+	ore_nodes.clear()
+	player.lunar = null
+	player.hop_h = 0.0
+	player.collision_mask = 1
+	player.move_v = Vector2.ZERO
+	player.position = outside_pos
+	player.facing = PlayerMath.Facing.DOWN
+	player.cam_focus = player.position
+	var r := ChunkGrid.world_rect_px()
+	player.camera.limit_left = int(r.position.x)
+	player.camera.limit_top = int(r.position.y)
+	player.camera.limit_right = int(r.end.x)
+	player.camera.limit_bottom = int(r.end.y)
+	_hud.visible = false
+
+func _add(n: Node) -> void:
+	world.add_child(n)
+	nodes.append(n)
+
+func _layer(z: int, draw: Callable) -> Node2D:
+	var n := Node2D.new()
+	n.z_index = z
+	n.draw.connect(draw)
+	_add(n)
+	return n
+
+func _prop(tex: Texture2D, base: Vector2, size: Vector2, frame: int) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.region_enabled = true
+	s.region_rect = Rect2(size.x * frame, 0, size.x, size.y)
+	s.offset = Vector2(0, -size.y * 0.5)
+	s.position = base
+	_add(s)
+	return s
+
+func _body(rect: Rect2, bits: int = 1) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.collision_layer = bits
+	b.position = ORIGIN + rect.get_center()
+	var cs := CollisionShape2D.new()
+	var rs := RectangleShape2D.new()
+	rs.size = rect.size
+	cs.shape = rs
+	b.add_child(cs)
+	_add(b)
+	return b
+
+func _shadow(base: Vector2, width: float) -> void:
+	var sh := World.make_shadow(width)
+	sh.position = base + Vector2(0, -2)
+	_add(sh)
+
+func _build() -> void:
+	var space := ColorRect.new()
+	space.position = ORIGIN - Vector2(900, 700)
+	space.size = Vector2(1800 + MoonModel.W * 32, 1400 + MoonModel.H * 32)
+	space.color = Color(0.015, 0.018, 0.045)
+	space.z_index = -22
+	_add(space)
+	_sky = _layer(-21, _draw_sky.bind())
+	_ground = _layer(-20, _draw_ground.bind())
+	_print_layer = _layer(-17, _draw_prints.bind())
+	_fx = _layer(30, _draw_grains.bind())
+	var w := MoonModel.W * 32.0
+	var h := MoonModel.H * 32.0
+	for r in [Rect2(0, 0, w, 32), Rect2(0, h - 32, w, 32), Rect2(0, 32, 32, h - 64), Rect2(w - 32, 32, 32, h - 64)]:
+		_body(r)
+	_body(Rect2(32, MoonModel.RIFT_Y * 32.0 + 4, w - 64, 24), 2)   # layer 2: only boots on the ground hit it
+	# the rim: a ring of boulders and spires round the basin
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for x in MoonModel.W:
+		for y in [0, MoonModel.H - 1]:
+			if x % 2 == 0 or y > 0:
+				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-5, 5), 30), Vector2(32, 48), 4 if rng.randf() < 0.3 and y > 0 else 0)
+	for y in range(1, MoonModel.H - 1):
+		for x in [0, MoonModel.W - 1]:
+			if y != MoonModel.RIFT_Y:
+				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-4, 4), 30), Vector2(32, 48), 4 if rng.randf() < 0.4 else 0)
+	for c in model.rocks:
+		var at: Vector2 = px(c) + Vector2(16, 30)
+		_shadow(at, 22.0)
+		_prop(_t("moon_rocks"), at, Vector2(32, 48), model.rocks[c])
+		_body(Rect2(Vector2(c) * 32.0 + Vector2(4, 12), Vector2(24, 18)))
+	ore_nodes.clear()
+	for c in model.ores:
+		var at: Vector2 = px(c) + Vector2(16, 30)
+		var s := _prop(_t("moon_rocks"), at, Vector2(32, 48), int(MoonModel.ORES[model.ores[c]["kind"]]["frame"]))
+		ore_nodes[c] = {"sprite": s, "body": _body(Rect2(Vector2(c) * 32.0 + Vector2(3, 10), Vector2(26, 20)))}
+	var dome_base := ORIGIN + Vector2(MoonModel.DOME.get_center().x * 32.0, MoonModel.DOME.end.y * 32.0)
+	_prop(_t("moon_dome"), dome_base, Vector2(192, 144), 0)
+	_body(Rect2(Vector2(MoonModel.DOME.position) * 32.0, Vector2(MoonModel.DOME.size) * 32.0))
+	var ship_base := px(MoonModel.LANDER) + Vector2(16, 30)
+	_shadow(ship_base, 58.0)
+	var ship := _prop(_t("moonship_flight"), ship_base, Vector2(64, 160), 0)
+	ship.offset = Vector2(0, -76)
+	_body(Rect2(Vector2(MoonModel.LANDER) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
+	_flag = _prop(_t("moon_flag"), px(MoonModel.CLAIM) + Vector2(16, 28), Vector2(32, 48), 0)
+	_flag.visible = model.flag_planted
+	for spec in [[dome_base + Vector2(0, -30), Color(1.0, 0.76, 0.42), 2.2, 0.55], [ship_base + Vector2(0, -50), Color(0.5, 0.72, 1.0), 1.5, 0.45]]:
+		var lamp := PointLight2D.new()
+		lamp.texture = Lantern.light_texture()
+		lamp.position = spec[0]
+		lamp.color = spec[1]
+		lamp.texture_scale = spec[2]
+		lamp.energy = spec[3]
+		_add(lamp)
+
+## Stars, and home hanging in the black above the north rim.
+func _draw_sky() -> void:
+	var n := _sky
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	for i in 150:
+		var at := ORIGIN + Vector2(rng.randf_range(-200, MoonModel.W * 32 + 200), rng.randf_range(-SKY - 40, 20)).round()
+		var a := rng.randf_range(0.35, 0.95)
+		n.draw_rect(Rect2(at, Vector2.ONE * (2.0 if rng.randf() < 0.08 else 1.0)), Color(0.9, 0.93, 1.0, a))
+	draw_earth(n, ORIGIN + Vector2(MoonModel.ARRIVE.x * 32.0 + 190, -78), 46.0)
+
+## A little home world of our own making: ocean, two land shapes, cloud streaks and a night side.
+static func draw_earth(n: CanvasItem, c: Vector2, r: float) -> void:
+	n.draw_circle(c, r * 1.12, Color(0.35, 0.65, 1.0, 0.16))
+	n.draw_circle(c, r, Color(0.13, 0.34, 0.66))
+	n.draw_circle(c + Vector2(-0.12, -0.14) * r, r * 0.8, Color(0.19, 0.45, 0.78))
+	for blob in [[[-0.55, -0.35], [-0.2, -0.55], [0.12, -0.4], [-0.05, -0.12], [-0.3, 0.02], [-0.52, -0.1]],
+			[[0.05, 0.12], [0.38, 0.05], [0.5, 0.3], [0.28, 0.62], [0.12, 0.4]]]:
+		var pts := PackedVector2Array()
+		for p in blob:
+			pts.append(c + Vector2(p[0], p[1]) * r)
+		n.draw_colored_polygon(pts, Color(0.3, 0.55, 0.3))
+	for streak in [[-0.7, -0.1, 0.55], [-0.15, -0.68, 0.5], [0.0, 0.3, 0.62], [-0.5, 0.52, 0.5], [0.22, -0.24, 0.45]]:
+		var a := c + Vector2(streak[0], streak[1]) * r
+		n.draw_line(a, a + Vector2(streak[2] * r, -0.05 * r), Color(1, 1, 1, 0.75), maxf(1.0, r * 0.07))
+	var night := PackedVector2Array()
+	for i in 13:
+		var an := -PI * 0.5 + PI * i / 12.0
+		night.append(c + Vector2(cos(an), sin(an)) * r)
+	for i in 13:
+		var an := PI * 0.5 - PI * i / 12.0
+		night.append(c + Vector2(cos(an) * 0.45, sin(an)) * r)
+	n.draw_colored_polygon(night, Color(0.01, 0.02, 0.08, 0.62))
+
+func _draw_ground() -> void:
+	var g := _t("moon_ground")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for y in MoonModel.H:
+		for x in MoonModel.W:
+			var f := rng.randi_range(0, 5)
+			_ground.draw_texture_rect_region(g, Rect2(px(Vector2i(x, y)), Vector2(32, 32)), Rect2(f * 32, 0, 32, 32))
+	# the lit lip of the north rim against the black
+	_ground.draw_rect(Rect2(ORIGIN, Vector2(MoonModel.W * 32, 3)), Color(0.78, 0.8, 0.84))
+	var cr := _t("moon_craters")
+	for c in model.craters:
+		_ground.draw_texture_rect_region(cr, Rect2(ORIGIN + (c["pos"] as Vector2), Vector2(128, 96)), Rect2(int(c["frame"]) * 128, 0, 128, 96))
+	var rift := _t("moon_rift")
+	for x in range(0, MoonModel.W):
+		_ground.draw_texture_rect_region(rift, Rect2(px(Vector2i(x, MoonModel.RIFT_Y)), Vector2(32, 32)), Rect2(0, 0, 32, 32))
+
+func _draw_prints() -> void:
+	for p in prints:
+		var dir: Vector2 = p["dir"]
+		var at: Vector2 = (p["pos"] as Vector2) + dir.orthogonal() * 3.5 * float(p["side"])
+		var along := Vector2(3, 5) if absf(dir.y) > absf(dir.x) else Vector2(5, 3)
+		var r := Rect2((at - along * 0.5).round(), along)
+		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0.86, 0.88, 0.92, 0.4))   # the lit far edge
+		_print_layer.draw_rect(r, Color(0.2, 0.2, 0.25, 0.55))
+
+func _draw_grains() -> void:
+	for g in grains:
+		var at := MoonWalk.dust_pos(g["from"], g["v"], g["t"]).round()
+		_fx.draw_rect(Rect2(at, Vector2(2, 2)), Color(0.82, 0.83, 0.87, 0.95))
+
+## Throws n grains of regolith from the boots.
+func kick(at: Vector2, n: int, motion: Vector2, strength: float) -> void:
+	for i in n:
+		var v := MoonWalk.dust_vel(i, n, motion, strength)
+		grains.append({"from": at, "v": v, "t": 0.0, "life": MoonWalk.dust_life(v)})
+
+## Space: a low-gravity leap.
+func leap() -> bool:
+	if not active or walk == null or not walk.can_leap() or not player.is_physics_processing():
+		return false
+	takeoff = player.position
+	player.move_v = walk.leap(player.move_v, Input.get_vector("move_left", "move_right", "move_up", "move_down") if player.auto_input == Vector2.ZERO else player.auto_input)
+	player.collision_mask = 1
+	kick(player.position, 12, Vector2.ZERO, 26.0)
+	sound.emit("step_wood", 0.7, 0.55)
+	return true
+
+static func over_rift(local_pos: Vector2) -> bool:
+	var top := MoonModel.RIFT_Y * 32.0 + 4.0
+	return local_pos.y > top - RIFT_BAND and local_pos.y < top + 24.0 + RIFT_BAND
+
+func _touchdown() -> void:
+	if over_rift(local()):
+		player.position = takeoff
+		player.move_v = Vector2.ZERO
+		player.cam_focus = takeoff
+		model.air = maxf(1.0, model.air - MoonModel.FALL_AIR)
+		player.shake(2.0, 0.3)
+		sound.emit("tree_fall", 0.6, 1.3)
+		message.emit("You dropped into the rift and scrambled out. Scraped suit: air leaked. Take a run at it")
+		return
+	kick(player.position, 22, player.move_v, 34.0)
+	player.squash_left = 0.2
+	player.shake(0.8, 0.12)
+	sound.emit("step_wood", 0.9, 0.45)
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	t += delta
+	for g in grains:
+		g["t"] += delta
+	grains = grains.filter(func(g): return g["t"] < g["life"])
+	_fx.queue_redraw()
+	if walk.landed:
+		walk.landed = false
+		_touchdown()
+	if not walk.airborne:
+		player.collision_mask = 3
+		var moved := player.position.distance_to(_last)
+		if moved < 20.0:
+			_walked += moved
+		if _walked >= STRIDE:
+			_walked = 0.0
+			_side = -_side
+			var dir := player.move_v.normalized() if player.move_v.length() > 5.0 else CombatModel.facing_vec(player.facing)
+			prints.append({"pos": player.position, "dir": dir, "side": _side})
+			if prints.size() > MAX_PRINTS:
+				prints.pop_front()
+			_print_layer.queue_redraw()
+			kick(player.position, 3, player.move_v, 12.0)
+	_last = player.position
+	if player.is_physics_processing():
+		match model.breathe(delta, local(), player.sprinting):
+			"low":
+				message.emit("Suit air low: get to the dome or the lander")
+			"out":
+				_rescue()
+		if model.air <= MoonModel.AIR_LOW and not MoonModel.near_air(local()):
+			_beep -= delta
+			if _beep <= 0.0:
+				_beep = 1.6
+				sound.emit("reel_click", 0.7, 1.7)
+	_hud.size = get_viewport().get_visible_rect().size
+	_hud.queue_redraw()
+
+func _rescue() -> void:
+	player.position = ORIGIN + MoonModel.cell_px(MoonModel.ARRIVE)
+	player.move_v = Vector2.ZERO
+	player.cam_focus = player.position
+	_last = player.position
+	walk.airborne = false
+	walk.h = 0.0
+	model.air = MoonModel.AIR_MAX
+	rescued.emit(MoonModel.RESCUE_ENERGY)
+	message.emit("Your air ran out. The lander's tether hauled you home, dizzy (-%d energy)" % int(MoonModel.RESCUE_ENERGY))
+
+func target_cell() -> Vector2i:
+	return PlayerMath.facing_tile(player.position, player.facing) - CELL_OFFSET
+
+## Pickaxe on the faced rock. Returns the toast text ("" = nothing happened).
+func use_pickaxe(power: int) -> String:
+	if not active or walk.airborne:
+		return ""
+	var c := target_cell()
+	var res := model.hit_ore(c, power)
+	if res.is_empty():
+		return ""
+	var node: Dictionary = ore_nodes.get(c, {})
+	var at := px(c) + Vector2(16, 24)
+	if res.has("id"):
+		if not node.is_empty():
+			node["sprite"].queue_free()
+			node["body"].queue_free()
+			ore_nodes.erase(c)
+		kick(at, 26, Vector2.ZERO, 40.0)
+		ore_broken.emit(String(res["id"]), int(res["n"]), at)
+		return "Got %s" % String(res["id"]).replace("_", " ")
+	kick(at, 8, Vector2.ZERO, 26.0)
+	if not node.is_empty():
+		var s: Sprite2D = node["sprite"]
+		var x := s.position.x
+		var tw := create_tween()
+		tw.tween_property(s, "position:x", x + 2.0, 0.04)
+		tw.tween_property(s, "position:x", x - 2.0, 0.04)
+		tw.tween_property(s, "position:x", x, 0.04)
+	return "Hit"
+
+func near_lander() -> bool:
+	return local().distance_to(MoonModel.cell_px(MoonModel.LANDER) + Vector2(0, 24)) < 56.0
+
+func near_claim() -> bool:
+	return local().distance_to(MoonModel.cell_px(MoonModel.CLAIM)) < 44.0
+
+func interact() -> bool:
+	if not active or walk.airborne:
+		return false
+	if near_lander():
+		home_wanted.emit()
+		return true
+	if near_claim() and not model.flag_planted:
+		model.flag_planted = true
+		_flag.visible = true
+		kick(px(MoonModel.CLAIM) + Vector2(16, 28), 20, Vector2.ZERO, 30.0)
+		sound.emit("coin", 0.9, 0.6)
+		story_event.emit("moon_flag")
+		return true
+	return false
+
+func prompt() -> String:
+	if not active:
+		return ""
+	if near_lander():
+		return "{interact}: Fly home"
+	if near_claim() and not model.flag_planted:
+		return "{interact}: Plant grandmother's claim flag"
+	if MoonModel.near_air(local()):
+		return "Suit refilling    Space: Leap    {use_tool}: Mine (pickaxe)"
+	return "Space: Leap    {use_tool}: Mine (pickaxe)"
+
+func _draw_hud() -> void:
+	var size := _hud.size
+	var box := Rect2(size.x - 172, 8, 164, 18)
+	_hud.draw_rect(box, TextPlate.BG)
+	_hud.draw_rect(box, TextPlate.RIM, false, 1.0)
+	var font := ThemeDB.fallback_font
+	_hud.draw_string(font, box.position + Vector2(7, 13), "AIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
+	var f := HudBars.frac(model.air, MoonModel.AIR_MAX)
+	var col := HudBars.bar_color(f)
+	if model.air <= MoonModel.AIR_LOW and fmod(t, 0.6) < 0.3:
+		col = col.lightened(0.45)
+	var bar := Rect2(box.position + Vector2(31, 5), Vector2(100, 8))
+	_hud.draw_rect(bar, Color(0.07, 0.05, 0.04))
+	_hud.draw_rect(Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2) * f, 6)), col)
+	_hud.draw_string(font, box.position + Vector2(135, 13), "%d" % int(ceil(model.air)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
+	# an arrow back to the lander when it is off screen
+	var home := ORIGIN + MoonModel.cell_px(MoonModel.LANDER)
+	var on_screen: Vector2 = player.get_viewport().get_canvas_transform() * home
+	if Rect2(Vector2(24, 60), size - Vector2(48, 150)).has_point(on_screen):
+		return
+	var dir := (on_screen - size * 0.5).normalized()
+	var at := size * 0.5 + dir * minf(size.x * 0.42 / maxf(absf(dir.x), 0.01), size.y * 0.23 / maxf(absf(dir.y), 0.01))
+	var side := dir.orthogonal()
+	var gold := Color(1.0, 0.83, 0.3)
+	_hud.draw_colored_polygon(PackedVector2Array([at + dir * 12.0, at - dir * 4.0 + side * 9.0, at - dir * 4.0 - side * 9.0]), Color(0.1, 0.07, 0.03))
+	_hud.draw_colored_polygon(PackedVector2Array([at + dir * 9.0, at - dir * 2.0 + side * 6.0, at - dir * 2.0 - side * 6.0]), gold)
+	_hud.draw_string(font, at - dir * 22.0 + Vector2(-20, 4), "Lander", HORIZONTAL_ALIGNMENT_CENTER, 40, 9, gold)

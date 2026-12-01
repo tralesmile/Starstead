@@ -68,3 +68,5 @@
 - Run 61: before redrawing the 'ugliest thing', confirm which node draws it (a playtest note called the plank bridge a barn roof): screenshot the spot, then grep what draws there.
 - Run 61: GameState.clock.minutes counts from 06:00, not midnight: use fposmod(6 + minutes/60, 24) for an hour.
 - 2026-12-01: removing a tree or bush before TownView runs can MOVE houses (TownModel picks the first free spot). When reserving ground, block it in the layout and compare the printed building cells before and after.
+- Run 63: a small sprite standing right below another can hide it (the player covers a 25 px mound): put QA stand-in spots a sprite's height away before judging a shot. Sprites that carry scaffolding (the pad rocket) need their own flight version; check each sprite in its new context.
+- Run 63: Space is bound to {interact} as well as E, so a new Space action must be handled before the interact branch in Main._unhandled_input (the Moon leap and the saddle hop both do).

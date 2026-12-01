@@ -300,9 +300,46 @@
      "trigger": {
       "event": "ship_done"
      },
-     "say": "She stands. Grandmother's claim finally has a way up. (The flight to the Moon is still to be built.)",
+     "say": "She stands. Grandmother's claim finally has a way up. Fly from the pad when you are ready.",
      "reward": {
       "money": 500
+     }
+    }
+   ]
+  },
+  {
+   "id": "moon_claim_stand",
+   "title": "Act 3: First Light",
+   "steps": [
+    {
+     "id": "moon_land",
+     "text": "Fly your rocket to the Moon from the pad (take off before 21:00)",
+     "trigger": {
+      "event": "moon_land"
+     },
+     "say": "Crater Marius. Grandmother's claim lies north, past the rift. Press Space to leap, and watch your air.",
+     "reward": {}
+    },
+    {
+     "id": "moon_flag",
+     "text": "Leap the rift and plant grandmother's claim flag in the north",
+     "trigger": {
+      "event": "moon_flag"
+     },
+     "say": "The flag stands. Somebody is standing on the claim at last, and she would have liked who.",
+     "reward": {
+      "money": 800
+     }
+    },
+    {
+     "id": "moon_home",
+     "text": "Fly home from the lander",
+     "trigger": {
+      "event": "moon_home"
+     },
+     "say": "Home. In town they already say they saw your flame go up. Ice and ilmenite will fetch a price.",
+     "reward": {
+      "money": 300
      }
     }
    ]

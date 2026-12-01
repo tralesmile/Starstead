@@ -1292,7 +1292,50 @@ def fake_plates():
     return i
 icons['fake_plates'] = fake_plates
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates']  # appended after the last old icon, in this order
+# ---- Moon items
+def moon_regolith():
+    i = Ic()                                          # heap of grey dust and clods spilling round a tied sack
+    i.ell(8, 8.5, 4.6, 4.4, "#8e8e94"); i.rect(6, 3, 10, 5, "#8e8e94")
+    i.px(5, 2, "#a8a8ae"); i.px(6, 2, "#a8a8ae"); i.px(10, 2, "#74747c"); i.px(9, 3, "#8e8e94")   # gathered neck
+    i.line(6, 4, 10, 4, "#c8a468")                    # twine tie
+    i.ell(6.4, 7.4, 2.2, 2.0, "#acacb2"); i.px(5, 7, "#d6d6da"); i.px(6, 6, "#d6d6da")
+    i.line(11, 8, 11, 11, "#6c6c74"); i.line(9, 12, 11, 11, "#6c6c74")
+    i.rect(2, 12, 13, 13, "#9a9a9e"); i.rect(4, 11, 7, 11, "#bcbcc0"); i.rect(3, 14, 12, 14, "#6c6c74")  # spilled dust
+    for x, y, c in ((3, 12, "#d6d6da"), (8, 13, "#d6d6da"), (11, 13, "#5a5a62"), (6, 13, "#6c6c74"), (14, 14, "#9a9a9e")):
+        i.px(x, y, c)
+    return i
+icons['moon_regolith'] = moon_regolith
+
+def lunar_ice():
+    i = Ic()                                          # cluster of pale blue faceted crystals
+    for x0, tip, w, base in ((6, 1, 4, 13), (2, 6, 3, 13), (11, 5, 3, 13)):
+        for y in range(tip, base + 1):
+            half = min(y - tip + 1, w)
+            left = x0 + (w - half) // 2
+            for k in range(half):
+                x = left + k
+                i.px(x, y, "#d4f4ff" if k < half / 2 else "#5ea8da" if k == half - 1 else "#96d2f2")
+    i.rect(3, 13, 12, 14, "#5ea8da"); i.rect(4, 13, 7, 13, "#96d2f2")
+    i.line(7, 4, 7, 9, "#ffffff"); i.px(3, 9, "#ffffff"); i.px(12, 8, "#ffffff"); i.line(10, 7, 10, 12, "#3c78b4")
+    return i
+icons['lunar_ice'] = lunar_ice
+
+def ilmenite():
+    i = Ic()                                          # angular dark violet ore with metallic silver facets
+    for y, x0, x1 in ((3, 7, 9), (4, 5, 11), (5, 4, 12), (6, 3, 12), (7, 3, 13), (8, 2, 13), (9, 2, 14), (10, 2, 14), (11, 3, 13), (12, 3, 12), (13, 5, 11)):
+        i.rect(x0, y, x1, y, "#4c3e60")
+        for x in range(x0, x1 + 1):
+            if x + y >= 21:
+                i.px(x, y, "#30263e")
+    for y, x0, x1, c in ((4, 6, 8, "#8c76ac"), (5, 5, 8, "#8c76ac"), (6, 5, 7, "#8c76ac"), (8, 8, 10, "#6e5a8c"), (9, 8, 11, "#6e5a8c"), (9, 3, 5, "#8c76ac"), (10, 4, 5, "#6e5a8c")):
+        i.rect(x0, y, x1, y, c)
+    for x, y in ((6, 4), (7, 4), (5, 5), (8, 8), (9, 8), (3, 9)):
+        i.px(x, y, "#d8d4ee")
+    i.px(6, 5, "#ffffff"); i.px(11, 6, "#b4a8d0"); i.px(7, 12, "#b4a8d0")
+    return i
+icons['ilmenite'] = ilmenite
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""

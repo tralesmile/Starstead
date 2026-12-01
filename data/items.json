@@ -818,5 +818,22 @@
   "price": 1450,
   "stack": 1,
   "rarity": "gold"
+ },
+ "moon_regolith": {
+  "name": "Moon Regolith",
+  "price": 22,
+  "stack": 99
+ },
+ "lunar_ice": {
+  "name": "Lunar Ice",
+  "price": 70,
+  "stack": 99,
+  "rarity": "silver"
+ },
+ "ilmenite": {
+  "name": "Ilmenite",
+  "price": 120,
+  "stack": 99,
+  "rarity": "gold"
  }
 }

@@ -17,6 +17,8 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ship-demo"):
 			_ship_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "window")
+		if a.begins_with("--moon-demo"):
+			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
 		if a.begins_with("--finale-demo"):
 			_finale_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "launch")
 	for a in OS.get_cmdline_user_args():
@@ -1745,7 +1747,7 @@ func _auction_demo(mode: String) -> void:
 				break
 		print("AUCTIONDEMO ", mode, " price=", m.auction.model.price, " value=", m.auction.model.value, " money=", GameState.money)
 
-## Moon rocket QA: --ship-demo=window|lift|building|done[,PARTS] stands you at the pad with PARTS parts already on.
+## Moon rocket QA: --ship-demo=window|lift|building|done|pile[,PARTS] stands you at the pad with PARTS parts already on.
 func _ship_setup(mode: String) -> void:
 	var bits := mode.split(",")
 	var n := int(bits[1]) if bits.size() > 1 else 2
@@ -1757,7 +1759,11 @@ func _ship_setup(mode: String) -> void:
 	GameState.money = 5000
 	m.player.position = ShipModel.base_px() + Vector2(74, -14)
 	m.player.cam_focus = m.player.position
-	if bits[0] == "window":
+	if bits[0] == "pile":   # =pile[,PARTS[,SHARE]]: that share of the current part's materials is on the pile
+		var share := float(bits[2]) if bits.size() > 2 else 0.85
+		for id in GameState.ship.current().get("items", {}):
+			GameState.ship.stock[str(id)] = int(GameState.ship.need(str(id)) * share)
+	elif bits[0] == "window":
 		var want: Dictionary = GameState.ship.current().get("items", {})
 		var first := true
 		for id in want:
@@ -1770,6 +1776,59 @@ func _ship_setup(mode: String) -> void:
 			await m.get_tree().create_timer(0.5).timeout
 			m.ship_site.start_lift(0.6)
 	print("SHIPDEMO ", mode, " installed=", GameState.ship.installed, " state=", GameState.ship.state(GameState.clock.day))
+
+## Moon QA: --moon-demo=site|leap|north|dome|mine|claim|rift|go|coast|descent|back stands you on the Moon (or in a flight).
+func _moon_setup(mode: String) -> void:
+	for q in GameState.story.quests:
+		if q["id"] != "moon_claim_stand":
+			for st in q["steps"]:
+				GameState.story.done[str(st["id"])] = true
+	GameState.ship.from_dict({"installed": 5})
+	GameState.money = 5000
+	GameState.bag.add("pickaxe_iron", 1)
+	m.player.position = ShipModel.base_px() + Vector2(0, 52)
+	if mode in ["go", "coast", "descent", "back"]:
+		m._finale_scene(true)
+		m.moon_flight.start(mode == "back")
+		m.moon_flight.t = {"go": 1.6, "coast": FlightMath.LIFT + 1.4, "descent": FlightMath.LIFT + FlightMath.COAST + 2.4, "back": FlightMath.LIFT + 1.4}[mode]
+		print("MOONDEMO flight ", mode)
+		return
+	m.moon.enter(GameState.clock.day, m.player.position)
+	m.story_view.event("moon_land")
+	var at := MoonModel.cell_px(MoonModel.ARRIVE)
+	match mode:
+		"north", "claim":
+			at = MoonModel.cell_px(MoonModel.CLAIM) + Vector2(-44, 34)
+		"dome":
+			at = MoonModel.cell_px(MoonModel.DOME_DOOR) + Vector2(10, 40)
+		"leap", "rift":
+			at = Vector2(MoonModel.cell_px(MoonModel.LANDER).x, (MoonModel.RIFT_Y + 1) * 32.0 + (34.0 if mode == "leap" else 20.0))
+	if mode == "mine":
+		for c in m.moon.model.ores:
+			var below: Vector2i = c + Vector2i(0, 1)
+			if c.y > MoonModel.RIFT_Y and not m.moon.model.solid(below):
+				at = MoonModel.cell_px(below) + Vector2(0, 10)
+				m.player.facing = PlayerMath.Facing.UP
+				print("MOONDEMO ore ", c, " at ", at)
+				break
+	m.player.position = MoonView.ORIGIN + at
+	m.player.cam_focus = m.player.position
+	if mode == "claim":
+		m.player.position = MoonView.ORIGIN + MoonModel.cell_px(MoonModel.CLAIM) + Vector2(0, 22)
+		m.moon.interact()
+	if mode == "leap" or mode == "rift":   # a running leap north over the rift (=rift: too short, drops in)
+		m.player.facing = PlayerMath.Facing.UP
+		await m.get_tree().create_timer(0.6).timeout
+		m.player.auto_input = Vector2(0, -1) if mode == "leap" else Vector2.ZERO
+		m.moon.leap()
+		if mode == "leap":
+			await m.get_tree().create_timer(2.0).timeout
+			m.player.auto_input = Vector2.ZERO
+			print("MOONDEMO leap landed north=", m.moon.local().y < MoonModel.RIFT_Y * 32.0)
+	if mode == "mine":
+		await m.get_tree().create_timer(1.0).timeout
+		print("MOONDEMO mine stands ", m.moon.local(), " target ", m.moon.target_cell(), " is ore ", m.moon.model.ores.has(m.moon.target_cell()))
+	print("MOONDEMO ", mode, " ores=", m.moon.model.ores.size(), " air=", m.moon.model.air)
 
 ## Act 2 finale QA: =tin stands you by grandmother's tin at the lighthouse; =launch puts you at the yard gate at night.
 func _finale_setup(mode: String) -> void:

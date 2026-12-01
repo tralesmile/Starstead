@@ -1,0 +1,94 @@
+class_name MoonWalk
+extends RefCounted
+## Pure low-gravity movement (unit-tested): a slow-to-start, long-gliding walk with a bounding gait, a floating
+## leap (Space) that carries your take-off speed with only a little suit-jet steering, and dust that flies in
+## clean parabolas because there is no air to slow or billow it. Distances world px, times seconds.
+
+const GRAVITY := 80.0        # about a sixth of the Earth-side feel
+const LEAP_V := 56.0         # take-off speed upwards: 19.6 px high, 1.4 s in the air
+const PUSH := 96.0           # a leap while moving is at least this fast along the ground
+const WALK_MULT := 0.85
+const GRIP := 0.3            # boots on loose dust: slow to start, slow to stop
+const AIR_ACCEL := 36.0      # px/s^2 from the suit jets while airborne
+const BOB := 3.0             # px of bounce while walking
+const BOB_RATE := 2.2        # bounds per second at full pace
+const RECOVER := 0.22        # after landing, before the next leap
+const LAND_BRAKE := 0.82     # speed kept on touchdown
+
+var h := 0.0                 # height of the leap, px
+var vz := 0.0
+var airborne := false
+var rest := 0.0
+var bob_t := 0.0
+var landed := false          # true for the one step on which the boots touch down
+var took_off := false
+
+static func air_time(v0: float = LEAP_V, g: float = GRAVITY) -> float:
+	return 2.0 * v0 / g
+
+static func apex(v0: float = LEAP_V, g: float = GRAVITY) -> float:
+	return v0 * v0 / (2.0 * g)
+
+func can_leap() -> bool:
+	return not airborne and rest <= 0.0
+
+## Takes off. Returns the ground velocity to carry: standing still goes straight up, moving gets a push.
+func leap(ground_v: Vector2, input: Vector2) -> Vector2:
+	if not can_leap():
+		return ground_v
+	airborne = true
+	took_off = true
+	h = 0.0
+	vz = LEAP_V
+	bob_t = 0.0
+	var dir := input if input.length() > 0.1 else (ground_v if ground_v.length() > 25.0 else Vector2.ZERO)
+	if dir == Vector2.ZERO:
+		return Vector2.ZERO
+	return dir.normalized() * maxf(PUSH, ground_v.length())
+
+## One step. `speed` is the walker's Earth top speed after every other multiplier. Returns the ground velocity.
+func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
+	landed = false
+	if airborne:
+		# exact for constant gravity, so the arc does not depend on the frame rate
+		h += vz * delta - 0.5 * GRAVITY * delta * delta
+		vz -= GRAVITY * delta
+		var top := maxf(v.length(), speed * WALK_MULT)
+		var out := (v + input.limit_length(1.0) * AIR_ACCEL * delta).limit_length(top)
+		if h <= 0.0 and vz < 0.0:
+			h = 0.0
+			vz = 0.0
+			airborne = false
+			landed = true
+			rest = RECOVER
+			out *= LAND_BRAKE
+		return out
+	rest = maxf(0.0, rest - delta)
+	var ground := PlayerMath.accelerate(v, input, delta, speed * WALK_MULT, GRIP)
+	var pace := clampf(ground.length() / maxf(speed * WALK_MULT, 1.0), 0.0, 1.0)
+	if pace > 0.2:
+		bob_t = fposmod(bob_t + delta * BOB_RATE * pace, 1.0)
+	else:
+		bob_t = 0.0
+	return ground
+
+## What the sprite is lifted by: the leap arc, or the walking bound.
+func height() -> float:
+	if airborne:
+		return h
+	return BOB * 4.0 * bob_t * (1.0 - bob_t)
+
+## Dust in a vacuum: a plain parabola from the boot, no drag and no lift.
+static func dust_pos(from: Vector2, v: Vector2, t: float) -> Vector2:
+	return from + v * t + Vector2(0, 0.5 * GRAVITY * t * t)
+
+## How long a grain thrown with upward speed -v.y takes to fall back to the height it left.
+static func dust_life(v: Vector2) -> float:
+	return maxf(0.0, -2.0 * v.y / GRAVITY)
+
+## Launch velocity of grain i of n: a low fan to both sides, a little along the walker's own motion.
+static func dust_vel(i: int, n: int, motion: Vector2, strength: float) -> Vector2:
+	var a := TAU * (float(i) + 0.5) / float(maxi(n, 1))
+	var k := 0.65 + 0.35 * fposmod(float(i) * 0.618, 1.0)
+	var flat := Vector2(cos(a), sin(a) * 0.3) * strength * k
+	return Vector2(flat.x + motion.x * 0.35, -absf(sin(a * 1.5)) * strength * 0.7 * k - 8.0 + minf(0.0, motion.y * 0.2))

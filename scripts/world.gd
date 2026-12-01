@@ -44,7 +44,12 @@ var _pending_steps: Array[Callable] = []
 var stream_ms := 0.0                 # time the last stream_update spent (read by --stream-bench)
 var stream_sync := 0                 # chunks that had to be finished at once (start, teleport)
 var stream_parts: Array = []         # [label, ms] for each piece of work in the last stream_update (--stream-bench)
+var threaded_gen := not ("--sync-gen" in OS.get_cmdline_user_args())   # terrain on a worker (--sync-gen: A/B in --stream-bench)
+var force_threaded := false          # tests: use the worker even though this World is not in the tree
+var _last_px := Vector2.INF
+var _heading := Vector2.ZERO         # last walking/driving direction, to prefetch one chunk further that way
 const VIEW_CELLS := Vector2i(18, 12) # half the area that must exist right now around the player
+const NEAR_CELLS := Vector2i(30, 22) # nearly in view: late terrain is then generated here, one a call, not all at once
 const TRASH_PER_CALL := 100          # dropped-chunk nodes (with their children) freed per stream_update
 var _trash: Array = []               # [{chunk, nodes}] of dropped chunks, already forgotten, still to be freed
 
@@ -637,10 +642,14 @@ func _build_flowers() -> void:
 
 func stream_update(player_px: Vector2) -> void:
 	## Keeps the 3x3 chunks around the player built and drops chunks beyond 2. While walking or driving the work
-	## is spread out: one small step per call (generate ONE chunk's terrain, or ONE build step), at most one
+	## is spread out: one small step per call (ONE build step; terrain comes from a worker, see uses_worker), at most one
 	## chunk dropped. A chunk that is already near the screen (game start, teleport) is finished at once.
 	var t0 := Time.get_ticks_usec()
 	stream_parts.clear()
+	stream.main_events.clear()
+	var threaded := uses_worker()
+	if threaded:
+		stream.collect()
 	if not _trash.is_empty():
 		var d0 := Time.get_ticks_usec()
 		_free_trash(TRASH_PER_CALL)
@@ -678,22 +687,81 @@ func stream_update(player_px: Vector2) -> void:
 			_run_step()
 		else:
 			var want := ChunkGrid.to_load(loaded, center)
+			if threaded:
+				_nearest_first(want, player_px)
 			if not want.is_empty():
 				var g0 := Time.get_ticks_usec()
-				if _prewarm_one(want[0]):
+				if threaded and not _has_terrain(want[0]) and not (want[0] in urgent_chunks(player_px, NEAR_CELLS)):
+					pass   # the worker has time to deliver it
+				elif _prewarm_one(want[0]):
 					_part("gen", g0)
 				else:
 					_start_chunk(want[0])
 					_part("start", g0)
+	if threaded:
+		var p0 := Time.get_ticks_usec()
+		if _prefetch_next(player_px, center, loaded):
+			_part("prefetch", p0)
+	stream_parts.append_array(stream.main_events)
 	stream_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
-static func urgent_chunks(player_px: Vector2) -> Array[Vector2i]:
+func uses_worker() -> bool:
+	## Only a live World prefetches: tests and tools that drive stream_update in a tight loop stay synchronous.
+	return threaded_gen and (force_threaded or is_inside_tree())
+
+func _has_terrain(ch: Vector2i) -> bool:
+	for n in ChunkGrid.window(ch):
+		if not stream.gens.has(n):
+			return false
+	return true
+
+static func _nearest_first(list: Array[Vector2i], px: Vector2) -> void:
+	## Orders by distance from the player to the chunk's edge: the one that will be on screen soonest leads.
+	var side := float(ChunkGrid.CELLS * ChunkGrid.TILE)
+	var dist := func(ch: Vector2i) -> float:
+		var o := Vector2(ChunkGrid.origin_cell(ch)) * ChunkGrid.TILE
+		return px.distance_squared_to(px.clamp(o, o + Vector2(side, side)))
+	list.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da: float = dist.call(a)
+		var db: float = dist.call(b)
+		return da < db if da != db else (a.y * ChunkGrid.GRID + a.x) < (b.y * ChunkGrid.GRID + b.x))
+
+func _prefetch_next(player_px: Vector2, center: Vector2i, loaded: Array) -> bool:
+	## Feeds the idle worker, most urgent first: terrain for the next chunk to build, then the two-ring around the
+	## player (what the 3x3 views read), then the same around the chunk ahead.
+	var moved := player_px - _last_px if _last_px != Vector2.INF else Vector2.ZERO
+	_last_px = player_px
+	if moved.length() > 0.5 and moved.length() < 256.0:   # a teleport is not a heading
+		_heading = moved.normalized()
+	if stream.pending_jobs() >= ChunkStream.MAX_JOBS:
+		return false
+	var wants: Array = []
+	var next := ChunkGrid.to_load(loaded, center)
+	_nearest_first(next, player_px)
+	if not next.is_empty():
+		wants.append_array(ChunkGrid.window(next[0]))
+	wants.append_array(ChunkGrid.window(center, 2))
+	wants.append_array(ChunkGrid.window(ChunkGrid.chunk_of_pos(player_px + _heading * float(ChunkGrid.CELLS * ChunkGrid.TILE)), 2))
+	for ch in wants:
+		if stream.prefetch(ch):
+			return true
+	return false
+
+func _exit_tree() -> void:
+	if stream != null:
+		stream.shutdown()   # no task may outlive the scene (quit, reload)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and stream != null:
+		stream.shutdown()
+
+static func urgent_chunks(player_px: Vector2, half: Vector2i = VIEW_CELLS) -> Array[Vector2i]:
 	## Chunks that touch the area on or just beyond the screen.
 	var out: Array[Vector2i] = []
 	var c := Vector2i(floori(player_px.x / 32.0), floori(player_px.y / 32.0))
 	for dy in [-1, 0, 1]:
 		for dx in [-1, 0, 1]:
-			var ch := ChunkGrid.chunk_of_cell(c + Vector2i(dx, dy) * VIEW_CELLS)
+			var ch := ChunkGrid.chunk_of_cell(c + Vector2i(dx, dy) * half)
 			if ChunkGrid.in_world(ch) and not (ch in out):
 				out.append(ch)
 	return out

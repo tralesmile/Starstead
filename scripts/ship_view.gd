@@ -6,6 +6,7 @@ extends CanvasLayer
 signal closed
 signal sound(name: String, gain: float, pitch: float)
 signal lift_wanted
+signal fly_wanted
 
 const BOX := Rect2(100, 36, 440, 292)
 const FRAME := Vector2(64, 160)
@@ -40,10 +41,12 @@ func close() -> void:
 	visible = false
 	closed.emit()
 
-## What the button does now: "deliver", "start", "lift" or "" (nothing: E leaves).
+## What the button does now: "deliver", "start", "lift", "fly" or "" (nothing: E leaves).
 func action() -> String:
 	var s: ShipModel = GameState.ship
 	match s.state(GameState.clock.day):
+		"done":
+			return "fly"
 		"crane":
 			return "lift"
 		"gather":
@@ -71,6 +74,9 @@ func act() -> void:
 		"lift":
 			close()
 			lift_wanted.emit()
+		"fly":
+			close()
+			fly_wanted.emit()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible:
@@ -124,7 +130,10 @@ func _draw_all() -> void:
 	canvas.draw_line(BOX.position + Vector2(112, 108), BOX.position + Vector2(BOX.size.x - 12, 108), Color(WoodUI.INK_SOFT, 0.5), 1.0)
 	if st == "done":
 		_text(Vector2(112, 132), "She is finished and standing on your own pad.", 11, WoodUI.GOOD)
-		_text(Vector2(112, 148), "The flight to the Moon is not built yet.", 10, WoodUI.INK_SOFT)
+		_text(Vector2(112, 148), "Crater Marius is two hours away.", 10, WoodUI.INK_SOFT)
+		_text(Vector2(112, 164), "Fuel for there and back: $%d" % MoonModel.FUEL_COST, 11)
+		_text(Vector2(112, 180), "Take off before 21:00. Bring a pickaxe.", 10, WoodUI.INK_SOFT)
+		_text(Vector2(112, 196), "Trips flown: %d" % GameState.moon.trips, 10, WoodUI.INK_SOFT)
 	else:
 		var p := s.current()
 		_text(Vector2(112, 122), "Next: %s" % p["name"], 12)
@@ -147,7 +156,7 @@ func _draw_all() -> void:
 		_text(Vector2(112, 213), line, 10)
 	var b := button_rect()
 	var a := action()
-	var label: String = {"deliver": "Hand over materials", "start": "Pay and start assembly", "lift": "Lift it into place", "": ""}[a]
+	var label: String = {"deliver": "Hand over materials", "start": "Pay and start assembly", "lift": "Lift it into place", "fly": "Fly to the Moon ($%d fuel)" % MoonModel.FUEL_COST, "": ""}[a]
 	if a == "" and st == "gather":
 		label = "Bring more materials" if not s.stocked() else "Not enough money yet"
 	if label != "":

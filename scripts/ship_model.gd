@@ -21,6 +21,19 @@ static func base_px() -> Vector2:
 static func site_open(done: Dictionary) -> bool:
 	return done.has(OPEN_STEP)
 
+const PILE_STAGES := 4
+
+## How big one delivery stack looks (0 = nothing, 1..PILE_STAGES), by the share of that kind's materials delivered.
+## `bars` picks the metal-bar stack (ids ending in "_bar"), otherwise the crates and sundries.
+static func pile_stage(want: Dictionary, have: Dictionary, bars: bool) -> int:
+	var total := 0
+	var got := 0
+	for id in want:
+		if str(id).ends_with("_bar") == bars:
+			total += int(want[id])
+			got += clampi(int(have.get(id, 0)), 0, int(want[id]))
+	return 0 if got == 0 else clampi(ceili(float(got) * PILE_STAGES / float(total)), 1, PILE_STAGES)
+
 ## True for a world point close enough to work at the pad.
 static func near_site(pos: Vector2) -> bool:
 	return Rect2(Vector2(RECT.position) * 32.0, Vector2(RECT.size) * 32.0).grow(30.0).has_point(pos)

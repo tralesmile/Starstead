@@ -101,3 +101,17 @@ func test_every_part_has_a_crane_seat() -> void:
 		for k in 1200:
 			CraneMath.step(s, 0.6, false, 1.0 / 60.0)
 		check_eq(s["phase"], "done", "part %d never seats" % i)
+
+func test_pile_grows_with_deliveries() -> void:
+	var want := {"iron_bar": 8, "hardwood": 10, "cloth": 2}
+	check_eq(ShipModel.pile_stage(want, {}, true), 0)
+	check_eq(ShipModel.pile_stage(want, {"hardwood": 5}, true), 0, "timber is not a bar")
+	var seen: Array = []
+	for n in range(1, 9):
+		seen.append(ShipModel.pile_stage(want, {"iron_bar": n}, true))
+	check_eq(seen, [1, 1, 2, 2, 3, 3, 4, 4])
+	check_eq(ShipModel.pile_stage(want, {"hardwood": 1}, false), 1)
+	check_eq(ShipModel.pile_stage(want, {"hardwood": 10}, false), 4)
+	check_eq(ShipModel.pile_stage(want, {"hardwood": 10, "cloth": 2}, false), 4)
+	check_eq(ShipModel.pile_stage(want, {"iron_bar": 99}, true), 4)
+	check_eq(ShipModel.pile_stage({}, {}, false), 0)

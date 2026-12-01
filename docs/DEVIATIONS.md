@@ -60,3 +60,4 @@
 2026-12-01 | The full tools/check.sh no longer fits in one 10-minute command | ran it in the background and waited.
 2026-12-01 | A subagent had one bundled shell command refused by the permission check (it included git status although told not to run git) | it made its edits with the file editor and ran the tests separately; no git command from that bundle ran.
 2026-12-01 | tools/check.sh had two screen specs glued together (steal and village), so the village screen was never checked | added the missing space and ran both screens by themselves: no script or shader errors.
+2026-12-01 | Run 63: the threaded terrain generation did not give a reliably lower worst frame in the headless bench (55-79 ms vs 58-85 ms, noise as big as the gain); only main-thread generations fell (44 to 3) | kept it (p99 is a little better and it is safe: tested equal to the sync path) and queued splitting ChunkView._props next; the "no hitch" gate stays unproven.

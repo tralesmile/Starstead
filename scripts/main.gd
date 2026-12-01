@@ -61,6 +61,8 @@ var story_view: StoryView
 var finale: FinaleView
 var ship_site: ShipSite
 var ship_view: ShipView
+var moon: MoonView
+var moon_flight: MoonFlightView
 var gift_view: GiftView
 var doorstep: DoorVisitView
 var street_props: StreetPropsView
@@ -433,6 +435,24 @@ func _ready() -> void:
 	ship_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	ship_view.lift_wanted.connect(func(): ship_site.start_lift(cos(PlayerMath.wind_angle(GameState.clock.day))))
 	add_child(ship_view)
+	ship_view.fly_wanted.connect(_moon_depart)
+	moon = MoonView.new().setup(world, player, GameState.moon)
+	moon.message.connect(func(msg: String):
+		_say(msg)
+		toast_t = 5.0)
+	moon.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	moon.story_event.connect(story_view.event)
+	moon.ore_broken.connect(_on_moon_ore)
+	moon.rescued.connect(func(a: float): GameState.energy.value = maxf(0.0, GameState.energy.value - a))
+	moon.home_wanted.connect(func():
+		player.set_physics_process(false)
+		_finale_scene(true)
+		moon_flight.start(true))
+	add_child(moon)
+	moon_flight = MoonFlightView.new()
+	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	moon_flight.arrived.connect(_moon_arrived)
+	add_child(moon_flight)
 	journal_view = JournalView.new()
 	journal_view.closed.connect(func(): player.set_physics_process(true))
 	add_child(journal_view)
@@ -699,7 +719,7 @@ func _overlay_open() -> bool:
 	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
-	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or perk_view.visible or (welcome != null and welcome.active)
+	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
@@ -722,6 +742,60 @@ func _finale_scene(on: bool) -> void:
 		for n in _hidden_layers:
 			n.visible = true
 		_hidden_layers.clear()
+
+## The pad's fly button: check the rules, pay the fuel and play the flight out.
+func _moon_depart() -> void:
+	var why := MoonModel.why_not(GameState.ship.complete(), GameState.money, GameState.clock.minutes, police.stars() > 0)
+	if why != "":
+		player.set_physics_process(true)
+		_say(why)
+		toast_t = 4.0
+		return
+	GameState.money -= MoonModel.FUEL_COST
+	player.set_physics_process(false)
+	player.velocity = Vector2.ZERO
+	_finale_scene(true)
+	moon_flight.start(false)
+
+func _moon_arrived(home: bool) -> void:
+	_finale_scene(false)
+	GameState.clock.minutes += MoonModel.FLIGHT_MINUTES
+	if home:
+		moon.leave_site()
+		GameState.moon.trips += 1
+		story_view.event("moon_home")
+	else:
+		moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))
+		story_view.event("moon_land")
+	player.set_physics_process(true)
+	_goal_t = 0.0
+
+func _on_moon_ore(id: String, n: int, pos: Vector2) -> void:
+	drops_view.spawn(id, n + PerkModel.ore_extra(GameState.perks, randf()), pos)
+	if _skill_gain("mining"):
+		_say("Mining level %d!" % SkillModel.level(int(GameState.skill_xp["mining"])))
+
+func _moon_tool() -> void:
+	if hotbar.current() != "pickaxe":
+		_say("Use the pickaxe on moon rock")
+		return
+	if not GameState.energy.can_use("pickaxe"):
+		_say("Too tired to mine")
+		return
+	if swing_hit.busy() or moon.walk.airborne:
+		return
+	player.held_tool = "pickaxe"
+	player.swing()
+	swing_hit.queue(PoseMath.strike_delay("pickaxe"), _moon_strike)
+
+func _moon_strike() -> void:
+	if not moon.active:
+		return
+	var msg := moon.use_pickaxe(ToolUse.axe_power(GameState.bag, axe_table, "pickaxe"))
+	if msg != "":
+		GameState.energy.spend("pickaxe")
+		_hit_feedback(moon.target_cell() + MoonView.CELL_OFFSET, "pickaxe", msg.begins_with("Got"))
+		_say(msg)
 
 func _open_pause() -> void:
 	var place := "mine" if cave.active else ("building" if interior.active else "")
@@ -778,6 +852,8 @@ func _capture_world() -> void:
 		at = interior.outside_pos   # rooms live far off the map: remember the doorstep
 	elif cave.active:
 		at = cave.outside_pos
+	elif moon.active:
+		at = moon.outside_pos
 	elif car.driving:
 		at = car.position + VehicleMath.forward(car.heading).orthogonal() * 24.0
 	GameState.world_state = WorldState.pack(at, player.facing, car.position, car.heading, car.fuel, car.health, robbery.model.serialize(), police.heat)
@@ -848,12 +924,9 @@ func _process(delta: float) -> void:
 		world.refresh_gate_props()
 		if VanceYard.gate_open(GameState.story.done):
 			get_tree().call_group("vance_gate", "queue_free")   # Act 2 seat earned: the yard gate rolls away
-		if ship_site.active():   # sheep and deer walk round the rocket, not through it
-			for x in range(41, 44):
-				animals.extra_solid[Vector2i(x, 18)] = true
 		var arrow := GoalArrow.kind(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, "watering_can" in GameState.tools_owned)
 		goal_arrow.set_kind(arrow if arrow != "" or finale.running or ship_site.running else GoalArrow.story_kind(finale.step_id()))
-		goal_label.text = "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned), 60)
+		goal_label.text = HudText.wrap(GameState.story.goal_text(), 60) if moon.active else "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned), 60)
 	if GameState.clock.advance(0.0 if (welcome != null and welcome.active) or bankjob.visible else delta):
 		_pass_out("late", true)
 	elif PassOut.exhausted(GameState.energy.value) and not _passing_out:
@@ -891,6 +964,8 @@ func _process(delta: float) -> void:
 		modulate_node.color = Color(1.0, 0.95, 0.86)  # warm lamp-lit room
 	if cave.active:
 		modulate_node.color = CaveView.DARK  # torches and the miner's lamp do the lighting
+	if moon.active:
+		modulate_node.color = MoonView.LIGHT   # no air: hard white sun at any hour
 
 	_update_fishing(delta)
 	_update_bow()
@@ -933,7 +1008,9 @@ func _process(delta: float) -> void:
 		var jp := jobs.prompt()   # Vance's gate is also a workplace (Rocket Yard Tech)
 		if jp != "":
 			prompt.text += "    " + jp
-	if _indoors():
+	if moon.active:
+		prompt.text = moon.prompt()
+	elif _indoors():
 		prompt.text = JobModel.join_prompt(interior.prompt(), "" if interior.busy else jobs.prompt()) if interior.active else cave.prompt()
 	elif prompt.text == "" and not shop.visible:
 		prompt.text = jobs.prompt()
@@ -973,7 +1050,7 @@ func _process(delta: float) -> void:
 	player.indoors = _indoors()
 	hud.legend_mode = KeyLegend.mode_for(car.driving, animals.riding != null, _indoors())
 	_hoof_dust(delta)
-	player.zoom_bias = (0 if _indoors() else -1 if (car.driving or animals.riding != null) else 0)
+	player.zoom_bias = -1 if moon.active else (0 if _indoors() else -1 if (car.driving or animals.riding != null) else 0)
 	weather.visible = not _indoors()
 	ambient.visible = not _indoors()
 	fog_rect.visible = not _indoors()
@@ -1038,7 +1115,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P and not car.driving and not shop.visible and not dealer.visible and not auction.visible and not dialogue.visible and fishing.state == Fishing.State.IDLE and _open_pending_perk():
 		get_viewport().set_input_as_handled()
 		return
-	if finale.handle(e) or ship_site.handle(e):   # a scene takes every press; {interact} or Esc skips it
+	if finale.handle(e) or ship_site.handle(e) or moon_flight.handle(e):   # a scene takes every press; {interact} or Esc skips it
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:
@@ -1161,6 +1238,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	if chest_view.visible:
 		chest_view.handle(e)
 		get_viewport().set_input_as_handled()
+		return
+	if moon.active:
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_SPACE:
+			moon.leap()   # Space leaps ({interact} still works the lander and the flag)
+			get_viewport().set_input_as_handled()
+		elif e.is_action_pressed("interact"):
+			moon.interact()
+		elif e.is_action_pressed("use_tool"):
+			_moon_tool()
 		return
 	if cave.active:
 		if cave.busy:
@@ -1410,7 +1496,7 @@ func _apply_tool(tool: String, cell: Vector2i) -> void:
 	if ship_site.blocks(cell) and not _indoors():
 		_say("The rocket pad takes this ground.")
 		return
-	if car.driving or interior.active or cave.active:
+	if car.driving or interior.active or cave.active or moon.active:
 		return
 	var dl: Array = []
 	if forestry_view.use(tool, cell):
@@ -1845,7 +1931,7 @@ func _guest_betrays(b: Dictionary) -> void:
 		robbery.betray()
 
 func _indoors() -> bool:
-	return interior.active or cave.active
+	return interior.active or cave.active or (moon != null and moon.active)
 
 func _cave_tool() -> void:
 	var tool := hotbar.current()
@@ -2049,6 +2135,8 @@ func _pass_out(cause: String, clock_rolled: bool) -> void:
 		cave._do_leave()
 		cave.busy = false
 		cave._freeze(false)
+	if moon.active:
+		moon.leave_site()
 	if car.driving:
 		car.vel = Vector2.ZERO
 		car.leave()   # steps out properly: otherwise the walker stays hidden and frozen

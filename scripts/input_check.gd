@@ -375,6 +375,7 @@ func _run() -> void:
 	await _trade_steps()
 	await _finale_steps()
 	await _ship_steps()
+	await _moon_steps()
 	await _legend_steps()
 
 	var total := passed + failed
@@ -483,6 +484,65 @@ func _ship_steps() -> void:
 	GameState.story.from_array(done_before)
 	GameState.ship.from_dict(ship_before)
 	GameState.money = money
+	m.player.position = back
+	await _frames(4)
+
+## The Moon with real keys: fly from the pad, leap, mine, and fly home from the lander.
+func _moon_steps() -> void:
+	var back: Vector2 = m.player.position
+	var done_before: Array = GameState.story.to_array()
+	var ship_before: Dictionary = GameState.ship.to_dict()
+	var moon_before: Dictionary = GameState.moon.to_dict()
+	var money: int = GameState.money
+	var minutes: float = GameState.clock.minutes
+	var slot: int = m.hotbar.selected
+	GameState.story.done["night_launch"] = true
+	GameState.ship.from_dict({"installed": 5})
+	GameState.money = 1000
+	GameState.clock.minutes = 120.0
+	GameState.energy.value = 100.0
+	m.player.position = ShipModel.base_px() + Vector2(0, 52)
+	await _frames(8)
+	await _tap(KEY_E)
+	await _tap(KEY_E)
+	await _frames(12)
+	_expect(m.moon_flight.running and GameState.money == 1000 - MoonModel.FUEL_COST, "E flies: fuel paid and the flight plays")
+	await _tap(KEY_E)
+	await _frames(8)
+	_expect(m.moon.active and not m.moon_flight.running and m.player.is_physics_processing(), "E skips to the Moon and you can walk")
+	await _tap(KEY_SPACE)
+	await _frames(4)
+	_expect(m.moon.walk.airborne and m.player.hop_h > 4.0, "Space leaps")
+	await _frames(24)
+	_expect(not m.moon.walk.airborne, "and lands")
+	var ore := Vector2i(-1, -1)
+	for c in GameState.moon.ores:
+		if not GameState.moon.solid(c + Vector2i(0, 1)) and not MoonModel.is_rift(c + Vector2i(0, 1)):
+			ore = c
+			break
+	m.player.position = MoonView.px(ore + Vector2i(0, 1)) + Vector2(16, 12)
+	m.player.facing = PlayerMath.Facing.UP
+	m.hotbar.selected = ToolUse.TOOLS.find("pickaxe")
+	var left: int = GameState.moon.ores.size()
+	for i in 6:
+		await _tap(KEY_F)
+		await _frames(8)
+		if GameState.moon.ores.size() < left:
+			break
+	_expect(GameState.moon.ores.size() == left - 1, "F with the pickaxe breaks moon rock")
+	m.player.position = MoonView.ORIGIN + MoonModel.cell_px(MoonModel.ARRIVE)
+	await _frames(4)
+	await _tap(KEY_E)
+	await _frames(10)
+	await _tap(KEY_E)
+	await _frames(8)
+	_expect(not m.moon.active and m.player.position.distance_to(ShipModel.base_px()) < 90.0 and m.player.lunar == null and m.player.collision_mask == 1 and not m.pause_view.active, "E flies home to the pad")
+	GameState.clock.minutes = minutes
+	GameState.story.from_array(done_before)
+	GameState.ship.from_dict(ship_before)
+	GameState.moon.from_dict(moon_before)
+	GameState.money = money
+	m.hotbar.selected = slot
 	m.player.position = back
 	await _frames(4)
 

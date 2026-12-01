@@ -37,6 +37,7 @@ var gen: WorldGen
 var model := AnimalModel.new(DataDB.load_json("animals"))
 var critters: Array = []  # {st, node, sprite, wild, prog, target, t, frames, cols}
 var riding = null
+var keep_out := Rect2()  # the rocket pad once its site is open (AnimalModel.pad_zone)
 var car: Node2D          # set by main: animals scatter from it (AnimalDodge)
 var scares: Dictionary = {}   # species id -> dodges started (QA)
 var feathers_shed := 0
@@ -75,9 +76,12 @@ func _free_spot(rng: RandomNumberGenerator, rmin: int, rmax: int) -> Vector2:
 	for i in 160:   # second half searches a wider ring (from inside Port Halden the nearest meadow is far)
 		var r := rmax if i < 80 else rmax * 3
 		var c := pc + Vector2i(rng.randi_range(-r, r), rng.randi_range(-r, r))
-		if maxi(absi(c.x - pc.x), absi(c.y - pc.y)) >= rmin and _land(c) and AnimalModel.wild_ok(c):
+		if maxi(absi(c.x - pc.x), absi(c.y - pc.y)) >= rmin and _land(c) and AnimalModel.wild_ok(c) and not AnimalModel.in_zone((Vector2(c) + Vector2(0.5, 0.6)) * 32.0, _open_zone()):
 			return (Vector2(c) + Vector2(0.5, 0.6)) * 32.0
 	return player.position + Vector2(48, 0)
+
+func _open_zone() -> Rect2:
+	return AnimalModel.pad_zone() if ShipModel.site_open(GameState.story.done) else Rect2()
 
 func _spawn(id: String, pos: Vector2, st) -> void:
 	var node := Node2D.new()
@@ -393,6 +397,7 @@ func _pop_heart(node: Node2D) -> void:
 	tw.tween_callback(h.queue_free)
 
 func _process(delta: float) -> void:
+	keep_out = _open_zone()
 	_move_critters(delta)
 	for c in critters:
 		if not (c.get("layers", []) as Array).is_empty():
@@ -421,6 +426,11 @@ func _move_critters(delta: float) -> void:
 		if c.has("push"):   # reeling from an arrow: nothing else moves it until the slide ends
 			_shove(c, delta)
 			continue
+		if AnimalModel.in_zone(node.position, keep_out):   # the pad opened under it (or you got off there): walk out
+			_leave_zone(c, delta)
+			_face_and_step(c, node.position - before, delta)
+			continue
+		c.erase("exit")
 		if _car_scatter(c, delta):
 			if BoarCharge.busy(c["charge"]):   # leaping clear of the car breaks off a charge
 				BoarCharge.cancel(c["charge"])
@@ -443,7 +453,7 @@ func _move_critters(delta: float) -> void:
 				if c["t"] <= 0.0:
 					c["t"] = randf_range(1.5, 4.0)
 					var a := randf() * TAU
-					c["target"] = node.position + Vector2(cos(a), sin(a)) * randf_range(10.0, 50.0)
+					c["target"] = AnimalModel.keep_out_target(node.position, node.position + Vector2(cos(a), sin(a)) * randf_range(10.0, 50.0), keep_out)
 				var d: Vector2 = c["target"] - node.position
 				if d.length() > 2.0:
 					move = d.normalized() * spd * 0.25 * delta
@@ -451,28 +461,57 @@ func _move_critters(delta: float) -> void:
 			move = Vector2.ZERO   # bedded down for the night
 		elif bool(c["st"].get("stay", false)):
 			var home := Vector2(float(c["st"].get("hx", node.position.x)), float(c["st"].get("hy", node.position.y)))
+			if AnimalModel.in_zone(home, keep_out):   # parked on what is now the pad: its spot moves just outside
+				home = AnimalModel.exit_point(home, keep_out, _dodge_free(false, false))
+				c["st"]["hx"] = home.x
+				c["st"]["hy"] = home.y
+				c["t"] = 0.0
 			c["t"] -= delta
 			if c["t"] <= 0.0:
 				c["t"] = randf_range(1.5, 4.0)
-				c["target"] = AnimalModel.pen_target(home, node.position, randf() * TAU, randf_range(10.0, 40.0))
+				c["target"] = AnimalModel.keep_out_target(node.position, AnimalModel.pen_target(home, node.position, randf() * TAU, randf_range(10.0, 40.0)), keep_out)
 			var dd2: Vector2 = c["target"] - node.position
 			if dd2.length() > 2.0:
 				move = dd2.normalized() * spd * 0.25 * delta
 		else:
-			move = AnimalModel.follow_step(node.position, player.position, spd * 0.9, delta, 44.0 + 14.0 * critters.find(c))
+			move = AnimalModel.follow_round(node.position, player.position, spd * 0.9, delta, 44.0 + 14.0 * critters.find(c), keep_out)
 		if move.length() > 0.0 and bool(c.get("wild", false)) and not AnimalModel.wild_ok(Vector2i(floori((node.position.x + move.x) / 32.0), floori((node.position.y + move.y) / 32.0))):
 			move = Vector2.ZERO   # wild ones turn back at the city edge
 			c["t"] = 0.0
 		if move.length() > 0.0:
 			_walk(c, move)
-		var dd := node.position - before
-		if absf(dd.x) > 0.01:
-			s.flip_h = dd.x < 0.0
-		if dd.length() > 0.01:
-			c["step"] = c["step"] + delta * 8.0
-			s.frame = int(c["step"]) % 2
-		else:
-			s.frame = 0
+		_face_and_step(c, node.position - before, delta)
+
+func _face_and_step(c: Dictionary, moved: Vector2, delta: float) -> void:
+	var s: Sprite2D = c["sprite"]
+	if absf(moved.x) > 0.01:
+		s.flip_h = moved.x < 0.0
+	if moved.length() > 0.01:
+		c["step"] = c["step"] + delta * 8.0
+		s.frame = int(c["step"]) % 2
+	else:
+		s.frame = 0
+
+const LEAVE_PATIENCE := 8.0   # s: still on the pad after this long (walled in) and it is simply moved out
+
+func _leave_zone(c: Dictionary, delta: float) -> void:
+	var node: Node2D = c["node"]
+	if not c.has("exit"):
+		c["exit"] = AnimalModel.exit_point(node.position, keep_out, _dodge_free(bool(c["wild"]), false))
+		c["leave_t"] = 0.0
+		c.erase("dodge")
+		BoarCharge.cancel(c["charge"])
+		_pose_charge(c)
+	var goal: Vector2 = c["exit"]
+	c["leave_t"] = float(c["leave_t"]) + delta
+	var pace := maxf(float(model.animals[c["id"]]["wild_speed"]) * 0.5, 30.0)
+	_walk(c, node.position.move_toward(goal, pace * delta) - node.position)
+	if float(c["leave_t"]) > LEAVE_PATIENCE:
+		node.position = goal
+	if not AnimalModel.in_zone(node.position, keep_out):
+		c.erase("exit")
+		c["t"] = 0.0
+		c["target"] = node.position
 
 func _shove(c: Dictionary, delta: float) -> void:
 	## One frame of the eased arrow push, in short steps that stop at walls, water and the city edge.
@@ -493,12 +532,12 @@ func _shove(c: Dictionary, delta: float) -> void:
 func _walk(c: Dictionary, move: Vector2) -> void:
 	## One ordinary step: slides along walls and water edges.
 	var node: Node2D = c["node"]
-	var np := node.position + move
+	var np := node.position + AnimalModel.keep_out_step(node.position, move, keep_out)
 	if _land(Vector2i(floori(np.x / 32.0), floori(np.y / 32.0))):
 		node.position = np
-	elif _land(Vector2i(floori(np.x / 32.0), floori(node.position.y / 32.0))):
+	elif _land(Vector2i(floori(np.x / 32.0), floori(node.position.y / 32.0))) and (c.has("exit") or not AnimalModel.in_zone(Vector2(np.x, node.position.y), keep_out)):
 		node.position.x = np.x
-	elif _land(Vector2i(floori(node.position.x / 32.0), floori(np.y / 32.0))):
+	elif _land(Vector2i(floori(node.position.x / 32.0), floori(np.y / 32.0))) and (c.has("exit") or not AnimalModel.in_zone(Vector2(node.position.x, np.y), keep_out)):
 		node.position.y = np.y
 	else:
 		c["t"] = 0.0
@@ -554,10 +593,10 @@ func _pose_charge(c: Dictionary) -> void:
 	s.position = p["shift"]
 	s.frame = int(p["frame"])
 
-func _dodge_free(wild: bool) -> Callable:
+func _dodge_free(wild: bool, off_pad: bool = true) -> Callable:
 	return func(p: Vector2) -> bool:
 		var cell := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
-		return _land(cell) and (not wild or AnimalModel.wild_ok(cell))
+		return _land(cell) and (not wild or AnimalModel.wild_ok(cell)) and not (off_pad and AnimalModel.in_zone(p, keep_out))
 
 func _car_scatter(c: Dictionary, delta: float) -> bool:
 	## Leap, flap or plod out of the way of the player's car. True while the dodge owns this animal's frame.
