@@ -262,6 +262,8 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 58 Phase 3 slice: Vance hangar foot guard on a patrol route, keycard lifted from him (or already held from the story) and a locked cage round one case (HangarGuard/HangarRun, tested). [ ] next: guard investigates what he glimpsed; remember whether the seat came from the keycard or the ticket; better side-wall art
 - [x] Run 58 graphics + physics: arrows splash into water and sink; arrow knockback is a short eased push by draw strength and animal weight, spark follows (tested). [ ] next: splash in winter, plop heard by hand
 - [x] Run 58 Phase 3 slice: two legendary sea fish off the harbour pier (Old Barnacle, Tidebell Ray; tested reachable). [ ] next: legendary_for should respect seasons; fish auction
+- [ ] Run 59: harbour fish auction with live bidding, seasonal legends (CLAIMED 2026-12-01)
+- [ ] Run 59: unridden horse matches the ridden one, cow rig, rail splinters, night bus and city bus stops (CLAIMED 2026-12-01)
 
 ## Run 57 queue
 - [x] Run 57 Phase 3 slice: car body kits at the garage workbench, page 4 (CarKits: bull bar -20% crash damage, racing wing up to +15% grip at speed, roof rack and cans 25% longer fuel, stripes; money + materials, owned for good, saved; own car only; turning preview; tested + real keys). [ ] next: kits and paint for other body styles, more kit choices, hands-on price and strength balance
