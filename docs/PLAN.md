@@ -258,6 +258,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 63 queue
+- [ ] Run 63 Phase 4 slice 2: fly your own rocket to the Moon and walk it (low gravity, suit air, landing dome, rocks to mine, fly home) (CLAIMED 2026-12-01)
+- [ ] Run 63: terrain-generation hitch off the main thread; grazers keep off the rocket pad; delivered crates pile up there (CLAIMED 2026-12-01)
+
 ## Run 62 queue
 - [x] Run 62 Phase 4 slice 1: build your own Moon rocket beside the barn from Act 3: five parts (data/moonship.json: silver and gold bars and the Warden Core now have a use), partial material delivery, shipwrights' pay, assembly nights, then a farm-crane lift; new quest "Her Own Rocket" (ShipModel/ShipView/ShipSite, tested + real keys). [ ] next: the flight to the Moon (fuel, launch of your own ship, Moon chunk with low gravity), hands-on price and material balance
 - [x] Run 62: edge arrow to the two Moon Claim caches, the yard gate and the rocket pad (GoalArrow.story_kind). [ ] next: arrow when the cave mouth target is reached by bus
