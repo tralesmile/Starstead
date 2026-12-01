@@ -255,6 +255,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 58 queue
+- [ ] Run 58 Phase 3 slice: cross-country ride on your own tamed mount in the open meadows (flags to ride through, fences to jump, rival riders, prize) (CLAIMED 2026-12-01)
+- [ ] Run 58 Phase 3 slice: Vance hangar foot guard with a patrol route, and a keycard door (CLAIMED 2026-12-01)
+- [ ] Run 58 graphics + physics: arrows splash into water; softer arrow knockback so the hit spark and the animal stay together (CLAIMED 2026-12-01)
+- [ ] Run 58 Phase 3 slice: legendary sea fish off the harbour pier (CLAIMED 2026-12-01)
+
 ## Run 57 queue
 - [x] Run 57 Phase 3 slice: car body kits at the garage workbench, page 4 (CarKits: bull bar -20% crash damage, racing wing up to +15% grip at speed, roof rack and cans 25% longer fuel, stripes; money + materials, owned for good, saved; own car only; turning preview; tested + real keys). [ ] next: kits and paint for other body styles, more kit choices, hands-on price and strength balance
 - [x] Run 57 Phase 3 slice: dealer fake plates (HotPlates: officers now recognise a hot car after 1.5 s within 150 px and heat creeps to 2 stars; plates stop that and the chop shop pays +20%; tested). [ ] next: save the hot car itself, plates swapped by hand
