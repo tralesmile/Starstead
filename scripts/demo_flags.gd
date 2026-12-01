@@ -1,12 +1,12 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
-## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
+## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --boar-demo (an angry boar winds up and lunges) --arrowhit-demo (arrows into a deer, a tree and the dirt) --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
 var m
 
@@ -60,6 +60,8 @@ func on_ready() -> void:
 		m.player._mud = 1.0
 	if "--fleet-demo" in OS.get_cmdline_user_args():   # screenshot helper: every body style at four headings on a Port Halden street (--at= moves it)
 		_fleet_demo.call_deferred()
+	if "--pass-demo" in OS.get_cmdline_user_args():   # your car left in the northbound avenue lane with a driver coming up behind (--at=189,21)
+		_pass_demo.call_deferred()
 	if "--citytraffic-demo" in OS.get_cmdline_user_args():   # screenshot helper: city cars may appear close to the camera
 		m.city_traffic.spawn_min = 90.0
 		m.city_traffic.spawn_cd = 0.0
@@ -314,6 +316,20 @@ func _dry_lot(from: Vector2i) -> Vector2i:
 	return from
 
 ## Nearest 7x4 patch of free grass around `from` (for demos that need room).
+func _pass_demo() -> void:
+	var placed := false
+	for a in OS.get_cmdline_user_args():
+		placed = placed or a.begins_with("--at=")
+	if not placed:
+		m.player.position = Vector2(189.5, 21.0) * 32.0
+	var tv: CityTrafficView = m.city_traffic
+	await m.get_tree().process_frame
+	tv.clear()
+	tv._was_active = true   # no random town traffic: just the one driver
+	tv.spawn_cd = 1.0e9
+	m.car.restore(Vector2(CityTraffic.AVE_NORTH_X, CityTraffic.AVE_BOTTOM - 215.0), -PI * 0.5, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+	tv.place(tv.sim.route_index("ave_north"), 20.0)
+
 func _fleet_demo() -> void:
 	var args := OS.get_cmdline_user_args()
 	var placed := false
@@ -653,6 +669,10 @@ func on_process() -> void:
 		_dodge_demo(Engine.get_process_frames())
 	if "--spark-demo" in OS.get_cmdline_user_args():
 		_spark_demo(Engine.get_process_frames())
+	if "--boar-demo" in OS.get_cmdline_user_args():
+		_boar_demo(Engine.get_process_frames())
+	if "--arrowhit-demo" in OS.get_cmdline_user_args():
+		_arrowhit_demo(Engine.get_process_frames())
 	for ca in OS.get_cmdline_user_args():   # QA (--commute-demo=greet|grudge): walk up to a resident and press E
 		if ca == "--commute-demo=greet" or ca == "--commute-demo=grudge":
 			if Engine.get_process_frames() == 20 and not m.commute.bodies.is_empty():
@@ -1020,6 +1040,26 @@ func on_process() -> void:
 	if "--steal-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 14:
 		GameState.rep_street = 200   # odds 90%
 		m.car_theft.try_steal(0, 12.0)
+	var plates_args := OS.get_cmdline_user_args()
+	if "--plates-demo" in plates_args or "--plates-demo=bare" in plates_args:   # QA: hot-wire a car, a beat officer stays beside it; =bare has no plates
+		var pf := Engine.get_process_frames()
+		if pf == 10 and not m.car_theft.slots.is_empty():
+			m.player.position = (Vector2(m.car_theft.slots[0]["cell"]) + Vector2(0.5, 1.5)) * 32.0
+			if "--plates-demo" in plates_args:
+				GameState.bag.add(HotPlates.ID, 1)
+		if pf == 14:
+			GameState.rep_street = 200
+			for i in 20:
+				if m.car_theft.hot.is_empty():
+					m.car_theft.try_steal(0, 12.0)
+		if pf == 16:
+			m.police.clear_heat()
+		for w in m.folk.walkers:
+			if pf > 16 and bool(w["cop"]):
+				(w["node"] as Node2D).position = m.car.position + Vector2(70, 30)
+				break
+		if pf > 16 and pf % 10 == 0:
+			print("PLATESDEMO f=%d hot=%s fitted=%s bag=%d heat=%.1f watched=%s%s" % [pf, not m.car_theft.hot.is_empty(), GameState.plates_fitted, GameState.bag.count(HotPlates.ID), m.police.heat, m.police.watched, m.car_theft.plate_tag()])
 	var dealer_known := "--dealer-demo=known" in OS.get_cmdline_user_args()   # one tier lower: the smoke row is still locked
 	if (dealer_known or "--dealer-demo" in OS.get_cmdline_user_args()) and Engine.get_process_frames() == 6:   # screenshot helper: the alley dealer window with a street name
 		GameState.rep_street = 15 if dealer_known else 35
@@ -1181,6 +1221,8 @@ func on_process() -> void:
 		m.car.health = 60.0
 		m.car.fuel = 12.0
 		m.garage_view.open()
+	if "--kits-demo" in OS.get_cmdline_user_args() or "--kits-demo=menu" in OS.get_cmdline_user_args():   # =menu: the kit page; plain: your fitted car parked beside you
+		_kits_demo(m)
 	if "--cook-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:
 		for id in ["potato", "egg", "turnip", "tomato", "pumpkin", "milk"]:
 			GameState.bag.add(id, 2)
@@ -1262,6 +1304,52 @@ func _spark_demo(frame: int) -> void:
 	m.combat.since_hit = 0.0
 	m.combat.cd = 0.0
 	m.combat.attack("club")
+
+## --boar-demo: an angry boar appears two cells right of the player on a cleared stage and winds up at once.
+var _boar: Dictionary = {}
+
+func _boar_demo(frame: int) -> void:
+	if frame == 3:
+		var o := _clear_patch(Vector2i((m.player.position / 32.0).floor()))
+		m.player.position = (Vector2(o) + Vector2(-0.5, 0.6)) * 32.0
+		m.hud.legend_on = false
+	if frame == 20:
+		for c in m.animals.critters.duplicate():
+			if c["wild"] and (c["node"] as Node2D).position.distance_to(m.player.position) < 400.0:
+				(c["node"] as Node2D).queue_free()
+				m.animals.critters.erase(c)
+		m.animals._spawn("boar", m.player.position + Vector2(54, 4), null)
+		_boar = m.animals.critters[-1]
+		_boar["rage"] = 60.0
+		(_boar["sprite"] as Sprite2D).flip_h = true
+
+## --arrowhit-demo: three real arrows (a deer, a tree, the dirt) with their contact effects frozen.
+var _struck: Dictionary = {}
+
+func _arrowhit_demo(frame: int) -> void:
+	if frame == 3:
+		m.hud.legend_on = false
+		var from := TargetMath.cell_of(m.player.position)
+		for r in range(2, 30):   # a solid node (tree or rock) with five clear cells to its left
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					var c := from + Vector2i(dx, dy)
+					if GameState.nodes.is_solid(c) and range(0, 4).all(func(j: int) -> bool: return range(1, 6).all(func(i: int) -> bool: return m.forestry_view._free_ground(c + Vector2i(-i, j)))):
+						m.player.position = (Vector2(c - Vector2i(2, 0)) + Vector2(0.5, 0.5)) * 32.0
+						return
+	if frame == 20:
+		HitSparkFx.hold = 0.05
+		PuffFx.hold = 0.09
+		m.animals._spawn("deer", m.player.position + Vector2(-62, 6), null)
+		_struck = m.animals.critters[-1]
+		m.animals.set_process(false)   # the deer stays put for the picture
+		for shot in [Vector2(-1, 0), Vector2(1, 0), Vector2(0.6, 0.8)]:
+			m.bow.aim = shot.normalized()
+			m.bow.loose(1.0 if shot.y == 0.0 else 0.4)
+		m.bow.flying[-1]["reach"] = 40.0
+
+	if frame > 20 and not _struck.is_empty():   # shown where it was struck, before the knockback carried it off
+		(_struck["node"] as Node2D).position = m.player.position + Vector2(-62, 6)
 
 ## --smoke-demo: three stars, a real use_tool throw eastwards, then the officers charge into the cloud.
 func _smoke_demo() -> void:
@@ -1412,3 +1500,23 @@ func _stream_bench() -> void:
 		if m.player.position == _sb_pts[_sb_i]:
 			_sb_i += 1
 	_sb_last = now
+
+static func _kits_demo(m: Node) -> void:
+	var f := Engine.get_process_frames()
+	if f == 3:
+		GameState.car_kits = {"bull_bar": true, "spoiler": true, "roof_rack": true, "stripes": true}
+		GameState.money = 900
+		m.car.restore(m.player.position + Vector2(70, 10), 0.6, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
+	if f == 4 and "--kits-demo=menu" in OS.get_cmdline_user_args():
+		GameState.car_kits = {"bull_bar": true, "stripes": false}
+		GameState.bag.add("wood", 9)
+		GameState.bag.add("iron_bar", 1)
+		m.garage_view.open()
+		m.garage_view.handle(_key(KEY_4))
+		m.garage_view.handle(_key(KEY_3))
+
+static func _key(code: int) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	return e

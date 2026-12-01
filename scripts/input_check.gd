@@ -234,6 +234,23 @@ func _smoke_steps() -> void:
 	m.player.position = back
 	await _frames(4)
 
+## The garage's body-kit page with real keys: 4 opens it, 1 buys the bull bar, 5 goes back, E leaves.
+func _kit_steps() -> void:
+	GameState.money = 500
+	GameState.bag.add("iron_bar", 2)
+	GameState.car_kits = {}
+	m.player.set_physics_process(false)
+	m.garage_view.open()
+	await _frames(2)
+	await _tap(KEY_4)
+	_expect(m.garage_view.kit_page, "4 opens the body-kit page")
+	await _tap(KEY_1)
+	_expect(CarKits.fitted(GameState.car_kits, "bull_bar") and GameState.money == 420, "1 buys and fits the bull bar")
+	await _tap(KEY_5)
+	_expect(not m.garage_view.kit_page and m.garage_view.visible, "5 goes back to the garage list")
+	await _tap(KEY_E)
+	_expect(not m.garage_view.visible, "E leaves the garage")
+
 func _run() -> void:
 	await _frames(4)
 	var bag: Inventory = GameState.bag
@@ -352,6 +369,7 @@ func _run() -> void:
 	await _gift_steps()
 	await _neighbour_steps()
 	await _door_steps()
+	await _kit_steps()
 
 	var total := passed + failed
 	if failed == 0:

@@ -1255,7 +1255,21 @@ def smoke_bomb():
     return i
 icons['smoke_bomb'] = smoke_bomb
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear']  # appended after the last old icon, in this order
+def fake_plates():
+    i = Ic()                                          # two number plates, one over the other, with screw heads
+    i.rect(3, 3, 14, 8, "#c9a02c"); i.rect(3, 3, 14, 3, "#e6c454")
+    i.rect(1, 7, 12, 13, "#5a4a30")                   # shadow edge between the two
+    i.rect(1, 8, 12, 13, "#e8e4d4"); i.rect(1, 8, 12, 8, "#fffdf2"); i.rect(1, 13, 12, 13, "#b4ae9c")
+    i.rect(1, 8, 2, 13, "#3c64a8")                    # blue country band
+    for x in (4, 6, 9, 11):
+        i.rect(x, 10, x, 11, "#2c2a34")               # stamped digits
+    i.px(7, 10, "#2c2a34")
+    for x, y in ((4, 5), (13, 5)):
+        i.px(x, y, "#6a5418")                         # screw holes
+    return i
+icons['fake_plates'] = fake_plates
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""

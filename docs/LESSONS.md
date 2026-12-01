@@ -61,3 +61,4 @@
 - Run 55: two parallel arrays (obstacle positions and their extra lengths) must be extended together; grep for every list built "in the same order as" another before appending to one.
 - Run 55: for AI vehicles, test a long seeded simulation (finishes, longest wait, closest pair): it found overlapping lanes and a mutual wait that single-car tests passed. Judge "something ahead" along the route, not along the nose, or corners see parked cars.
 - Run 56: adding a frame to a sprite strip: grep for hard-coded hframes/vframes (player.gd held tools stayed at 9 and showed a scrambled sprite while every test passed). Derive the count from the texture width.
+- Run 57: a new sprite part that sticks out above a sheet gets clipped by the frame: build a contact sheet of all headings before wiring it in (car wing needed a 90 px frame).

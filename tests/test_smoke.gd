@@ -163,7 +163,7 @@ func test_dealer_sells_smoke_one_tier_up() -> void:
 	var r := DealerModel.buy("smoke_bomb", 500, 30, 0, false)
 	check(r["ok"])
 	check_eq(r["money"], 500 - DealerModel.SMOKE_PRICE)
-	check_eq(DealerModel.entries(0, 0, false).filter(func(e): return e["locked"]).size(), 3)
+	check_eq(DealerModel.entries(0, 0, false).filter(func(e): return e["locked"]).size(), 4)
 
 func test_dealer_give_is_all_or_nothing() -> void:
 	var bag := Inventory.new(1, {"smoke_bomb": 3})

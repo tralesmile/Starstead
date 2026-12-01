@@ -36,7 +36,7 @@ func _stars() -> int:
 	return 0 if police == null else police.stars()
 
 func _entries() -> Array:
-	return DealerModel.entries(GameState.rep_street, _stars(), GameState.bag.count("lockpick_set") > 0)
+	return DealerModel.entries(GameState.rep_street, _stars(), GameState.bag.count("lockpick_set") > 0, GameState.bag.count(HotPlates.ID) > 0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible:
@@ -64,7 +64,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _buy() -> void:
 	var id := String(_entries()[cursor]["id"])
-	var r := DealerModel.buy(id, GameState.money, GameState.rep_street, _stars(), GameState.bag.count("lockpick_set") > 0)
+	var r := DealerModel.buy(id, GameState.money, GameState.rep_street, _stars(), GameState.bag.count("lockpick_set") > 0, GameState.bag.count(HotPlates.ID) > 0)
 	msg = String(r["msg"])
 	bad = not bool(r["ok"])
 	if bad:
@@ -117,6 +117,8 @@ func _draw_row(r: Rect2, it: Dictionary, picked: bool) -> void:
 		_draw_lock(well.position + Vector2(18, 15))
 	elif id == "lockpick_set" and not bool(it["ok"]):
 		note = "You carry one already"
+	elif id == HotPlates.ID and not bool(it["ok"]):
+		note = "In your bag: they go on the next hot car"
 	elif id == "smoke_bomb":
 		var have: int = GameState.bag.count(id)
 		if have > 0:

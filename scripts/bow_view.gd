@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 		var from: Vector2 = a["pos"]
 		var nx := BowMath.step(a, wind, delta)
 		var to: Vector2 = nx["pos"]
-		if animals != null and animals.shot(from, to, float(nx["dmg"])):
+		if animals != null and animals.shot(from, to, float(nx["dmg"]), bool(nx.get("perfect", false))):
 			if BowMath.recoverable(true, rng.randf()):
 				GameState.bag.add("arrow", 1)   # pulled from the game
 			impact.emit(to, "game")
@@ -97,6 +97,8 @@ func _process(delta: float) -> void:
 		var blocked := solid_cb.is_valid() and bool(solid_cb.call(Vector2i(floori(to.x / 32.0), floori(to.y / 32.0)))) and float(nx["flown"]) > 20.0
 		if blocked or bool(nx["done"]):
 			impact.emit(from if blocked else to, "wood" if blocked else "ground")
+			var way := (nx["vel"] as Vector2).normalized()   # splinters or dirt fly back from the buried head
+			PuffFx.spawn(get_parent(), (from if blocked else to) + Vector2(0, -3) + way * 3.0, "wood" if blocked else "ground", -way + Vector2(0, -0.4))
 			if BowMath.recoverable(false, rng.randf()):
 				stuck.append({"pos": from if blocked else to, "angle": (nx["vel"] as Vector2).angle(), "t": STUCK_SECONDS})
 			flying.remove_at(i)

@@ -7,6 +7,14 @@ static var _tex: Dictionary = {}   # style -> [wheels, paint, trim]
 
 var style := ""
 
+const KIT_FRAME_H := 90.0    # kit sheets are taller than the sedan's (the wing stands above it)
+const KIT_GROUND := 56.0
+## drawn in this order, so the wing sits over the rack and both over the stripes
+const KIT_DRAW := ["stripes", "bull_bar", "roof_rack", "spoiler"]
+
+var kit_ids: Array = []
+var _kit_layers: Array[Sprite2D] = []
+
 var wheels: Sprite2D
 var paint: Sprite2D
 var trim: Sprite2D
@@ -49,6 +57,27 @@ func set_style(id: String) -> void:
 		(layers[i] as Sprite2D).texture = _tex[id][i]
 		(layers[i] as Sprite2D).offset = VehicleStyles.offset(id)
 
+func set_kits(ids: Array) -> void:
+	## Body kits drawn over the trim (sedan only: the sheets are cut to its shape). They ride on the springs.
+	var want: Array = []
+	if style == VehicleStyles.SEDAN:
+		for id in KIT_DRAW:
+			if ids.has(id):
+				want.append(id)
+	if want == kit_ids:
+		return
+	kit_ids = want
+	for s in _kit_layers:
+		s.queue_free()
+	_kit_layers.clear()
+	for id in want:
+		var s := _layer()
+		s.texture = load("res://assets/sprites/car_kit_%s.png" % id)
+		s.offset = Vector2(0, KIT_FRAME_H * 0.5 - KIT_GROUND)
+		s.frame = trim.frame
+		_body.add_child(s)
+		_kit_layers.append(s)
+
 func set_paint(c: Color) -> void:
 	paint.modulate = c
 
@@ -88,4 +117,6 @@ func _sync() -> void:
 	wheels.frame = f
 	paint.frame = f
 	trim.frame = f
+	for s in _kit_layers:
+		s.frame = f
 	_body.position = (lean() + CarBody.heave_offset(_spring)).round()

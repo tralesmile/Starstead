@@ -22,7 +22,8 @@ func setup(main) -> void:
 	m.bow.sound.connect(func(n: String): play(n))
 	m.bow.impact.connect(func(at: Vector2, kind: String):
 		play("arrow_hit", 1.0 if kind != "ground" else 0.5)
-		ImpactFx.spawn(m.world, at, kind))
+		if kind == "game":   # wood and ground draw their own PuffFx (BowView)
+			ImpactFx.spawn(m.world, at, kind))
 	m.car.kerb_thump.connect(func(s: float):
 		if not Sfx.vehicles_hushed:
 			play("step_wood", 0.35 + 0.5 * s, 0.55))

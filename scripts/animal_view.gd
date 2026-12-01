@@ -91,7 +91,7 @@ func _spawn(id: String, pos: Vector2, st) -> void:
 	if not wild and not st.has("gear"):
 		st["gear"] = {}
 	critters.append({"st": st if st != null else {}, "id": id, "node": node, "sprite": s, "wild": wild, "prog": model.new_approach(id),
-		"target": pos, "t": randf() * 3.0, "step": 0.0, "hp": HuntModel.hp_for(model.animals, id), "rage": 0.0, "bite": 0.0})
+		"target": pos, "t": randf() * 3.0, "step": 0.0, "hp": HuntModel.hp_for(model.animals, id), "rage": 0.0, "charge": BoarCharge.new_state()})
 	if not wild:
 		_dress(critters[-1])
 
@@ -192,7 +192,7 @@ func hunt(origin: Vector2, face: Vector2, weapon: Dictionary) -> int:
 		_wound(c, float(weapon["dmg"]) * WeaponMath.damage_scale(weapon, origin, face, body), origin, float(weapon["force"]))
 	return hits
 
-func shot(from: Vector2, to: Vector2, damage: float) -> bool:
+func shot(from: Vector2, to: Vector2, damage: float, perfect: bool = false) -> bool:
 	## An arrow's path this step: the first wild animal it passes through takes the hit.
 	for c in critters:
 		if not c["wild"] or not HuntModel.huntable(model.animals, c["id"]):
@@ -200,6 +200,7 @@ func shot(from: Vector2, to: Vector2, damage: float) -> bool:
 		var node: Node2D = c["node"]
 		if not BowMath.hits(from, to, node.position + Vector2(0, -6)) and not BowMath.hits(from, to, node.position):
 			continue
+		HitSparkFx.spawn(node.get_parent(), BowMath.spark_point(to - from, node.position + Vector2(0, -8)), "flesh", perfect)
 		_wound(c, damage, from, 0.7)
 		return true
 	return false
@@ -346,6 +347,12 @@ func _move_critters(delta: float) -> void:
 			continue
 		s.offset.y = -float((LOOK.get(c["id"], LOOK["chicken"]) as Dictionary).y)
 		if _car_scatter(c, delta):
+			if BoarCharge.busy(c["charge"]):   # leaping clear of the car breaks off a charge
+				BoarCharge.cancel(c["charge"])
+				_pose_charge(c)
+			continue
+		if c["wild"] and (float(c["rage"]) > 0.0 or BoarCharge.busy(c["charge"])):
+			_fight(c, delta)
 			continue
 		var spd := float(model.animals[c["id"]]["wild_speed"])
 		var move := Vector2.ZERO
@@ -353,16 +360,7 @@ func _move_critters(delta: float) -> void:
 			var tf := float(c["prog"]["trust"]) / model.trust_max()
 			model.decay(c["prog"], delta)
 			var dist := node.position.distance_to(player.position)
-			if float(c["rage"]) > 0.0:
-				c["rage"] = float(c["rage"]) - delta
-				c["bite"] = float(c["bite"]) - delta
-				move = (player.position - node.position).normalized() * spd * 0.9 * delta
-				if float(c["bite"]) <= 0.0 and HuntModel.bite_damage(dist) > 0.0:
-					c["bite"] = 1.0
-					var guard := 1.0 if riding == null else AnimalModel.guard_mult(model.gear_total(riding["st"], "defense"))
-					GameState.energy.value = maxf(0.0, GameState.energy.value - HuntModel.bite_damage(dist) * guard)
-					message.emit("The boar gores you!" if guard >= 1.0 else "Your mount's armour takes most of the boar's charge")
-			elif float(c.get("spooked", 0.0)) > 0.0 or AnimalModel.should_flee(dist, tf, HuntModel.scare_scale(player.sneaking, player.sprinting)):
+			if float(c.get("spooked", 0.0)) > 0.0 or AnimalModel.should_flee(dist, tf, HuntModel.scare_scale(player.sneaking, player.sprinting)):
 				c["spooked"] = maxf(0.0, float(c.get("spooked", 0.0)) - delta)
 				move = AnimalModel.flee_dir(node.position, player.position) * spd * 0.8 * delta
 			else:
@@ -391,15 +389,7 @@ func _move_critters(delta: float) -> void:
 			move = Vector2.ZERO   # wild ones turn back at the city edge
 			c["t"] = 0.0
 		if move.length() > 0.0:
-			var np := node.position + move
-			if _land(Vector2i(floori(np.x / 32.0), floori(np.y / 32.0))):
-				node.position = np
-			elif _land(Vector2i(floori(np.x / 32.0), floori(node.position.y / 32.0))):
-				node.position.x = np.x
-			elif _land(Vector2i(floori(node.position.x / 32.0), floori(np.y / 32.0))):
-				node.position.y = np.y
-			else:
-				c["t"] = 0.0
+			_walk(c, move)
 		var dd := node.position - before
 		if absf(dd.x) > 0.01:
 			s.flip_h = dd.x < 0.0
@@ -408,6 +398,70 @@ func _move_critters(delta: float) -> void:
 			s.frame = int(c["step"]) % 2
 		else:
 			s.frame = 0
+
+func _walk(c: Dictionary, move: Vector2) -> void:
+	## One ordinary step: slides along walls and water edges.
+	var node: Node2D = c["node"]
+	var np := node.position + move
+	if _land(Vector2i(floori(np.x / 32.0), floori(np.y / 32.0))):
+		node.position = np
+	elif _land(Vector2i(floori(np.x / 32.0), floori(node.position.y / 32.0))):
+		node.position.x = np.x
+	elif _land(Vector2i(floori(node.position.x / 32.0), floori(np.y / 32.0))):
+		node.position.y = np.y
+	else:
+		c["t"] = 0.0
+
+func _fight(c: Dictionary, delta: float) -> void:
+	## An angry boar: closes in, winds up, lunges down a locked line, then stands winded (rules: BoarCharge).
+	var node: Node2D = c["node"]
+	var s: Sprite2D = c["sprite"]
+	var st: Dictionary = c["charge"]
+	c["rage"] = float(c["rage"]) - delta
+	var before := node.position
+	var was := int(st["phase"])
+	var r := BoarCharge.step(st, delta, node.position, player.position, float(c["rage"]) > 0.0, _dodge_free(true))
+	node.position = r["pos"]
+	var phase := int(st["phase"])
+	var dir: Vector2 = st["dir"]
+	if phase == BoarCharge.IDLE and was == BoarCharge.IDLE:
+		var to := player.position - node.position
+		var move := to.normalized() * minf(float(model.animals[c["id"]]["wild_speed"]) * 0.9 * delta, maxf(0.0, to.length() - BoarCharge.KEEP_OFF))
+		if move.length() > 0.0 and AnimalModel.wild_ok(Vector2i(((node.position + move) / 32.0).floor())):
+			_walk(c, move)
+	if r["paw"]:   # dirt flies out behind the scraping hoof
+		PuffFx.spawn(world, node.position - Vector2(signf(dir.x) * 17.0, -1.0), "paw", Vector2(-dir.x, -dir.y * 0.5 - 0.25))
+	if r["lunged"] or (was == BoarCharge.CHARGE and phase == BoarCharge.RECOVER):
+		PuffFx.spawn(world, node.position + Vector2(0, 1) + dir * (-12.0 if r["lunged"] else 18.0), "skid", -dir if r["lunged"] else dir)
+	if r["bumped"]:
+		player.shake(1.0, 0.12)
+	if r["hit"]:
+		var guard := 1.0 if riding == null else AnimalModel.guard_mult(model.gear_total(riding["st"], "defense"))
+		GameState.energy.value = maxf(0.0, GameState.energy.value - HuntModel.bite_damage(0.0) * guard)
+		HitSparkFx.spawn(world, TelegraphMath.contact_point(node.position + Vector2(0, -8), player.position + Vector2(0, -12), 8.0), "flesh", true)
+		player.shake(2.0, 0.18)
+		message.emit("The boar gores you!" if guard >= 1.0 else "Your mount's armour takes most of the boar's charge")
+	_pose_charge(c)
+	var moved := node.position - before
+	if phase == BoarCharge.WINDUP or phase == BoarCharge.CHARGE:
+		if absf(dir.x) > 0.05:
+			s.flip_h = dir.x < 0.0
+	elif absf(moved.x) > 0.01:
+		s.flip_h = moved.x < 0.0
+	if phase == BoarCharge.IDLE and moved.length() > 0.01:
+		c["step"] = c["step"] + delta * 8.0
+		s.frame = int(c["step"]) % 2
+
+func _pose_charge(c: Dictionary) -> void:
+	var node: Node2D = c["node"]
+	var s: Sprite2D = c["sprite"]
+	var p := BoarCharge.pose(c["charge"])
+	var k := BoarCharge.progress(c["charge"])
+	TelegraphMark.show_on(node, s, k, 24.0)
+	if k < 0.0:
+		s.scale = p["scale"]
+	s.position = p["shift"]
+	s.frame = int(p["frame"])
 
 func _dodge_free(wild: bool) -> Callable:
 	return func(p: Vector2) -> bool:

@@ -44,3 +44,5 @@
 2026-11-30 | Run 55: E-W city streets are one-way, because cars park on both kerbs and leave one free row | Chosen over removing parked cars (the hot-wiring feature needs them)
 2026-11-30 | Run 56: the dealer subagent chained read-only commands (one with git status) although its brief forbade it | It reported this itself; it reported no commit, push or delete. I reviewed its police diff and tests
 2026-11-30 | Run 56: the chase tests forced two balance choices in the smoke slice: a shorter throw, and an officer who lost you in smoke must get within 150 px (not 220) to spot you again | Kept both; hands-on check listed in PLAYTEST.md
+2026-12-01 | Run 57: there was no existing rule that made a stolen car risky to drive, so fake plates alone would have done nothing | Added gentle officer recognition (150 px, 1.5 s, capped at 2 stars); hands-on check listed in PLAYTEST.md
+2026-12-01 | Run 57: drivers can only pass where about 290 px of road is clear of crossroads and corners, so on some short avenue blocks they still queue | Kept the safe rule and noted it in PLAN.md

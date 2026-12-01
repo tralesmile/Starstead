@@ -92,6 +92,10 @@ static func hits(from: Vector2, to: Vector2, target: Vector2, radius: float = HI
 	## Swept test: did the arrow's path this step pass within `radius` of the target? (no tunnelling at low frame rates)
 	return Geometry2D.get_closest_point_to_segment(target, from, to).distance_to(target) <= radius
 
+static func spark_point(travel: Vector2, centre: Vector2, radius: float = 8.0) -> Vector2:
+	## Where an arrow flying along `travel` meets a body drawn round `centre`: the edge it came in through.
+	return centre - travel.normalized() * radius
+
 static func lift(a: Dictionary) -> float:
 	## Drawn height above the ground shadow: level for most of the flight, dropping over the last third.
 	var f := clampf(float(a["flown"]) / maxf(1.0, float(a["reach"])), 0.0, 1.0)

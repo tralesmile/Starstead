@@ -258,6 +258,8 @@ func _ready() -> void:
 	car_theft = CarTheftView.new()
 	car_theft.car = car
 	car_theft.player = player
+	car_theft.police = police
+	car_theft.folk = folk
 	car_theft.toast.connect(func(t: String): _say(KeyBinds.adopt(t)))
 	car_theft.crime.connect(police.commit)
 	world.add_child(car_theft)
@@ -271,6 +273,7 @@ func _ready() -> void:
 	world.add_child(traffic)
 	city_traffic = CityTrafficView.new()   # moving cars in the Port Halden streets
 	city_traffic.setup(world, player, car, traffic)
+	city_traffic.parked_cb = car_theft.parked_positions
 	traffic.others_cb = city_traffic.positions
 	add_child(city_traffic)
 	race.add_gate(car.position)   # homestead track start line where the car is parked
@@ -874,7 +877,7 @@ func _process(delta: float) -> void:
 	elif car.driving and _near_chop():
 		prompt.text = "{interact}: Sell this stolen car to the chop shop"
 	elif car.driving:
-		prompt.text = "Fuel %d%%  {interact}: exit" % int(100.0 * car.fuel / VehicleMath.FUEL_MAX)
+		prompt.text = "Fuel %d%%  {interact}: exit" % int(100.0 * car.fuel / VehicleMath.FUEL_MAX) + car_theft.plate_tag()
 	prompt.text = KeyBinds.fill(prompt.text)
 	prompt.text = rooms.prompt_or(prompt.text, _target_cell())
 	player.indoors = _indoors()

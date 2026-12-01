@@ -7,6 +7,7 @@ signal message(msg: String)
 var player: Node2D
 var world: Node2D
 var heat := 0.0
+var watched := false   # an officer has recognised the hot car you drive (CarTheftView): heat fades as if seen
 var cops: Array = []   # Node2D
 var stars_label: Label
 var hud: WantedHud
@@ -78,10 +79,10 @@ func _process(delta: float) -> void:
 		cp.append((c as Node2D).position)
 	var clouds: Array = [] if smoke == null else smoke.circles()
 	var memos: Array = cops.map(func(c: Node2D) -> Dictionary: return c.get_meta("memo", {}))
-	heat = WantedMath.decay(heat, delta, PoliceModel.any_sees_clear(cp, memos, player.position, clouds), ReputationModel.decay_mult(GameState.rep_honest, GameState.rep_street))
+	heat = WantedMath.decay(heat, delta, watched or PoliceModel.any_sees_clear(cp, memos, player.position, clouds), ReputationModel.decay_mult(GameState.rep_honest, GameState.rep_street))
 	var n := stars()
 	hud.heat = heat
-	hud.seen = PoliceModel.any_sees_clear(cp, memos, player.position, clouds)
+	hud.seen = watched or PoliceModel.any_sees_clear(cp, memos, player.position, clouds)
 	if n != WantedMath.stars(heat) or cops.size() != WantedMath.police_count(n):
 		_sync_cops()
 	for c in cops:

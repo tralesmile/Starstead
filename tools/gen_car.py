@@ -238,6 +238,76 @@ def police_body(x, y, z):
         return "whiteseam"
     return m
 
+# ---- body kits for the sedan: each is rendered together with the car so the body hides what is behind it --------
+
+def kit_bull_bar(x, y, z):
+    if 29.0 <= x <= 33.0 and abs(y) <= 13.5:
+        if x >= 30.5 and (6.0 < z <= 7.6 or 11.6 < z <= 13.2):
+            return "k_bar"
+        if x >= 30.5 and 6.0 < z <= 13.2 and (4.0 <= abs(y) <= 5.8 or 11.8 <= abs(y) <= 13.5):
+            return "k_bar"
+        if x < 30.5 and 6.0 < z <= 7.6 and 4.0 <= abs(y) <= 5.8:
+            return "k_dark"
+    return None
+
+def kit_spoiler(x, y, z):
+    if -28.0 <= x <= -24.5 and 7.5 <= abs(y) <= 9.8 and 12 < z <= 18:
+        return "k_dark"
+    if -31.5 <= x <= -23.5:
+        if 17.2 < z <= 21.5 and 13.4 <= abs(y) <= 15.6:
+            return "k_dark"
+        if 18 < z <= 20 and abs(y) < 13.4:
+            return "k_lip" if x < -29.6 else "k_wing"
+    return None
+
+def kit_roof_rack(x, y, z):
+    if 20 < z <= 22.2 and -13.0 <= x <= 5.0 and abs(y) <= 10.4:
+        rail = abs(y) > 8.8 or x < -11.4 or x > 3.4
+        feet = z <= 21.0 and abs(y) > 8.8
+        if feet or (z > 21.0 and (rail or abs(x + 4.0) < 0.8)):
+            return "k_dark"
+    for cy in (-4.6, 2.0):                            # two red fuel cans
+        if -10.5 <= x <= -4.0 and abs(y - cy) <= 2.6 and 21.5 < z <= 27.0:
+            return "k_chrome" if z > 25.8 and abs(x + 7.0) < 1.6 else ("k_candark" if abs(z - 23.8) < 0.7 else "k_can")
+    if -1.6 <= x <= 3.2 and abs(y) <= 7.6:            # a rolled green tarp with two straps
+        if (x - 0.8) ** 2 + (z - 23.6) ** 2 <= 6.4:
+            return "k_strap" if abs(abs(y) - 4.0) < 0.8 else "k_tarp"
+    return None
+
+def kit_stripes(x, y, z):
+    if not 1.8 <= abs(y) <= 5.4:
+        return None
+    return "k_stripe" if body(x, y, z) == "paint" else None
+
+KITS = {"bull_bar": (kit_bull_bar, 21), "spoiler": (kit_spoiler, 23), "roof_rack": (kit_roof_rack, 28), "stripes": (kit_stripes, 21)}
+
+def kit_frame(i, name):
+    """only the kit's own pixels, as seen on the whole car"""
+    fn, zmax = KITS[name]
+    a = i * math.tau / DIRS
+    full = cast(a, [fn, body, wheel], zmax)
+    img = Image.new("RGBA", (FW, FH))
+    mine = {k: g for k, g in full.items() if g[0].startswith("k_")}
+    for k, (m, s) in mine.items():
+        img.putpixel(k, colour(m, s, *k))
+    if name != "stripes":                              # dark edge where it meets the air or the paint under it
+        for (x, y) in mine:
+            for k in ((x, y + 1), (x + 1, y), (x - 1, y), (x, y - 1)):
+                if k in mine or not (0 <= k[0] < FW and 0 <= k[1] < FH):
+                    continue
+                if k not in full or k[1] >= y:
+                    img.putpixel(k, OUT)
+    return img
+
+def render_kit(name):
+    global FH, CY
+    FH, CY = TALL                                      # the wing and rack stand above the sedan's own frame
+    sheet = Image.new("RGBA", (FW * COLS, FH * (DIRS // COLS)))
+    for i in range(DIRS):
+        sheet.paste(kit_frame(i, name), ((i % COLS) * FW, (i // COLS) * FH))
+    sheet.save(os.path.join(SPR, "car_kit_%s.png" % name))
+    print("wrote car_kit_%s.png" % name)
+
 # name: (body fn, wheel fn, shadow half length, highest voxel)
 STYLES = {
     "pickup": (pickup_body, wheels_at(19.0), 32, 24),
@@ -278,6 +348,16 @@ COL = {  # (top, lit side, shaded side)
     "badge": [(255, 220, 92), (240, 190, 56), (184, 138, 40)],
     "barred": [(255, 128, 104), (236, 52, 48), (164, 30, 40)],
     "barblue": [(128, 190, 255), (52, 116, 238), (32, 70, 170)],
+    "k_bar": [(232, 236, 244), (176, 182, 196), (112, 118, 134)],
+    "k_dark": [(96, 92, 104), (70, 66, 78), (48, 44, 56)],
+    "k_wing": [(74, 70, 84), (54, 50, 64), (38, 34, 46)],
+    "k_lip": [(250, 196, 62), (226, 164, 40), (172, 118, 32)],
+    "k_can": [(232, 90, 62), (192, 58, 42), (136, 38, 34)],
+    "k_candark": [(168, 50, 38), (140, 40, 34), (104, 30, 30)],
+    "k_chrome": [(214, 216, 222), (178, 180, 190), (126, 128, 140)],
+    "k_tarp": [(138, 168, 92), (106, 136, 70), (74, 98, 54)],
+    "k_strap": [(214, 176, 112), (178, 140, 84), (132, 100, 62)],
+    "k_stripe": [(255, 252, 238), (234, 228, 208), (178, 172, 164)],
 }
 
 def cast(angle, parts, zmax=21):
@@ -403,8 +483,11 @@ def render(style):
         print("wrote", "%s_%s.png" % (prefix, layer))
 
 def main():
-    for style in sys.argv[1:] or ["sedan"] + list(STYLES):
-        render(style)
+    for name in sys.argv[1:] or ["sedan"] + list(STYLES) + ["kit_" + k for k in KITS]:
+        if name.startswith("kit_"):
+            render_kit(name[4:])
+        else:
+            render(name)
 
 if __name__ == "__main__":
     main()

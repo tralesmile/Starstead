@@ -33,6 +33,16 @@ const BAND := 24.0           # half-width of the strip along the route that coun
 const LOOK := 260.0          # how far down its route a driver looks
 const STEP := 8.0
 const SPAWN_CLEAR := 150.0   # no new car this close to another
+# going round a vehicle left in the lane (anything in `obstacles`: it is not queueing, so it will not move on its own)
+const PARK_GAP := 112.0      # drivers stand further back from it than in a queue, leaving room to pull out
+const PASS_PATIENCE := 3.5   # s stood behind it before looking for a way round
+const PASS_RAMP := 70.0      # px of travel to swing fully across (and again to swing back)
+const PASS_TAIL := 66.0      # stay out until the car's centre is this far past it
+const PASS_SPEED := 48.0
+const PASS_MIN_GAP := 88.0   # any closer and there is no room to pull out
+const PASS_WATCH := 200.0    # road that must also be clear beyond the swing back in (oncoming traffic)
+const AVE_PASS := 40.0       # out to the other avenue lane
+const STREET_PASS := 32.0    # out into an empty stretch of a parking row
 
 static func _turn_points(corner: Vector2, from_dir: Vector2, to_dir: Vector2) -> PackedVector2Array:
 	## A rounded corner: quadratic curve from TURN_R before the corner to TURN_R after it.
@@ -117,6 +127,30 @@ static func stop_speed(dist: float, brake: float = BRAKE) -> float:
 static func stop_dist(speed: float, brake: float = BRAKE) -> float:
 	return speed * speed / (2.0 * brake)
 
+# --- going round ---
+
+static func pass_ease(u: float) -> float:
+	var t := clampf(u, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+## Sideways distance from the route at distance s under a passing plan {s0, s1, off} ({} = none).
+## Positive is to the driver's right. Swings out from s0 and back in from s1.
+static func lateral(plan: Dictionary, s: float) -> float:
+	if plan.is_empty():
+		return 0.0
+	return float(plan["off"]) * pass_ease((s - float(plan["s0"])) / PASS_RAMP) * (1.0 - pass_ease((s - float(plan["s1"])) / PASS_RAMP))
+
+static func on_road(at: Vector2) -> bool:
+	## Is a car centred here fully enough on the asphalt (14 px in from the edge of a street or the avenue)?
+	var roads: Array = [CityModel.AVENUE]
+	roads.append_array(CityModel.STREETS)
+	for r in roads:
+		var box := Rect2(Vector2(r.position) * CELL, Vector2(r.size) * CELL)
+		var avenue: bool = r == CityModel.AVENUE
+		if box.grow_individual(-14.0 if avenue else 0.0, 0.0 if avenue else -14.0, -14.0 if avenue else 0.0, 0.0 if avenue else -14.0).has_point(at):
+			return true
+	return false
+
 ## One step toward `cruise` with `dist` px of road left before the car must be standing (INF = open road).
 ## Returns {speed, move}: never moves past the stop point unless even HARD_BRAKE cannot hold it.
 static func drive(speed: float, cruise: float, dist: float, delta: float) -> Dictionary:
@@ -189,7 +223,7 @@ func spawn(id: int, route: int, s: float, cruise: float, style: String, avoid: A
 		if box.grow(60.0).has_point(at):
 			return {}
 	var car := {"id": id, "route": route, "s": s, "speed": cruise, "cruise": cruise, "pos": at, "heading": p["heading"],
-		"blocked": 0.0, "why": "", "stall": 0.0, "style": style}
+		"blocked": 0.0, "why": "", "stall": 0.0, "style": style, "pass": {}}
 	if _limit(car, [], [])["dist"] < stop_dist(cruise):
 		car["speed"] = 0.0   # born next to a line: start from rest rather than skid over it
 	cars.append(car)
@@ -215,15 +249,22 @@ static func zebra_busy(rect: Rect2, people: Array) -> bool:
 func _limit(car: Dictionary, people: Array, obstacles: Array) -> Dictionary:
 	var best := INF
 	var why := ""
-	var others: Array = obstacles.duplicate()
+	var plan: Dictionary = car.get("pass", {})
+	var others: Array = []
 	for c in cars:
-		if c["id"] != car["id"]:
+		# while out passing, oncoming drivers give way to us: two cars each waiting for the other never move
+		if c["id"] != car["id"] and not (not plan.is_empty() and Vector2.from_angle(float(c["heading"])).dot(Vector2.from_angle(float(car["heading"]))) < -0.5):
 			others.append(c["pos"])
-	var gap := path_gap(int(car["route"]), float(car["s"]), others)
+	var gap := path_gap(int(car["route"]), float(car["s"]), others, plan)
 	if gap - CAR_GAP < best:
 		best = gap - CAR_GAP
 		why = "car"
-	var pgap := path_gap(int(car["route"]), float(car["s"]), people)
+	var ogap := path_gap(int(car["route"]), float(car["s"]), _in_the_way(plan, obstacles), plan)
+	if ogap - PARK_GAP < best:
+		# already inside the standing gap (it appeared close ahead): stop where we are
+		best = maxf(ogap - PARK_GAP, minf(ogap - CAR_GAP, 0.0))
+		why = "car"
+	var pgap := path_gap(int(car["route"]), float(car["s"]), people, plan)
 	if pgap - PERSON_GAP < best:
 		best = pgap - PERSON_GAP
 		why = "person"
@@ -250,6 +291,71 @@ func _limit(car: Dictionary, people: Array, obstacles: Array) -> Dictionary:
 		best = d
 		why = "junction"
 	return {"dist": best, "why": why}
+
+## The obstacles a driver still has to stop for: not the one the plan is taking it round (while it stays put).
+static func _in_the_way(plan: Dictionary, obstacles: Array) -> Array:
+	if plan.is_empty():
+		return obstacles
+	var out: Array = []
+	for q in obstacles:
+		if (q as Vector2).distance_to(plan["skip"]) > 24.0:
+			out.append(q)
+	return out
+
+## A way round the obstacle `ogap` px down this car's route, or {}. Tries the left first (they keep right), then the
+## right. The whole swing must stay on asphalt, clear of junctions and corners, with nothing in or coming down it.
+func pass_plan(car: Dictionary, ogap: float, people: Array, obstacles: Array, parked: Array) -> Dictionary:
+	var ri := int(car["route"])
+	var r: Dictionary = routes[ri]
+	var s: float = car["s"]
+	if ogap < PASS_MIN_GAP or ogap > PARK_GAP + 12.0:
+		return {}
+	var at_s := s + ogap
+	var s1 := at_s + PASS_TAIL
+	var end := s1 + PASS_RAMP
+	if end > float(r["len"]) - 20.0:
+		return {}
+	for j in r["juncs"]:
+		if s < float(j["s1"]) + 20.0 and end > float(j["s0"]) - 20.0:
+			return {}
+	var turn: Vector2 = r["turn"]
+	if turn.x >= 0.0 and s < turn.y and end > turn.x:
+		return {}
+	var skip := Vector2.INF
+	var ahead: Vector2 = RoadTraffic.sample(r["pts"], at_s)["pos"]
+	for q in obstacles:
+		if (q as Vector2).distance_to(ahead) < skip.distance_to(ahead):
+			skip = q
+	if skip == Vector2.INF or skip.distance_to(ahead) > BAND + STEP:
+		return {}
+	var in_ave: bool = CityModel.AVENUE.has_point(Vector2i((ahead / CELL).floor()))
+	var side := AVE_PASS if in_ave else STREET_PASS
+	var block: Array = _in_the_way({"skip": skip}, obstacles)
+	block.append_array(parked)
+	block.append_array(people)
+	for c in cars:
+		if c["id"] != car["id"]:
+			block.append(c["pos"])
+	for off in [-side, side]:
+		var plan := {"s0": s, "s1": s1, "off": off, "skip": skip}
+		var ok := true
+		var d := STEP
+		while ok and d <= end - s:
+			var smp := RoadTraffic.sample(r["pts"], s + d)
+			var right: Vector2 = Vector2(smp["dir"]).orthogonal() * -1.0
+			var at: Vector2 = (smp["pos"] as Vector2) + right * lateral(plan, s + d)
+			if not on_road(at):
+				ok = false
+			elif lateral(plan, s + d) != 0.0 and at.distance_to(skip) < 28.0:
+				ok = false   # not far enough over to clear it
+			d += STEP
+		if not ok or path_gap(ri, s, block, plan, end - s + 60.0) < INF:
+			continue
+		# anything further down the far lane that could be on its way
+		if absf(lateral(plan, at_s)) > 0.0 and path_gap(ri, s, block, {"s0": s, "s1": end + PASS_WATCH, "off": off}, end - s + PASS_WATCH) < INF and in_ave:
+			continue
+		return plan
+	return {}
 
 ## Where a car waits for a junction: behind its edge, or behind the zebra just before it.
 func _junction_line(r: Dictionary, j: Dictionary) -> float:
@@ -279,21 +385,22 @@ func _can_take(car: Dictionary, j: Dictionary, people: Array, obstacles: Array) 
 
 ## Distance along the car's own route to the nearest of `list` standing in its path (INF when clear). Following the
 ## route rather than the nose means a car in a corner is not stopped by something parked straight ahead of the bonnet.
-func path_gap(route: int, s: float, list: Array) -> float:
+func path_gap(route: int, s: float, list: Array, plan: Dictionary = {}, look: float = LOOK) -> float:
 	var r: Dictionary = routes[route]
 	var here: Vector2 = RoadTraffic.sample(r["pts"], s)["pos"]
 	var near: Array = []
 	for q in list:
-		if here.distance_squared_to(q) < LOOK * LOOK + BAND * BAND:
+		if here.distance_squared_to(q) < (look + STREET_PASS + AVE_PASS) * (look + STREET_PASS + AVE_PASS):
 			near.append(q)
 	var best := INF
 	if near.is_empty():
 		return best
 	var d := STEP
-	while d <= LOOK and s + d <= float(r["len"]):
+	while d <= look and s + d <= float(r["len"]):
 		var smp := RoadTraffic.sample(r["pts"], s + d)
+		var side: Vector2 = Vector2(smp["dir"]).orthogonal() * -lateral(plan, s + d)
 		for q in near:
-			var rel: Vector2 = (q as Vector2) - (smp["pos"] as Vector2)
+			var rel: Vector2 = (q as Vector2) - ((smp["pos"] as Vector2) + side)
 			var along: float = rel.dot(smp["dir"])
 			if absf(along) <= STEP * 0.5 + 0.5 and absf(rel.cross(smp["dir"])) < BAND:
 				best = minf(best, d + along)
@@ -319,7 +426,7 @@ func _junction_step(car: Dictionary, people: Array, obstacles: Array) -> void:
 ## One frame for every car. people: positions on foot (they have right of way on zebras);
 ## obstacles: other vehicles not in this list (your car, road traffic). weather scales cruise speed.
 ## Returns the cars that reached the end of their route (already removed).
-func step(delta: float, people: Array, obstacles: Array, weather: float = 1.0) -> Array:
+func step(delta: float, people: Array, obstacles: Array, weather: float = 1.0, parked: Array = []) -> Array:
 	var gone: Array = []
 	for car in cars:
 		var r: Dictionary = routes[int(car["route"])]
@@ -331,6 +438,15 @@ func step(delta: float, people: Array, obstacles: Array, weather: float = 1.0) -
 			var s_now: float = car["s"]
 			if s_now < turn.y:
 				cruise = minf(cruise, sqrt(TURN_SPEED * TURN_SPEED + 2.0 * BRAKE * maxf(turn.x - s_now, 0.0)))
+		var plan: Dictionary = car["pass"]
+		if not plan.is_empty():
+			cruise = minf(cruise, PASS_SPEED)
+			if float(car["s"]) >= float(plan["s1"]) + PASS_RAMP:
+				car["pass"] = {}
+		elif lim["why"] == "car" and float(car["blocked"]) > PASS_PATIENCE and float(car["stall"]) <= 0.0:
+			var ogap := path_gap(int(car["route"]), float(car["s"]), obstacles)
+			if ogap < INF:
+				car["pass"] = pass_plan(car, ogap, people, obstacles, parked)
 		if float(car["stall"]) > 0.0:
 			car["stall"] = float(car["stall"]) - delta
 			car["speed"] = 0.0
@@ -341,8 +457,12 @@ func step(delta: float, people: Array, obstacles: Array, weather: float = 1.0) -
 		car["why"] = lim["why"] if float(car["speed"]) < float(car["cruise"]) * weather - 1.0 else ""
 		car["blocked"] = float(car["blocked"]) + delta if float(car["speed"]) < 3.0 else 0.0
 		var p := pose(int(car["route"]), float(car["s"]))
-		car["pos"] = p["pos"]
-		car["heading"] = p["heading"]
+		var swing: Dictionary = car["pass"]
+		var s_at: float = car["s"]
+		var along := Vector2.from_angle(float(p["heading"]))
+		var slope := (lateral(swing, s_at + 6.0) - lateral(swing, s_at - 6.0)) / 12.0
+		car["pos"] = (p["pos"] as Vector2) + along.orthogonal() * -lateral(swing, s_at)
+		car["heading"] = float(p["heading"]) + atan(slope)
 		if float(car["s"]) >= float(r["len"]) - 1.0:
 			gone.append(car)
 	for car in gone:

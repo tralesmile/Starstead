@@ -12,6 +12,7 @@ var vel := Vector2.ZERO
 var driving := false
 var fuel := VehicleMath.FUEL_MAX
 var health := VehicleMath.HEALTH_MAX
+var borrowed := false     # driving a hot-wired car: your own body kits stay on your own car
 var slip := 1.0          # slipstream factor set by the race (VehicleMath.slipstream)
 var _skid_t := 0.0
 var _prev_cap := 1.0
@@ -122,6 +123,9 @@ func _ready() -> void:
 		add_child(tl)
 		_tail.append(tl)
 
+func kits() -> Array:
+	return [] if borrowed else CarKits.fitted_list(GameState.car_kits)
+
 func can_enter() -> bool:
 	return not driving and player != null and CarBody.in_reach(player.position - position, heading)
 
@@ -163,7 +167,8 @@ func _physics_process(delta: float) -> void:
 		var st := Input.get_axis("move_left", "move_right")
 		var hb := Input.is_action_pressed("use_tool")
 		th = VehicleMath.throttle_with_fuel(th, fuel)
-		fuel = VehicleMath.fuel_after(fuel, th, delta)
+		var on := kits()
+		fuel = CarKits.fuel_after(fuel, VehicleMath.fuel_after(fuel, th, delta), on)
 		var grip_m := 1.0
 		var surf := 1.0
 		var g = world.gen if world != null and "gen" in world else null
@@ -196,7 +201,7 @@ func _physics_process(delta: float) -> void:
 				water = maxf(water, puddles.standing_water(wp))
 			grip_m *= PuddleMath.aquaplane_grip(vel.length(), water)
 			_wheel_spray(water, delta)
-		var r := VehicleMath.step(vel, heading, th, st, hb, delta, grip_m * GearModel.grip_mult(GameState.bag), GearModel.top_speed_mult(GameState.bag))
+		var r := VehicleMath.step(vel, heading, th, st, hb, delta, grip_m * GearModel.grip_mult(GameState.bag) * CarKits.grip_mult(on, vel.length()), GearModel.top_speed_mult(GameState.bag))
 		vel = (r["vel"] as Vector2).limit_length(VehicleMath.speed_cap(health) * GearModel.top_speed_mult(GameState.bag) * surf * slip)
 		heading = r["heading"]
 		if _mud > 0.0:
@@ -207,7 +212,7 @@ func _physics_process(delta: float) -> void:
 	velocity = vel
 	move_and_slide()
 	if get_slide_collision_count() > 0:
-		var dmg := VehicleMath.crash_damage(vel.length()) * GearModel.crash_mult(GameState.bag)
+		var dmg := VehicleMath.crash_damage(vel.length()) * GearModel.crash_mult(GameState.bag) * CarKits.crash_mult(kits())
 		if dmg > 0.0:
 			health = maxf(0.0, health - dmg)
 			drift.crash()
@@ -223,6 +228,7 @@ func _physics_process(delta: float) -> void:
 		heading += float(cr["spin"])   # nose shoved off the wall, no more dead stop against it
 	rotation = heading
 	_kerb_axles()
+	sprite.set_kits(kits())
 	sprite.feed(vel, heading, delta)
 	var fwd_speed := vel.dot(VehicleMath.forward(heading))
 	_braking = driving and VehicleMath.is_braking(-Input.get_axis("move_up", "move_down"), fwd_speed, Input.is_action_pressed("use_tool"))

@@ -801,5 +801,10 @@
   "price": 130,
   "stack": 1,
   "rarity": "silver"
+ },
+ "fake_plates": {
+  "name": "Fake Plates",
+  "price": 10,
+  "stack": 9
  }
 }

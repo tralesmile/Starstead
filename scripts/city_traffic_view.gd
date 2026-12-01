@@ -18,6 +18,8 @@ var cars: Dictionary = {}   # sim car id -> look {node, sprite, style, light, ta
 var rng := RandomNumberGenerator.new()
 var spawn_cd := 0.0
 var spawn_min := SPAWN_MIN   # --citytraffic-demo pulls this in
+var parked_cb := Callable()  # -> positions of the cars parked at the kerbs (they block the way round)
+var passes := 0              # how many times a driver has pulled out round a vehicle left in the lane
 var frozen := false          # QA: hold the scene
 var honks := 0
 var _serial := 100
@@ -78,10 +80,19 @@ func _process(delta: float) -> void:
 		return
 	var weather := RoadTraffic.weather_cruise(1.0, road.rain, road.fog) if road != null else 1.0
 	_crashes()
-	for gone in sim.step(delta, _people(), _obstacles(), weather):
+	var was_passing := _passing()
+	for gone in sim.step(delta, _people(), _obstacles(), weather, parked_cb.call() if parked_cb.is_valid() else []):
 		_drop(int(gone["id"]))
+	passes += maxi(0, _passing() - was_passing)
 	for c in sim.cars.duplicate():
 		_show(c, delta)
+
+func _passing() -> int:
+	var n := 0
+	for c in sim.cars:
+		if not (c["pass"] as Dictionary).is_empty():
+			n += 1
+	return n
 
 func _try_spawn() -> void:
 	var ri := rng.randi() % sim.routes.size()
@@ -89,9 +100,13 @@ func _try_spawn() -> void:
 	var at: Vector2 = sim.pose(ri, s)["pos"]
 	if at.distance_to(player.position) < spawn_min:
 		return
+	place(ri, s, _people() + _obstacles())
+
+## Puts one car on route `ri` at distance s (unless something in `avoid` is too close).
+func place(ri: int, s: float, avoid: Array = []) -> void:
 	var style := VehicleStyles.style_for(_serial + 1)
 	var cruise := RoadTraffic.cruise_speed(_serial + 1) * 0.85 * float(VehicleStyles.stats(style)["cruise"])
-	var c := sim.spawn(_serial + 1, ri, s, cruise, style, _people() + _obstacles())
+	var c := sim.spawn(_serial + 1, ri, s, cruise, style, avoid)
 	if c.is_empty():
 		return
 	_serial += 1
@@ -154,7 +169,7 @@ func clear() -> void:
 	sim.holder.clear()
 
 func debug_text() -> String:
-	var out := "city cars %d honks %d\n" % [sim.cars.size(), honks]
+	var out := "city cars %d honks %d passes %d\n" % [sim.cars.size(), honks, passes]
 	for c in sim.cars:
 		out += "  %s s%.0f sp%.0f %s blk%.1f pos%s\n" % [sim.routes[int(c["route"])]["id"], c["s"], c["speed"], c["why"], c["blocked"], (c["pos"] as Vector2).round()]
 	return out
