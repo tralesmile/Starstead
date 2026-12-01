@@ -258,6 +258,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 64 queue
+- [ ] Run 64 Phase 4 slice 3: Moon economy + greenhouse (Moon market pays more for farm goods, buildable dome greenhouse with lunar farming, oxygen tank gear) (CLAIMED 2026-12-01)
+- [ ] Run 64: split ChunkView._props / shore maths to drop the worst frame (CLAIMED 2026-12-01)
+
 ## Run 63 queue
 - [x] Run 63 Phase 4 slice 2: fly your own rocket from the pad ($150 fuel, 2 h each way, take off before 21:00; lift-off, coast and descent screens, skippable), walk Crater Marius (a 44x30 basin: lander, landing dome that refills suit air, a rift only a low-gravity leap crosses, regolith / lunar ice / ilmenite that return daily, grandmother's claim flag beyond the rift, suit air gauge with an arrow home, rescue tether at 0 air), quest Act 3 "First Light", saved (MoonModel/MoonWalk/FlightMath tested + real keys). [ ] next: Moon domes you can build, greenhouse farming, buggy racing, moon market prices (sell there), a second Moon site, oxygen tanks as gear
 - [x] Run 63: terrain generation moved to a worker thread with prefetch (ChunkStream.GenJob; main-thread generations 44 -> 3; worst frame not reliably better, noise as large as the gain). [ ] next: split ChunkView._props (worst step, ~47 ms) and the shore rectangle maths (~27 ms) so the worst frame drops
