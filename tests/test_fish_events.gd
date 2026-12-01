@@ -28,8 +28,8 @@ func test_sightings_are_rare_in_season_and_stop_once_caught() -> void:
 			ok = ok or int(s) == season
 		check(ok, "%s out of season on day %d" % [id, day])
 	check(days >= 20 and days <= 50, "sightings %d" % days)
-	check_eq(seen.size(), 4)
-	check_eq(FishEvents.for_day(_cfg(), _table(), 8, 0, ["river_king", "lantern_eel", "anvil_sturgeon", "glass_marlin"]), "")
+	check_eq(seen.size(), _cfg()["events"].size(), "every legend gets sighted")
+	check_eq(FishEvents.for_day(_cfg(), _table(), 8, 0, _cfg()["events"].keys()), "")
 
 func test_hit_needs_the_spot_and_the_hour() -> void:
 	var eel: Dictionary = _table()["lantern_eel"]

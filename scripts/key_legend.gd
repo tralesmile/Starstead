@@ -24,7 +24,7 @@ static func rows(mode: String) -> Array:
 		"car":
 			return [[move, "Steer"], [tool, "Handbrake"], [use, "Get out"], ["L", "Race laps"], map, ["F1", "Hide keys"]]
 		"mount":
-			return [[move, "Ride"], [KeyBinds.label("sprint"), "Gallop"], [use, "Dismount"], map, ["F1", "Hide keys"]]
+			return [[move, "Ride"], [KeyBinds.label("sprint"), "Gallop"], ["Space", "Jump"], [use, "Dismount"], map, ["F1", "Hide keys"]]
 		"indoors":
 			return [[move, "Walk"], [KeyBinds.label("sneak"), "Sneak"], [use, "Use / talk"], [KeyBinds.label("inventory"), "Bag"], ["F1", "Hide keys"]]
 		_:

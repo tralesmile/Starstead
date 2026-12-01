@@ -73,6 +73,8 @@ func _water_noise(wx: int, wy: int) -> bool:
 		return false
 	if IsleModel.is_land(Vector2i(wx, wy)):
 		return false
+	if CrossCountry.near_course(Vector2i(wx, wy)):
+		return false
 	if HarbourModel.is_sea(Vector2i(wx, wy)):
 		return true
 	return _n.get_noise_2d(wx, wy) < -0.14
@@ -156,6 +158,10 @@ func generate() -> void:
 					tiles[y * SIZE + x] = GRASS
 				if CircuitModel.is_track(cc):
 					tiles[y * SIZE + x] = ASPHALT
+	for y in SIZE:   # meadow cross-country loop (CrossCountry): drained to grass
+		for x in SIZE:
+			if CrossCountry.near_course(Vector2i(x + _ox, y + _oy)) and is_water(tiles[y * SIZE + x]):
+				tiles[y * SIZE + x] = GRASS + posmod(x + y, 3)
 	for rc in road_cells:
 		var ri: int = rc.y * SIZE + rc.x
 		if not is_water(tiles[ri]) and not CityModel.in_rect(Vector2i(rc.x + _ox, rc.y + _oy)) and tiles[ri] != ASPHALT:

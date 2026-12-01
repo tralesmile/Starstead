@@ -35,7 +35,8 @@ func test_sea_fish_only_in_sea() -> void:
 		check(bool(table[f].get("sea", false)), "sea pick is a sea fish " + f)
 		var l := Fishing.pick_fish(table, "deep", 1, i / 20.0, false)
 		check(not bool(table[l].get("sea", false)), "lake pick is a lake fish " + l)
-	check_eq(Fishing.legendary_for(table, "deep", {"rain": 1.0, "hour": 20.0, "caught": [], "sea": true}, 0.0), "", "no lake legend in the sea")
+	var at_sea := Fishing.legendary_for(table, "deep", {"rain": 1.0, "hour": 20.0, "caught": [], "sea": true}, 0.0)
+	check(at_sea == "" or bool(table[at_sea].get("sea", false)), "no lake legend in the sea: " + at_sea)
 
 func test_contest_days_and_rank() -> void:
 	check(HarbourModel.is_contest_day(6) and HarbourModel.is_contest_day(13) and not HarbourModel.is_contest_day(7), "every 7th day")

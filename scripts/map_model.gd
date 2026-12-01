@@ -30,6 +30,7 @@ static func pois(cave_mouth: Vector2i, hubs: Dictionary, workshop: Vector2i = Ve
 	out.append({"name": "Halden Harbour", "cell": HarbourModel.BOARD, "kind": "sea"})
 	out.append({"name": "Gull Isle (ferry)", "cell": Vector2i(IsleModel.CENTER), "kind": "sea"})
 	out.append({"name": "Race Circuit", "cell": CircuitModel.START_CELL, "kind": "race"})
+	out.append({"name": "Cross-country", "cell": CrossCountry.CENTRE_CELL + Vector2i(0, -9), "kind": "race"})
 	if cave_mouth.x != RoadNet.NO_CELL:
 		out.append({"name": "Mine", "cell": cave_mouth, "kind": "cave"})
 	for id in ["vance", "farmland", "lumber"]:

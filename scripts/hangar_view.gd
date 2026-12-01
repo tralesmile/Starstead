@@ -1,23 +1,29 @@
 class_name HangarView
 extends CanvasLayer
-## Overlay for the Vance hangar break-in (rules in HangarHeist). Move with the move keys, Ctrl sneaks, hold E at a case
-## to crack it, walk out through the door (bottom) to bank the loot. Cameras sweep red cones; a full meter = alarm.
+## Overlay for the Vance hangar break-in (rules in HangarHeist, raid state in HangarRun, foot guard in HangarGuard).
+## Move with the move keys, Ctrl sneaks, hold E at a case to crack it or behind the guard to lift his keycard, walk out through the door (bottom) to bank the loot. Cameras sweep red cones; a full meter = alarm.
 
 signal finished(result: Dictionary)   # {alarm, opened: Array, cash, items: Array}
 
 var canvas: Control
-var t := 0.0
-var pos := Vector2.ZERO
-var meter := 0.0
-var opened: Array = []
-var crack := 0.0
-var crack_idx := -1
-var alarm := false
+var run := HangarRun.new()
+var opened: Array:   # screenshot helper writes this
+	get:
+		return run.opened
+	set(v):
+		run.opened = v
 var alarm_t := 0.0
 var done := false
 var sneaking := false
+var moving := false
+var facing := PI * 1.5    # player heading (rad), starts looking into the room
+var walked := 0.0
 var demo_pos := Vector2(-1, -1)   # screenshot helper
+var demo_lift := false            # screenshot helper: shadow the guard and lift the card
 const SCALE := 1.0
+const GUARD_TEX := preload("res://assets/sprites/hangar_guard.png")
+const DOOR_TEX := preload("res://assets/sprites/hangar_door.png")   # frames 32x32: shut, open, partition panel
+const PLAYER_TEX := preload("res://assets/sprites/player_hd.png")
 
 func _init() -> void:
 	layer = 9
@@ -29,16 +35,14 @@ func _init() -> void:
 	visible = false
 	set_process_input(false)
 
-func open() -> void:
-	t = 0.0
-	pos = HangarHeist.entrance()
-	meter = 0.0
-	opened = []
-	crack = 0.0
-	crack_idx = -1
-	alarm = false
+func open(story_keycard: bool = false) -> void:
+	run = HangarRun.new(story_keycard)
 	alarm_t = 0.0
 	done = false
+	moving = false
+	facing = PI * 1.5
+	walked = 0.0
+	demo_lift = false
 	visible = true
 	set_process_input(true)
 
@@ -50,26 +54,25 @@ func _finish() -> void:
 	set_process_input(false)
 	var items: Array = []
 	var cash := 0
-	if not alarm:
+	if not run.alarm:
 		cash = HangarHeist.total_cash(opened)
 		for i in opened:
 			var c: Dictionary = HangarHeist.CASES[int(i)]
 			if String(c["item"]) != "":
 				items.append({"item": c["item"], "n": c["n"]})
-	finished.emit({"alarm": alarm, "opened": opened.duplicate(), "cash": cash, "items": items})
+	finished.emit({"alarm": run.alarm, "opened": opened.duplicate(), "cash": cash, "items": items})
 
 func _input(e: InputEvent) -> void:
 	if not visible:
 		return
 	get_viewport().set_input_as_handled()
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not alarm:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not run.alarm:
 		_finish()
 
 func _process(d: float) -> void:
 	if not visible:
 		return
-	t += d
-	if alarm:
+	if run.alarm:
 		alarm_t += d
 		if alarm_t > 1.6:
 			_finish()
@@ -77,39 +80,19 @@ func _process(d: float) -> void:
 		return
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	sneaking = Input.is_action_pressed("sneak")
-	var sp := 60.0 if sneaking else 105.0
-	var np := pos + v * sp * d
-	var bounds := Rect2(10, 14, HangarHeist.W * 32.0 - 20.0, HangarHeist.H * 32.0 + 6.0 - 14.0)
-	np.x = clampf(np.x, bounds.position.x, bounds.end.x)
-	np.y = clampf(np.y, bounds.position.y, bounds.end.y + 4.0)
-	if np.y > HangarHeist.H * 32.0 - 10.0 and absf(np.x - (HangarHeist.DOOR_X + 0.5) * 32.0) > 24.0:
-		np.y = HangarHeist.H * 32.0 - 10.0
-	var feet := Rect2(np - Vector2(6, 4), Vector2(12, 8))
-	for r in HangarHeist.crate_rects():
-		if r.intersects(feet):
-			np = pos
-			break
-	pos = np
-	if demo_pos.x >= 0.0:
-		pos = demo_pos
-	meter = HangarHeist.step_meter(meter, HangarHeist.seen(t, pos), sneaking, d)
-	if meter >= 1.0:
-		alarm = true
-		canvas.queue_redraw()
-		return
-	var ci := HangarHeist.case_near(pos)
-	if KeyBinds.down("interact") and ci >= 0 and not (ci in opened):
-		if crack_idx != ci:
-			crack_idx = ci
-			crack = 0.0
-		crack += d
-		if crack >= HangarHeist.CRACK_TIME:
-			opened.append(ci)
-			crack = 0.0
-			crack_idx = -1
-	else:
-		crack = maxf(crack - d * 2.0, 0.0)
-	if HangarHeist.at_door(pos) and v.y > 0.1:
+	var before := run.pos
+	var holding := KeyBinds.down("interact")
+	if demo_lift:
+		var g := HangarGuard.state(run.t + d)
+		demo_pos = Vector2(g["pos"]) - Vector2.from_angle(float(g["facing"])) * 22.0
+		facing = float(g["facing"])
+		holding = not run.has_card
+	run.step(d, v, sneaking, holding, demo_pos)
+	moving = run.pos.distance_to(before) > 0.01
+	if v.length() > 0.1:
+		facing = v.angle()
+	walked = walked + run.pos.distance_to(before) if moving else 0.0
+	if run.left:
 		_finish()
 	canvas.queue_redraw()
 
@@ -150,10 +133,11 @@ func _draw_all() -> void:
 		c.draw_rect(rc.grow(-3), Color(0.8, 0.85, 0.95) if not done_c else Color(0.35, 0.35, 0.38), false, 1.0)
 		if not done_c:
 			c.draw_rect(Rect2(rc.position + Vector2(13, 11), Vector2(6, 8)), Color(0.95, 0.8, 0.2))
+	_draw_partition_side(o)
 	# camera cones
 	for i in HangarHeist.CAMS.size():
 		var cam: Dictionary = HangarHeist.CAMS[i]
-		var a := HangarHeist.cam_angle(i, t)
+		var a := HangarHeist.cam_angle(i, run.t)
 		var half := float(cam["fov"]) * 0.5
 		var pivot: Vector2 = o + Vector2(cam["pos"])
 		var pts := PackedVector2Array([pivot])
@@ -176,28 +160,91 @@ func _draw_all() -> void:
 					break
 				s += 4.0
 			pts.append(pivot + dir * len_px)
-		var tint := Color(1.0, 0.15, 0.1, 0.20 + (0.15 if alarm else 0.0))
+		var tint := Color(1.0, 0.15, 0.1, 0.20 + (0.15 if run.alarm else 0.0))
 		c.draw_colored_polygon(pts, tint)
 		c.draw_circle(pivot, 5.0, Color(0.15, 0.15, 0.18))
-		c.draw_circle(pivot + Vector2.from_angle(a) * 3.0, 2.5, Color(1.0, 0.25, 0.2) if int(t * 2.0) % 2 == 0 else Color(0.6, 0.1, 0.1))
-	# player
-	var pp := o + pos
-	c.draw_rect(Rect2(pp + Vector2(-7, 4), Vector2(14, 4)), Color(0, 0, 0, 0.35))
-	c.draw_rect(Rect2(pp + Vector2(-5, -10), Vector2(10, 12)), Color(0.2, 0.22, 0.3) if sneaking else Color(0.25, 0.3, 0.42))
-	c.draw_rect(Rect2(pp + Vector2(-4, -16), Vector2(8, 7)), Color(0.9, 0.72, 0.55))
-	c.draw_rect(Rect2(pp + Vector2(-4, -17), Vector2(8, 3)), Color(0.3, 0.2, 0.1))
+		c.draw_circle(pivot + Vector2.from_angle(a) * 3.0, 2.5, Color(1.0, 0.25, 0.2) if int(run.t * 2.0) % 2 == 0 else Color(0.6, 0.1, 0.1))
+	_draw_guard_cone(o)
+	# people and the partition front, back to front
+	var gs := HangarGuard.state(run.t)
+	var order: Array = [[run.pos.y, "player"], [Vector2(gs["pos"]).y, "guard"], [HangarHeist.CAGE_DOOR.end.y, "cage"]]
+	order.sort_custom(func(a, b): return a[0] < b[0])
+	for item in order:
+		match item[1]:
+			"player":
+				var tint := Color(0.62, 0.66, 0.85) if sneaking else Color.WHITE
+				_draw_person(PLAYER_TEX, o + run.pos, HangarGuard.dir_row(facing), moving, walked, tint)
+			"guard":
+				_draw_person(GUARD_TEX, o + Vector2(gs["pos"]), HangarGuard.dir_row(float(gs["facing"])), bool(gs["walking"]), float(gs["walked"]), Color.WHITE)
+				if not run.has_card:   # the card he wears glints so the player knows what to take
+					if int(run.t * 3.0) % 3 == 0:
+						c.draw_rect(Rect2(o + Vector2(gs["pos"]) + Vector2(5, -13), Vector2(2, 2)), Color(1.0, 0.95, 0.5))
+			"cage":
+				_draw_partition_front(o)
+	var pp := o + run.pos
 	# HUD
 	var font := ThemeDB.fallback_font
 	c.draw_string(font, o + Vector2(0, -34), "VANCE HANGAR   cases %d/3   $%d" % [opened.size(), HangarHeist.total_cash(opened)], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.85, 0.5))
 	c.draw_string(font, o + Vector2(0, H + 20), "Move: walk (%s sneaks)   Hold %s: crack a case   Door: leave and bank the loot   Esc: leave" % [KeyBinds.label("sneak"), KeyBinds.label("interact")], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.8, 0.8, 0.85))
+	var card_text := "Keycard: yes" if run.has_card else "Keycard: no"
+	c.draw_string(font, o + Vector2(W - 200, -34), card_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.6, 0.95, 0.6) if run.has_card else Color(0.75, 0.75, 0.8))
+	var hint := run.hint(sneaking)
+	if hint != "":
+		var line := KeyBinds.fill(hint)
+		var tw := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var at := o + Vector2((W - tw) * 0.5, H - 14.0)
+		c.draw_rect(Rect2(at + Vector2(-5, -11), Vector2(tw + 10, 15)), Color(0.05, 0.05, 0.08, 0.85))
+		c.draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.6))
 	var mb := Rect2(o + Vector2(W - 110, -36), Vector2(110, 8))
 	c.draw_rect(mb, Color(0.1, 0.1, 0.12))
-	c.draw_rect(Rect2(mb.position, Vector2(mb.size.x * meter, 8)), Color(1.0, 0.3 + (1.0 - meter) * 0.5, 0.1))
+	c.draw_rect(Rect2(mb.position, Vector2(mb.size.x * run.meter, 8)), Color(1.0, 0.3 + (1.0 - run.meter) * 0.5, 0.1))
 	c.draw_rect(mb, Color(0.9, 0.9, 0.9), false, 1.0)
-	if crack_idx >= 0:
-		var bar := Rect2(pp + Vector2(-16, -26), Vector2(32, 5))
+	if run.lifting():
+		var lb := Rect2(pp + Vector2(-16, -44), Vector2(32, 5))
+		c.draw_rect(lb, Color(0.1, 0.1, 0.1))
+		c.draw_rect(Rect2(lb.position, Vector2(lb.size.x * clampf(run.lift / HangarGuard.LIFT_TIME, 0.0, 1.0), 5)), Color(1.0, 0.85, 0.3))
+	if run.crack_idx >= 0:
+		var bar := Rect2(pp + Vector2(-16, -44), Vector2(32, 5))
 		c.draw_rect(bar, Color(0.1, 0.1, 0.1))
-		c.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(crack / HangarHeist.CRACK_TIME, 0.0, 1.0), 5)), Color(0.4, 0.9, 0.4))
-	if alarm:
+		c.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(run.crack / HangarHeist.CRACK_TIME, 0.0, 1.0), 5)), Color(0.4, 0.9, 0.4))
+	if run.alarm:
 		c.draw_rect(Rect2(Vector2.ZERO, vs), Color(1, 0.1, 0.05, 0.18 + 0.12 * sin(alarm_t * 14.0)))
 		c.draw_string(font, o + Vector2(W * 0.5 - 90, H * 0.5), "ALARM! Guards are coming", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.9, 0.9))
+
+func _draw_person(tex: Texture2D, feet: Vector2, row: int, walking: bool, dist: float, tint: Color) -> void:
+	## 32x48 frames, columns 0 idle and 1..6 walk; feet sit 2 px above the frame's bottom.
+	var col := 1 + int(dist / 7.0) % 6 if walking else 0
+	var at := (feet + Vector2(-16, -42)).round()
+	canvas.draw_rect(Rect2(feet + Vector2(-8, 2), Vector2(16, 4)), Color(0, 0, 0, 0.35))
+	canvas.draw_texture_rect_region(tex, Rect2(at, Vector2(32, 48)), Rect2(col * 32, row * 48, 32, 48), tint)
+
+func _draw_guard_cone(o: Vector2) -> void:
+	var gs := HangarGuard.state(run.t)
+	var from: Vector2 = gs["pos"]
+	var a := float(gs["facing"])
+	var pts := PackedVector2Array([o + from])
+	for k in 13:
+		var dir := Vector2.from_angle(a - HangarGuard.FOV * 0.5 + HangarGuard.FOV * float(k) / 12.0)
+		var s := 4.0
+		while s < HangarGuard.RANGE:
+			var q := from + dir * (s + 3.0)
+			if HangarHeist.guard_blocked(from, q, run.door_open) or q.x < 0.0 or q.x > HangarHeist.W * 32.0 or q.y < 0.0 or q.y > HangarHeist.H * 32.0:
+				break
+			s += 3.0
+		pts.append(o + from + dir * s)
+	canvas.draw_colored_polygon(pts, Color(1.0, 0.75, 0.15, 0.25 + (0.15 if run.alarm else 0.0)))
+
+func _draw_partition_side(o: Vector2) -> void:
+	var r: Rect2 = HangarHeist.CAGE_WALLS[0]
+	var rr := Rect2(o + r.position + Vector2(0, -12), r.size + Vector2(0, 6))
+	canvas.draw_rect(rr, Color(0.36, 0.41, 0.49))
+	canvas.draw_rect(Rect2(rr.position, Vector2(2, rr.size.y)), Color(0.58, 0.65, 0.74))
+	canvas.draw_rect(rr, Color(0.07, 0.08, 0.11), false, 1.0)
+	for k in 6:   # posts, so it reads as a partition seen edge-on
+		canvas.draw_rect(Rect2(rr.position + Vector2(-1, k * 20.0), Vector2(r.size.x + 2, 3)), Color(0.07, 0.08, 0.11))
+
+func _draw_partition_front(o: Vector2) -> void:
+	var top := HangarHeist.CAGE_DOOR.end.y - 32.0
+	for x in [0.0, 64.0]:
+		canvas.draw_texture_rect_region(DOOR_TEX, Rect2(o + Vector2(x, top), Vector2(32, 32)), Rect2(64, 0, 32, 32))
+	canvas.draw_texture_rect_region(DOOR_TEX, Rect2(o + Vector2(32, top), Vector2(32, 32)), Rect2(32 if run.door_open else 0, 0, 32, 32))

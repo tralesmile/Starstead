@@ -31,6 +31,7 @@ var smoke: SmokeView
 var robbery: RobberyView
 var combat: CombatView
 var animals: AnimalView
+var xc: CrossCountryView
 var bow: BowView
 var cursor: CursorView
 var rod_charging := false
@@ -299,12 +300,29 @@ func _ready() -> void:
 	animals.car = car
 	yard_dogs.car = car
 	world.add_child(animals)
+	xc = CrossCountryView.new()
+	xc.setup(world, player, animals, self)
+	xc.message.connect(_say)
+	xc.sound.connect(func(n: String): sfx_director.play(n))
+	add_child(xc)
+	animals.hopped.connect(func():
+		ambient.puff(player.position + Vector2(0, 4), 5, 70.0)
+		sfx_director.play("swing", 0.5, 0.75))
+	animals.landed.connect(func():
+		ambient.puff(player.position + Vector2(0, 4), 9, 100.0)
+		player.shake(1.2, 0.12)
+		sfx_director.play("step_grass", 1.0, 0.7))
 	world.chunk_built.connect(func(ch: Vector2i) -> void: animals.populate_chunk(ch, String(world.stream.region_at(ch).get("id", "")), world.stream, GameState.clock.day))
 	world.chunk_dropped.connect(func(_ch: Vector2i) -> void: animals.drop_far(player.position))
 	bow = BowView.new()
 	bow.player = player
 	bow.animals = animals
 	bow.solid_cb = func(c: Vector2i) -> bool: return GameState.nodes.is_solid(c) or (GameState.build.placed.has(c) and GameState.build.defs[GameState.build.placed[c]].solid)
+	bow.water_cb = func(at: Vector2) -> bool:
+		var c := Vector2i((at / 32.0).floor())
+		if _indoors() or c in world.gen.dock or world.gen.has_bridge(c) or IsleModel.is_jetty(c) or HarbourModel.is_quay(c):
+			return false   # (rooms and mines lie off the map, where the sdf reads as deep water)
+		return BowMath.in_water(at, func(k: Vector2i) -> float: return world.gen.sdf_at(k.x, k.y))
 	bow.message.connect(_say)
 	world.add_child(bow)
 	combat = CombatView.new()
@@ -865,7 +883,9 @@ func _process(delta: float) -> void:
 	if prompt.text == "" and not shop.visible and not an_near.is_empty():
 		prompt.text = animals.prompt_for(an_near)
 	if animals.riding != null:
-		prompt.text = "{interact}: Dismount"
+		prompt.text = "{interact}: Dismount    Space: Jump"
+	if xc.prompt() != "" and not _indoors() and not car.driving:
+		prompt.text = xc.prompt()
 	if prompt.text == "" and not _indoors() and not shop.visible and not car.driving and animals.riding == null:
 		prompt.text = WorldHints.text(self)
 	if prompt.text == "" and not _indoors() and not shop.visible:
@@ -1119,8 +1139,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if car.driving:
 		return  # hands on the wheel: no tools
+	if animals.riding != null and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_SPACE:
+		animals.hop()   # Space jumps in the saddle ({interact} still dismounts)
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("interact") and animals.riding != null:
-		animals.dismount()
+		if not xc.interact():
+			animals.dismount()
 		return
 	if e.is_action_pressed("interact") and not _indoors() and not car.driving and animals.riding == null and not bus_stops.near().is_empty():
 		_open_bus(bus_stops.near())
@@ -1202,7 +1227,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.move_v = Vector2.ZERO
 			player.set_physics_process(false)
 			GameState.hangar_day = hd
-			hangar.open()
+			hangar.open(GameState.story.done.has(VanceYard.OPEN_STEP))   # the story keycard opens the partition
 			return
 		if it.get("kind", "") == "rocket":
 			_say("Your seat on the Vance rocket is waiting. The Moon (Act 3) is not built yet." if VanceYard.gate_open(GameState.story.done) else "Half-built, white and red, scaffolding up one side. Grandmother beat this to the Moon?")
@@ -1509,9 +1534,7 @@ func _start_fish_event() -> void:
 	event_fish = FishEvents.for_day(fish_events, fish_table, GameState.clock.day, GameState.clock.season(), caught)
 	var spot := Vector2i(-1, -1)
 	if event_fish != "":
-		var sea := bool(fish_table[event_fish].get("sea", false))
-		var from: Vector2i = HarbourModel.HEAD.position + Vector2i(HarbourModel.HEAD.size.x / 2, 6) if sea else (world.gen.dock[1] if world.gen.dock.size() > 1 else Vector2i(32, 32))
-		spot = FishEvents.find_spot(from, func(c: Vector2i) -> float: return world.gen.sdf_at(c.x, c.y), 40, -1.5, 0 if sea else 6)
+		spot = FishEvents.spot_for(fish_table[event_fish], world.gen.dock, func(c: Vector2i) -> float: return world.gen.sdf_at(c.x, c.y))
 		_say(String(fish_events["events"][event_fish]))
 		toast_t = 8.0
 	fish_event_view.show_at(spot)

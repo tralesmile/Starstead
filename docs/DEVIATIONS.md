@@ -46,3 +46,7 @@
 2026-11-30 | Run 56: the chase tests forced two balance choices in the smoke slice: a shorter throw, and an officer who lost you in smoke must get within 150 px (not 220) to spot you again | Kept both; hands-on check listed in PLAYTEST.md
 2026-12-01 | Run 57: there was no existing rule that made a stolen car risky to drive, so fake plates alone would have done nothing | Added gentle officer recognition (150 px, 1.5 s, capped at 2 stars); hands-on check listed in PLAYTEST.md
 2026-12-01 | Run 57: drivers can only pass where about 290 px of road is clear of crossroads and corners, so on some short avenue blocks they still queue | Kept the safe rule and noted it in PLAN.md
+2026-12-01 | Run 58: in the saddle Space used to dismount (it is the second Use key) | Space now jumps while riding; E still dismounts, and the prompt and key legend say so
+2026-12-01 | Run 58: no fully dry spot for the cross-country loop existed in the farmland | The loop's corridor is drained to grass in WorldGen and its props cleared (one southern chunk's layout changes)
+2026-12-01 | Run 58: the game cannot tell whether the rocket seat came from the keycard or the $5000 ticket | Either one opens the hangar cage; noted in PLAN.md
+2026-12-01 | Run 58: the arrow subagent chained git status onto a read against its brief; the command was denied | It re-read with the Read tool; no git change was made

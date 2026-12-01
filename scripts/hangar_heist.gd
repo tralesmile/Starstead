@@ -3,7 +3,8 @@ extends RefCounted
 ## Pure rules for the Vance hangar break-in (Act 2 finale heist): a 14x9-cell room guarded by three sweeping
 ## security cameras. Standing in a camera cone (not hidden behind crates) fills the detection meter; full = the
 ## alarm trips and you are thrown out empty-handed with heat. Crack the three cases (hold E) and walk out the door
-## to bank the loot. One raid per week.
+## to bank the loot. One raid per week. A foot guard (HangarGuard) also patrols, and the richest case is behind a
+## keycard door; HangarRun is the state of one raid.
 
 const W := 14
 const H := 9
@@ -26,6 +27,13 @@ const CAMS := [
 	{"pos": Vector2(7.0 * CELL, 0.2 * CELL), "mid": 1.57, "amp": 0.75, "period": 5.0, "phase": 3.1, "range": 250.0, "fov": 0.6},
 ]
 const DOOR_X := 6
+const WALK_SPEED := 105.0
+const SNEAK_SPEED := 60.0
+## The richest case sits in a partitioned corner (top left) behind a keycard door in its lower wall.
+const LOCKED_CASE := 0
+const CAGE := Rect2(0, 0, 96, 96)                # inside of the partition (px)
+const CAGE_WALLS := [Rect2(96, 0, 6, 102), Rect2(0, 96, 32, 6), Rect2(64, 96, 32, 6)]
+const CAGE_DOOR := Rect2(32, 96, 32, 6)
 
 static func ready(last_day: int, day: int) -> bool:
 	return last_day < 0 or day - last_day >= COOLDOWN_DAYS
@@ -87,10 +95,53 @@ static func step_meter(meter: float, in_cone: bool, sneaking: bool, delta: float
 		return clampf(meter + (SNEAK_RATE if sneaking else DETECT_RATE) * delta, 0.0, 1.0)
 	return clampf(meter - DECAY_RATE * delta, 0.0, 1.0)
 
+static func walls(door_open: bool) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for r in CAGE_WALLS:
+		out.append(r)
+	if not door_open:
+		out.append(CAGE_DOOR)
+	return out
+
+static func solids(door_open: bool) -> Array[Rect2]:
+	var out := crate_rects()
+	out.append_array(walls(door_open))
+	return out
+
+static func guard_blocked(from: Vector2, to: Vector2, door_open: bool) -> bool:
+	## The guard is at eye level: crates, the partition and its shut door all block him.
+	if hidden(from, to):
+		return true
+	for r in walls(door_open):
+		if _seg_hits(from, to, r):
+			return true
+	return false
+
+static func in_cage(p: Vector2) -> bool:
+	return CAGE.has_point(p)
+
+static func at_partition_door(p: Vector2) -> bool:
+	return p.distance_to(CAGE_DOOR.get_center()) < 22.0
+
+static func move(pos: Vector2, v: Vector2, speed: float, delta: float, door_open: bool) -> Vector2:
+	var np := pos + v * speed * delta
+	var bounds := Rect2(10, 14, W * CELL - 20.0, H * CELL + 6.0 - 14.0)
+	np.x = clampf(np.x, bounds.position.x, bounds.end.x)
+	np.y = clampf(np.y, bounds.position.y, bounds.end.y + 4.0)
+	if np.y > H * CELL - 10.0 and absf(np.x - (DOOR_X + 0.5) * CELL) > 24.0:
+		np.y = H * CELL - 10.0
+	var feet := Rect2(np - Vector2(6, 4), Vector2(12, 8))
+	for r in solids(door_open):
+		if r.intersects(feet):
+			return pos
+	return np
+
 static func case_near(p: Vector2) -> int:
 	var best := -1
 	var bd := 44.0
 	for i in CASES.size():
+		if i == LOCKED_CASE and not in_cage(p):
+			continue   # no reaching through the partition
 		var d := p.distance_to((Vector2(CASES[i]["cell"]) + Vector2(0.5, 1.0)) * CELL)
 		if d < bd:
 			bd = d

@@ -69,7 +69,7 @@ static func wind_accel(rain: float, angle: float) -> Vector2:
 
 static func launch(origin: Vector2, dir: Vector2, power: float) -> Dictionary:
 	var d := dir.normalized() if dir.length() > 0.001 else Vector2.DOWN
-	return {"pos": origin, "vel": d * speed(power), "flown": 0.0, "reach": reach(power), "dmg": damage(power), "done": false}
+	return {"pos": origin, "vel": d * speed(power), "flown": 0.0, "reach": reach(power), "dmg": damage(power), "power": power, "done": false}
 
 static func step(a: Dictionary, wind: Vector2, dt: float) -> Dictionary:
 	## One physics step; returns the new arrow state (the input is not changed).
@@ -95,6 +95,16 @@ static func hits(from: Vector2, to: Vector2, target: Vector2, radius: float = HI
 static func spark_point(travel: Vector2, centre: Vector2, radius: float = 8.0) -> Vector2:
 	## Where an arrow flying along `travel` meets a body drawn round `centre`: the edge it came in through.
 	return centre - travel.normalized() * radius
+
+static func in_water(px: Vector2, sdf: Callable) -> bool:
+	## Open water under a world point. `sdf` is (cell) -> signed shore distance (water < 0), blended between cell
+	## centres the way the ground shader samples it, so the splash starts where the water is drawn.
+	var g := px / 32.0 - Vector2(0.5, 0.5)
+	var c := Vector2i(floori(g.x), floori(g.y))
+	var f := g - Vector2(c)
+	var top := lerpf(float(sdf.call(c)), float(sdf.call(c + Vector2i(1, 0))), f.x)
+	var low := lerpf(float(sdf.call(c + Vector2i(0, 1))), float(sdf.call(c + Vector2i(1, 1))), f.x)
+	return lerpf(top, low, f.y) < 0.0
 
 static func lift(a: Dictionary) -> float:
 	## Drawn height above the ground shadow: level for most of the flight, dropping over the last third.

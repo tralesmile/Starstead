@@ -10,7 +10,7 @@ const VARIANTS := {"step_grass": 3, "step_path": 3, "step_wood": 3, "step_snow":
 const DEFAULT_INTERVAL := 0.05
 const MIN_INTERVAL := {
 	"step_grass": 0.16, "step_path": 0.16, "step_wood": 0.16, "step_snow": 0.16, "step_wet": 0.16,
-	"chop": 0.1, "mine": 0.1, "tree_fall": 0.5, "water_pour": 0.4, "splash": 0.15, "pickup": 0.06, "coin": 0.08,
+	"chop": 0.1, "mine": 0.1, "tree_fall": 0.5, "water_pour": 0.4, "splash": 0.15, "plop": 0.08, "pickup": 0.06, "coin": 0.08,
 	"bow_draw": 0.3, "error": 0.25, "ship_horn": 2.0}
 const NO_JITTER: Array[String] = ["coin", "bow_perfect", "ui_open", "ui_close", "error", "ship_horn"]
 

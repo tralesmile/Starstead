@@ -7,6 +7,12 @@ static var hold := -1.0   # demo/QA: >= 0 freezes new bursts at this age
 var style: Dictionary = {}
 var age := 0.0
 var frozen := -1.0
+var follow: Node2D = null     # the struck body: the burst rides along with it
+var follow_off := Vector2.ZERO
+
+func stick_to(body: Node2D) -> void:
+	follow = body
+	follow_off = position - body.position
 
 static func spawn(parent: Node, at: Vector2, material: String, finisher: bool = false) -> HitSparkFx:
 	var f := HitSparkFx.new()
@@ -21,6 +27,11 @@ static func spawn(parent: Node, at: Vector2, material: String, finisher: bool = 
 	return f
 
 func _process(delta: float) -> void:
+	if follow != null:
+		if is_instance_valid(follow):
+			position = follow.position + follow_off
+		else:
+			follow = null   # the body is gone: finish where it was
 	if frozen >= 0.0:
 		return
 	age += delta

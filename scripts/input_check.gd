@@ -370,6 +370,7 @@ func _run() -> void:
 	await _neighbour_steps()
 	await _door_steps()
 	await _kit_steps()
+	await _saddle_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -377,3 +378,30 @@ func _run() -> void:
 	else:
 		printerr("SCRIPT ERROR: input check: %d of %d steps failed" % [failed, total])
 	get_tree().quit()
+
+func _saddle_steps() -> void:
+	if m.interior.active:
+		m.interior.leave()
+		await _frames(20)
+	m.player.set_physics_process(true)
+	m.player.position = CrossCountry.start_pos() + Vector2(0, 30)
+	var st := {"id": "horse", "trust": 100.0, "hunger": 0.0, "gear": {}, "bond": 50}
+	GameState.animals.append(st)
+	m.animals._spawn("horse", m.player.position, st)
+	m.animals._mount(m.animals.critters[m.animals.critters.size() - 1])
+	await _frames(2)
+	_expect(m.animals.rig != null and not m.player.sprite.visible, "a ridden horse shows the seated rider")
+	await _tap(KEY_SPACE)
+	_expect(m.animals.riding != null and HopMath.airborne(m.animals.hop_t), "Space jumps and keeps you in the saddle")
+	await _frames(10)
+	var money: int = GameState.money
+	await _tap(KEY_E)
+	_expect(m.xc.running and GameState.money == money - CrossCountry.FEE, "E at the start enters the cross-country")
+	var line: Vector2 = m.player.position
+	_key(KEY_D, true)
+	await _frames(4)
+	_key(KEY_D, false)
+	_expect(m.xc.countdown > 0.0 and m.player.position.distance_to(line) < 1.0, "the countdown holds you at the line")
+	await _tap(KEY_E)
+	await _frames(3)
+	_expect(not m.xc.running and m.animals.riding == null and m.player.sprite.visible and not m.player.held_still, "E dismounts and calls the race off")

@@ -806,5 +806,17 @@
   "name": "Fake Plates",
   "price": 10,
   "stack": 9
+ },
+ "old_barnacle": {
+  "name": "Old Barnacle",
+  "price": 950,
+  "stack": 1,
+  "rarity": "gold"
+ },
+ "tidebell_ray": {
+  "name": "Tidebell Ray",
+  "price": 1450,
+  "stack": 1,
+  "rarity": "gold"
  }
 }

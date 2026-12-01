@@ -4,6 +4,10 @@ extends CharacterBody2D
 
 var facing: int = PlayerMath.Facing.DOWN
 var speed_mult := 1.0  # >1 while riding
+var hop_h := 0.0       # px the mount is off the ground (HopMath); AnimalView sets it
+var air_lock := Vector2.ZERO   # take-off heading held while airborne
+var held_still := false        # a race countdown holds you at the line
+var auto_input := Vector2.ZERO # QA (--xc-demo): scripted steering
 var sneaking := false  # Ctrl held: slow and quiet (wild animals spook from half the distance)
 var sprinting := false
 var zoom_step := TargetMath.DEFAULT_STEP     # user zoom step 1..4 (TargetMath.ZOOMS)
@@ -104,6 +108,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if auto_input != Vector2.ZERO:
+		input = auto_input
+	if held_still:
+		input = Vector2.ZERO
+	input = HopMath.air_input(air_lock, input)
 	var mult := 1.0
 	var grip := 1.0
 	if gen != null and not indoors:
@@ -170,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	if fish_pose >= 0 and not moving:
 		col = fish_pose
 	sprite.frame = facing * PlayerMath.SHEET_COLS + col
+	sprite.offset.y = -22.0 - hop_h
 	if moving and tool_t <= 0.0:
 		if PlayerMath.footstep_due(_last_frame, col):
 			footstep.emit()

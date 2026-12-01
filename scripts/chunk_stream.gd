@@ -42,6 +42,10 @@ func gen_for(ch: Vector2i) -> WorldGen:
 			for dx in range(-2, 3):
 				for dy in range(-3, 2):
 					g.clear_cell(ChunkGrid.local_cell(roads.cave_mouth + Vector2i(dx, dy)))
+		for y in WorldGen.SIZE:   # the meadow cross-country loop is mown clear (CrossCountry)
+			for x in WorldGen.SIZE:
+				if CrossCountry.near_course(ChunkGrid.origin_cell(ch) + Vector2i(x, y)):
+					g.clear_cell(Vector2i(x, y))
 		gens[ch] = g
 	return gens[ch]
 

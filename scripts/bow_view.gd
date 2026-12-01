@@ -5,7 +5,7 @@ extends Node2D
 
 signal message(msg: String)
 signal sound(name: String)
-signal impact(at: Vector2, kind: String)   # "game" | "wood" | "ground"
+signal impact(at: Vector2, kind: String)   # "game" | "wood" | "ground" | "water"
 
 const STUCK_SECONDS := 45.0
 const PICK_RADIUS := 18.0
@@ -13,6 +13,7 @@ const PICK_RADIUS := 18.0
 var player: Player
 var animals: AnimalView
 var solid_cb := Callable()   # (cell) -> bool: trees, rocks and walls stop arrows
+var water_cb := Callable()   # (px) -> bool: open water at this spot (the arrow splashes and is lost)
 var rain := 0.0
 var day := 1
 var drawing := false
@@ -88,13 +89,18 @@ func _process(delta: float) -> void:
 		var from: Vector2 = a["pos"]
 		var nx := BowMath.step(a, wind, delta)
 		var to: Vector2 = nx["pos"]
-		if animals != null and animals.shot(from, to, float(nx["dmg"]), bool(nx.get("perfect", false))):
+		if animals != null and animals.shot(from, to, float(nx["dmg"]), bool(nx.get("perfect", false)), float(nx.get("power", 1.0))):
 			if BowMath.recoverable(true, rng.randf()):
 				GameState.bag.add("arrow", 1)   # pulled from the game
 			impact.emit(to, "game")
 			flying.remove_at(i)
 			continue
 		var blocked := solid_cb.is_valid() and bool(solid_cb.call(Vector2i(floori(to.x / 32.0), floori(to.y / 32.0)))) and float(nx["flown"]) > 20.0
+		if not blocked and bool(nx["done"]) and water_cb.is_valid() and bool(water_cb.call(to)):
+			impact.emit(to, "water")
+			ArrowSplashFx.spawn(get_parent(), to, nx["vel"], tex)
+			flying.remove_at(i)
+			continue
 		if blocked or bool(nx["done"]):
 			impact.emit(from if blocked else to, "wood" if blocked else "ground")
 			var way := (nx["vel"] as Vector2).normalized()   # splinters or dirt fly back from the buried head

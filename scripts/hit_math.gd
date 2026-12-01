@@ -14,6 +14,29 @@ static func knockback(from: Vector2, to: Vector2, force: float = 1.0) -> Vector2
 		d = Vector2.DOWN
 	return d.normalized() * KNOCK_SPEED * maxf(force, 0.0)
 
+const ARROW_PUSH_MIN := 8.0    # px a middling animal (REF_WEIGHT) slides after the weakest arrow
+const ARROW_PUSH_MAX := 18.0   # ... and after a full draw
+const REF_WEIGHT := 60.0       # kg (data/animals.json "weight")
+const PUSH_TIME := 0.22        # s of eased slide
+
+static func arrow_push(power: float, weight: float) -> float:
+	## How far (px) an arrow shoves an animal: more with a longer draw, more for light animals.
+	var t := clampf((power - BowMath.MIN_DRAW) / (1.0 - BowMath.MIN_DRAW), 0.0, 1.0)
+	var heft := clampf(pow(REF_WEIGHT / maxf(weight, 0.1), 0.2), 0.6, 2.0)
+	return lerpf(ARROW_PUSH_MIN, ARROW_PUSH_MAX, t) * heft
+
+static func push_offset(dist: float, t: float) -> float:
+	## Distance covered t seconds into the shove: fast off the mark, easing to a stop at `dist`.
+	var left := 1.0 - clampf(t / PUSH_TIME, 0.0, 1.0)
+	return dist * (1.0 - left * left * left)
+
+static func slide(pos: Vector2, step: Vector2, free: Callable) -> Vector2:
+	## `pos` moved by `step` if the ground there is free, else along whichever axis is, else not at all.
+	for to in [pos + step, pos + Vector2(step.x, 0.0), pos + Vector2(0.0, step.y)]:
+		if bool(free.call(to)):
+			return to
+	return pos
+
 static func decay(v: Vector2, delta: float) -> Vector2:
 	return v.move_toward(Vector2.ZERO, KNOCK_DECAY * delta)
 

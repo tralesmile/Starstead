@@ -21,6 +21,9 @@ func setup(main) -> void:
 	m.player.footstep.connect(_step)
 	m.bow.sound.connect(func(n: String): play(n))
 	m.bow.impact.connect(func(at: Vector2, kind: String):
+		if kind == "water":   # BowView draws the splash (ArrowSplashFx)
+			play("plop")
+			return
 		play("arrow_hit", 1.0 if kind != "ground" else 0.5)
 		if kind == "game":   # wood and ground draw their own PuffFx (BowView)
 			ImpactFx.spawn(m.world, at, kind))

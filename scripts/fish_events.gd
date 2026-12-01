@@ -49,6 +49,13 @@ static func find_spot(from: Vector2i, sdf: Callable, max_r: int = 40, deep: floa
 			return best
 	return Vector2i(-1, -1)
 
+## Where today's sighted fish circles: sea legends off the harbour pier head, lake legends out from the home
+## dock. `sdf` is (cell) -> signed shore distance.
+static func spot_for(fish: Dictionary, dock: Array, sdf: Callable) -> Vector2i:
+	if bool(fish.get("sea", false)):
+		return find_spot(HarbourModel.SIGHT_FROM, sdf, 40, -1.5, 0)
+	return find_spot(dock[1] if dock.size() > 1 else Vector2i(32, 32), sdf, 40, -1.5, 6)
+
 ## Offset in px of the circling shadow at time t: a slow figure of eight.
 static func swim(t: float) -> Vector2:
 	return Vector2(sin(t * 0.55) * 26.0, sin(t * 1.1) * 9.0)

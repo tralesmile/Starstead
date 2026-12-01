@@ -53,6 +53,8 @@ var drift_board: Array = []       # best circuit drift scores (DriftBoard)
 var after_hours: Dictionary = {}   # public building id -> {"in": day lock picked, "till": day till emptied} (ShopHours)
 var hangar_day := -1   # day of the last Vance hangar raid
 var vault_day := -1   # day of the last Halden Bank vault job (BankJob)
+var xc_purse_day := -1   # day the cross-country purse was last entered
+var xc_best := 0.0       # best cross-country time, s
 var cart_cargo: Dictionary = {}   # ore left in the mine cart (CartCargo.serialize)
 var warden_day := -1   # day the Stone Warden in the deep mine was last beaten
 var yard_looted: Dictionary = {}   # Vance yard crate index -> day last cleared
@@ -92,7 +94,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "clock": clock.to_dict(), "energy": energy.value, "money": money, "bank_balance": bank_balance,
 		"inventory": inventory, "world": world, "world_state": world_state,
 		"rep_honest": rep_honest, "rep_street": rep_street,
-		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "car_kits": car_kits, "plates_fitted": plates_fitted, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day,"warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
+		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "car_kits": car_kits, "plates_fitted": plates_fitted, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day, "xc_purse_day": xc_purse_day, "xc_best": xc_best, "warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
 	}
 
 func from_dict(d: Dictionary) -> bool:
@@ -157,12 +159,16 @@ func from_dict(d: Dictionary) -> bool:
 	drift_board = DriftBoard.clean(d.get("drift_board", []))
 	yard_looted = {}
 	hangar_day = -1
+	xc_purse_day = -1
+	xc_best = 0.0
 	warden_day = -1
 	after_hours = {}
 	for k in d.get("after_hours", {}):
 		after_hours[str(k)] = {"in": int(d["after_hours"][k].get("in", -1)), "till": int(d["after_hours"][k].get("till", -1))}
 	hangar_day = int(d.get("hangar_day", -1))
 	vault_day = int(d.get("vault_day", -1))
+	xc_purse_day = int(d.get("xc_purse_day", -1))
+	xc_best = float(d.get("xc_best", 0.0))
 	warden_day = int(d.get("warden_day", -1))
 	var cc = d.get("cart_cargo", {})
 	cart_cargo = (cc as Dictionary).duplicate() if cc is Dictionary else {}

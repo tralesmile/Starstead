@@ -2,6 +2,7 @@
  "animals": {
   "chicken": {
    "name": "Chicken",
+   "weight": 3,
    "wild_speed": 90,
    "tame_difficulty": 0.5,
    "feed": [
@@ -36,6 +37,7 @@
   },
   "cow": {
    "name": "Cow",
+   "weight": 600,
    "wild_speed": 60,
    "tame_difficulty": 1.0,
    "feed": [
@@ -56,6 +58,7 @@
   },
   "sheep": {
    "name": "Sheep",
+   "weight": 60,
    "hardy": true,
    "wild_speed": 70,
    "tame_difficulty": 0.8,
@@ -93,6 +96,7 @@
   },
   "horse": {
    "name": "Horse",
+   "weight": 450,
    "wild_speed": 160,
    "tame_difficulty": 1.5,
    "feed": [
@@ -113,6 +117,7 @@
   },
   "deer": {
    "name": "Deer",
+   "weight": 80,
    "wild_speed": 150,
    "tame_difficulty": 9.0,
    "tameable": false,
@@ -144,6 +149,7 @@
   },
   "rabbit": {
    "name": "Rabbit",
+   "weight": 2,
    "wild_speed": 130,
    "tame_difficulty": 9.0,
    "tameable": false,
@@ -175,6 +181,7 @@
   },
   "boar": {
    "name": "Boar",
+   "weight": 100,
    "wild_speed": 110,
    "tame_difficulty": 9.0,
    "tameable": false,
@@ -207,6 +214,7 @@
   },
   "goat": {
    "name": "Goat",
+   "weight": 45,
    "wild_speed": 78,
    "tame_difficulty": 0.9,
    "feed": [

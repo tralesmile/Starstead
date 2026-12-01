@@ -3,6 +3,8 @@ extends Node2D
 ## Wild chickens and a horse roam near the start. Feed turnips (E) to build trust and tame them;
 ## tamed animals follow you, lay eggs / give milk each day, and the horse can be ridden.
 
+signal hopped
+signal landed
 signal message(msg: String)
 
 const LOOK := {
@@ -40,6 +42,9 @@ var scares: Dictionary = {}   # species id -> dodges started (QA)
 var feathers_shed := 0
 var mount_stamina := 1.0
 var mount_winded := false
+var hop_t := -1.0          # seconds into a hop (HopMath), -1 = rested
+var _stumble_t := 0.0
+var rig: MountRig          # the seated-rider art, horses only
 var stamina_bar: ColorRect
 var stamina_back: ColorRect
 var heart: Sprite2D
@@ -164,16 +169,72 @@ func _mount(c: Dictionary) -> void:
 	player.speed_mult = AnimalModel.ride_mult(model.ride_speed(c["st"]))
 	mount_stamina = 1.0
 	mount_winded = false
+	if c["id"] == "horse":
+		rig = MountRig.new()
+		rig.set_rider(player.sprite.texture)
+		(c["node"] as Node2D).add_child(rig)
+		(c["sprite"] as Sprite2D).visible = false
+		player.sprite.visible = false
 	message.emit(KeyBinds.fill("Riding %s - {interact} to dismount" % model.animals[c["id"]]["name"]))
 
 func dismount() -> void:
 	if riding == null:
 		return
+	if rig != null:
+		rig.queue_free()
+		rig = null
+		(riding["sprite"] as Sprite2D).visible = true
+		player.sprite.visible = true
 	riding["node"].position = player.position + Vector2(24, 0)
 	riding = null
+	_ground()
 	player.speed_mult = 1.0
 	if stamina_back != null:
 		stamina_back.visible = false
+
+func _ground() -> void:
+	hop_t = -1.0
+	_stumble_t = 0.0
+	player.hop_h = 0.0
+	player.air_lock = Vector2.ZERO
+
+## Space while riding: take off along the way you are going.
+func hop() -> bool:
+	if riding == null or not HopMath.ready(hop_t) or player.held_still:
+		return false
+	hop_t = 0.0
+	var v := player.velocity
+	player.air_lock = v.normalized() if v.length() > 20.0 else Vector2.ZERO
+	hopped.emit()
+	return true
+
+func rest_mount() -> void:
+	mount_stamina = 1.0
+	mount_winded = false
+	_ground()
+
+func full_ride_mult() -> float:
+	return 1.0 if riding == null else AnimalModel.ride_mult(model.ride_speed(riding["st"]))
+
+func clean_jump() -> void:
+	mount_stamina = minf(mount_stamina + CrossCountry.CLEAN_STAMINA, 1.0)
+
+func stumble_mount() -> void:
+	_stumble_t = CrossCountry.STUMBLE_TIME
+	mount_stamina = maxf(mount_stamina - CrossCountry.STUMBLE_STAMINA, 0.0)
+	player.move_v *= CrossCountry.STUMBLE_MULT
+
+func _step_hop(delta: float) -> void:
+	var was := HopMath.airborne(hop_t)
+	hop_t = HopMath.step(hop_t, delta)
+	player.hop_h = HopMath.height(hop_t)
+	if was and not HopMath.airborne(hop_t):
+		player.air_lock = Vector2.ZERO
+		player.squash_left = 0.14
+		landed.emit()
+	if _stumble_t > 0.0:
+		_stumble_t = maxf(_stumble_t - delta, 0.0)
+		player.speed_mult *= CrossCountry.STUMBLE_MULT
 
 func hunt(origin: Vector2, face: Vector2, weapon: Dictionary) -> int:
 	## A weapon swing at wild animals in the cone. Returns how many were hit; kills drop meat, hides, feathers.
@@ -192,7 +253,7 @@ func hunt(origin: Vector2, face: Vector2, weapon: Dictionary) -> int:
 		_wound(c, float(weapon["dmg"]) * WeaponMath.damage_scale(weapon, origin, face, body), origin, float(weapon["force"]))
 	return hits
 
-func shot(from: Vector2, to: Vector2, damage: float, perfect: bool = false) -> bool:
+func shot(from: Vector2, to: Vector2, damage: float, perfect: bool = false, power: float = 1.0) -> bool:
 	## An arrow's path this step: the first wild animal it passes through takes the hit.
 	for c in critters:
 		if not c["wild"] or not HuntModel.huntable(model.animals, c["id"]):
@@ -200,8 +261,10 @@ func shot(from: Vector2, to: Vector2, damage: float, perfect: bool = false) -> b
 		var node: Node2D = c["node"]
 		if not BowMath.hits(from, to, node.position + Vector2(0, -6)) and not BowMath.hits(from, to, node.position):
 			continue
-		HitSparkFx.spawn(node.get_parent(), BowMath.spark_point(to - from, node.position + Vector2(0, -8)), "flesh", perfect)
-		_wound(c, damage, from, 0.7)
+		HitSparkFx.spawn(node.get_parent(), BowMath.spark_point(to - from, node.position + Vector2(0, -8)), "flesh", perfect).stick_to(node)
+		var weight := float(model.animals[c["id"]].get("weight", HitMath.REF_WEIGHT))
+		c["push"] = {"dir": (to - from).normalized(), "dist": HitMath.arrow_push(power, weight), "t": 0.0}
+		_wound(c, damage, from, 0.0)
 		return true
 	return false
 
@@ -338,14 +401,22 @@ func _move_critters(delta: float) -> void:
 		var before := node.position
 		if c == riding:
 			node.position = player.position + Vector2(0, 2)
-			s.offset.y = -22.0
+			s.offset.y = -22.0 - player.hop_h
 			var dv := player.velocity
 			s.flip_h = dv.x < -1.0 if absf(dv.x) > 1.0 else s.flip_h
 			c["step"] = c["step"] + delta * (8.0 if dv.length() > 8.0 else 0.0)
 			_update_stamina(c, dv.length(), delta)
+			_step_hop(delta)
+			if rig != null:
+				rig.set_gear((c["st"] as Dictionary).get("gear", {}))
+				rig.pose(player.facing, dv.length(), player.hop_h, delta)
+				player.sprite.visible = false
 			s.frame = int(c["step"]) % 2
 			continue
 		s.offset.y = -float((LOOK.get(c["id"], LOOK["chicken"]) as Dictionary).y)
+		if c.has("push"):   # reeling from an arrow: nothing else moves it until the slide ends
+			_shove(c, delta)
+			continue
 		if _car_scatter(c, delta):
 			if BoarCharge.busy(c["charge"]):   # leaping clear of the car breaks off a charge
 				BoarCharge.cancel(c["charge"])
@@ -398,6 +469,22 @@ func _move_critters(delta: float) -> void:
 			s.frame = int(c["step"]) % 2
 		else:
 			s.frame = 0
+
+func _shove(c: Dictionary, delta: float) -> void:
+	## One frame of the eased arrow push, in short steps that stop at walls, water and the city edge.
+	var p: Dictionary = c["push"]
+	var was := float(p["t"])
+	p["t"] = was + delta
+	var move: Vector2 = (p["dir"] as Vector2) * (HitMath.push_offset(float(p["dist"]), float(p["t"])) - HitMath.push_offset(float(p["dist"]), was))
+	var free := _dodge_free(bool(c["wild"]))
+	var node: Node2D = c["node"]
+	var steps := maxi(1, ceili(move.length() / 4.0))
+	for i in steps:
+		node.position = HitMath.slide(node.position, move / float(steps), free)
+	if float(p["t"]) >= HitMath.PUSH_TIME:
+		c.erase("push")
+		c["t"] = 0.0
+		c["target"] = node.position
 
 func _walk(c: Dictionary, move: Vector2) -> void:
 	## One ordinary step: slides along walls and water edges.

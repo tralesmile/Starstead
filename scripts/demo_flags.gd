@@ -673,6 +673,8 @@ func on_process() -> void:
 		_boar_demo(Engine.get_process_frames())
 	if "--arrowhit-demo" in OS.get_cmdline_user_args():
 		_arrowhit_demo(Engine.get_process_frames())
+	if "--arrowsplash-demo" in OS.get_cmdline_user_args():
+		_arrowsplash_demo(Engine.get_process_frames())
 	for ca in OS.get_cmdline_user_args():   # QA (--commute-demo=greet|grudge): walk up to a resident and press E
 		if ca == "--commute-demo=greet" or ca == "--commute-demo=grudge":
 			if Engine.get_process_frames() == 20 and not m.commute.bodies.is_empty():
@@ -703,7 +705,22 @@ func on_process() -> void:
 			m.player.position = mid + Vector2(0, 8)
 		for a in out:
 			print("COMMUTE ", Commute.tag(a), " at ", Vector2i((a["pos"] / 32.0).floor()))
+	for fa in OS.get_cmdline_user_args():   # screenshot helper (--sealegend-demo=<fish id>): its sighting, seen from the pier head in its hours
+		if fa.begins_with("--sealegend-demo=") and Engine.get_process_frames() == 3 and m.fish_table.has(fa.get_slice("=", 1)):
+			m.event_fish = fa.get_slice("=", 1)
+			GameState.clock.minutes = (float(m.fish_table[m.event_fish]["hours"][0]) + 0.5 - 6.0) * 60.0
+			var at := FishEvents.spot_for(m.fish_table[m.event_fish], m.world.gen.dock, func(c: Vector2i) -> float: return m.world.gen.sdf_at(c.x, c.y))
+			m.fish_event_view.show_at(at)
+			m.player.position = (Vector2(at.x, HarbourModel.HEAD.end.y - 1) + Vector2(0.5, 0.6)) * 32.0
+			m.player.facing = PlayerMath.Facing.DOWN
+			m.hud.legend_on = false
+			m._say(String(m.fish_events["events"][m.event_fish]))
+			m.toast_t = 8.0
+			print("sea legend ", m.event_fish, " at ", at)
 	if "--fishevent-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:
+		if m.event_fish != "" and bool(m.fish_table[m.event_fish].get("sea", false)):   # this screen is the lake one (--sealegend-demo= for the sea)
+			m.event_fish = "river_king"
+			m.fish_event_view.show_at(FishEvents.spot_for(m.fish_table[m.event_fish], m.world.gen.dock, func(c: Vector2i) -> float: return m.world.gen.sdf_at(c.x, c.y)))
 		var s: Vector2i = m.fish_event_view.spot
 		print("fish event ", m.event_fish, " at ", s)
 		if s.x >= 0:
@@ -935,10 +952,20 @@ func on_process() -> void:
 		m.animals._mount(m.animals.critters[m.animals.critters.size() - 1])
 		Input.action_press("move_down")
 		Input.action_press("sprint")
-	if "--hangar-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:
-		m.hangar.open()
+	if m._arg_prefix("--hangar-demo") and Engine.get_process_frames() == 3:   # --hangar-demo | =card | =lift
+		var mode := "card" if "--hangar-demo=card" in OS.get_cmdline_user_args() else ""
+		m.hangar.open(mode == "card")
 		m.hangar.demo_pos = Vector2(6.5 * 32.0, 6.5 * 32.0)
-		m.hangar.opened = [0]
+		m.hangar.opened = [2]
+		if mode == "card":   # through the open partition door, beside the richest case
+			m.hangar.opened = []
+			m.hangar.run.door_open = true
+			m.hangar.demo_pos = Vector2(48, 78)
+		if "--hangar-demo=lift" in OS.get_cmdline_user_args():   # sneaking behind the guard, holding interact
+			Input.action_press("sneak")
+			m.hangar.demo_lift = true
+	if m._arg_prefix("--xc-demo"):   # meadow cross-country on a tamed horse; =ride steers and jumps by itself
+		_xc_demo(Engine.get_process_frames())
 	if m._arg_prefix("--bankjob-demo"):
 		_bankjob_demo(Engine.get_process_frames())
 	if m._arg_prefix("--hoopmatch-demo") and Engine.get_process_frames() == 3:
@@ -1323,6 +1350,28 @@ func _boar_demo(frame: int) -> void:
 		_boar["rage"] = 60.0
 		(_boar["sprite"] as Sprite2D).flip_h = true
 
+## --arrowsplash-demo: stands on a bank with open water to the east and looses three real arrows into it.
+func _arrowsplash_demo(frame: int) -> void:
+	if frame == 3:
+		m.hud.legend_on = false
+		var from := TargetMath.cell_of(m.player.position)
+		var wet := func(c: Vector2i) -> bool: return m.world.gen.sdf_at(c.x, c.y) < -0.3 and not (c in m.world.gen.dock) and not m.world.gen.has_bridge(c)
+		for r in range(1, 40):
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					var c := from + Vector2i(dx, dy)
+					if m.world.gen.sdf_at(c.x, c.y) >= 0.6 and range(3, 8).all(func(i: int) -> bool: return wet.call(c + Vector2i(i, 0)) and wet.call(c + Vector2i(i, 1)) and wet.call(c + Vector2i(i, -1))):
+						m.player.position = (Vector2(c) + Vector2(0.5, 0.5)) * 32.0
+						m.player.facing = PlayerMath.Facing.RIGHT
+						print("ARROWSPLASH from ", c)
+						return
+	if frame == 20:
+		m.animals.set_process(false)
+		for shot in [[Vector2(1, -0.3), 128.0], [Vector2(1, 0.02), 146.0], [Vector2(1, 0.34), 122.0]]:
+			m.bow.aim = (shot[0] as Vector2).normalized()
+			m.bow.loose(0.7)
+			m.bow.flying[-1]["reach"] = float(shot[1])
+
 ## --arrowhit-demo: three real arrows (a deer, a tree, the dirt) with their contact effects frozen.
 var _struck: Dictionary = {}
 
@@ -1342,12 +1391,19 @@ func _arrowhit_demo(frame: int) -> void:
 		PuffFx.hold = 0.09
 		m.animals._spawn("deer", m.player.position + Vector2(-62, 6), null)
 		_struck = m.animals.critters[-1]
-		m.animals.set_process(false)   # the deer stays put for the picture
+		m.animals.set_process("--arrowhit-free" in OS.get_cmdline_user_args())   # the deer stays put for the picture (unless free)
 		for shot in [Vector2(-1, 0), Vector2(1, 0), Vector2(0.6, 0.8)]:
 			m.bow.aim = shot.normalized()
 			m.bow.loose(1.0 if shot.y == 0.0 else 0.4)
 		m.bow.flying[-1]["reach"] = 40.0
 
+	if "--arrowhit-free" in OS.get_cmdline_user_args():   # QA: the shove plays out; log the deer and its spark
+		if frame >= 20 and frame <= 28 and not _struck.is_empty():
+			var deer: Node2D = _struck["node"]
+			for f in deer.get_parent().get_children():
+				if f is HitSparkFx and f.follow == deer:
+					print("ARROWPUSH f=", frame, " deer=", deer.position - m.player.position, " spark_off=", f.position - deer.position, " pushing=", _struck.has("push"))
+		return
 	if frame > 20 and not _struck.is_empty():   # shown where it was struck, before the knockback carried it off
 		(_struck["node"] as Node2D).position = m.player.position + Vector2(-62, 6)
 
@@ -1520,3 +1576,21 @@ static func _key(code: int) -> InputEventKey:
 	e.keycode = code
 	e.pressed = true
 	return e
+
+func _xc_demo(f: int) -> void:
+	if f == 2:
+		m.player.position = CrossCountry.start_pos() + Vector2(-24, 6)
+		m.player.cam_focus = m.player.position
+	if f == 3:
+		var st := {"id": "horse", "trust": 100.0, "hunger": 0.0, "gear": {}, "bond": 80}
+		GameState.animals.append(st)
+		m.animals._spawn("horse", m.player.position, st)
+		m.animals._mount(m.animals.critters[m.animals.critters.size() - 1])
+	var crash := "--xc-demo=crash" in OS.get_cmdline_user_args()
+	if f == 5 and (crash or "--xc-demo=ride" in OS.get_cmdline_user_args()):
+		m.xc.no_hops = crash
+		m.xc.start()
+		m.xc.countdown = 0.1
+		m.xc.autopilot = true
+	if m.xc.autopilot and f % 10 == 0:
+		print("XCDEMO f=%d t=%.1f gate=%d hop=%.1f pos=%s" % [f, m.xc.t, m.xc.next_gate, m.player.hop_h, m.player.position.round()])

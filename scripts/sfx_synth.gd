@@ -10,7 +10,7 @@ const NAMES: Array[String] = [
 	"step_grass", "step_path", "step_wood", "step_snow", "step_wet", "chop", "tree_fall", "mine", "hoe",
 	"water_pour", "splash", "pickup", "coin", "bow_draw", "bow_twang", "bow_perfect", "arrow_hit", "swing",
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
-	"door_open", "door_close", "reel_click", "line_snap", "knock"]
+	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -264,6 +264,12 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 			for i in 7:
 				var f := rng.randf_range(700.0, 1600.0)
 				_tone(b, 0.18 + rng.randf() * 0.34, 0.04, f, f * 1.4, 0.12, 0.006, 2.0)
+		"plop":
+			b = _buf(0.26)
+			_tone(b, 0.0, 0.09, 520.0 * k, 150.0 * k, 0.9, 0.002, 2.0)    # the shaft punches in
+			_tone(b, 0.07, 0.1, 260.0 * k, 760.0 * k, 0.55, 0.008, 2.0)   # the bubble closing
+			_noise(b, rng, 0.0, 0.16, 0.45, 0.4, 0.06, 0.003, 3.0)
+			peak = 0.5
 		"ball_kick":
 			b = _buf(0.14)
 			_tone(b, 0.0, 0.12, 190.0 * k, 70.0, 0.9, 0.001, 3.0)

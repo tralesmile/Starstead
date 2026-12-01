@@ -613,6 +613,29 @@ def glass_marlin():
     return i
 icons['glass_marlin'] = glass_marlin
 
+def old_barnacle():
+    i = fish("#6a5e46", "#cbbd94", "#453c2c", big=True)           # a huge old cod, mossy brown
+    for x, y in ((6, 4), (9, 5), (11, 7), (7, 8)):                # barnacle cones with dark mouths
+        i.rect(x, y, x + 1, y + 1, "#e8e4d4"); i.px(x + 1, y + 1, "#8a8678")
+        i.px(x, y, "#fffdf2")
+    i.line(2, 11, 1, 13, "#cbbd94"); i.px(3, 12, "#cbbd94")       # chin barbel
+    i.px(5, 3, "#4c7a34"); i.px(10, 3, "#4c7a34"); i.px(10, 2, "#6a9a44")   # weed it has gathered
+    return i
+icons['old_barnacle'] = old_barnacle
+
+def tidebell_ray():
+    i = Ic()                                          # seen from above: broad wings, whip tail, a bronze bell mark
+    for y, x0, x1 in ((2, 7, 8), (3, 6, 9), (4, 5, 10), (5, 3, 12), (6, 1, 14), (7, 0, 15), (8, 2, 13), (9, 5, 10), (10, 6, 9)):
+        i.rect(x0, y, x1, y, "#34507a")
+    i.line(7, 2, 1, 7, "#6c8cc0"); i.line(8, 2, 10, 4, "#6c8cc0")                 # lit leading edge
+    i.line(10, 9, 13, 8, "#223656"); i.line(6, 10, 3, 8, "#223656")
+    i.px(6, 3, "#f4f8ff"); i.px(9, 3, "#f4f8ff")                                 # eyes
+    i.rect(7, 5, 8, 5, "#ffd868"); i.rect(6, 6, 9, 7, "#e8a838"); i.rect(5, 8, 10, 8, "#c07c20"); i.px(7, 9, "#ffd868")   # the bell
+    i.px(6, 6, "#fff4b0")
+    i.line(8, 11, 8, 12, "#34507a"); i.line(8, 12, 11, 14, "#34507a"); i.px(12, 14, "#6c8cc0"); i.px(13, 13, "#6c8cc0")
+    return i
+icons['tidebell_ray'] = tidebell_ray
+
 def crab_pot():
     i = Ic()
     i.ell(8, 9, 6, 5, "#a8885a")
@@ -909,7 +932,7 @@ def pumpkin_butter():
     return i
 icons['pumpkin_butter'] = pumpkin_butter
 
-GLOW = {'warden_core': (255, 170, 50, 110), 'deep_lamp': (110, 255, 230, 100), 'lantern_eel': (170, 255, 110, 100), 'anvil_sturgeon': (255, 200, 80, 100), 'glass_marlin': (190, 240, 255, 110), 'glow_bait': (96, 240, 176, 120), 'golden_koi': (255, 224, 96, 90), 'river_king': (255, 200, 80, 110)}
+GLOW = {'old_barnacle': (150, 230, 170, 100), 'tidebell_ray': (255, 214, 110, 120), 'warden_core': (255, 170, 50, 110), 'deep_lamp': (110, 255, 230, 100), 'lantern_eel': (170, 255, 110, 100), 'anvil_sturgeon': (255, 200, 80, 100), 'glass_marlin': (190, 240, 255, 110), 'glow_bait': (96, 240, 176, 120), 'golden_koi': (255, 224, 96, 90), 'river_king': (255, 200, 80, 110)}
 
 def scarecrow_icon():
     i = Ic()

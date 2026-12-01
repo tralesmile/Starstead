@@ -62,3 +62,4 @@
 - Run 55: for AI vehicles, test a long seeded simulation (finishes, longest wait, closest pair): it found overlapping lanes and a mutual wait that single-car tests passed. Judge "something ahead" along the route, not along the nose, or corners see parked cars.
 - Run 56: adding a frame to a sprite strip: grep for hard-coded hframes/vframes (player.gd held tools stayed at 9 and showed a scrambled sprite while every test passed). Derive the count from the texture width.
 - Run 57: a new sprite part that sticks out above a sheet gets clipped by the frame: build a contact sheet of all headings before wiring it in (car wing needed a 90 px frame).
+- Run 58: look at a feature at play zoom before building on it: riding had looked broken (rider standing under a floating horse) since it shipped while its screenshot check printed ok. 'ok' only means no script error.
