@@ -255,6 +255,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 57 queue
+- [ ] Run 57 Phase 3 slice: car body kits built at the workshop and visible on your car (CLAIMED 2026-12-01)
+- [ ] Run 57 Phase 3 slice: dealer fake plates for hot cars (CLAIMED 2026-12-01)
+- [ ] Run 57 graphics: boar charge telegraph and arrow contact sparks (CLAIMED 2026-12-01)
+- [ ] Run 57 physics/feel: city drivers steer round a car left in their lane (CLAIMED 2026-12-01)
+
 ## Run 56 queue
 - [x] Run 56 Phase 3 slice: swords and spears forged at the anvil (WeaponMath: the sword cleaves about 200 degrees; the spear thrusts a narrow 62 px lane, 1.35x at the tip, 0.6x when crowded, hardest knockback, slower; iron upgrades; slot 8 steps through owned weapons; monsters, Warden, animals, people; tested). [ ] next: hands-on balance against boars and the Warden, strike sounds per weapon, car body kits
 - [x] Run 56 Phase 3 slice: dealer stock by street tier; smoke bombs (2 for $60 at Connected) blind officers whose sight crosses the cloud, no arrest through it (SmokeMath, PoliceModel.chase_tick, chase tests). [ ] next: fake plates for hot cars, throwing in the mine and indoors, in-game wall bounce check. [x] clay clink by landing speed, burst whump, a different swing pitch for sword and spear (not heard by anyone)
