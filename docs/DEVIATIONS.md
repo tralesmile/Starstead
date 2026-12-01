@@ -59,3 +59,4 @@
 2026-12-01 | Clearing the rocket pad inside WorldGen changed the homestead golden hash, and clearing its trees also let the Fisher's house move onto the pad | cleared in World.build instead and blocked the pad in TownModel.layout; verified the printed house layout matches the old one exactly.
 2026-12-01 | The full tools/check.sh no longer fits in one 10-minute command | ran it in the background and waited.
 2026-12-01 | A subagent had one bundled shell command refused by the permission check (it included git status although told not to run git) | it made its edits with the file editor and ran the tests separately; no git command from that bundle ran.
+2026-12-01 | tools/check.sh had two screen specs glued together (steal and village), so the village screen was never checked | added the missing space and ran both screens by themselves: no script or shader errors.
