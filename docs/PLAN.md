@@ -257,6 +257,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 60 queue (PLAYTEST run)
+- [ ] Run 60 playtest fix: goal line and hints readable on any ground; the key legend folds away (CLAIMED 2026-12-01)
+- [ ] Run 60 Phase 3 slice: the hangar guard goes to look at what he glimpsed (CLAIMED 2026-12-01)
+- [ ] Run 60 graphics: dawn crows keep off the car; the mounted rider stands out from grass (CLAIMED 2026-12-01)
+- [ ] Run 60 physics/feel: cross-country rivals snap rails too (CLAIMED 2026-12-01)
+
 ## Run 58 queue
 - [x] Run 58 Phase 3 slice: Meadow Cross-Country (open-world loop south of the homestead, on the M map): ride your own tamed mount, 8 flag gates x 2 laps, 4 rail fences, 3 riders, $15 entry, $110/45/15 once a day then free practice; Space jumps in the saddle anywhere (CrossCountry/HopMath/CrossCountryView; tested + real keys). [ ] next: hands-on balance, seated art for cows, riders bumping each other, a second course
 - [x] Run 58 graphics + physics: new ridden-horse art with the rider seated in the saddle, 4 directions x 3 gallop frames, gear shows on it (tools/gen_mount.py, MountRig); hop arc with held momentum, landing squash and dust, rail stumbles. [ ] next: redraw the unridden horse to match; cow rig
