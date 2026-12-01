@@ -28,3 +28,15 @@ static func dial(hour: float) -> Dictionary:
 	if h >= 6.0 and h < 20.0:
 		return {"day": true, "t": (h - 6.0) / 14.0}
 	return {"day": false, "t": fposmod(h - 20.0, 24.0) / 10.0}
+
+static func wrap(text: String, limit: int) -> String:
+	## Breaks a hint into lines of at most `limit` characters, between words.
+	var out := ""
+	var line := ""
+	for word in text.split(" ", false):
+		if line != "" and line.length() + 1 + word.length() > limit:
+			out += line + "\n"
+			line = word
+		else:
+			line = word if line == "" else line + " " + word
+	return out + line

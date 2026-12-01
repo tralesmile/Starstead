@@ -19,6 +19,7 @@ const STUMBLE_MULT := 0.4
 const STUMBLE_STAMINA := 0.15
 const CLEAN_STAMINA := 0.07  # a well-timed jump lets the mount catch some breath
 const COUNTDOWN := 3.0
+const MEND_TIME := 4.0        # s a snapped rail stays down
 ## Rival pace as a share of your own mount's un-sprinted top speed, so a cow and a horse both get a fair race.
 const RIVALS := [
 	{"name": "Old Bram", "pace": 0.8, "lane": -48.0, "clip": 0.18},
@@ -68,6 +69,30 @@ static func fence(k: int) -> Array[Vector2]:
 	var out: Array[Vector2] = [p - n * FENCE_HALF, p + n * FENCE_HALF]
 	return out
 
+## The same two ends, northern one first: the order the fence is built in, piece 0 starting at the first.
+static func fence_north_first(k: int) -> Array[Vector2]:
+	var e := fence(k)
+	if e[0].y > e[1].y:
+		e.reverse()
+	return e
+
+## Broken rails are {Vector2i(fence, piece): {"left": seconds until mended, ...}}.
+## Marks a rail as snapped; false if it is already down (it breaks once until it is mended).
+static func break_rail(broken: Dictionary, key: Vector2i) -> bool:
+	if broken.has(key):
+		return false
+	broken[key] = {"left": MEND_TIME}
+	return true
+
+## Ages every broken rail, each on its own clock. Returns the ones due to be mended (still in `broken`).
+static func age_rails(broken: Dictionary, delta: float) -> Array:
+	var due: Array = []
+	for key in broken:
+		broken[key]["left"] = float(broken[key]["left"]) - delta
+		if float(broken[key]["left"]) <= 0.0:
+			due.append(key)
+	return due
+
 ## Which fence the step from a to b crossed, or -1.
 static func crossed_fence(a: Vector2, b: Vector2) -> int:
 	if a.distance_squared_to(b) < 0.0001 or a.distance_squared_to(b) > 64.0 * 64.0:   # a teleport is not a jump
@@ -105,9 +130,12 @@ static func rival_clips(seed_v: int, i: int, n: int) -> bool:
 	var r := float(absi(hash(Vector3i(seed_v, i, n))) % 1000) / 1000.0
 	return r < float(RIVALS[i]["clip"])
 
-static func step_rider(r: Dictionary, top: float, t: float, dt: float, seed_v: int, lap_len: float) -> void:
+## Advances one rival. Returns the fence (0-based, on the loop) whose rail they clipped in this step, or -1;
+## r["clip_speed"] is then the pace along the race at which they hit it.
+static func step_rider(r: Dictionary, top: float, t: float, dt: float, seed_v: int, lap_len: float) -> int:
 	if float(r["done"]) >= 0.0:
-		return
+		return -1
+	var clipped := -1
 	var i: int = r["i"]
 	var spd := top * float(RIVALS[i]["pace"]) * clampf(0.4 + t / 2.0, 0.4, 1.0)   # a standing start
 	if float(r["stumble"]) > 0.0:
@@ -125,11 +153,49 @@ static func step_rider(r: Dictionary, top: float, t: float, dt: float, seed_v: i
 			r["next_fence"] = n + 1
 			if rival_clips(seed_v, i, n):
 				r["stumble"] = STUMBLE_TIME
+				r["clip_speed"] = spd
+				clipped = n % FENCE_AT.size()
 	if float(r["dist"]) >= lap_len * LAPS:
 		r["done"] = t
+	return clipped
 
 static func rider_pos(r: Dictionary, lap_len: float) -> Vector2:
 	return point(float(r["dist"]) / lap_len, float(RIVALS[int(r["i"])]["lane"]))
+
+## Ground velocity (px/s) of rival i at this race distance, moving at `speed` px/s of race distance.
+## An outer lane covers more ground than the racing line in the same time.
+static func rival_velocity(i: int, dist: float, lap_len: float, speed: float) -> Vector2:
+	var lane := float(RIVALS[i]["lane"])
+	var f := dist / lap_len
+	const E := 0.0005
+	return (point(f + E, lane) - point(f - E, lane)) / (2.0 * E * lap_len) * speed
+
+## Where rival i's lane meets the line of fence k. A lane that passes just outside an end post gives that end.
+static func rival_fence_point(i: int, k: int) -> Vector2:
+	var lane := float(RIVALS[i]["lane"])
+	var fk: float = FENCE_AT[k]
+	var on := point(fk)
+	var along := tangent(fk)
+	var lo := fk - 0.04    # bisect for the lap fraction where the lane is level with the fence line
+	var hi := fk + 0.04
+	for step in 24:
+		var mid := (lo + hi) * 0.5
+		if (point(mid, lane) - on).dot(along) < 0.0:
+			lo = mid
+		else:
+			hi = mid
+	var e := fence(k)
+	return Geometry2D.get_closest_point_to_segment(point(lo, lane), e[0], e[1])
+
+## Which of the fence's n pieces (counted from its northern end) rival i rides through.
+static func rival_segment(i: int, k: int, n: int) -> int:
+	var e := fence_north_first(k)
+	var along := (rival_fence_point(i, k) - e[0]).dot(e[1] - e[0]) / e[0].distance_squared_to(e[1])
+	return clampi(int(along * n), 0, n - 1)
+
+## How loud a rival's rail crack is this far (px) from you: always under your own, faint across the course.
+static func rival_gain(distance: float) -> float:
+	return lerpf(0.7, 0.1, clampf((distance - 64.0) / 576.0, 0.0, 1.0))
 
 ## Your place (0 = first) when you finish: riders already home are ahead of you.
 static func place(riders: Array) -> int:

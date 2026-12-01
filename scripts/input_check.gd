@@ -372,6 +372,7 @@ func _run() -> void:
 	await _kit_steps()
 	await _saddle_steps()
 	await _auction_steps()
+	await _legend_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -406,6 +407,14 @@ func _saddle_steps() -> void:
 	await _tap(KEY_E)
 	await _frames(3)
 	_expect(not m.xc.running and m.animals.riding == null and m.player.sprite.visible and not m.player.held_still, "E dismounts and calls the race off")
+
+## F1 folds the key legend into its tab and opens it again.
+func _legend_steps() -> void:
+	var was: bool = m.hud.fold.is_open()
+	await _tap(KEY_F1)
+	_expect(m.hud.fold.is_open() != was, "F1 folds or opens the key legend")
+	await _tap(KEY_F1)
+	_expect(m.hud.fold.is_open() == was, "F1 puts the key legend back")
 
 ## The quay fish auction with real keys: E opens it, E puts the lot up, Esc lets the room finish, E leaves.
 func _auction_steps() -> void:

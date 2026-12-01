@@ -146,3 +146,85 @@ func test_rig_species_sheets_and_standing_art() -> void:
 		for path in [kind, "gear_%s_saddle" % kind, "gear_%s_coat" % kind, "gear_%s_armour" % kind]:
 			var t: Texture2D = load("res://assets/sprites/%s.png" % path)
 			check(t != null and t.get_width() == 96 and t.get_height() == 48, "standing sheet %s: two 48 px frames" % path)
+
+func test_rival_velocity_follows_their_lane() -> void:
+	var ll := CrossCountry.lap_length()
+	for i in CrossCountry.RIVALS.size():
+		var r := CrossCountry.rider(i)
+		r["dist"] = ll * 1.3
+		var a := CrossCountry.rider_pos(r, ll)
+		r["dist"] = ll * 1.3 + 2.0
+		var moved := (CrossCountry.rider_pos(r, ll) - a) / 0.01   # 2 px of race in 0.01 s = 200 px/s
+		var v := CrossCountry.rival_velocity(i, ll * 1.3 + 1.0, ll, 200.0)
+		check(v.distance_to(moved) < 2.0, "rival %d velocity %s vs drawn movement %s" % [i, v, moved])
+	check(CrossCountry.rival_velocity(2, 0.0, ll, 200.0).length() > CrossCountry.rival_velocity(0, 0.0, ll, 200.0).length(), "the outer lane covers more ground")
+
+func test_rival_hits_the_piece_in_their_lane() -> void:
+	for k in CrossCountry.FENCE_AT.size():
+		var e := CrossCountry.fence_north_first(k)
+		check(e[0].y <= e[1].y, "north end first")
+		for i in CrossCountry.RIVALS.size():
+			var at := CrossCountry.rival_fence_point(i, k)
+			check(Geometry2D.get_closest_point_to_segment(at, e[0], e[1]).distance_to(at) < 0.1, "on the fence")
+			var off := at.distance_to(CrossCountry.point(CrossCountry.FENCE_AT[k]))
+			check(absf(off - minf(absf(float(CrossCountry.RIVALS[i]["lane"])), CrossCountry.FENCE_HALF)) < 5.0, "lane %d off the line: %.1f" % [i, off])
+			var seg := CrossCountry.rival_segment(i, k, 5)
+			check(seg >= 0 and seg < 5, "a real piece")
+			var along := CrossCountry.tangent(CrossCountry.FENCE_AT[k]) * 6.0
+			check(RailBreak.hit_segment(e[0], e[1], at - along, at + along, 5) == seg or off > CrossCountry.FENCE_HALF - 1.0, "same piece as a ride through that spot")
+		check(CrossCountry.rival_segment(0, k, 5) != CrossCountry.rival_segment(1, k, 5), "inner and outer lanes break different pieces")
+
+func test_step_rider_reports_each_clip_once() -> void:
+	var ll := CrossCountry.lap_length()
+	var expected: Array = []
+	var seen: Array = []
+	for n in CrossCountry.FENCE_AT.size() * CrossCountry.LAPS:
+		if CrossCountry.rival_clips(7, 0, n):
+			expected.append(n % CrossCountry.FENCE_AT.size())
+	var seed_v := 7
+	while expected.is_empty():
+		seed_v += 1
+		for n in CrossCountry.FENCE_AT.size() * CrossCountry.LAPS:
+			if CrossCountry.rival_clips(seed_v, 0, n):
+				expected.append(n % CrossCountry.FENCE_AT.size())
+	var r := CrossCountry.rider(0)
+	var t := 0.0
+	while float(r["done"]) < 0.0 and t < 200.0:
+		t += 1.0 / 60.0
+		var k := CrossCountry.step_rider(r, 180.0, t, 1.0 / 60.0, seed_v, ll)
+		if k >= 0:
+			seen.append(k)
+			check(float(r["clip_speed"]) > 100.0, "hit at racing pace, before the stumble slows them")
+	check(seen == expected, "clips %s, expected %s" % [seen, expected])
+
+func test_rival_cracks_are_quieter_far_off() -> void:
+	check(CrossCountry.rival_gain(0.0) < 1.0, "never as loud as your own")
+	check(CrossCountry.rival_gain(100.0) > CrossCountry.rival_gain(400.0), "fades with distance")
+	check(CrossCountry.rival_gain(5000.0) > 0.0 and CrossCountry.rival_gain(5000.0) <= 0.1001, "faint, not silent")
+
+func test_a_rail_breaks_once_until_mended() -> void:
+	var broken := {}
+	check(CrossCountry.break_rail(broken, Vector2i(0, 1)), "first break")
+	check(not CrossCountry.break_rail(broken, Vector2i(0, 1)), "a broken rail does not break again")
+	check(CrossCountry.age_rails(broken, CrossCountry.MEND_TIME * 0.5).is_empty(), "still down")
+	check(CrossCountry.break_rail(broken, Vector2i(0, 3)), "another piece of the same fence still can")
+	var due := CrossCountry.age_rails(broken, CrossCountry.MEND_TIME * 0.5 + 0.1)
+	check(due == [Vector2i(0, 1)], "each piece mends on its own clock: %s" % [due])
+	broken.erase(Vector2i(0, 1))
+	check(CrossCountry.break_rail(broken, Vector2i(0, 1)), "breaks again once mended")
+
+func test_bareback_unless_saddled_and_the_seated_rider() -> void:
+	for kind in MountRig.SPECIES:
+		for part in ["back", "front"]:
+			var bare: Image = (load("res://assets/sprites/%s_ride_%s.png" % [kind, part]) as Texture2D).get_image()
+			var reds := 0
+			for y in bare.get_height():
+				for x in bare.get_width():
+					if bare.get_pixel(x, y).to_html() == "b23a2eff":
+						reds += 1
+			check(reds == 0, "%s %s: no blanket without a saddle" % [kind, part])
+		var saddle: Image = (load("res://assets/sprites/%s_ride_saddle_back.png" % kind) as Texture2D).get_image()
+		check(not saddle.is_invisible(), "%s saddle layer draws the blanket" % kind)
+	var walk: Texture2D = load(MountRig.WALK_SHEET)
+	var seat := MountRig.seated_texture(walk)
+	check(seat != walk and seat.get_width() == 32 and seat.get_height() == 4 * MountRig.FRAME, "the rider gets the seated sheet")

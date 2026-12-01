@@ -159,6 +159,7 @@ func _copy(r: HangarRun) -> HangarRun:
 	for k in ["t", "pos", "meter", "crack", "crack_idx", "has_card", "door_open", "lift", "alarm", "left"]:
 		c.set(k, r.get(k))
 	c.opened = r.opened.duplicate()
+	c.guard = r.guard.copy()
 	return c
 
 func _tick(r: HangarRun, v: Vector2, sneak: bool, hold: bool) -> bool:
@@ -190,7 +191,9 @@ func _shadow_and_lift(r: HangarRun) -> bool:
 	for n in 240:
 		if r.has_card:
 			return true
-		var g := HangarGuard.state(r.t + DT)
+		var ahead := r.guard.copy()
+		ahead.advance(DT)
+		var g := ahead.now(r.t + DT)
 		var goal: Vector2 = Vector2(g["pos"]) - Vector2.from_angle(float(g["facing"])) * 22.0
 		var d := goal - r.pos
 		if not _tick(r, d.normalized() * minf(1.0, d.length() / (HangarHeist.SNEAK_SPEED * DT)), true, true):
@@ -230,7 +233,7 @@ func test_waiting_spots_are_blind() -> void:
 	for k in 20:
 		check(not HangarGuard.sees(k * 0.1, HangarHeist.entrance(), false), "the guard does not catch you as you step in")
 
-func _play(seed_value: int) -> HangarRun:
+func _play(seed_value: int, glimpse := false) -> HangarRun:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var r := HangarRun.new()
@@ -247,7 +250,17 @@ func _play(seed_value: int) -> HangarRun:
 		func(a): return _walk(a, [Vector2(48, 90), Vector2(48, 118), by_cage], false),
 		func(a): return _walk(a, [Vector2(80, 146), Vector2(84, 250), low_left, Vector2(80, 258), Vector2(180, 264), HangarHeist.entrance(), Vector2(208, 296)], false),
 	]
-	for i in legs.size():
+	var first := 0
+	if glimpse:   # the guard gets a good look first; the thief hides lower left while he comes to check
+		r = HangarRun.new()
+		r.t = 1.0
+		var spot: Vector2 = Vector2(HangarGuard.state(1.0)["pos"]) + Vector2(62, 6)
+		while r.meter < HangarGuard.NOTICE_AT + 0.05 and not r.alarm:
+			r.step(DT, Vector2.ZERO, false, false, spot)
+		r.step(DT, Vector2.ZERO, false, false, low_left)
+		check(r.guard.investigating() and not r.alarm, "he is investigating")
+		first = 1
+	for i in range(first, legs.size()):
 		if r.left:
 			break
 		var next := _try_leg(r, legs[i])
@@ -265,3 +278,9 @@ func test_careful_playthrough_wins() -> void:
 		check(r.door_open, "seed %d opened the door" % s)
 		check(HangarHeist.LOCKED_CASE in r.opened, "seed %d cracked the richest case" % s)
 		check(r.left and not r.alarm, "seed %d got out" % s)
+
+func test_playthrough_still_wins_after_being_glimpsed() -> void:
+	var r := _play(1, true)
+	check(r.has_card, "lifted the card")
+	check(HangarHeist.LOCKED_CASE in r.opened, "cracked the richest case")
+	check(r.left and not r.alarm, "got out")

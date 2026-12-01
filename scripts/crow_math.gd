@@ -25,6 +25,66 @@ const CELL := 24         # px per crow.png frame
 ## player, never on him or on the dock to the west of the spawn.
 const STARTS := [Vector2(47, 5), Vector2(63, -8), Vector2(31, 17), Vector2(69, 19), Vector2(81, -9)]
 
+## Moves each waiting spot to the nearest clear ground (not on the car, a prop, water or another bird).
+## Returns one shift per bird, added to its whole path. `free` takes a world point.
+const SETTLE_STEP := 8.0
+const SETTLE_REACH := 112.0
+const BIRD_GAP := 12.0
+
+static func settle(anchor: Vector2, free: Callable) -> Array[Vector2]:
+	var shifts: Array[Vector2] = []
+	var taken: Array[Vector2] = []
+	for i in COUNT:
+		var want: Vector2 = anchor + STARTS[i]
+		var found := Vector2.ZERO
+		var ok := false
+		var r := 0.0
+		while r <= SETTLE_REACH and not ok:
+			for k in (1 if r == 0.0 else 16):
+				var p := want + Vector2.from_angle(PI / 2.0 + TAU * k / 16.0) * r   # south first: in front of props
+				if free.call(p) and taken.all(func(q: Vector2) -> bool: return q.distance_to(p) >= BIRD_GAP):
+					found = p - want
+					taken.append(p)
+					ok = true
+					break
+			r += SETTLE_STEP
+		shifts.append(found)
+	return shifts
+
+## [move, bias] tried in this order when something is parked in the way. A bias above zero swings the flock's
+## heading from east-north-east to south-east, so the climb passes below a car instead of across it.
+const PLANS := [[Vector2.ZERO, 0.0], [Vector2(0, 28), 0.0], [Vector2(0, 20), 1.5], [Vector2(-8, 30), 1.5], [Vector2(-16, 40), 1.7], [Vector2(0, 52), 1.5], [Vector2(-24, 96), 0.0]]
+
+## Samples of the take-off and climb (all birds) that are drawn across the parked car.
+static func flight_hits(anchor: Vector2, shifts: Array, car_pos: Vector2, bias: float = 0.0) -> int:
+	var hits := 0
+	for i in shifts.size():
+		for k in 26:   # from standing to a fifth of the window after leaving the ground
+			if on_car(anchor + shifts[i] + pos(i, takeoff(i) + 0.008 * k, bias), car_pos):
+				hits += 1
+	return hits
+
+## settle(), with the whole flock moved or turned if its climb would otherwise cross the car.
+## Returns {"shift": one per bird, "bias": heading swing}.
+static func settle_clear(anchor: Vector2, free: Callable, car_pos: Vector2) -> Dictionary:
+	var best := {}
+	var best_hits := 1 << 30
+	for plan in PLANS:
+		var shifts := settle(anchor + plan[0], free)
+		for i in shifts.size():
+			shifts[i] += plan[0]
+		var hits := flight_hits(anchor, shifts, car_pos, plan[1])
+		if hits < best_hits:
+			best = {"shift": shifts, "bias": plan[1]}
+			best_hits = hits
+		if hits == 0:
+			break
+	return best
+
+## True when a bird standing at p would sit on the car (its drawn box reaches higher than its wheels).
+static func on_car(p: Vector2, car_pos: Vector2) -> bool:
+	return Rect2(car_pos + Vector2(-40, -36), Vector2(80, 58)).has_point(p)
+
 static func takeoff(i: int) -> float:
 	## Share of the window at which bird i leaves the ground; the outer birds go first, one after another.
 	return 0.05 + 0.017 * float(COUNT - 1 - i)
@@ -32,12 +92,12 @@ static func takeoff(i: int) -> float:
 static func airborne(i: int, a: float) -> bool:
 	return a > takeoff(i)
 
-static func ground(i: int, a: float) -> Vector2:
+static func ground(i: int, a: float, bias: float = 0.0) -> Vector2:
 	## Ground point under bird i (offset from the anchor): still until take-off, then away to the east, fanning out.
 	var u := maxf(a - takeoff(i), 0.0)
 	var dist := SPEED * (u - EASE * (1.0 - exp(-u / EASE)))
 	var lane := float(i) - float(COUNT - 1) * 0.5
-	return STARTS[i] + Vector2(1.0, -0.2 - 0.09 * lane).normalized() * dist
+	return STARTS[i] + Vector2(1.0, -0.2 - 0.09 * lane + bias).normalized() * dist
 
 static func altitude(i: int, a: float) -> float:
 	## Height above the ground in px: 0 standing, one small hop, then a steady climb to cruise height.
@@ -49,11 +109,11 @@ static func altitude(i: int, a: float) -> float:
 	var cruise := CRUISE + 5.0 * float((i * 3) % COUNT) - 10.0
 	return cruise * (1.0 - (1.0 - k) * (1.0 - k))
 
-static func pos(i: int, a: float) -> Vector2:
+static func pos(i: int, a: float, bias: float = 0.0) -> Vector2:
 	## Where the bird itself is (offset from the anchor): its ground point raised by its height, with a slight bob aloft.
 	var h := altitude(i, a)
 	var bob := sin(a * 70.0 + float(i) * 1.9) * 2.0 * clampf(h / CRUISE, 0.0, 1.0)
-	return ground(i, a) + Vector2(0.0, bob - h)
+	return ground(i, a, bias) + Vector2(0.0, bob - h)
 
 static func shadow_size(h: float) -> Vector2:
 	## Ground shadow in px: smaller the higher the bird.

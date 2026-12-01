@@ -64,3 +64,4 @@
 - Run 57: a new sprite part that sticks out above a sheet gets clipped by the frame: build a contact sheet of all headings before wiring it in (car wing needed a 90 px frame).
 - Run 58: look at a feature at play zoom before building on it: riding had looked broken (rider standing under a floating horse) since it shipped while its screenshot check printed ok. 'ok' only means no script error.
 - Run 59: a sprite colour close to the ground colour reads as see-through; check alpha before hunting a render bug, and check silhouettes on grass for anything worn by the player.
+- Run 60: for moving ambient sprites, check the whole path against big objects, not only the start spot (crows crossed the car just after take-off); print the computed positions before guessing from a screenshot.

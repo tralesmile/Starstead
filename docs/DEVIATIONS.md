@@ -52,3 +52,5 @@
 2026-12-01 | Run 58: the arrow subagent chained git status onto a read against its brief; the command was denied | It re-read with the Read tool; no git change was made
 2026-12-01 | Run 59: the new quay stand art covers the player's head side when seen from behind it, and a teleporting demo shows the region title over the auction window | Left both: walking there the title has faded before you reach the window
 2026-12-01 | Run 59: the rail break was not added to rival riders (their clips show no rail today) | Noted in PLAN.md as a next item
+2026-12-01 | Run 60: moving only the crows' waiting spots did not stop one crossing the car, because the climb itself crossed it | The flock also swings its heading south-east when the car is in the way
+2026-12-01 | Run 60: the art subagent chained git status onto a command against its brief; it was denied | It ran the command separately and reported no git writes

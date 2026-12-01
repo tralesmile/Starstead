@@ -23,8 +23,9 @@ var lap_len := 0.0
 var _flags: Array[Sprite2D] = []
 var _rails: Array = []          # per fence: its y-sorted pieces
 var _rider_nodes: Array = []
-var _knocked: Dictionary = {}   # fence -> seconds its top rail stays down
-var _debris: Dictionary = {}    # fence -> flying halves and splinters: [{node, p, kind}]
+## Vector2i(fence, piece) -> {"left": seconds its top rail stays down, "debris": [{node, p, kind}]}
+var _broken: Dictionary = {}
+var _hud: Node
 var _breaks := 0                # varies the scatter from one break to the next
 var _prev := Vector2.ZERO
 var _anim := 0.0
@@ -34,6 +35,7 @@ func setup(w: Node2D, p: Player, a: AnimalView, hud: Node) -> void:
 	world = w
 	player = p
 	animals = a
+	_hud = hud
 	lap_len = CrossCountry.lap_length()
 	var flag_tex: Texture2D = load("res://assets/sprites/xc_flags.png")
 	for i in CrossCountry.GATES:
@@ -64,9 +66,7 @@ func setup(w: Node2D, p: Player, a: AnimalView, hud: Node) -> void:
 
 ## A fence is built post to post so each piece y-sorts against the rider on its own.
 func _build_fence(k: int) -> Array:
-	var ends := CrossCountry.fence(k)
-	if ends[0].y > ends[1].y:
-		ends.reverse()
+	var ends := CrossCountry.fence_north_first(k)
 	var n := 5
 	var pieces: Array = []
 	var post_tex: Texture2D = load("res://assets/sprites/xc_post.png")
@@ -109,16 +109,18 @@ func _draw_timber(on: Node2D, a: Vector2, b: Vector2) -> void:
 	on.draw_line(a, b, Color(0.62, 0.43, 0.25), 3.0)
 	on.draw_line(a + Vector2(-0.5, -1), b + Vector2(-0.5, -1), Color(0.85, 0.66, 0.42), 1.0)
 
-## Snaps the top rail of the piece the mount went through: two halves and splinters fly off with it.
-func _break_rail(k: int, from: Vector2, to: Vector2, vel: Vector2) -> void:
-	_restore_fence(k)   # clipped again before it was mended
-	var pieces: Array = _rails[k]
-	var n := pieces.size() - 1   # the last holder is only the end post
-	var first: Node2D = pieces[0]
-	var last: Node2D = pieces[n]
-	var start: Vector2 = first.position + (first.get_meta("rail") as Node2D).position
-	var end: Vector2 = last.position + (last.get_child(0) as Node2D).position
-	var holder: Node2D = pieces[RailBreak.hit_segment(start, end, from, to, n)]
+## The piece of fence k that the step from -> to went through.
+func _hit_piece(k: int, from: Vector2, to: Vector2) -> int:
+	var e := CrossCountry.fence_north_first(k)
+	return RailBreak.hit_segment(e[0], e[1], from, to, _rails[k].size() - 1)   # the last holder is only the end post
+
+## Snaps the top rail of one piece: two halves and splinters fly off with whoever hit it.
+## False if that rail is already down (it breaks once until it is mended).
+func _break_rail(k: int, piece: int, vel: Vector2) -> bool:
+	var key := Vector2i(k, piece)
+	if not CrossCountry.break_rail(_broken, key):
+		return false
+	var holder: Node2D = _rails[k][piece]
 	var rail: Node2D = holder.get_meta("rail")
 	rail.set_meta("broken", true)
 	rail.queue_redraw()
@@ -132,7 +134,8 @@ func _break_rail(k: int, from: Vector2, to: Vector2, vel: Vector2) -> void:
 		list.append(_make_debris(halves[i], i))
 	for p in RailBreak.splinters(a.lerp(b, 0.5), TOP_RAIL_H, vel, seed_v):
 		list.append(_make_debris(p, 2 + list.size() % 3))
-	_debris[k] = list
+	_broken[key]["debris"] = list
+	return true
 
 ## kind 0 and 1 are the halves (which end is torn); 2..4 are splinters in three wood shades.
 func _make_debris(p: Dictionary, kind: int) -> Dictionary:
@@ -165,9 +168,12 @@ func _draw_debris(d: Dictionary) -> void:
 	node.draw_line(torn - side, torn - side + out * 2.0, pale, 1.0)
 
 func _step_debris(delta: float) -> void:
-	for k in _debris:
-		var alpha := clampf(float(_knocked.get(k, 0.0)) / FADE_TIME, 0.0, 1.0)
-		for d in _debris[k]:
+	for key in CrossCountry.age_rails(_broken, delta):
+		_mend(key)
+	for key in _broken:
+		var broken: Dictionary = _broken[key]
+		var alpha := clampf(float(broken["left"]) / FADE_TIME, 0.0, 1.0)
+		for d in broken["debris"]:
 			var p: Dictionary = d["p"]
 			var node: Node2D = d["node"]
 			if not bool(p["rest"]):
@@ -176,15 +182,17 @@ func _step_debris(delta: float) -> void:
 				node.queue_redraw()
 			node.modulate.a = alpha
 
-func _restore_fence(k: int) -> void:
-	for d in _debris.get(k, []):
+func _mend(key: Vector2i) -> void:
+	for d in _broken[key]["debris"]:
 		(d["node"] as Node).queue_free()
-	_debris.erase(k)
-	for h in _rails[k]:
-		if h.has_meta("rail"):
-			var r: Node2D = h.get_meta("rail")
-			r.set_meta("broken", false)
-			r.queue_redraw()
+	_broken.erase(key)
+	var rail: Node2D = (_rails[key.x][key.y] as Node2D).get_meta("rail")
+	rail.set_meta("broken", false)
+	rail.queue_redraw()
+
+func _mend_all() -> void:
+	for key in _broken.keys():
+		_mend(key)
 
 func near_start() -> bool:
 	return player.position.distance_to(CrossCountry.start_pos()) < 96.0
@@ -212,6 +220,7 @@ func start() -> bool:
 	if paid:
 		GameState.money -= CrossCountry.FEE
 		GameState.xc_purse_day = GameState.clock.day
+	_mend_all()   # a new race starts with whole fences
 	running = true
 	countdown = CrossCountry.COUNTDOWN
 	t = 0.0
@@ -295,11 +304,6 @@ func _finish() -> void:
 
 func _process(delta: float) -> void:
 	_anim += delta
-	for k in _knocked.keys():
-		_knocked[k] = float(_knocked[k]) - delta
-		if float(_knocked[k]) <= 0.0:
-			_knocked.erase(k)
-			_restore_fence(k)
 	_step_debris(delta)
 	for s in _flags:
 		var g: int = s.get_meta("gate")
@@ -338,7 +342,9 @@ func _process(delta: float) -> void:
 	t += delta
 	var top: float = PlayerMath.SPEED * animals.full_ride_mult()
 	for r in riders:
-		CrossCountry.step_rider(r, top, t, delta, GameState.clock.day, lap_len)
+		var k := CrossCountry.step_rider(r, top, t, delta, GameState.clock.day, lap_len)
+		if k >= 0:
+			_rival_over_fence(r, k)
 	_place_riders(delta)
 	if CrossCountry.passes_gate(pos, next_gate):
 		next_gate += 1
@@ -358,11 +364,21 @@ func _over_fence(k: int, from: Vector2, to: Vector2) -> void:
 		return
 	var vel := player.velocity if player.velocity.length() > 20.0 else (to - from) * 60.0   # read before the stumble
 	animals.stumble_mount()
-	_break_rail(k, from, to, vel)
-	_knocked[k] = 4.0
+	_break_rail(k, _hit_piece(k, from, to), vel)
 	player.shake(2.5, 0.22)
 	player.skid.emit(8)
 	sound.emit("rail_crack")
+
+## A rival clipped fence k: the rail in their lane snaps the way they are going, heard fainter the farther off.
+func _rival_over_fence(r: Dictionary, k: int) -> void:
+	var i: int = r["i"]
+	var piece := CrossCountry.rival_segment(i, k, _rails[k].size() - 1)
+	var vel := CrossCountry.rival_velocity(i, float(r["dist"]), lap_len, float(r["clip_speed"]))
+	if not _break_rail(k, piece, vel):
+		return
+	var director: Variant = _hud.get("sfx_director") if _hud != null else null   # `sound` carries no volume
+	if director != null:
+		director.play("rail_crack", CrossCountry.rival_gain(player.position.distance_to(CrossCountry.rival_fence_point(i, k))))
 
 func _pop_text(at: Vector2, text: String) -> void:
 	var l := Label.new()

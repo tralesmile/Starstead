@@ -6,7 +6,8 @@ var label: Label
 var bars: Control
 var car = null   # CarView, set by main (fuel gauge while driving)
 var legend_mode := "foot"   # KeyLegend mode, set by main each frame
-var legend_on := true       # F1 toggles
+var legend_on := true       # false hides it altogether (screenshot helpers)
+var fold := LegendFold.new()   # folds the legend into a tab; F1 opens or folds it
 var _t := 0.0
 
 func _init() -> void:
@@ -22,6 +23,7 @@ func _init() -> void:
 func _process(d: float) -> void:
 	_t += d
 	label.text = HudText.format(GameState.clock, GameState.money)
+	fold.step(legend_mode, d)
 	bars.queue_redraw()
 
 func _bar(pos: Vector2, w: float, f: float, tag: String, txt: String) -> void:
@@ -96,8 +98,15 @@ func _coin(c: Vector2) -> void:
 func _legend() -> void:
 	## Small bottom-right panel: the keys that matter right now (KeyLegend), dimmed so it never competes with the world.
 	var font := ThemeDB.fallback_font
-	var rows := KeyLegend.rows(legend_mode)
 	var sz := get_viewport().get_visible_rect().size
+	if not fold.is_open():
+		var tab := Rect2(sz.x - 50, sz.y - 36, 46, 14)
+		bars.draw_rect(tab.grow(1), Color(0.1, 0.06, 0.03, 0.55))
+		bars.draw_rect(tab, Color(0.94, 0.87, 0.68, 0.55))
+		bars.draw_string(font, tab.position + Vector2(4, 10), "F1", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.42, 0.24, 0.05))
+		_rtext(Vector2(tab.end.x - 4, tab.position.y + 10), "Keys", 8, INK)
+		return
+	var rows := KeyLegend.rows(legend_mode)
 	var w := KeyLegend.panel_width(legend_mode)
 	var h := 6.0 + rows.size() * 11.0
 	var r := Rect2(sz.x - w - 4, sz.y - h - 22, w, h)

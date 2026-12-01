@@ -34,6 +34,8 @@ const LOCKED_CASE := 0
 const CAGE := Rect2(0, 0, 96, 96)                # inside of the partition (px)
 const CAGE_WALLS := [Rect2(96, 0, 6, 102), Rect2(0, 96, 32, 6), Rect2(64, 96, 32, 6)]
 const CAGE_DOOR := Rect2(32, 96, 32, 6)
+const GUARD_CLEAR := 7.0                         # how far the guard's walk stays from anything solid (px)
+const NAV := 8.0                                 # grid step of his path search (px)
 
 static func ready(last_day: int, day: int) -> bool:
 	return last_day < 0 or day - last_day >= COOLDOWN_DAYS
@@ -116,6 +118,72 @@ static func guard_blocked(from: Vector2, to: Vector2, door_open: bool) -> bool:
 		if _seg_hits(from, to, r):
 			return true
 	return false
+
+static func guard_can_stand(p: Vector2) -> bool:
+	## Always with the partition door shut: he never walks through it, so nobody gets cornered inside.
+	if not Rect2(10, 14, W * CELL - 20.0, H * CELL - 20.0).has_point(p):
+		return false
+	for r in solids(false):
+		if r.grow(GUARD_CLEAR).has_point(p):
+			return false
+	return true
+
+static func guard_walk_clear(a: Vector2, b: Vector2) -> bool:
+	var steps := maxi(1, ceili(a.distance_to(b) / 2.0))
+	for i in range(1, steps + 1):
+		if not guard_can_stand(a.lerp(b, float(i) / steps)):
+			return false
+	return true
+
+static func guard_path(from: Vector2, to: Vector2) -> Array:
+	## Waypoints from `from` (not included) to `to`, round crates and the partition. If `to` cannot be stood on, the way
+	## ends at the closest place that can. Breadth-first over an 8 px grid, then straightened.
+	if guard_walk_clear(from, to):
+		return [to]
+	var came := {}
+	var queue: Array[Vector2i] = []
+	var base := Vector2i((from / NAV).round())
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var n := base + Vector2i(x, y)
+			if guard_can_stand(Vector2(n) * NAV) and guard_walk_clear(from, Vector2(n) * NAV):
+				came[n] = n
+				queue.append(n)
+	if queue.is_empty():
+		return []
+	var best := queue[0]
+	var head := 0
+	while head < queue.size():
+		var cur := queue[head]
+		head += 1
+		if (Vector2(cur) * NAV).distance_to(to) < (Vector2(best) * NAV).distance_to(to):
+			best = cur
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = cur + dir
+			if not came.has(n) and guard_can_stand(Vector2(n) * NAV) and guard_walk_clear(Vector2(cur) * NAV, Vector2(n) * NAV):
+				came[n] = cur
+				queue.append(n)
+	var points: Array = [Vector2(best) * NAV]
+	var step: Vector2i = best
+	while came[step] != step:
+		step = came[step]
+		points.push_front(Vector2(step) * NAV)
+	if guard_walk_clear(points[-1], to):
+		points.append(to)
+	var out: Array = []
+	var at := from
+	var i := 0
+	while i < points.size():
+		var j := points.size() - 1
+		while j > i and not guard_walk_clear(at, points[j]):
+			j -= 1
+		at = points[j]
+		out.append(at)
+		i = j + 1
+	return out
+
+static func behind_partition(p: Vector2) -> bool:
+	return p.x < CAGE_WALLS[0].end.x and p.y < CAGE_DOOR.end.y
 
 static func in_cage(p: Vector2) -> bool:
 	return CAGE.has_point(p)

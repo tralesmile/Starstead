@@ -8,7 +8,10 @@ const RIDER_CROP := 36        # rows of the walking sheet above the legs
 const FOOT_Y := -21.0         # centred 48 px frame with its hooves on the origin
 ## Species with seated-rider sheets (<species>_ride_*.png). rider_y: a cow's saddle sits a pixel higher.
 const SPECIES := {"horse": {"rider_y": -37.0}, "cow": {"rider_y": -38.0}}
-const GEAR := ["coat", "saddle", "armour"]
+const GEAR := ["coat", "armour", "saddle"]   # drawn bottom to top: the saddle lies over both
+## The player's walking sheet is swapped for its seated version (leather vest, dark rim) so grass cannot hide the rider.
+const WALK_SHEET := "res://assets/sprites/player_hd.png"
+const SEAT_SHEET := "res://assets/sprites/rider_seat.png"
 
 var species := "horse"
 var _back: Sprite2D
@@ -57,8 +60,11 @@ static func stride_rate(speed: float) -> float:
 	return 0.0 if speed < 8.0 else clampf(speed / 18.0, 5.0, 13.0)
 
 func set_rider(tex: Texture2D, tint: Color = Color.WHITE) -> void:
-	_rider.texture = tex
+	_rider.texture = seated_texture(tex)
 	_rider.self_modulate = tint
+
+static func seated_texture(tex: Texture2D) -> Texture2D:
+	return load(SEAT_SHEET) if tex != null and tex.resource_path == WALK_SHEET else tex
 
 func set_coat(tint: Color) -> void:
 	_back.self_modulate = tint
@@ -72,6 +78,7 @@ func set_gear(worn: Dictionary) -> void:
 	for g in _gear:
 		g.queue_free()
 	_gear.clear()
+	var at := {"back": _back.get_index(), "front": _front.get_index()}
 	for slot in GEAR:
 		if not worn.has(slot):
 			continue
@@ -79,7 +86,10 @@ func set_gear(worn: Dictionary) -> void:
 			var path := "res://assets/sprites/%s_ride_%s_%s.png" % [species, slot, part]
 			var s := _sheet(path)
 			add_child(s)
-			move_child(s, (_back if part == "back" else _front).get_index() + 1)
+			at[part] += 1
+			move_child(s, at[part])
+			if part == "back":
+				at["front"] += 1
 			_gear.append(s)
 
 func pose(facing: int, speed: float, hop_h: float, delta: float) -> void:

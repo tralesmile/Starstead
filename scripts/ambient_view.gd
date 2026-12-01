@@ -14,6 +14,9 @@ var _fled := {}            # cell -> seconds since the crow was startled
 var _fled_day := -1
 var _flock_at := Vector2.ZERO   # where the dawn flock took off from, latched once a day
 var _flock_day := -1
+var _flock_plan := {}   # CrowMath.settle_clear: where each bird waits and which way the flock leaves
+var parked_at := Callable()   # set by main: where the car stands
+var crow_free := Callable()   # set by main: is this ground clear for a bird to stand on?
 var rain := 0.0   # current rain 0..1, set by main (cloud shadows vanish under overcast)
 
 func _ready() -> void:
@@ -124,9 +127,10 @@ func _draw_flock(c: Vector2, ca: float) -> void:
 	if GameState.clock.day != _flock_day:   # the flock belongs to the ground it showed up on, not to the walking player
 		_flock_day = GameState.clock.day
 		_flock_at = c
+		_flock_plan = CrowMath.settle_clear(c, crow_free, parked_at.call()) if crow_free.is_valid() else {}
 	var fade := CrowMath.alpha(ca)
 	for i in CrowMath.COUNT:   # every shadow first, so no shadow lies across another bird
-		var g := (_flock_at + CrowMath.ground(i, ca)).round()
+		var g := (_flock_at + _shift(i) + CrowMath.ground(i, ca, _bias())).round()
 		var h := CrowMath.altitude(i, ca)
 		var sz := CrowMath.shadow_size(h)
 		var shade := Color(0.02, 0.04, 0.08, CrowMath.shadow_alpha(h) * fade)
@@ -136,7 +140,14 @@ func _draw_flock(c: Vector2, ca: float) -> void:
 	for i in CrowMath.COUNT:
 		var up := CrowMath.airborne(i, ca) or CrowMath.altitude(i, ca) > 0.0
 		var fr := CrowMath.frame(i, t) if up else CrowMath.STAND_FRAME
-		_draw_crow((_flock_at + CrowMath.pos(i, ca)).round(), fr, fade)
+		_draw_crow((_flock_at + _shift(i) + CrowMath.pos(i, ca, _bias())).round(), fr, fade)
+
+func _shift(i: int) -> Vector2:
+	var s: Array = _flock_plan.get("shift", [])
+	return s[i] if i < s.size() else Vector2.ZERO
+
+func _bias() -> float:
+	return float(_flock_plan.get("bias", 0.0))
 
 func _draw_crow(feet: Vector2, fr: int, a: float) -> void:
 	## crow.png cells have the standing bird's feet on row 18; flight frames share that body line.

@@ -179,6 +179,7 @@ func _ready() -> void:
 	var toast_layer := CanvasLayer.new()
 	toast_layer.layer = 3
 	toast_layer.add_child(toast)
+	TextPlate.attach(toast)
 	add_child(toast_layer)
 	ambient = AmbientView.new()
 	ambient.player = player
@@ -294,6 +295,8 @@ func _ready() -> void:
 	add_child(jobs)
 	animals = AnimalView.new()
 	ambient.animals = animals
+	ambient.parked_at = func() -> Vector2: return car.position
+	ambient.crow_free = func(p: Vector2) -> bool: return world.open_ground(p) and not CrowMath.on_car(p, car.position) and p.distance_to(player.position) > 18.0
 	for pc in town.paddock_cells:
 		animals.extra_solid[pc] = true
 	animals.setup(world, player, world.gen)
@@ -620,6 +623,7 @@ func _ready() -> void:
 	goal_label.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.03))
 	goal_label.add_theme_constant_override("outline_size", 4)
 	leg_layer.add_child(goal_label)
+	TextPlate.attach(goal_label)
 	add_child(leg_layer)
 	prompt = Label.new()   # screen layer, centred above the hotbar (was a world-space child: invisible away from the homestead)
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -630,6 +634,7 @@ func _ready() -> void:
 	prompt.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.03))
 	prompt.add_theme_constant_override("outline_size", 4)
 	leg_layer.add_child(prompt)
+	TextPlate.attach(prompt)
 	if not loaded and GameState.bag.count("turnip_seed") == 0:
 		GameState.bag.add("turnip_seed", 10)
 		GameState.bag.add("turnip", 4)  # treats for taming the first animals
@@ -794,7 +799,7 @@ func _process(delta: float) -> void:
 		if VanceYard.gate_open(GameState.story.done):
 			get_tree().call_group("vance_gate", "queue_free")   # Act 2 seat earned: the yard gate rolls away
 		goal_arrow.set_kind(GoalArrow.kind(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, "watering_can" in GameState.tools_owned))
-		goal_label.text = "" if _indoors() else GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned)
+		goal_label.text = "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned), 60)
 	if GameState.clock.advance(0.0 if (welcome != null and welcome.active) or bankjob.visible else delta):
 		_pass_out("late", true)
 	elif PassOut.exhausted(GameState.energy.value) and not _passing_out:
@@ -950,7 +955,7 @@ func _hoof_dust(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F1:
-		hud.legend_on = not hud.legend_on
+		hud.fold.toggle()
 	if e.is_action_released("use_tool") or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		_rod_released()
 		bow.release()

@@ -486,6 +486,15 @@ func _build_stall() -> void:
 	interactables.add(c, "shop", "{interact}: Shop")
 	interactables.add(c + Vector2i(1, 0), "shop", "{interact}: Shop")
 
+var clutter: Array[Vector2] = []   # dock props and lantern feet: crows do not stand on them
+
+## Clear dry ground for a bird: no water, dock or clutter.
+func open_ground(p: Vector2) -> bool:
+	var cell := Vector2i((p / 32.0).floor())
+	if gen.tile_at(cell.x, cell.y) >= WorldGen.WATER_SHALLOW or cell in gen.dock or gen.sdf_at(cell.x, cell.y) < 0.8:
+		return false
+	return clutter.all(func(q: Vector2) -> bool: return absf(p.x - q.x) > 16.0 or p.y < q.y - 30.0 or p.y > q.y + 8.0)
+
 func _build_dock_props() -> void:
 	## Working-quay clutter on the land beside the spawn dock: crates, barrel, rope, drying rack, basket, net, bollard.
 	if gen.dock.size() < 2:
@@ -510,6 +519,7 @@ func _build_dock_props() -> void:
 		sp2.offset = Vector2(0, -14)
 		sp2.position = Vector2(pos.x, pos.y + 8.0)
 		add_child(sp2)
+		clutter.append(sp2.position)
 
 func _build_lanterns() -> void:
 	## Lantern posts: one each side of the dock landing and one by the stall.
@@ -528,6 +538,7 @@ func _build_lanterns() -> void:
 		l.position = spots[i]
 		l.phase = float(i) * 2.1
 		add_child(l)
+		clutter.append(l.position)
 		lanterns.append(l)
 
 func set_lamps(k: float) -> void:

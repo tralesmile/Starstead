@@ -130,7 +130,7 @@ Owner choices: mouse+keyboard like Stardew; houses are enterable (yours, NPCs', 
 Controls + camera (1, 9)
 - [x] Mouse support: tile cursor (yellow in reach), left-click uses the tool on that tile, right-click interacts, wheel changes slot, Ctrl+wheel or +/- zoom (TargetMath, CursorView, legend line)
 - [x] Tab/I opens the inventory screen
-- [x] Context action (partly): E talks/opens doors/enters/rides already, and now harvests a ripe crop on the faced or underfoot tile with any tool in hand (ContextAction, tested). [ ] pick up drops/open chest; also on-screen key hints shown in a small bottom-right legend, rebindable later [x] run 27: KeyLegend (foot/car/mount/indoors rows, F1 toggle, drawn bottom-right by Hud, tested); drops already fly to you so no E pickup needed
+- [x] Context action: E talks/opens doors/enters/rides already, and now harvests a ripe crop on the faced or underfoot tile with any tool in hand (ContextAction, tested). [x] pick up drops (they fly to you) / open chest (E in the farmhouse; ticked run 60); also on-screen key hints shown in a small bottom-right legend, rebindable later [x] run 27: KeyLegend (foot/car/mount/indoors rows, F1 toggle, drawn bottom-right by Hud, tested); drops already fly to you so no E pickup needed
 - [x] Camera zoom 1-3 (Ctrl+wheel, +/-) with a quick glide; look-ahead, pixel snap, shake and edge limits kept
 - [x] Camera dead-zone follow (small free box before the camera moves), softer map-edge clamp
 - [x] Camera zooms out one step while driving the car or riding the horse
@@ -258,10 +258,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 60 queue (PLAYTEST run)
-- [ ] Run 60 playtest fix: goal line and hints readable on any ground; the key legend folds away (CLAIMED 2026-12-01)
-- [ ] Run 60 Phase 3 slice: the hangar guard goes to look at what he glimpsed (CLAIMED 2026-12-01)
-- [ ] Run 60 graphics: dawn crows keep off the car; the mounted rider stands out from grass (CLAIMED 2026-12-01)
-- [ ] Run 60 physics/feel: cross-country rivals snap rails too (CLAIMED 2026-12-01)
+- [x] Run 60 playtest fix: goal line, hints and messages sit on dark wooden plates (TextPlate), the goal wraps at 60 characters, and the key legend folds into an "F1 Keys" tab (45 s walking, 10 s the first time in a car, saddle or indoors; F1 holds it open or folded; LegendFold, tested + real keys). [ ] next: remember the F1 choice in settings, plates for the cross-country and race banners, balance two-line goals so one word is not left alone
+- [x] Run 60 Phase 3 slice: the hangar guard walks round to what he glimpsed, looks both ways and picks his patrol up where he left it (HangarGuard, tested). [ ] next: hands-on balance, remember whether the seat came from the keycard or the ticket, better side-wall art
+- [x] Run 60 graphics: the dawn crows wait on clear ground and their climb passes clear of the parked car (CrowMath.settle_clear, tested); the mounted rider has an oxblood vest and dark rim, saddle and blanket only with saddle gear. [ ] next: the rider's green sleeves still sit close to the grass
+- [x] Run 60 physics/feel: cross-country rivals snap the rail they clip, with their own speed; each rail mends on its own (tested). [ ] next: rail snap in motion by hand, snap point can be up to about 20 px off the rail
 
 ## Run 58 queue
 - [x] Run 58 Phase 3 slice: Meadow Cross-Country (open-world loop south of the homestead, on the M map): ride your own tamed mount, 8 flag gates x 2 laps, 4 rail fences, 3 riders, $15 entry, $110/45/15 once a day then free practice; Space jumps in the saddle anywhere (CrossCountry/HopMath/CrossCountryView; tested + real keys). [ ] next: hands-on balance, seated art for cows, riders bumping each other, a second course
@@ -393,6 +393,9 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-11-24 run 24, research)
 - Weakest part vs GTA 2 / Citizen Life (run 24): the city had cars you could only look at; fixed with parked-car theft. Next weakness: hot cars are not recognised by police. Ideas: hot-wire minigame UI instead of a dice roll | https://www.gta5-mods.com/scripts/hotwire-v | 2026-11-24
+
+## Backlog additions (2026-12-01 run 60, research)
+- HUD that adapts to the moment: show control help while it is new, then get out of the way; keep always-on text on its own backing. https://bugnet.io/blog/how-to-design-a-hud-that-adapts-to-the-moment and https://bootcamp.uxdesign.cc/7-obvious-beginner-mistakes-with-your-games-hud-from-a-ui-ux-art-director-d852e255184a (titles only). Weakest vs Stardew Valley: our HUD covered the world (fixed first step). Next: fade the hotbar name tag, a HUD scale setting.
 
 ## Backlog additions (2026-11-18 run 5, research)
 - Onboarding: Stardew-style first-days guidance (what to do first, a gentle quest log). Weakest part vs Stardew was no visible goal; GoalText hint added. Next: a real quest log screen (J tab) fed by data/story.json. Source: https://gamerant.com/stardew-valley-first-things-to-do/ , https://www.thegamer.com/stardew-valley-common-mistakes-new/ (2026-11-18, titles only)

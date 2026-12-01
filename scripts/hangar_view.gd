@@ -83,7 +83,9 @@ func _process(d: float) -> void:
 	var before := run.pos
 	var holding := KeyBinds.down("interact")
 	if demo_lift:
-		var g := HangarGuard.state(run.t + d)
+		var ahead := run.guard.copy()
+		ahead.advance(d)
+		var g := ahead.now(run.t + d)
 		demo_pos = Vector2(g["pos"]) - Vector2.from_angle(float(g["facing"])) * 22.0
 		facing = float(g["facing"])
 		holding = not run.has_card
@@ -166,7 +168,7 @@ func _draw_all() -> void:
 		c.draw_circle(pivot + Vector2.from_angle(a) * 3.0, 2.5, Color(1.0, 0.25, 0.2) if int(run.t * 2.0) % 2 == 0 else Color(0.6, 0.1, 0.1))
 	_draw_guard_cone(o)
 	# people and the partition front, back to front
-	var gs := HangarGuard.state(run.t)
+	var gs := run.guard_state()
 	var order: Array = [[run.pos.y, "player"], [Vector2(gs["pos"]).y, "guard"], [HangarHeist.CAGE_DOOR.end.y, "cage"]]
 	order.sort_custom(func(a, b): return a[0] < b[0])
 	for item in order:
@@ -181,6 +183,8 @@ func _draw_all() -> void:
 						c.draw_rect(Rect2(o + Vector2(gs["pos"]) + Vector2(5, -13), Vector2(2, 2)), Color(1.0, 0.95, 0.5))
 			"cage":
 				_draw_partition_front(o)
+	if run.guard.investigating():
+		_draw_question(o + Vector2(gs["pos"]))
 	var pp := o + run.pos
 	# HUD
 	var font := ThemeDB.fallback_font
@@ -218,8 +222,15 @@ func _draw_person(tex: Texture2D, feet: Vector2, row: int, walking: bool, dist: 
 	canvas.draw_rect(Rect2(feet + Vector2(-8, 2), Vector2(16, 4)), Color(0, 0, 0, 0.35))
 	canvas.draw_texture_rect_region(tex, Rect2(at, Vector2(32, 48)), Rect2(col * 32, row * 48, 32, 48), tint)
 
+func _draw_question(feet: Vector2) -> void:
+	## Bobbing "?" over the guard while he checks out what he glimpsed (same look as the police one).
+	var font := ThemeDB.fallback_font
+	var at := (feet + Vector2(-5, -46.0 - 2.0 * absf(sin(run.t * 5.0)))).round()
+	canvas.draw_string_outline(font, at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0.15, 0.08, 0.05))
+	canvas.draw_string(font, at, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.85, 0.2))
+
 func _draw_guard_cone(o: Vector2) -> void:
-	var gs := HangarGuard.state(run.t)
+	var gs := run.guard_state()
 	var from: Vector2 = gs["pos"]
 	var a := float(gs["facing"])
 	var pts := PackedVector2Array([o + from])

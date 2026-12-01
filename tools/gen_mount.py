@@ -2,6 +2,8 @@
 """Original pixel art for the horse and the cow, ridden and not. Deterministic.
 Ridden: 48x48 frames, rows DOWN/LEFT/UP/RIGHT, columns stand/gallop A/gallop B, in two layers so the rider
 sits between them: <species>_ride_back.png (behind the rider) and <species>_ride_front.png, plus gear layers.
+The blanket and saddle seat are only in the saddle gear layer: without that gear the mount is ridden bareback.
+Seated rider: rider_seat.png (32x192, one 32x48 frame per row), made from player_hd.png (run gen_player_hd.py first).
 Unridden: <species>.png, 96x48 = two 48x48 frames (stand, step), side view facing right: the same drawing
 without tack. Run tools/gen_gear.py afterwards (the standing overlays are clipped to these sheets)."""
 from PIL import Image, ImageDraw
@@ -19,6 +21,8 @@ TRIM = (232, 190, 84, 255)
 LEATHER = (96, 58, 32, 255)
 PANTS = (74, 70, 88, 255)
 BOOT = (112, 74, 42, 255)
+
+SADDLED = False              # True while drawing the version the saddle layer is cut from
 
 def outline(im):
     src = im.copy()
@@ -90,9 +94,10 @@ def side(frame, tack=True, pose_=None):
         outline(back)
         return back, None
     d.line([(4, 19 + bob), (16, 24 + bob)], fill=LEATHER, width=1)                          # rein
-    d.rectangle([20, 23 + bob, 33, 30 + bob], fill=BLANKET)
-    d.line([(20, 30 + bob), (33, 30 + bob)], fill=TRIM)
-    d.ellipse([20, 21 + bob, 31, 26 + bob], fill=LEATHER)
+    if SADDLED:
+        d.rectangle([20, 23 + bob, 33, 30 + bob], fill=BLANKET)
+        d.line([(20, 30 + bob), (33, 30 + bob)], fill=TRIM)
+        d.ellipse([20, 21 + bob, 31, 26 + bob], fill=LEATHER)
     outline(back)
     front, f = blank()
     f.line([(27, 25 + bob), (22, 29 + bob)], fill=PANTS, width=5)
@@ -114,7 +119,8 @@ def down(frame):
     d.ellipse([15, 27 + bob, 33, 39 + bob], fill=COAT)   # chest
     light(back)
     d = ImageDraw.Draw(back)
-    d.rectangle([13, 25 + bob, 35, 28 + bob], fill=BLANKET)
+    if SADDLED:
+        d.rectangle([13, 25 + bob, 35, 28 + bob], fill=BLANKET)
     outline(back)
     front, f = blank()
     f.polygon([(20, 37 + bob), (21, 27 + bob), (27, 27 + bob), (28, 37 + bob)], fill=COAT)      # neck
@@ -156,8 +162,9 @@ def up(frame):
     f.ellipse([14, 27 + bob, 34, 40 + bob], fill=COAT)
     light(front)
     f = ImageDraw.Draw(front)
-    f.rectangle([16, 26 + bob, 32, 29 + bob], fill=BLANKET)
-    f.line([(16, 29 + bob), (32, 29 + bob)], fill=TRIM)
+    if SADDLED:
+        f.rectangle([16, 26 + bob, 32, 29 + bob], fill=BLANKET)
+        f.line([(16, 29 + bob), (32, 29 + bob)], fill=TRIM)
     sway = [0, -2, 2][frame]
     f.line([(24, 30 + bob), (24 + sway // 2, 36 + bob), (24 + sway, 43 + bob)], fill=MANE, width=4)
     for x0, x1 in ((15, 12), (33, 36)):
@@ -244,9 +251,10 @@ def cow_side(frame, tack=True, pose_=None):
         outline(back)
         return back, None
     d.line([(5, 25 + bob), (18, 23 + bob)], fill=LEATHER, width=1)                           # rein
-    d.rectangle([21, 21 + bob, 34, 29 + bob], fill=BLANKET)
-    d.line([(21, 29 + bob), (34, 29 + bob)], fill=TRIM)
-    d.ellipse([21, 19 + bob, 32, 24 + bob], fill=LEATHER)
+    if SADDLED:
+        d.rectangle([21, 21 + bob, 34, 29 + bob], fill=BLANKET)
+        d.line([(21, 29 + bob), (34, 29 + bob)], fill=TRIM)
+        d.ellipse([21, 19 + bob, 32, 24 + bob], fill=LEATHER)
     outline(back)
     front, f = blank()
     f.line([(28, 23 + bob), (23, 28 + bob)], fill=PANTS, width=5)
@@ -268,7 +276,8 @@ def cow_down(frame):
     cow_light(back)
     patches(back, [[(9, 22), (17, 20), (16, 30), (9, 32)], [(31, 30), (39, 26), (39, 36), (33, 37)]], bob)
     d = ImageDraw.Draw(back)
-    d.rectangle([11, 24 + bob, 37, 27 + bob], fill=BLANKET)
+    if SADDLED:
+        d.rectangle([11, 24 + bob, 37, 27 + bob], fill=BLANKET)
     outline(back)
     front, f = blank()
     f.polygon([(19, 36 + bob), (20, 27 + bob), (28, 27 + bob), (29, 36 + bob)], fill=WHITE)  # neck
@@ -317,8 +326,9 @@ def cow_up(frame):
     cow_light(front)
     patches(front, [[(11, 32), (18, 30), (20, 36), (15, 40), (11, 37)], [(29, 28), (37, 29), (37, 35), (31, 36)]], bob)
     f = ImageDraw.Draw(front)
-    f.rectangle([13, 25 + bob, 35, 28 + bob], fill=BLANKET)
-    f.line([(13, 28 + bob), (35, 28 + bob)], fill=TRIM)
+    if SADDLED:
+        f.rectangle([13, 25 + bob, 35, 28 + bob], fill=BLANKET)
+        f.line([(13, 28 + bob), (35, 28 + bob)], fill=TRIM)
     sway = [0, -2, 2][frame]
     f.line([(24, 29 + bob), (24 + sway // 2, 34 + bob), (24 + sway, 38 + bob)], fill=WHITE_SHADE, width=2)
     f.ellipse([22 + sway, 37 + bob, 26 + sway, 43 + bob], fill=PATCH_SHADE)
@@ -369,17 +379,48 @@ def gear_masks(slot, row, species="horse"):
         return {0: [(0, (13, 28, 36, 35))], 1: [(0, (29, 22, 41, 34))], 2: [(1, (14, 29, 35, 37))], 3: [(0, (7, 22, 19, 34))]}[row]
     return []
 
+def saddle_sheet(bare, tacked):
+    """What a saddled drawing adds over the bare one, with a tooled tan blanket."""
+    out = Image.new("RGBA", bare.size, (0, 0, 0, 0))
+    tan = {BLANKET: SADDLE_TAN[0], TRIM: SADDLE_TAN[1]}
+    for y in range(bare.size[1]):
+        for x in range(bare.size[0]):
+            c = tacked.getpixel((x, y))
+            if c != bare.getpixel((x, y)) and c[3]:
+                out.putpixel((x, y), tan.get(c, c))
+    return out
+
+# ---------------------------------------------------------------- the seated rider
+RIM = (24, 14, 10, 255)                                       # one near-black edge all round, so grass cannot eat it
+TUNIC_EDGE = (34, 48, 26)
+TUNIC = [(64, 89, 42), (86, 122, 46), (110, 148, 64), (136, 172, 82)]       # gen_player_hd PAL["tunic"][1:]
+VEST = [(78, 32, 24), (104, 42, 28), (132, 56, 34), (160, 76, 44)]          # oxblood leather over the green shirt
+SLEEVE_X = {0: [(0, 9), (22, 31)], 1: [(14, 17)], 2: [(0, 9), (22, 31)], 3: [(14, 17)]}  # these columns stay shirt
+
+def rider_sheet(player):
+    """Idle frame of each facing: vest on the body, green sleeves, dark rim."""
+    out = Image.new("RGBA", (32, 48 * 4), (0, 0, 0, 0))
+    for row in range(4):
+        src = player.crop((0, row * 48, 32, row * 48 + 48))
+        im = src.copy()
+        for y in range(48):
+            for x in range(32):
+                c = src.getpixel((x, y))
+                if c[3] == 0:
+                    continue
+                edge = any(not (0 <= x + dx < 32 and 0 <= y + dy < 48) or src.getpixel((x + dx, y + dy))[3] == 0
+                           for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if edge or c[:3] == TUNIC_EDGE:
+                    im.putpixel((x, y), RIM)
+                elif c[:3] in TUNIC and not any(a <= x <= b for a, b in SLEEVE_X[row]):
+                    im.putpixel((x, y), VEST[TUNIC.index(c[:3])] + (255,))
+        out.paste(im, (0, row * 48))
+    return out
+
 def gear_sheet(slot, k, base, species="horse"):
     out = Image.new("RGBA", base[k].size, (0, 0, 0, 0))
     for row in range(4):
         for col in range(3):
-            if slot == "saddle":   # a tooled tan saddle blanket in place of the plain red one
-                for y in range(H):
-                    for x in range(W):
-                        c = base[k].getpixel((col * W + x, row * H + y))
-                        if c in (BLANKET, TRIM):
-                            out.putpixel((col * W + x, row * H + y), SADDLE_TAN[0 if c == BLANKET else 1])
-                continue
             for layer, (x0, y0, x1, y1) in gear_masks(slot, row, species):
                 if layer != k:
                     continue
@@ -393,11 +434,17 @@ def gear_sheet(slot, k, base, species="horse"):
     return out
 
 if __name__ == "__main__":
+    rider_sheet(Image.open("assets/sprites/player_hd.png").convert("RGBA")).save("assets/sprites/rider_seat.png")
     for species in VIEWS:
+        SADDLED = True
+        tacked = sheets(species)
+        SADDLED = False
         b, fr = sheets(species)
         b.save("assets/sprites/%s_ride_back.png" % species)
         fr.save("assets/sprites/%s_ride_front.png" % species)
-        for slot in ("saddle", "coat", "armour"):
+        for k, name in ((0, "back"), (1, "front")):
+            saddle_sheet((b, fr)[k], tacked[k]).save("assets/sprites/%s_ride_saddle_%s.png" % (species, name))
+        for slot in ("coat", "armour"):
             for k, name in ((0, "back"), (1, "front")):
                 gear_sheet(slot, k, (b, fr), species).save("assets/sprites/%s_ride_%s_%s.png" % (species, slot, name))
         standing_sheet(species).save("assets/sprites/%s.png" % species)

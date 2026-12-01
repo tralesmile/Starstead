@@ -967,7 +967,7 @@ func on_process() -> void:
 		m.animals._mount(m.animals.critters[m.animals.critters.size() - 1])
 		Input.action_press("move_" + way)
 		Input.action_press("sprint")
-	if m._arg_prefix("--hangar-demo") and Engine.get_process_frames() == 3:   # --hangar-demo | =card | =lift
+	if m._arg_prefix("--hangar-demo") and Engine.get_process_frames() == 3:   # --hangar-demo | =card | =lift | =glimpse
 		var mode := "card" if "--hangar-demo=card" in OS.get_cmdline_user_args() else ""
 		m.hangar.open(mode == "card")
 		m.hangar.demo_pos = Vector2(6.5 * 32.0, 6.5 * 32.0)
@@ -979,6 +979,12 @@ func on_process() -> void:
 		if "--hangar-demo=lift" in OS.get_cmdline_user_args():   # sneaking behind the guard, holding interact
 			Input.action_press("sneak")
 			m.hangar.demo_lift = true
+	if "--hangar-demo=glimpse" in OS.get_cmdline_user_args():   # steps into the guard's cone, then hides: he comes to look
+		if Engine.get_process_frames() == 3:
+			m.hangar.run.t = 1.0
+			m.hangar.demo_pos = Vector2(HangarGuard.state(1.0)["pos"]) + Vector2(62, 10)
+		elif Engine.get_process_frames() == 9:
+			m.hangar.demo_pos = Vector2(20, 250)
 	if m._arg_prefix("--xc-demo"):   # meadow cross-country on a tamed horse; =ride steers and jumps by itself
 		_xc_demo(Engine.get_process_frames())
 	if m._arg_prefix("--bankjob-demo"):
@@ -1610,8 +1616,29 @@ func _xc_demo(f: int) -> void:
 		m.xc.start()
 		m.xc.countdown = 0.1
 		m.xc.autopilot = true
+	if "--xc-demo=rivalcrash" in OS.get_cmdline_user_args():
+		_xc_rival_crash(f)
 	if m.xc.autopilot and f % 10 == 0:
 		print("XCDEMO f=%d t=%.1f gate=%d hop=%.1f pos=%s" % [f, m.xc.t, m.xc.next_gate, m.player.hop_h, m.player.position.round()])
+
+## --xc-demo=rivalcrash (about frames 13-20 show it): you wait beside the first fence while Old Bram rides into it.
+func _xc_rival_crash(f: int) -> void:
+	if f == 5:
+		var day := 1
+		while not CrossCountry.rival_clips(day, 0, 0):   # a day on which his first jump goes wrong
+			day += 1
+		GameState.clock.day = day
+		m.xc.start()
+		m.xc.countdown = 0.1
+	if f == 8:
+		m.player.position = CrossCountry.rival_fence_point(0, 0) + Vector2(-58, 22)
+		m.player.cam_focus = m.player.position
+		m.xc.t = 3.0   # past the standing start
+		m.xc.riders[0]["dist"] = CrossCountry.fence_dist(0, m.xc.lap_len) - 70.0
+		for i in [1, 2]:
+			m.xc.riders[i]["dist"] = -200.0 * i
+	if f > 8 and not m.xc.riders.is_empty() and f % 2 == 0:
+		print("XCRIVAL f=%d stumble=%.1f broken=%s" % [f, m.xc.riders[0]["stumble"], m.xc._broken.keys()])
 
 func _auction_demo(mode: String) -> void:
 	var f := Engine.get_process_frames()
