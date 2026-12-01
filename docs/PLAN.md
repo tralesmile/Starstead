@@ -248,7 +248,7 @@ Houses, buildings, graphics (5, 10)
 - [ ] Full building system incl. shops, garages, sports venues, locks/alarms/dogs/safes [x] bank guard and cameras (the vault wing job, BankJob; ticked run 55, was already built). [x] run 22: home safes (seeded per house, E cracks with a skill-based chance, cash $120-320, refill at 60% after a robbery), alarm panels (cut the wire or it trips at noise 35: siren, noise maxed, +30 heat; re-armed after a robbery, homes may install one), footstep noise indoors (sneak silent, walk 0.8/s, sprint 9/s; pauses decay), AlarmMath red siren flash. [x] run 29: after-hours locks on public buildings (data/hours.json, ShopHours tested: shop 8-20, bank 9-17 etc; closed doors can be picked by street skill, failure = heat + maybe alarm; inside, closed counters become a till to crack once per night, bank = $300-650 with 70% alarm). (dogs done; bank guards and cameras done in the vault wing)
 - [ ] Animals: livestock resources (milk/wool/eggs/hides), taming, riding, animal clothing = gear [x] animal derby (run 26: DerbyModel/DerbyView, 4 runners, hold Space to gallop vs stamina, best tamed rideable gives up to +12%, $20 entry pays 150/60/25, flag by the circuit pitch, tested). [x] run 27: derby betting (Up/Down before the gate: $25/50/100 stake, 1st x3, 2nd x1.5, tested). [x] derby with ridden animals in the open world (run 58: Meadow Cross-Country)
 - [x] Honest vs street reputation (run 25): data/reputation.json 5 tiers each side; honest = shop buy -3..-10% / sell +2..+8% / fines -10..-40%; street = fence pay +5..+50%, heat cools +10..+30%, cheaper bribes, +1..2 lockpick skill; double life (both >= 30) cools heat +15%; back-alley dealer (Known+) sells lockpick set and bribes cops; K log shows both titles (tested). [ ] economy and balance pass for the new sinks, honest-only perks at the bank, dealer stock by tier (smoke bombs, fake plates)
-- [ ] Story Acts 1 and 2
+- [x] Story Acts 1 and 2 (run 61: Act 2 ends with the Moon Claim and the night test launch, which opens Act 3)
 - [ ] Gate: Steam demo, then Early Access
 
 ## Phase 4: Beyond Earth (month 16+)
@@ -258,10 +258,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 61 queue
-- [ ] Run 61 Phase 3 slice: Act 2 finale, grandmother's torn claim pages and the Vance test launch at night, Act 3 hook (CLAIMED 2026-12-01)
-- [ ] Run 61 Phase 3 slice: price boards and export prices between regions (E8 next) (CLAIMED 2026-12-01)
-- [ ] Run 61 graphics: the big barn roof by the spawn dock reads as a roof, not a palisade (CLAIMED 2026-12-01)
-- [ ] Run 61 physics/feel: cross-country riders bump each other (CLAIMED 2026-12-01)
+- [x] Run 61 Phase 3 slice: Act 2 finale "The Moon Claim" (grandmother's tin at the harbour lighthouse, her cache on mine floor 3+, then a skippable night test launch watched from the Vance gate after 21:00; Act 3 hook; FinaleSpots/FinaleView, tested + real keys). [ ] next: goal arrow to the two caches, own launch sounds (it borrows horn, tree fall and reel click), watch by hand
+- [x] Run 61 Phase 3 slice: price boards and export orders (Homestead, Port Halden quay, Gull Isle, Highlands; data/trade.json tagged by world; daily-seeded bulk orders, up to 8 premium unit sales a board a day, shop-buyable goods refused; TradeModel/TradeView, tested incl. 112-day balance + real keys). [ ] next: hands-on balance with travel time, boards on the M map, Moon market
+- [x] Run 61 graphics: barn redrawn (gambrel cedar-shingle roof, hayloft, braced doors) and the plank bridge, which was the real "palisade" shape: even boards with the road's dust carrying across, slim open rails, piles in the water. [ ] next: the road's sine still makes the long bridge look humped when zoomed out
+- [x] Run 61 physics/feel: cross-country riders steer round each other and bump with a mass-weighted shove through the walking collision (RiderBump, tested over seeded races); the test launch climbs by thrust / mass - gravity with exhaust smoke that rolls along the pad (LaunchMath, tested). [ ] next: bumps and shake by hand, a shove against a wall in game
 
 ## Run 60 queue (PLAYTEST run)
 - [x] Run 60 playtest fix: goal line, hints and messages sit on dark wooden plates (TextPlate), the goal wraps at 60 characters, and the key legend folds into an "F1 Keys" tab (45 s walking, 10 s the first time in a car, saddle or indoors; F1 holds it open or folded; LegendFold, tested + real keys). [ ] next: remember the F1 choice in settings, plates for the cross-country and race banners, balance two-line goals so one word is not left alone
@@ -363,6 +363,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 44 physics/feel: footfalls splash in puddles; cars throw spray, drag in water and aquaplane above 130 px/s (PuddleMath, tested). [ ] next: hands-on check of the aquaplane strength
 
 ## Backlog (ideas found by research; promote into phases)
+
+## Backlog additions (2026-12-01 run 61, research)
+- Regional supply and demand: prices that differ by town and move with what you sell make hauling a choice. Titles/links only: https://gamerant.com/stardew-valley-economy-cost-goods-market-supply-demand/ , https://www.moddb.com/features/price-elasticity , https://wiki.hoodedhorse.com/Manor_Lords/Trade . Weakest vs Starbound/Stardew for our interplanetary hook: every place paid the same (fixed first slice: price boards). Next: a glut that follows each board, off-world markets.
 - 2026-12-01 (run 57, search returned titles/links only): vehicle customisation overview https://giantbomb.com/wiki/Concepts/Vehicle_Customization and a visual-upgrade wishlist thread https://forums.forza.net/t/more-options-for-visual-upgrades-nfs/547976. Ideas (ours): a second paint colour for stripes, wheel styles, horn sounds, townsfolk remarking on a kitted car.
 - Run 52: friendship and gifting (search returned titles/links only): https://stardewvalleywiki.com/Friendship , https://stardewvalleywiki.com/Gifts . Applied from our own knowledge of the genre: hearts, tastes, weekly gift limit. Ideas: birthdays, friend-only requests, a neighbours page | 2026-11-30
 - Run 49: shop-keeping feel, Moonlighter and the shop-sim genre (search returned titles/links only): https://siliconera.com/?p=709874 , https://gamedeveloper.com/design/the-appeal-of-the-shop-simulator-genre . Applied: customers you can watch buy. Idea (from knowledge of Moonlighter, not from these pages): the player sets prices and shoppers react with a face | 2026-11-27

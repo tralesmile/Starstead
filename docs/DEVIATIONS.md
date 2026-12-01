@@ -54,3 +54,5 @@
 2026-12-01 | Run 59: the rail break was not added to rival riders (their clips show no rail today) | Noted in PLAN.md as a next item
 2026-12-01 | Run 60: moving only the crows' waiting spots did not stop one crossing the car, because the climb itself crossed it | The flock also swings its heading south-east when the car is in the way
 2026-12-01 | Run 60: the art subagent chained git status onto a command against its brief; it was denied | It ran the command separately and reported no git writes
+2026-12-01 | Run 61: the playtest note blamed the barn roof for the 'palisade'; the barn subagent found it was probably the plank bridge | Kept the barn redraw and redrew the bridge too; two bridge tries (curve-following fanned boards among them) looked more like a roof and were discarded before the kept one
+2026-12-01 | Run 61: price boards also sell up to 8 wanted goods a day (the subagent's addition beyond the bulk orders) | Kept, because it makes the 'pays +30%' line true; capped, and shop goods are refused

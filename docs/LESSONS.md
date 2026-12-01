@@ -65,3 +65,5 @@
 - Run 58: look at a feature at play zoom before building on it: riding had looked broken (rider standing under a floating horse) since it shipped while its screenshot check printed ok. 'ok' only means no script error.
 - Run 59: a sprite colour close to the ground colour reads as see-through; check alpha before hunting a render bug, and check silhouettes on grass for anything worn by the player.
 - Run 60: for moving ambient sprites, check the whole path against big objects, not only the start spot (crows crossed the car just after take-off); print the computed positions before guessing from a screenshot.
+- Run 61: before redrawing the 'ugliest thing', confirm which node draws it (a playtest note called the plank bridge a barn roof): screenshot the spot, then grep what draws there.
+- Run 61: GameState.clock.minutes counts from 06:00, not midnight: use fposmod(6 + minutes/60, 24) for an hour.

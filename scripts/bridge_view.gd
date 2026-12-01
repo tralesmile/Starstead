@@ -34,45 +34,93 @@ static func spans(g: WorldGen) -> Array[Vector2i]:
 			out.append(Vector2i(x, x))
 	return out
 
-const HALF := 40.0   # half the deck's width in px
+const HALF := 34.0   # half the deck's width in px
+
+const PLANK := 8
+const PILE_STEP := 64
+const DUST := Color(0.80, 0.55, 0.30)   # the road's orange earth
+const DECK_GREY := Color(0.64, 0.57, 0.47)
+
+## Deck middle for the plank starting at x, snapped to 2 px so the curve steps cleanly.
+static func plank_y(x: int) -> float:
+	return snappedf(centre_px(x + PLANK * 0.5), 2.0)
 
 func _draw() -> void:
 	for sp in spans(gen):
 		var x0 := sp.x * 32 - 12
 		var x1 := (sp.y + 1) * 32 + 12
-		var x := x0
-		while x < x1:   # shadow and the south face first, so the deck sits on top of them
-			var y := snappedf(centre_px(x + 4.0), 2.0)
-			draw_rect(Rect2(x + 5, y + HALF, 8, 13), Color(0.02, 0.10, 0.14, 0.30))
-			draw_rect(Rect2(x, y + HALF, 8, 7), OUTLINE)
-			draw_rect(Rect2(x, y + HALF, 8, 5), SEAM)
-			x += 8
-		x = x0
-		var i := 0
-		while x < x1:
-			var y := snappedf(centre_px(x + 4.0), 2.0)
-			var k := posmod(i * 7 + i / 3, 3)
-			var jut := float(posmod(i * 5, 3))   # uneven plank ends
-			draw_rect(Rect2(x, y - HALF - jut - 1, 8, HALF * 2.0 + jut + 2), OUTLINE)
-			draw_rect(Rect2(x, y - HALF - jut, 8, HALF * 2.0 + jut), WOOD[k])
-			draw_rect(Rect2(x, y - HALF - jut, 1, HALF * 2.0 + jut), SEAM)
-			draw_rect(Rect2(x + 1, y - HALF - jut, 1, HALF * 2.0 + jut), (WOOD[k] as Color).lightened(0.14))
-			draw_rect(Rect2(x + 4, y - 24 + posmod(i * 11, 44), 1, 5), (WOOD[k] as Color).darkened(0.18))
-			for side in [-HALF + 2.0, HALF - 8.0]:   # edge beams, lit on top
-				draw_rect(Rect2(x, y + side - 1, 8, 8), OUTLINE)
-				draw_rect(Rect2(x, y + side, 8, 6), (WOOD[1] as Color).darkened(0.1))
-				draw_rect(Rect2(x, y + side, 8, 2), LIT)
-			x += 8
-			i += 1
-		x = x0
-		while x <= x1 - 8:   # railing posts and a sagging rope along both sides
-			var next := mini(x + 48, x1 - 8)
-			for side in [-HALF + 4.0, HALF - 6.0]:
-				var a := Vector2(x + 4, snappedf(centre_px(x + 4.0), 2.0) + side - 9)
-				if next > x:
-					var b := Vector2(next + 4, snappedf(centre_px(next + 4.0), 2.0) + side - 9)
-					draw_polyline(PackedVector2Array([a, a.lerp(b, 0.5) + Vector2(0, 5), b]), Color(0.78, 0.68, 0.46), 2.0)
-				draw_rect(Rect2(a + Vector2(-4, -3), Vector2(8, 15)), OUTLINE)
-				draw_rect(Rect2(a + Vector2(-3, -2), Vector2(6, 13)), WOOD[0])
-				draw_rect(Rect2(a + Vector2(-3, -2), Vector2(6, 3)), LIT)
-			x += 48
+		_draw_under(x0, x1)
+		_draw_deck(x0, x1)
+		for side in [-HALF + 3.0, HALF - 3.0]:   # north rail first, the south one stands in front
+			_draw_rail(x0, x1, side)
+		for end in [x0, x1 - 6]:   # heavy gate posts where the bridge meets the road
+			for side in [-HALF + 3.0, HALF - 3.0]:
+				_draw_post(Vector2(end, plank_y(end) + side), Vector2(8, 17))
+
+## Shadow on the water, round piles standing in it, and the deck's south face: what makes it stand above the river.
+func _draw_under(x0: int, x1: int) -> void:
+	var x := x0
+	while x < x1:
+		var y := plank_y(x)
+		draw_rect(Rect2(x + 6, y + HALF + 7, PLANK, 12), Color(0.02, 0.10, 0.14, 0.34))
+		x += PLANK
+	x = x0 + 20
+	while x < x1 - 20:
+		var y := plank_y(x) + HALF
+		draw_rect(Rect2(x - 1, y + 3, 12, 20), OUTLINE)
+		draw_rect(Rect2(x, y + 3, 10, 19), (WOOD[1] as Color).darkened(0.38))
+		draw_rect(Rect2(x + 1, y + 3, 3, 19), (WOOD[1] as Color).darkened(0.12))
+		draw_rect(Rect2(x - 4, y + 22, 18, 2), Color(0.78, 0.94, 0.94, 0.55))   # water lapping the pile
+		x += PILE_STEP
+	x = x0
+	while x < x1:
+		var y := plank_y(x) + HALF
+		draw_rect(Rect2(x, y - 1, PLANK, 12), OUTLINE)
+		draw_rect(Rect2(x, y, PLANK, 3), WOOD[0])
+		draw_rect(Rect2(x, y + 3, PLANK, 6), SEAM)
+		draw_rect(Rect2(x, y + 3, PLANK, 3), (WOOD[1] as Color).darkened(0.28))
+		x += PLANK
+
+## Weathered boards across the way: even ends, hair-thin seams, and the road's own tan dust trodden along the
+## middle, so the eye reads a path carrying on over the water.
+func _draw_deck(x0: int, x1: int) -> void:
+	var x := x0
+	var i := 0
+	while x < x1:
+		var y := plank_y(x)
+		var base: Color = (WOOD[posmod(i * 7 + i / 3, 3)] as Color).lerp(DECK_GREY, 0.45)
+		draw_rect(Rect2(x, y - HALF - 1, PLANK, HALF * 2.0 + 2), OUTLINE)
+		draw_rect(Rect2(x, y - HALF, PLANK, HALF * 2.0), base)
+		draw_rect(Rect2(x, y - HALF, 1, HALF * 2.0), base.darkened(0.16))
+		draw_rect(Rect2(x, y - 13 + posmod(i, 2) * 2, PLANK, 24), base.lerp(DUST, 0.5))
+		draw_rect(Rect2(x + posmod(i * 3, 5), y - 17 + posmod(i * 11, 31), 3, 2), base.lerp(DUST, 0.65))
+		for ny in [-HALF + 9.0, HALF - 11.0]:
+			draw_rect(Rect2(x + 3, y + ny, 2, 2), base.darkened(0.35))
+		x += PLANK
+		i += 1
+
+## A level handrail on square posts: it follows the deck, with the deck seen between the posts.
+func _draw_rail(x0: int, x1: int, side: float) -> void:
+	var x := x0
+	while x < x1:
+		var y := plank_y(x) + side
+		draw_rect(Rect2(x, y + 2, PLANK, 3), Color(0.12, 0.06, 0.03, 0.28))   # the rail's shadow on the boards
+		x += PLANK
+	x = x0 + 32
+	while x < x1 - 16:
+		_draw_post(Vector2(x, plank_y(x) + side), Vector2(4, 11))
+		x += 32
+	x = x0
+	while x < x1:
+		var y := plank_y(x) + side - 11
+		draw_rect(Rect2(x, y - 1, PLANK, 5), OUTLINE)
+		draw_rect(Rect2(x, y, PLANK, 3), (WOOD[1] as Color).darkened(0.06))
+		draw_rect(Rect2(x, y, PLANK, 1), LIT)
+		x += PLANK
+
+func _draw_post(foot: Vector2, size: Vector2) -> void:
+	var r := Rect2(foot - Vector2(0, size.y), size)
+	draw_rect(r.grow(1), OUTLINE)
+	draw_rect(r, (WOOD[1] as Color).darkened(0.12))
+	draw_rect(Rect2(r.position, Vector2(2, size.y)), WOOD[0])
+	draw_rect(Rect2(r.position, Vector2(size.x, 3)), LIT)

@@ -1,0 +1,33 @@
+{
+ "groups": {
+  "crops": {"name": "crops", "items": ["turnip", "potato", "tomato", "pumpkin", "strawberry", "kale", "radish", "corn", "turnip_silver", "turnip_gold", "potato_silver", "potato_gold", "tomato_silver", "tomato_gold", "pumpkin_silver", "pumpkin_gold", "strawberry_silver", "strawberry_gold", "kale_silver", "kale_gold", "radish_silver", "radish_gold", "corn_silver", "corn_gold"]},
+  "preserves": {"name": "preserves", "items": ["jam", "pickles", "pumpkin_butter"]},
+  "wool": {"name": "wool and cloth", "items": ["wool", "cloth"]},
+  "dairy": {"name": "eggs and dairy", "items": ["egg", "milk", "goat_milk", "cheese", "goat_cheese"]},
+  "meals": {"name": "hot meals", "items": ["baked_potato", "fried_egg", "grilled_fish", "grilled_meat", "turnip_stew", "tomato_salad", "pumpkin_pie", "strawberry_tart", "kale_soup", "hunters_stew"]},
+  "hides": {"name": "hides and jerky", "items": ["hide", "leather", "jerky"]},
+  "fish": {"name": "fish", "items": ["minnow", "perch", "carp", "pike", "golden_koi", "sardine", "mackerel", "tuna", "swordfish"]},
+  "ore": {"name": "ore and bars", "items": ["coal", "copper_ore", "iron_ore", "silver_ore", "gold_ore", "copper_bar", "iron_bar", "silver_bar", "gold_bar"]},
+  "beach": {"name": "beach finds", "items": ["shell", "kelp", "sea_glass", "pearl"]}
+ },
+ "markets": [
+  {"id": "homestead", "world": "earth", "name": "Homestead price board", "short": "Homestead stall", "trim": "sawdust",
+   "board": {"near": "stall", "offsets": [[4, 1], [4, 0], [-1, 1]]},
+   "wants": {}, "gluts": {}},
+  {"id": "halden", "world": "earth", "name": "Port Halden export board", "short": "Port Halden", "trim": "iron",
+   "board": {"at": [221, 99]},
+   "wants": {"crops": 20, "preserves": 15, "wool": 15}, "gluts": {"fish": -20},
+   "order": {"every": 2, "offset": 0, "bonus": 20, "target": 240,
+    "pool": ["turnip", "potato", "tomato", "pumpkin", "strawberry", "kale", "radish", "corn", "jam", "pickles", "pumpkin_butter", "wool"]}},
+  {"id": "gull_isle", "world": "earth", "name": "Gull Isle trading board", "short": "Gull Isle", "trim": "gingham",
+   "board": {"at": [270, 157]},
+   "wants": {"dairy": 25, "meals": 20, "hides": 15}, "gluts": {"beach": -30, "fish": -25},
+   "order": {"every": 2, "offset": 1, "bonus": 20, "target": 180,
+    "pool": ["egg", "milk", "goat_milk", "cheese", "goat_cheese", "fried_egg", "turnip_stew", "jerky", "hide", "leather"]}},
+  {"id": "highlands", "world": "earth", "name": "Highlands miners' board", "short": "Highlands", "trim": "hazard",
+   "board": {"near": "cave", "offsets": [[3, 1], [-3, 1], [4, 0], [3, 2], [-3, 0]]},
+   "wants": {"fish": 30, "meals": 20}, "gluts": {"ore": -25},
+   "order": {"every": 3, "offset": 0, "bonus": 15, "target": 220,
+    "pool": ["minnow", "perch", "carp", "pike", "sardine", "mackerel", "tuna", "grilled_fish", "grilled_meat", "hunters_stew", "kale_soup"]}}
+ ]
+}

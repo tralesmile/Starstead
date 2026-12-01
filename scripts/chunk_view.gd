@@ -41,6 +41,9 @@ func _extras(world: World) -> void:
 	_cave_mouth(world)
 	_harbour(world)
 	_isle(world)
+	for b in TradeBoards.add_chunk(world, gen, chunk):
+		nodes.append(b["node"])
+		sign_cells.append(b["cell"])
 	for it in HarbourProps.items():
 		if ChunkGrid.chunk_of_cell(it["cell"]) == chunk:
 			var prop := HarbourProps.sprite(it, load("res://assets/sprites/dock_props.png"))

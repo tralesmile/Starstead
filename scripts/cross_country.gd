@@ -119,7 +119,8 @@ static func abandoned(pos: Vector2) -> bool:
 
 ## --- rivals ---
 static func rider(i: int) -> Dictionary:
-	return {"i": i, "dist": -14.0 * i, "stumble": 0.0, "next_fence": 0, "done": -1.0, "hop": -1.0}
+	return {"i": i, "dist": -14.0 * i, "stumble": 0.0, "next_fence": 0, "done": -1.0, "hop": -1.0,
+		"off": 0.0, "off_v": 0.0, "side": 0, "block": 1.0, "slow": 0.0, "bump_cd": 0.0, "spd": 0.0}   # bumping: RiderBump
 
 ## Which fence number (counting up over all laps) sits at what distance along the race.
 static func fence_dist(n: int, lap_len: float) -> float:
@@ -134,6 +135,7 @@ static func rival_clips(seed_v: int, i: int, n: int) -> bool:
 ## r["clip_speed"] is then the pace along the race at which they hit it.
 static func step_rider(r: Dictionary, top: float, t: float, dt: float, seed_v: int, lap_len: float) -> int:
 	if float(r["done"]) >= 0.0:
+		r["spd"] = 0.0
 		return -1
 	var clipped := -1
 	var i: int = r["i"]
@@ -141,6 +143,11 @@ static func step_rider(r: Dictionary, top: float, t: float, dt: float, seed_v: i
 	if float(r["stumble"]) > 0.0:
 		r["stumble"] = maxf(float(r["stumble"]) - dt, 0.0)
 		spd *= STUMBLE_MULT
+	spd *= float(r["block"])   # held up behind someone
+	if float(r["slow"]) > 0.0:
+		r["slow"] = maxf(float(r["slow"]) - dt, 0.0)
+		spd *= RiderBump.SLOW_MULT
+	r["spd"] = spd
 	var before := float(r["dist"])
 	r["dist"] = before + spd * dt
 	r["hop"] = HopMath.step(float(r["hop"]), dt)
@@ -160,7 +167,7 @@ static func step_rider(r: Dictionary, top: float, t: float, dt: float, seed_v: i
 	return clipped
 
 static func rider_pos(r: Dictionary, lap_len: float) -> Vector2:
-	return point(float(r["dist"]) / lap_len, float(RIVALS[int(r["i"])]["lane"]))
+	return point(float(r["dist"]) / lap_len, float(RIVALS[int(r["i"])]["lane"]) + float(r["off"]))
 
 ## Ground velocity (px/s) of rival i at this race distance, moving at `speed` px/s of race distance.
 ## An outer lane covers more ground than the racing line in the same time.
@@ -171,8 +178,9 @@ static func rival_velocity(i: int, dist: float, lap_len: float, speed: float) ->
 	return (point(f + E, lane) - point(f - E, lane)) / (2.0 * E * lap_len) * speed
 
 ## Where rival i's lane meets the line of fence k. A lane that passes just outside an end post gives that end.
-static func rival_fence_point(i: int, k: int) -> Vector2:
-	var lane := float(RIVALS[i]["lane"])
+## `off` is how far the rival has slid from its home lane.
+static func rival_fence_point(i: int, k: int, off: float = 0.0) -> Vector2:
+	var lane := float(RIVALS[i]["lane"]) + off
 	var fk: float = FENCE_AT[k]
 	var on := point(fk)
 	var along := tangent(fk)
@@ -188,9 +196,9 @@ static func rival_fence_point(i: int, k: int) -> Vector2:
 	return Geometry2D.get_closest_point_to_segment(point(lo, lane), e[0], e[1])
 
 ## Which of the fence's n pieces (counted from its northern end) rival i rides through.
-static func rival_segment(i: int, k: int, n: int) -> int:
+static func rival_segment(i: int, k: int, n: int, off: float = 0.0) -> int:
 	var e := fence_north_first(k)
-	var along := (rival_fence_point(i, k) - e[0]).dot(e[1] - e[0]) / e[0].distance_squared_to(e[1])
+	var along := (rival_fence_point(i, k, off) - e[0]).dot(e[1] - e[0]) / e[0].distance_squared_to(e[1])
 	return clampi(int(along * n), 0, n - 1)
 
 ## How loud a rival's rail crack is this far (px) from you: always under your own, faint across the course.

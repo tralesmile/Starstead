@@ -372,6 +372,8 @@ func _run() -> void:
 	await _kit_steps()
 	await _saddle_steps()
 	await _auction_steps()
+	await _trade_steps()
+	await _finale_steps()
 	await _legend_steps()
 
 	var total := passed + failed
@@ -415,6 +417,64 @@ func _legend_steps() -> void:
 	_expect(m.hud.fold.is_open() != was, "F1 folds or opens the key legend")
 	await _tap(KEY_F1)
 	_expect(m.hud.fold.is_open() == was, "F1 puts the key legend back")
+
+## The export board with real input: E opens it, a click delivers the order, E sells or leaves, Esc closes without pausing.
+## The Act 2 finale with real keys: E digs up the tin; the night launch takes over, and Esc skips it without pausing.
+func _finale_steps() -> void:
+	var back: Vector2 = m.player.position
+	var done_before: Array = GameState.story.to_array()
+	var money: int = GameState.money
+	var minutes: float = GameState.clock.minutes
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			if q["id"] != "moon_claim":
+				GameState.story.done[str(st["id"])] = true
+			else:
+				GameState.story.done.erase(str(st["id"]))
+	m.player.position = FinaleSpots.cell_centre(FinaleSpots.LIGHT_CELL + Vector2i(-1, 0))
+	await _frames(8)
+	await _tap(KEY_E)
+	_expect(m.finale.step_id() == FinaleSpots.MINE_STEP, "E digs up grandmother's tin")
+	GameState.story.notify("claim_mine")
+	GameState.clock.minutes = 16.0 * 60.0
+	m.player.position = FinaleSpots.cell_centre(FinaleSpots.WATCH_CENTRE)
+	await _frames(12)
+	_expect(m.finale.running, "after 21:00 at the gate the test launch starts")
+	await _frames(14)
+	await _tap(KEY_ESCAPE)
+	await _frames(2)
+	_expect(not m.finale.running and not m.pause_view.active and GameState.story.finished() and m.player.is_physics_processing(), "Esc skips the launch, lands the story beat, no pause menu")
+	GameState.story.from_array(done_before)
+	GameState.money = money
+	GameState.clock.minutes = minutes
+	m.player.position = back
+	await _frames(4)
+
+func _trade_steps() -> void:
+	var back: Vector2 = m.player.position
+	var o := TradeModel.order("halden", GameState.clock.day)
+	GameState.trade.from_dict({})
+	GameState.bag.add(String(o["item"]), int(o["n"]))
+	var at: Array = TradeModel.market("halden")["board"]["at"]
+	m.player.position = (Vector2(int(at[0]), int(at[1])) + Vector2(0.5, 1.9)) * 32.0
+	m.player.facing = PlayerMath.Facing.UP
+	await _frames(8)
+	await _tap(KEY_E)
+	_expect(m.trade_view.visible, "E opens the price board")
+	if m.trade_view.visible:
+		var money: int = GameState.money
+		await _click(TradeModel.order_rect().get_center())
+		_expect(GameState.money == money + int(o["pay"]) and GameState.trade.is_claimed("halden", GameState.clock.day), "a click on the order delivers it")
+		await _tap(KEY_ESCAPE)
+		_expect(not m.trade_view.visible and not m.pause_view.active, "Esc closes the board without pausing")
+		await _tap(KEY_E)
+		_expect(m.trade_view.visible, "E reads the board again")
+		for i in TradeModel.ROOM + 1:   # E sells wanted goods while there is room, then leaves
+			if m.trade_view.visible:
+				await _tap(KEY_E)
+		_expect(not m.trade_view.visible and not m.pause_view.active, "E leaves when there is nothing left to hand over")
+	m.player.position = back
+	await _frames(4)
 
 ## The quay fish auction with real keys: E opens it, E puts the lot up, Esc lets the room finish, E leaves.
 func _auction_steps() -> void:

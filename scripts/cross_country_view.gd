@@ -19,6 +19,7 @@ var next_gate := 0
 var riders: Array = []
 var paid := false
 var autopilot := false          # --xc-demo
+var bumps := 0                  # real bumps you were in (QA prints it)
 var lap_len := 0.0
 var _flags: Array[Sprite2D] = []
 var _rails: Array = []          # per fence: its y-sorted pieces
@@ -345,6 +346,7 @@ func _process(delta: float) -> void:
 		var k := CrossCountry.step_rider(r, top, t, delta, GameState.clock.day, lap_len)
 		if k >= 0:
 			_rival_over_fence(r, k)
+	_bump(delta)
 	_place_riders(delta)
 	if CrossCountry.passes_gate(pos, next_gate):
 		next_gate += 1
@@ -355,6 +357,22 @@ func _process(delta: float) -> void:
 	var mine := CrossCountry.my_dist(pos, next_gate, lap_len)
 	_label.text = "Lap %d/%d   %s of 4   %.1f s" % [mini(next_gate / CrossCountry.GATES + 1, CrossCountry.LAPS), CrossCountry.LAPS,
 		["1st", "2nd", "3rd", "4th"][CrossCountry.standing(riders, mine)], t]
+
+## Soft bodies (RiderBump): rivals slide round and apart; you are shoved through Player.knock, so walls still stop you.
+func _bump(delta: float) -> void:
+	var mount: Dictionary = animals.model.animals[animals.riding["id"]]
+	var me := {"pos": player.position, "vel": player.velocity, "hop": player.hop_h, "mass": float(mount.get("weight", RiderBump.RIVAL_MASS))}
+	var res := RiderBump.step(riders, me, lap_len, delta)
+	player.knock = RiderBump.soft_knock(player.knock, res["push"])
+	for hit in res["hits"]:
+		player.knock += hit["knock"] as Vector2
+		if bool(hit["rear"]):
+			player.move_v *= RiderBump.REAR_KEEP
+		bumps += 1
+		PuffFx.spawn(world, (hit["at"] as Vector2) + Vector2(0, -3), "skid", -(hit["knock"] as Vector2).normalized())
+		var director: Variant = _hud.get("sfx_director") if _hud != null else null
+		if director != null:   # the football's dull thump, pitched down and kept soft
+			director.play("ball_kick", clampf(0.25 + float(hit["close"]) / 500.0, 0.25, 0.55), 0.6)
 
 func _over_fence(k: int, from: Vector2, to: Vector2) -> void:
 	if HopMath.clears(animals.hop_t):
@@ -372,13 +390,14 @@ func _over_fence(k: int, from: Vector2, to: Vector2) -> void:
 ## A rival clipped fence k: the rail in their lane snaps the way they are going, heard fainter the farther off.
 func _rival_over_fence(r: Dictionary, k: int) -> void:
 	var i: int = r["i"]
-	var piece := CrossCountry.rival_segment(i, k, _rails[k].size() - 1)
+	var off := float(r["off"])
+	var piece := CrossCountry.rival_segment(i, k, _rails[k].size() - 1, off)
 	var vel := CrossCountry.rival_velocity(i, float(r["dist"]), lap_len, float(r["clip_speed"]))
 	if not _break_rail(k, piece, vel):
 		return
 	var director: Variant = _hud.get("sfx_director") if _hud != null else null   # `sound` carries no volume
 	if director != null:
-		director.play("rail_crack", CrossCountry.rival_gain(player.position.distance_to(CrossCountry.rival_fence_point(i, k))))
+		director.play("rail_crack", CrossCountry.rival_gain(player.position.distance_to(CrossCountry.rival_fence_point(i, k, off))))
 
 func _pop_text(at: Vector2, text: String) -> void:
 	var l := Label.new()

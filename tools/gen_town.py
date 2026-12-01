@@ -132,54 +132,136 @@ def house():
     save(im, "house.png")
 
 
+def barn_shingles(w, h, y0, y1, pal, rng, row_h):
+    """Roof texture that reads as laid shingles: strong unbroken horizontal courses (lit butt edge, dark
+    shadow line), with only short faint joints so nothing lines up into upright stakes."""
+    tex, td = new(w, h)
+    for r, y in enumerate(range(y0, y1, row_h)):
+        b = y + row_h - 1
+        td.rectangle([0, y, w - 1, b], fill=pal[1])
+        x = -rng.randrange(0, 9)
+        while x < w:
+            sw = rng.randrange(7, 12)
+            c = shade(pal[1], rng.uniform(0.94, 1.07))
+            td.rectangle([x, y, x + sw - 1, b], fill=c)
+            x += sw
+        td.line([0, b - 1, w - 1, b - 1], fill=pal[2])                  # lit butt edge
+        td.line([0, b, w - 1, b], fill=pal[0])                          # course shadow
+        x = (r % 2) * 4 + rng.randrange(0, 3)
+        while x < w:                                                    # staggered notches cut each course into shingles
+            td.line([x, b - 2, x, b - 1], fill=shade(pal[1], 0.7))
+            td.point([x + 1, b - 1], fill=shade(pal[2], 1.1))
+            x += rng.randrange(7, 11)
+    return tex
+
+
+def clip_paste(im, tex, poly):
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).polygon(poly, fill=255)
+    im.paste(tex, (0, 0), Image.composite(tex.getchannel("A"), mask.point(lambda _: 0), mask))
+
+
 def barn():
     rng = random.Random(33)
     W, H = 128, 96
     im, d = new(W, H)
-    BARN = [(92, 36, 30), (124, 52, 40), (152, 70, 50), (176, 90, 62)]
-    TRIM = (226, 214, 184)
-    # gambrel roof: dark shingles, two slopes
-    roof = [(86, 62, 56), (112, 80, 70), (140, 102, 88)]
-    d.polygon([(2, 36), (22, 6), (106, 6), (126, 36)], fill=roof[1], outline=OUT)
-    # shingle rows clipped to the roof polygon
-    mask = Image.new("L", (W, H), 0); ImageDraw.Draw(mask).polygon([(3, 35), (23, 7), (105, 7), (125, 35)], fill=255)
-    tex, td = new(W, H)
-    shingle_roof(td, None, 2, 126, 6, 36, roof, rng, row_h=5, sw=8)
-    im.paste(tex, (0, 0), mask)
-    d.polygon([(2, 36), (22, 6), (106, 6), (126, 36)], outline=OUT)
-    d.line([23, 7, 105, 7], fill=roof[2])
-    d.rectangle([20, 3, 108, 6], fill=roof[2], outline=OUT)               # ridge cap
-    d.line([2, 36, 126, 36], fill=OUT)
-    # front wall, vertical red-brown boards
-    planks(d, 6, 37, 121, 95, BARN, rng, pw=7)
-    d.rectangle([6, 37, 121, 95], outline=OUT)
-    d.rectangle([7, 38, 120, 41], fill=shade(BARN[0], 0.75))               # eave shadow
-    # corner trim
+    BARN = [(104, 46, 30), (142, 68, 42), (164, 84, 50), (188, 106, 62)]   # warm red-stained timber
+    TRIM = (230, 212, 172)
+    TRIM_D = (176, 152, 116)
+    UP = [(112, 70, 42), (170, 116, 68), (204, 150, 90)]     # upper slope faces the sky: lit cedar
+    LOW = [(76, 46, 32), (124, 82, 52), (156, 108, 68)]      # steep lower slope: darker
+
+    # front wall, low-contrast vertical boards (the roof carries the horizontal lines)
+    d.rectangle([6, 43, 121, 95], fill=BARN[1])
+    for px in range(6, 122, 8):
+        c = shade(BARN[1], rng.uniform(0.96, 1.05))
+        d.rectangle([px, 43, min(px + 7, 121), 95], fill=c)
+        d.line([px, 43, px, 95], fill=shade(c, 0.82))
+        d.line([px + 1, 43, px + 1, 95], fill=shade(c, 1.1))
+        gy = rng.randrange(55, 84)
+        if px + 4 < 120:
+            d.line([px + 4, gy, px + 4, gy + rng.randrange(2, 5)], fill=shade(c, 0.9))
+    d.rectangle([6, 43, 121, 95], outline=OUT)
+
+    # gambrel roof, two pitches with a clear break between them
+    upper = [(10, 21), (23, 5), (104, 5), (117, 21)]
+    lower = [(2, 41), (10, 22), (117, 22), (125, 41)]
+    for poly, pal, y0, y1, rh in ((upper, UP, 5, 22, 4), (lower, LOW, 22, 42, 5)):
+        clip_paste(im, barn_shingles(W, H, y0, y1, pal, rng, rh), poly)
+        d.polygon(poly, outline=OUT)
+    d.line([24, 6, 12, 20], fill=UP[2])                       # lit left verge
+    d.line([103, 6, 115, 20], fill=UP[0])
+    d.line([10, 23, 3, 40], fill=LOW[2])
+    d.line([117, 23, 124, 40], fill=LOW[0])
+    d.line([11, 21, 116, 21], fill=(224, 174, 108))           # highlight where the pitches break
+    d.line([10, 22, 117, 22], fill=OUT)
+    d.rectangle([21, 2, 106, 6], fill=UP[1], outline=OUT)     # ridge cap
+    d.line([22, 3, 105, 3], fill=(238, 196, 128))
+    d.line([22, 4, 105, 4], fill=UP[2])
+    # eaves: fascia board, then the shadow they throw on the wall
+    d.rectangle([2, 41, 125, 44], fill=LOW[1], outline=OUT)
+    d.line([3, 42, 124, 42], fill=(188, 138, 88))
+    d.rectangle([7, 45, 120, 48], fill=shade(BARN[0], 0.62))
+    d.rectangle([7, 49, 120, 50], fill=shade(BARN[0], 0.88))
+    # corner posts
     for x in (6, 118):
-        d.rectangle([x, 37, x + 3, 95], fill=TRIM, outline=OUT)
-    # hayloft door + window
-    d.rectangle([52, 46, 75, 62], fill=BARN[0], outline=OUT)
-    d.rectangle([54, 48, 73, 60], fill=(40, 28, 22), outline=TRIM)
-    d.line([54, 48, 73, 60], fill=TRIM); d.line([73, 48, 54, 60], fill=TRIM)
-    d.rectangle([58, 49, 69, 52], fill=(190, 160, 70))                       # hay glimpse
+        d.rectangle([x, 45, x + 3, 95], fill=TRIM, outline=OUT)
+        d.rectangle([x + 1, 45, x + 2, 49], fill=TRIM_D)
+
+    # front gable (the barn profile) standing proud of the roof, holding the hayloft
+    gable = [(38, 49), (38, 31), (47, 19), (63, 11), (64, 11), (80, 19), (89, 31), (89, 49)]
+    d.polygon([(90, 31), (95, 36), (95, 41), (90, 41)], fill=shade(LOW[0], 0.8))   # its shadow falls south-east
+    d.line([(81, 18), (92, 31)], fill=shade(UP[0], 0.8), width=3)
+    # bargeboard: stacked fills of the same profile, each dropped a little lower, give clean unbroken bands
+    edge = gable[1:-1]
+    for dy, col in ((-2, OUT), (-1, (196, 146, 94)), (0, LOW[1]), (1, TRIM), (3, TRIM_D), (4, OUT)):
+        band = [(37, 49)] + [(37, edge[0][1] + dy)] + [(x, y + dy) for x, y in edge] + [(90, edge[-1][1] + dy), (90, 49)]
+        d.polygon(band, fill=col)
+    gtex, gd = new(W, H)
+    gd.rectangle([38, 11, 89, 49], fill=BARN[2])
+    for y in range(17, 50, 4):                                 # horizontal clapboards in the gable
+        gd.line([38, y, 89, y], fill=BARN[1])
+        gd.line([38, y + 1, 89, y + 1], fill=BARN[3])
+    clip_paste(im, gtex, [(39, 49)] + [(max(39, min(88, x)), y + 5) for x, y in edge] + [(88, 49)])
+    d.line([37, 31, 37, 49], fill=OUT); d.line([90, 31, 90, 49], fill=OUT)
+    d.line([38, 49, 89, 49], fill=OUT)
+    # hoist beam and hayloft opening with hay
+    d.rectangle([61, 20, 66, 25], fill=WOOD[1], outline=OUT)
+    d.line([62, 21, 65, 21], fill=WOOD[3])
+    d.rectangle([52, 27, 75, 47], fill=TRIM, outline=OUT)
+    d.rectangle([54, 29, 73, 45], fill=(44, 26, 18), outline=OUT)
+    HAY = [(168, 122, 48), (206, 164, 66), (234, 200, 100)]
+    d.polygon([(55, 44), (55, 40), (59, 37), (63, 39), (68, 36), (72, 40), (72, 44)], fill=HAY[1])
+    for x, y in ((57, 40), (61, 41), (66, 38), (69, 41), (64, 43)):
+        d.line([x, y, x + 2, y - 1], fill=HAY[2])
+        d.point([x + 1, y + 2], fill=HAY[0])
+    d.line([55, 44, 72, 44], fill=HAY[0])
+    d.rectangle([50, 46, 77, 49], fill=WOOD[2], outline=OUT)   # loft sill
+    d.line([51, 47, 76, 47], fill=WOOD[3])
+    d.line([51, 50, 76, 50], fill=shade(BARN[0], 0.62))
+
     # big double door, bottom centre x 48..79
-    d.rectangle([46, 64, 81, 95], fill=TRIM, outline=OUT)                    # frame
+    d.rectangle([46, 62, 81, 95], fill=TRIM, outline=OUT)                    # frame
+    d.line([47, 63, 80, 63], fill=(248, 236, 204))
     for x0 in (48, 65):
-        d.rectangle([x0, 66, x0 + 14, 95], fill=BARN[2], outline=OUT)
-        for yy in range(67, 95, 4):
-            d.line([x0 + 1, yy, x0 + 13, yy], fill=BARN[1])
-        d.line([x0 + 1, 67, x0 + 13, 94], fill=TRIM); d.line([x0 + 13, 67, x0 + 1, 94], fill=TRIM)  # X brace
-        d.rectangle([x0, 66, x0 + 14, 68], outline=OUT, fill=TRIM)
-    d.line([64, 66, 64, 95], fill=OUT)
-    d.rectangle([61, 80, 62, 84], fill=(60, 56, 54), outline=OUT); d.rectangle([66, 80, 67, 84], fill=(60, 56, 54), outline=OUT)
-    # side windows
+        d.rectangle([x0, 65, x0 + 14, 95], fill=(122, 74, 42), outline=OUT)
+        for xx in range(x0 + 4, x0 + 14, 4):
+            d.line([xx, 66, xx, 94], fill=(98, 58, 34))
+        for a, b in (((x0 + 1, 68), (x0 + 13, 89)), ((x0 + 13, 68), (x0 + 1, 89))):  # X brace
+            d.line([a, b], fill=TRIM)
+            d.line([(a[0], a[1] + 1), (b[0], b[1] + 1)], fill=TRIM_D)
+        for yy in (66, 89):
+            d.rectangle([x0 + 1, yy, x0 + 13, yy + 1], fill=TRIM)
+    d.line([63, 65, 63, 95], fill=OUT); d.line([64, 65, 64, 95], fill=OUT)
+    for x in (60, 66):
+        d.rectangle([x, 78, x + 1, 82], fill=(70, 64, 60), outline=OUT)
+    # side windows with warm glow (TownView.WINDOWS puts the night lights here)
     for x in (18, 98):
-        d.rectangle([x, 62, x + 9, 74], fill=TRIM, outline=OUT)
-        d.rectangle([x + 2, 64, x + 7, 72], fill=GLOW[0]); d.rectangle([x + 2, 64, x + 4, 66], fill=GLOW[1])
-        d.line([x + 5, 64, x + 5, 72], fill=BARN[0])
+        window(d, x, 62, 10, 11)
     # stone footing
-    d.rectangle([4, 91, 123, 95], fill=STONE[1], outline=OUT); d.line([5, 91, 122, 91], fill=STONE[2])
-    d.rectangle([46, 91, 81, 95], fill=DOOR[0], outline=OUT); d.line([48, 94, 79, 94], fill=OUT)  # threshold
+    stone_base(d, 4, 123, 91, 95, rng)
+    d.rectangle([46, 91, 81, 95], fill=DOOR[0], outline=OUT)                  # threshold ramp
+    d.line([48, 92, 79, 92], fill=DOOR[3]); d.line([48, 94, 79, 94], fill=DOOR[1])
     save(im, "barn.png")
 
 

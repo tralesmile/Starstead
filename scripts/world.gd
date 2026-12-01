@@ -485,6 +485,7 @@ func _build_stall() -> void:
 	props.erase(c)  # not a ResourceNodes prop
 	interactables.add(c, "shop", "{interact}: Shop")
 	interactables.add(c + Vector2i(1, 0), "shop", "{interact}: Shop")
+	TradeBoards.add_home(self, c)
 
 var clutter: Array[Vector2] = []   # dock props and lantern feet: crows do not stand on them
 

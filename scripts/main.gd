@@ -14,6 +14,7 @@ var highlighted: Sprite2D = null
 var shop: ShopView
 var dealer: DealerView
 var auction: AuctionView
+var trade_view: TradeView
 var build_view: BuildView
 var ambient: AmbientView
 var npcs: NpcView
@@ -57,6 +58,7 @@ var swing_hit := SwingHit.new()
 var inv_view: InventoryView
 var journal_view: JournalView
 var story_view: StoryView
+var finale: FinaleView
 var gift_view: GiftView
 var doorstep: DoorVisitView
 var street_props: StreetPropsView
@@ -371,6 +373,10 @@ func _ready() -> void:
 	auction.closed.connect(func(): player.set_physics_process(true))
 	auction.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	add_child(auction)
+	trade_view = TradeView.new()
+	trade_view.closed.connect(func(): player.set_physics_process(true))
+	trade_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	add_child(trade_view)
 	dialogue = DialogueView.new()
 	dialogue.gossip_cb = func(n: int) -> String: return Dialogue.gate_gossip(gate_keeper.gates if gate_keeper.enabled else {}, GameState.story.done, n)
 	add_child(dialogue)
@@ -399,6 +405,16 @@ func _ready() -> void:
 	story_view = StoryView.new()
 	story_view.said.connect(func(t): _say(t); toast_t = 5.0)
 	story_view.closed.connect(func(): player.set_physics_process(true))
+	finale = FinaleView.new().setup(player)
+	finale.busy_cb = func() -> bool: return _indoors() or _overlay_open()
+	finale.driving_cb = func() -> bool: return car.driving
+	finale.wanted_cb = func() -> bool: return police.stars() > 0
+	finale.story_event.connect(story_view.event)
+	finale.said.connect(_say)
+	finale.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	finale.started.connect(func(): _finale_scene(true))
+	finale.ended.connect(func(): _finale_scene(false))
+	world.add_child(finale)
 	add_child(story_view)
 	journal_view = JournalView.new()
 	journal_view.closed.connect(func(): player.set_physics_process(true))
@@ -577,6 +593,7 @@ func _ready() -> void:
 	add_child(goal_arrow)
 	cave = CaveView.new()
 	cave.setup(world, player, self)
+	cave.floor_changed.connect(finale.on_cave_floor)
 	cave.ore_broken.connect(_on_ore_broken)
 	cave.bat_down.connect(func(p): drops_view.spawn("bat_wing", 1, p) if randf() < 0.6 else null)
 	cave.monster_down.connect(func(k, p):
@@ -661,17 +678,32 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
-	return map_view.is_open() or story_view.log_open() or perk_view.visible or (welcome != null and welcome.active)
+	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view, auction]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view, auction, trade_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
+
+## Clears the screen for the launch scene (HUD layers off, guard dogs wait) and puts it back after.
+var _hidden_layers: Array = []
+
+func _finale_scene(on: bool) -> void:
+	yard_dogs.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT   # no biting while you watch
+	if on:
+		for n in get_children():
+			if n is CanvasLayer and n.visible and n != story_view:
+				_hidden_layers.append(n)
+				n.visible = false
+	else:
+		for n in _hidden_layers:
+			n.visible = true
+		_hidden_layers.clear()
 
 func _open_pause() -> void:
 	var place := "mine" if cave.active else ("building" if interior.active else "")
@@ -860,7 +892,7 @@ func _process(delta: float) -> void:
 		(l as PointLight2D).energy = 1.3 * lamp_k * float(l.get_meta("dim", 1.0))
 		(l as PointLight2D).visible = lamp_k > 0.01
 	world.part_reeds(player.position, delta)
-	region_banner.suppressed = _indoors() or story_view.log_open()
+	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible
 	if not _indoors():
 		world.stream_update(player.position)
 		var reg: Dictionary = world.region_now(player.position)
@@ -873,7 +905,7 @@ func _process(delta: float) -> void:
 			_gate_bounce(gr)
 	var near := world.interactables.near(player.position, _target_cell())
 	var npc_near := npcs.near(player.position + Vector2(0, -8))
-	prompt.text = "" if shop.visible or dealer.visible or auction.visible else String(near.get("prompt", ""))
+	prompt.text = "" if shop.visible or dealer.visible or auction.visible or trade_view.visible else String(near.get("prompt", ""))
 	if prompt.text == "" and not shop.visible and not npc_near.is_empty():
 		prompt.text = "{interact}: Talk to " + String(npc_near["name"])
 		var jp := jobs.prompt()   # Vance's gate is also a workplace (Rocket Yard Tech)
@@ -910,6 +942,8 @@ func _process(delta: float) -> void:
 		prompt.text = "{interact}: Sell this stolen car to the chop shop"
 	elif car.driving:
 		prompt.text = "Fuel %d%%  {interact}: exit" % int(100.0 * car.fuel / VehicleMath.FUEL_MAX) + car_theft.plate_tag()
+	if not _indoors() and finale.prompt() != "":
+		prompt.text = finale.prompt()
 	prompt.text = KeyBinds.fill(prompt.text)
 	prompt.text = rooms.prompt_or(prompt.text, _target_cell())
 	player.indoors = _indoors()
@@ -978,6 +1012,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P and not car.driving and not shop.visible and not dealer.visible and not auction.visible and not dialogue.visible and fishing.state == Fishing.State.IDLE and _open_pending_perk():
+		get_viewport().set_input_as_handled()
+		return
+	if finale.handle(e):   # the launch scene takes every press; {interact} or Esc skips it
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:
@@ -1122,7 +1159,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if dialogue.handle(e):
 		get_viewport().set_input_as_handled()
 		return
-	if shop.visible or dealer.visible or auction.visible:
+	if shop.visible or dealer.visible or auction.visible or trade_view.visible:
 		return
 	if build_view.handle_key(e):
 		return
@@ -1161,6 +1198,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("interact") and not _indoors() and not car.driving and animals.riding == null and not bus_stops.near().is_empty():
 		_open_bus(bus_stops.near())
+		return
+	if e.is_action_pressed("interact") and not _indoors() and finale.try_interact():
 		return
 	if e.is_action_pressed("interact"):
 		var it := world.interactables.near(player.position, _target_cell())
@@ -1271,6 +1310,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.move_v = Vector2.ZERO
 			player.set_physics_process(false)
 			auction.open()
+			return
+		if it.get("kind", "") == "trade":
+			player.velocity = Vector2.ZERO
+			player.move_v = Vector2.ZERO
+			player.set_physics_process(false)
+			trade_view.open(String(it["market"]))
 			return
 		if it.get("kind", "") == "dealer":
 			player.velocity = Vector2.ZERO

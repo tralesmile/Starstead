@@ -63,7 +63,10 @@ func test_full_run_and_save() -> void:
 	check_eq(m.active()["step"]["id"], "first_win", "city ties follow the road choice")
 	ctx["stats"] = {"race_wins": 1, "contests": 1, "promotions": 1, "bouts": 1}
 	ctx["rep_honest"] = 30
-	m.poll(ctx)   # stats + reputation + $5000 ticket finish Act 2 in one poll
+	m.poll(ctx)   # stats + reputation + $5000 ticket reach the Moon claim in one poll
+	check_eq(m.active()["step"]["id"], "claim_light")
+	for e in ["claim_light", "claim_mine", "launch_seen"]:
+		m.notify(e)
 	check(m.finished(), "acts 1 and 2 done")
 	check_eq(m.goal_text(), "")
 	var m2 := _m()
@@ -114,13 +117,13 @@ func test_act2_branches() -> void:
 	check_eq(m.active()["step"]["id"], "rocket_seat")
 	var street := m.notify("keycard")
 	check_eq(street.size(), 1, "keycard opens the pad")
-	check(m.finished())
+	check_eq(m.active()["step"]["id"], "claim_light")
 
 func test_act2_honest_ticket() -> void:
 	var m := _m()
 	for q in m.quests:
 		for s in q["steps"]:
-			if s["id"] != "rocket_seat":
+			if s["id"] != "rocket_seat" and q["id"] != "moon_claim":
 				m.done[s["id"]] = true
 	check_eq(m.poll({"money": 4999}).size(), 0)
 	check_eq(m.poll({"money": 5000}).size(), 1)

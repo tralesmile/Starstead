@@ -227,8 +227,46 @@
        }
       ]
      },
-     "say": "You have a way onto the launch pad. Grandmother's Moon claim waits: Act 3 (the Moon) is next.",
+     "say": "You have a way onto the launch pad. Before you use it, find what Grandmother hid: her notes speak of two tins.",
      "reward": {}
+    }
+   ]
+  },
+  {
+   "id": "moon_claim",
+   "title": "Act 2: The Moon Claim",
+   "steps": [
+    {
+     "id": "claim_light",
+     "text": "Dig up grandmother's tin at the foot of the harbour lighthouse (end of the pier)",
+     "trigger": {
+      "event": "claim_light"
+     },
+     "say": "Half a claim deed, stamped LUNAR SURVEY. On the back: 'The other half is where I dug deepest.'",
+     "reward": {}
+    },
+    {
+     "id": "claim_mine",
+     "text": "Find her mine cache on floor 3 of the Highlands cave, or deeper",
+     "trigger": {
+      "event": "claim_mine"
+     },
+     "say": "The other half. Crater Marius, her name, and a note: 'Watch his pad after nine. He tests in the dark.'",
+     "reward": {
+      "money": 200
+     }
+    },
+    {
+     "id": "night_launch",
+     "text": "Be at the Vance yard gate, on foot, after 21:00",
+     "trigger": {
+      "event": "launch_seen"
+     },
+     "say": "Vance: 'First one up owns the Moon, and mine leaves in spring. Her claim is only paper until somebody stands on it.' Act 3: build your way to the Moon.",
+     "say_street": "Vance: 'Nice paper. Paper burns. My crew is on the Moon by spring.' So get there first. Act 3: build your way to the Moon.",
+     "reward": {
+      "money": 300
+     }
     }
    ]
   }
@@ -256,6 +294,10 @@
   {
    "after": "debt_free",
    "name": "Act 2: Earth City"
+  },
+  {
+   "after": "night_launch",
+   "name": "Act 3: The Moon"
   }
  ]
 }

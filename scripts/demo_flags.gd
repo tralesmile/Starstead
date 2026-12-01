@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -14,6 +14,9 @@ func _init(main) -> void:
 	m = main
 
 func on_ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--finale-demo"):
+			_finale_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "launch")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--day="):   # QA: start on a given day (6 and 7 are the weekend)
 			GameState.clock.day = int(a.get_slice("=", 1))
@@ -1111,6 +1114,9 @@ func on_process() -> void:
 	for aa in OS.get_cmdline_user_args():   # screenshot helper: the quay fish auction (--auction-demo, =bid, =sold)
 		if aa == "--auction-demo" or aa.begins_with("--auction-demo="):
 			_auction_demo(aa.get_slice("=", 1) if "=" in aa else "pick")
+	for ta in OS.get_cmdline_user_args():   # screenshot helper: a price board (--trade-demo, =done, =stand, =homestead, =gull_isle, =highlands; ,stand shows the board in the world)
+		if ta == "--trade-demo" or ta.begins_with("--trade-demo="):
+			_trade_demo(ta.get_slice("=", 1) if "=" in ta else "halden")
 	var dealer_known := "--dealer-demo=known" in OS.get_cmdline_user_args()   # one tier lower: the smoke row is still locked
 	if (dealer_known or "--dealer-demo" in OS.get_cmdline_user_args()) and Engine.get_process_frames() == 6:   # screenshot helper: the alley dealer window with a street name
 		GameState.rep_street = 15 if dealer_known else 35
@@ -1618,8 +1624,35 @@ func _xc_demo(f: int) -> void:
 		m.xc.autopilot = true
 	if "--xc-demo=rivalcrash" in OS.get_cmdline_user_args():
 		_xc_rival_crash(f)
+	if "--xc-demo=bump" in OS.get_cmdline_user_args():
+		_xc_bump(f)
 	if m.xc.autopilot and f % 10 == 0:
 		print("XCDEMO f=%d t=%.1f gate=%d hop=%.1f pos=%s" % [f, m.xc.t, m.xc.next_gate, m.player.hop_h, m.player.position.round()])
+
+## --xc-demo=bump (shoot frame 100): you ride beside Petra on the top straight and lean your horse into hers.
+func _xc_bump(f: int) -> void:
+	if f == 5:
+		PuffFx.hold = 0.1   # bump puffs stay for the picture
+		m.xc.start()
+		m.xc.countdown = 0.1
+	if m.xc.riders.is_empty():
+		return
+	var petra: Dictionary = m.xc.riders[1]
+	if f == 94:
+		m.xc.t = 4.0   # past the standing start
+		var at := [30.0, 130.0, 70.0]   # race distance of Old Bram, Petra, Juno
+		for i in 3:
+			m.xc.riders[i]["dist"] = at[i]
+	if f == 96:   # level with her, a little inside, cutting across
+		var axes := RiderBump.frame(petra, m.xc.lap_len)
+		m.player.position = CrossCountry.rider_pos(petra, m.xc.lap_len) + axes[0] * 30.0 - axes[1] * 26.0
+		m.player.move_v = axes[0] * 150.0 + axes[1] * 100.0
+		m.player.cam_focus = m.player.position
+	if f >= 96:
+		var axes := RiderBump.frame(petra, m.xc.lap_len)
+		m.player.auto_input = (axes[0] + axes[1] * 0.7).normalized()
+		print("XCBUMP f=%d thuds=%d bumps=%d you=%s petra=%s offs=%s knock=%.0f" % [f, m.sfx_director.sfx.play_counts.get("ball_kick", 0), m.xc.bumps, m.player.position.round(),
+			CrossCountry.rider_pos(petra, m.xc.lap_len).round(), m.xc.riders.map(func(r): return roundf(r["off"])), m.player.knock.length()])
 
 ## --xc-demo=rivalcrash (about frames 13-20 show it): you wait beside the first fence while Old Bram rides into it.
 func _xc_rival_crash(f: int) -> void:
@@ -1640,6 +1673,43 @@ func _xc_rival_crash(f: int) -> void:
 	if f > 8 and not m.xc.riders.is_empty() and f % 2 == 0:
 		print("XCRIVAL f=%d stumble=%.1f broken=%s" % [f, m.xc.riders[0]["stumble"], m.xc._broken.keys()])
 
+## Modes (comma separated): a market id (default halden), done = the order delivered, stand = the board only, not opened.
+func _trade_demo(mode: String) -> void:
+	var f := Engine.get_process_frames()
+	var parts := mode.split(",")
+	var id := "halden"
+	for part in parts:
+		if not TradeModel.market(part).is_empty():
+			id = part
+	if f == 4:
+		var o := TradeModel.order(id, GameState.clock.day)
+		if not o.is_empty():
+			GameState.bag.add(o["item"], int(o["n"]) + 2)
+		for pair in [["carp", 3], ["milk", 2], ["pumpkin", 4], ["jam", 2]]:
+			GameState.bag.add(pair[0], pair[1])
+		var cell := Vector2i(RoadNet.NO_CELL, 0)
+		var spec: Dictionary = TradeModel.market(id)["board"]
+		if spec.has("at"):
+			cell = Vector2i(int(spec["at"][0]), int(spec["at"][1]))
+		elif spec["near"] == "stall":   # already standing in the world (village paths are painted after it was placed)
+			for c in m.world.interactables.cells:
+				if String(m.world.interactables.cells[c].get("market", "")) == id:
+					cell = c
+		else:
+			var mouth: Vector2i = m.world.stream.roads.cave_mouth
+			cell = TradeBoards.free_spot(m.world.stream.gen_for(ChunkGrid.chunk_of_cell(mouth)), ChunkGrid.origin_cell(ChunkGrid.chunk_of_cell(mouth)), mouth, spec["offsets"])
+		m.player.position = (Vector2(cell) + Vector2(0.5, 1.9)) * 32.0
+		m.player.facing = PlayerMath.Facing.UP
+		print("TRADEDEMO ", id, " board=", cell)
+	if f == 10 and not "stand" in parts:
+		var found: Dictionary = m.world.interactables.near(m.player.position, m._target_cell())
+		print("TRADEDEMO facing=", found.get("kind", "nothing"), " ", found.get("market", ""))
+		m.trade_view.open(id)
+		if "done" in parts:
+			m.trade_view.cursor = 0
+			m.trade_view.act()
+			print("TRADEDEMO ", m.trade_view.msg, " money=", GameState.money)
+
 func _auction_demo(mode: String) -> void:
 	var f := Engine.get_process_frames()
 	if f == 4:
@@ -1659,3 +1729,17 @@ func _auction_demo(mode: String) -> void:
 			if (mode == "bid" and heard == "once") or heard == "sold":
 				break
 		print("AUCTIONDEMO ", mode, " price=", m.auction.model.price, " value=", m.auction.model.value, " money=", GameState.money)
+
+## Act 2 finale QA: =tin stands you by grandmother's tin at the lighthouse; =launch puts you at the yard gate at night.
+func _finale_setup(mode: String) -> void:
+	var target := FinaleSpots.LIGHT_STEP if mode == "tin" else FinaleSpots.LAUNCH_STEP
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			if str(st["id"]) == target:
+				var cell := FinaleSpots.LIGHT_CELL + Vector2i(-1, 0) if mode == "tin" else FinaleSpots.WATCH_CENTRE
+				GameState.clock.minutes = ((19.0 if mode == "tin" else 22.0) - 6.0) * 60.0
+				m.player.position = FinaleSpots.cell_centre(cell)
+				m.player.cam_focus = m.player.position
+				print("FINALEDEMO ", mode, " step=", m.finale.step_id())
+				return
+			GameState.story.done[str(st["id"])] = true
