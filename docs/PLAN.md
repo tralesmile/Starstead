@@ -257,6 +257,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 62 queue
+- [ ] Run 62 Phase 4 slice: rocket building at the Vance yard (parts, materials, assembly nights, crane lift) opening the flight to the Moon (CLAIMED 2026-12-01)
+- [ ] Run 62: goal arrow to the two Moon Claim caches and to the rocket gantry; Earth gate walk time + worst chunk-streaming hitch measured (CLAIMED 2026-12-01)
+- [ ] Run 62 graphics: rocket build stages on the pad; physics/feel: swinging crane load (CLAIMED 2026-12-01)
+
 ## Run 61 queue
 - [x] Run 61 Phase 3 slice: Act 2 finale "The Moon Claim" (grandmother's tin at the harbour lighthouse, her cache on mine floor 3+, then a skippable night test launch watched from the Vance gate after 21:00; Act 3 hook; FinaleSpots/FinaleView, tested + real keys). [ ] next: goal arrow to the two caches, own launch sounds (it borrows horn, tree fall and reel click), watch by hand
 - [x] Run 61 Phase 3 slice: price boards and export orders (Homestead, Port Halden quay, Gull Isle, Highlands; data/trade.json tagged by world; daily-seeded bulk orders, up to 8 premium unit sales a board a day, shop-buyable goods refused; TradeModel/TradeView, tested incl. 112-day balance + real keys). [ ] next: hands-on balance with travel time, boards on the M map, Moon market
