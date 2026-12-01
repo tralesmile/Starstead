@@ -257,6 +257,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 61 queue
+- [ ] Run 61 Phase 3 slice: Act 2 finale, grandmother's torn claim pages and the Vance test launch at night, Act 3 hook (CLAIMED 2026-12-01)
+- [ ] Run 61 Phase 3 slice: price boards and export prices between regions (E8 next) (CLAIMED 2026-12-01)
+- [ ] Run 61 graphics: the big barn roof by the spawn dock reads as a roof, not a palisade (CLAIMED 2026-12-01)
+- [ ] Run 61 physics/feel: cross-country riders bump each other (CLAIMED 2026-12-01)
+
 ## Run 60 queue (PLAYTEST run)
 - [x] Run 60 playtest fix: goal line, hints and messages sit on dark wooden plates (TextPlate), the goal wraps at 60 characters, and the key legend folds into an "F1 Keys" tab (45 s walking, 10 s the first time in a car, saddle or indoors; F1 holds it open or folded; LegendFold, tested + real keys). [ ] next: remember the F1 choice in settings, plates for the cross-country and race banners, balance two-line goals so one word is not left alone
 - [x] Run 60 Phase 3 slice: the hangar guard walks round to what he glimpsed, looks both ways and picks his patrol up where he left it (HangarGuard, tested). [ ] next: hands-on balance, remember whether the seat came from the keycard or the ticket, better side-wall art
