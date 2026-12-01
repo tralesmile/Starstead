@@ -60,6 +60,8 @@ static func make_gen(spec: Dictionary) -> WorldGen:
 		for x in WorldGen.SIZE:
 			if CrossCountry.near_course(ChunkGrid.origin_cell(ch) + Vector2i(x, y)):
 				g.clear_cell(Vector2i(x, y))
+	g.shore_rects = ShoreMath.blocked_rects_grid(g.sdf, WorldGen.SIZE)   # pure data: costs the main thread nothing when threaded
+	g.shore_ready = true
 	return g
 
 func spec_for(ch: Vector2i) -> Dictionary:

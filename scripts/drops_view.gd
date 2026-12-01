@@ -18,6 +18,8 @@ func setup(w: Node2D, p: Node2D) -> void:
 	player = p
 	frames = maxi(1, tex.get_width() / 16)
 
+var low_g := false   # set while on the Moon: tosses float
+
 func spawn(id: String, n: int, pos: Vector2, hold: float = 0.0) -> void:
 	## hold: extra seconds before anything may pick it up (ore thrown from the cart).
 	var parts := DropMath.pieces(n)
@@ -35,7 +37,7 @@ func spawn(id: String, n: int, pos: Vector2, hold: float = 0.0) -> void:
 		var target := pos + DropMath.scatter(i, parts.size())
 		node.position = target
 		world.add_child(node)
-		drops.append({"id": id, "n": int(parts[i]), "node": node, "spr": spr, "age": 0.0, "hold": hold, "phase": randf() * TAU, "start": pos, "end": target})
+		drops.append({"id": id, "n": int(parts[i]), "node": node, "spr": spr, "age": 0.0, "hold": hold, "phase": randf() * TAU, "start": pos, "end": target, "dur": DropMath.MOON_POP[0] if low_g else DropMath.POP_TIME, "apex": DropMath.MOON_POP[1] if low_g else 14.0})
 
 func _process(delta: float) -> void:
 	var keep: Array = []
@@ -44,10 +46,12 @@ func _process(delta: float) -> void:
 		d["age"] = float(d["age"]) + delta
 		var age: float = d["age"]
 		var spr: Sprite2D = d["spr"]
-		if age < DropMath.POP_TIME:
-			node.position = (d["start"] as Vector2).lerp(d["end"], age / DropMath.POP_TIME)
-		if age < DropMath.POP_TIME + float(d["hold"]):
-			spr.offset.y = -6.0 - DropMath.pop_height(age) - DropMath.bob(age, float(d["phase"]))
+		var dur: float = d["dur"]
+		var apex: float = d["apex"]
+		if age < dur:
+			node.position = (d["start"] as Vector2).lerp(d["end"], age / dur)
+		if age < dur + float(d["hold"]):
+			spr.offset.y = -6.0 - DropMath.pop_height(age, dur, apex) - DropMath.bob(age, float(d["phase"]), dur)
 			keep.append(d)
 			continue
 		if claim.is_valid():
@@ -56,10 +60,10 @@ func _process(delta: float) -> void:
 				node.queue_free()
 				continue
 			d["n"] = int(d["n"]) - took
-		if DropMath.in_magnet(node.position, player.position, age) and GameState.bag.count(d["id"]) >= 0 and _room(d["id"]):
+		if DropMath.in_magnet(node.position, player.position, age, dur) and GameState.bag.count(d["id"]) >= 0 and _room(d["id"]):
 			node.position = DropMath.magnet_step(node.position, player.position, delta)
-		spr.offset.y = -6.0 - DropMath.pop_height(age) - DropMath.bob(age, float(d["phase"]))
-		if age >= DropMath.POP_TIME and DropMath.in_pickup(node.position, player.position) and _room(d["id"]):
+		spr.offset.y = -6.0 - DropMath.pop_height(age, dur, apex) - DropMath.bob(age, float(d["phase"]), dur)
+		if age >= dur and DropMath.in_pickup(node.position, player.position) and _room(d["id"]):
 			var left := GameState.bag.add(d["id"], int(d["n"]))
 			picked.emit(d["id"], int(d["n"]) - left)
 			if left <= 0:

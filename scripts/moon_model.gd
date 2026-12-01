@@ -40,6 +40,11 @@ var day := -1
 var flag_planted := false
 var trips := 0
 var air := AIR_MAX
+var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AIR to the suit)
+var post := MoonPost.new()     # greenhouse beds and the trading counter
+
+func air_cap() -> float:
+	return AIR_MAX + MoonPost.TANK_AIR * tanks
 
 static func why_not(complete: bool, money: int, minutes: float, wanted: bool) -> String:
 	## "" = cleared for take-off.
@@ -66,6 +71,8 @@ static func _kept_clear(c: Vector2i) -> bool:
 	## The landing ground, the dome apron, both lips of the rift and the claim spot stay open.
 	if Rect2i(LANDER - Vector2i(3, 4), Vector2i(7, 8)).has_point(c):
 		return true
+	if Rect2i(3, 25, 18, 4).has_point(c):   # greenhouse beds and the counter
+		return true
 	if DOME.grow(2).has_point(c):
 		return true
 	if absi(c.y - RIFT_Y) <= 2:
@@ -86,6 +93,7 @@ func _init() -> void:
 
 ## Lays out today's ore. A new day forgets what was mined.
 func set_day(d: int) -> void:
+	post.new_day(d)
 	if d != day:
 		mined = {}
 		day = d
@@ -100,7 +108,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, W - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or DOME.grow(2).has_point(c) or c == CLAIM or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or DOME.grow(2).has_point(c) or c == CLAIM or MoonPost.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -117,7 +125,7 @@ func _has_open_side(c: Vector2i) -> bool:
 	return false
 
 func solid(c: Vector2i) -> bool:
-	return not in_bounds(c) or rocks.has(c) or ores.has(c) or DOME.has_point(c) or c == LANDER
+	return not in_bounds(c) or rocks.has(c) or ores.has(c) or DOME.has_point(c) or c == LANDER or MoonPost.solid_cell(c)
 
 ## A pickaxe blow. {} = nothing there; {hit} = cracked; {id, n, kind} = broken.
 func hit_ore(c: Vector2i, power: int) -> Dictionary:
@@ -139,7 +147,7 @@ static func near_air(at: Vector2) -> bool:
 ## Suit air for one frame. Returns "" , "low" (just crossed the warning line) or "out".
 func breathe(delta: float, at: Vector2, sprinting: bool) -> String:
 	if near_air(at):
-		air = minf(AIR_MAX, air + AIR_REFILL * delta)
+		air = minf(air_cap(), air + AIR_REFILL * delta)
 		return ""
 	var before := air
 	air = maxf(0.0, air - delta * (AIR_SPRINT if sprinting else AIR_USE))
@@ -152,7 +160,7 @@ func to_dict() -> Dictionary:
 	var cells := []
 	for c in mined:
 		cells.append([c.x, c.y])
-	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips}
+	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict()}
 
 func from_dict(d: Dictionary) -> void:
 	day = int(d.get("day", -1))
@@ -161,5 +169,8 @@ func from_dict(d: Dictionary) -> void:
 		mined[Vector2i(int(p[0]), int(p[1]))] = true
 	flag_planted = bool(d.get("flag", false))
 	trips = int(d.get("trips", 0))
+	tanks = int(d.get("tanks", 0))
+	post = MoonPost.new()
+	post.from_dict(d.get("post", {}))
 	ores = {}
-	air = AIR_MAX
+	air = air_cap()

@@ -42,11 +42,13 @@ var _print_layer: Node2D
 var _fx: Node2D
 var _flag: Sprite2D
 var _hud: Control
+var post_view: MoonPostView
 
 func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
 	world = w
 	player = p
 	model = m
+	post_view = MoonPostView.new(self, m)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	_hud = Control.new()
@@ -75,7 +77,7 @@ func enter(day: int, return_to: Vector2) -> void:
 		return
 	outside_pos = return_to
 	model.set_day(day)
-	model.air = MoonModel.AIR_MAX
+	model.air = model.air_cap()
 	prints.clear()
 	grains.clear()
 	_build()
@@ -202,6 +204,7 @@ func _build() -> void:
 	var ship := _prop(_t("moonship_flight"), ship_base, Vector2(64, 160), 0)
 	ship.offset = Vector2(0, -76)
 	_body(Rect2(Vector2(MoonModel.LANDER) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
+	post_view.build()
 	_flag = _prop(_t("moon_flag"), px(MoonModel.CLAIM) + Vector2(16, 28), Vector2(32, 48), 0)
 	_flag.visible = model.flag_planted
 	for spec in [[dome_base + Vector2(0, -30), Color(1.0, 0.76, 0.42), 2.2, 0.55], [ship_base + Vector2(0, -50), Color(0.5, 0.72, 1.0), 1.5, 0.45]]:
@@ -361,7 +364,7 @@ func _rescue() -> void:
 	_last = player.position
 	walk.airborne = false
 	walk.h = 0.0
-	model.air = MoonModel.AIR_MAX
+	model.air = model.air_cap()
 	rescued.emit(MoonModel.RESCUE_ENERGY)
 	message.emit("Your air ran out. The lander's tether hauled you home, dizzy (-%d energy)" % int(MoonModel.RESCUE_ENERGY))
 
@@ -408,6 +411,8 @@ func interact() -> bool:
 	if near_lander():
 		home_wanted.emit()
 		return true
+	if post_view.interact():
+		return true
 	if near_claim() and not model.flag_planted:
 		model.flag_planted = true
 		_flag.visible = true
@@ -424,6 +429,9 @@ func prompt() -> String:
 		return "{interact}: Fly home"
 	if near_claim() and not model.flag_planted:
 		return "{interact}: Plant grandmother's claim flag"
+	var pp := post_view.prompt()
+	if pp != "":
+		return pp
 	if MoonModel.near_air(local()):
 		return "Suit refilling    Space: Leap    {use_tool}: Mine (pickaxe)"
 	return "Space: Leap    {use_tool}: Mine (pickaxe)"
@@ -435,7 +443,7 @@ func _draw_hud() -> void:
 	_hud.draw_rect(box, TextPlate.RIM, false, 1.0)
 	var font := ThemeDB.fallback_font
 	_hud.draw_string(font, box.position + Vector2(7, 13), "AIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
-	var f := HudBars.frac(model.air, MoonModel.AIR_MAX)
+	var f := HudBars.frac(model.air, model.air_cap())
 	var col := HudBars.bar_color(f)
 	if model.air <= MoonModel.AIR_LOW and fmod(t, 0.6) < 0.3:
 		col = col.lightened(0.45)

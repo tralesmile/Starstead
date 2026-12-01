@@ -1801,6 +1801,22 @@ func _moon_setup(mode: String) -> void:
 			at = MoonModel.cell_px(MoonModel.CLAIM) + Vector2(-44, 34)
 		"dome":
 			at = MoonModel.cell_px(MoonModel.DOME_DOOR) + Vector2(10, 40)
+		"post", "counter":
+			# a greenhouse in three stages, goods in the bag and the counter in reach
+			var post: MoonPost = m.moon.model.post
+			post.plant(0, "pumpkin", 8)
+			post.plant(1, "turnip", 4)
+			post.plant(2, "radish", 3)
+			post.plant(3, "kale", 5)
+			post.water(1)
+			post.water(2)
+			for i in 3:
+				post.beds[2]["days"] = 3
+			m.moon.model.tanks = 1
+			m.moon.post_view.refresh()
+			GameState.bag.add("turnip", 8)
+			GameState.bag.add("egg", 4)
+			at = MoonPost.COUNTER.x * 32.0 * Vector2.RIGHT + MoonModel.cell_px(MoonPost.COUNTER) * Vector2.DOWN + Vector2(0, 40) if mode == "counter" else MoonModel.cell_px(MoonPost.BEDS[1]) + Vector2(0, 38)
 		"leap", "rift":
 			at = Vector2(MoonModel.cell_px(MoonModel.LANDER).x, (MoonModel.RIFT_Y + 1) * 32.0 + (34.0 if mode == "leap" else 20.0))
 	if mode == "mine":

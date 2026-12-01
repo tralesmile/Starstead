@@ -41,3 +41,14 @@ func test_tool_use_drops_list() -> void:
 	check(msg.begins_with("Got"))
 	check_eq(out.size(), 1)
 	check_eq(inv.count("stone"), 0)   # went to the drop list, not the bag
+
+func test_moon_toss_floats_longer_and_higher() -> void:
+	var dur: float = DropMath.MOON_POP[0]
+	var apex: float = DropMath.MOON_POP[1]
+	check(dur > DropMath.POP_TIME * 2.0 and apex > 14.0 * 2.0)
+	check(absf(DropMath.pop_height(dur * 0.5, dur, apex) - apex) < 0.01, "peak at mid-flight")
+	check_eq(DropMath.pop_height(dur, dur, apex), 0.0)
+	check_eq(DropMath.bob(dur * 0.9, 0.0, dur), 0.0, "no bob before landing")
+	check(not DropMath.in_magnet(Vector2.ZERO, Vector2.ZERO, DropMath.POP_TIME + 0.1, dur), "no magnet while still floating")
+	check(DropMath.in_magnet(Vector2.ZERO, Vector2.ZERO, dur + 0.1, dur))
+	check_eq(DropMath.pop_height(0.2), DropMath.pop_height(0.2, DropMath.POP_TIME, 14.0), "Earth default unchanged")

@@ -37,6 +37,8 @@ var reeds: Array[Vector2i] = []
 var tufts: Array[Vector2i] = []   # grass tuft cells (separate RNG so the layout above never shifts)
 var dock: Array[Vector2i] = []    # walkable dock cells over water, nearest the spawn
 var sdf := PackedFloat32Array()   # signed distance to shore in tiles (water < 0)
+var shore_rects: Array[Rect2] = []   # ShoreMath.blocked_rects_grid(sdf), filled by ChunkStream.make_gen (worker) so ChunkView need not
+var shore_ready := false
 
 var bridge: Dictionary = {}    # homestead cells the plank bridge covers (walkable; terrain underneath unchanged)
 var road_cells: Dictionary = {}   # local cell -> true, painted as PATH (RoadNet)

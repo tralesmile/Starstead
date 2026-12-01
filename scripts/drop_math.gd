@@ -8,15 +8,18 @@ const PICKUP_R := 12.0
 const LIFETIME := 300.0    # s before an unclaimed drop despawns
 
 ## Height (px, up is positive) during the pop arc; 0 once landed.
-static func pop_height(age: float) -> float:
-	if age >= POP_TIME:
+static func pop_height(age: float, dur: float = POP_TIME, apex: float = 14.0) -> float:
+	if age >= dur:
 		return 0.0
-	var k := age / POP_TIME
-	return 4.0 * k * (1.0 - k) * 14.0
+	var k := age / dur
+	return 4.0 * k * (1.0 - k) * apex
+
+## Low gravity (Moon): the same toss hangs 2.5x longer and floats 2.2x higher. Returns [duration, apex].
+const MOON_POP := [1.0, 31.0]
 
 ## Whole-pixel idle bob after landing.
-static func bob(age: float, phase: float) -> float:
-	if age < POP_TIME:
+static func bob(age: float, phase: float, dur: float = POP_TIME) -> float:
+	if age < dur:
 		return 0.0
 	return roundf(sin(age * 3.0 + phase) * 1.5)
 
@@ -26,8 +29,8 @@ static func scatter(i: int, n: int) -> Vector2:
 		return Vector2.ZERO
 	return Vector2.from_angle(TAU * float(i) / float(n) + 0.6) * 14.0
 
-static func in_magnet(pos: Vector2, player: Vector2, age: float) -> bool:
-	return age >= POP_TIME and pos.distance_to(player + Vector2(0, -6)) <= MAGNET_R
+static func in_magnet(pos: Vector2, player: Vector2, age: float, dur: float = POP_TIME) -> bool:
+	return age >= dur and pos.distance_to(player + Vector2(0, -6)) <= MAGNET_R
 
 ## Next position while magnetised: speeds up as it nears the player.
 static func magnet_step(pos: Vector2, player: Vector2, dt: float) -> Vector2:

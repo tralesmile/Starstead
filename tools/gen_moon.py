@@ -11,6 +11,10 @@ Writes into assets/sprites/:
                     left, dies out to the right), 3 vertical end (joins on top, dies out downward).
   moon_dome.png     192x144 landing habitat, base on the bottom edge.
   moon_flag.png     32x48 marker flag (star over three furrows), pole foot at x=15, y=45.
+  moon_beds.png     5 frames of 32x48, base bottom centre about y=44: 0 empty glass-lidded planter bed, 1 seeded,
+                    2 dry sprout, 3 watered sprout, 4 grown plant (greyish green, meant to be tinted in code).
+  moon_counter.png  64x48 trading counter with a cream striped awning, base on the bottom edge.
+  moon_locker.png   3 frames of 32x48, base about y=44: oxygen-tank rack with 0, 1 or 2 tanks and a green gauge light.
 Light from the top-left, 1px dark outlines on standing props. An optional argument saves a 3x contact sheet there.
 """
 import math, os, random, sys
@@ -693,6 +697,263 @@ def flag():
     return out
 
 
+# ---------------------------------------------------------------- planter beds
+GLASS = (176, 216, 240)
+LEAF = [(52, 74, 56), (84, 112, 82), (118, 150, 108), (156, 184, 142), (192, 214, 176)]
+
+
+def soil_px(d, rnd, x0, x1, y0, y1, dark, glint=False):
+    """Regolith soil in a box; dark=0 light/dry, 1 dark, 2 dark and wet."""
+    base = {0: ROCK[3], 1: ROCK[0], 2: (30, 28, 40)}[dark]
+    spec = {0: (ROCK[4], ROCK[2]), 1: (ROCK[1], (26, 24, 36)), 2: ((44, 46, 66), (20, 20, 32))}[dark]
+    d.rectangle([x0, y0, x1, y1], fill=base + (255,))
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            r = rnd.random()
+            if r < 0.16:
+                d.point((x, y), fill=spec[0] + (255,))
+            elif r < 0.30:
+                d.point((x, y), fill=spec[1] + (255,))
+    if glint:
+        for x, y in ((8, 33), (15, 35), (22, 32), (19, 36)):
+            d.point((x, y), fill=ICE[3] + (255,)); d.point((x + 1, y), fill=ICE[4] + (255,))
+            d.point((x, y + 1), fill=ICE[1] + (255,))
+
+
+def sprout(d, x, y, h, ramp, lean=0):
+    """A shoot from (x, y) up h px with two leaves."""
+    d.line([(x, y), (x + lean, y - h)], fill=ramp[1] + (255,))
+    ty = y - h
+    d.polygon([(x + lean, ty + 1), (x + lean - 3, ty - 1), (x + lean - 4, ty + 1), (x + lean - 2, ty + 2)], fill=ramp[2] + (255,))
+    d.polygon([(x + lean, ty + 1), (x + lean + 3, ty - 2), (x + lean + 4, ty), (x + lean + 2, ty + 2)], fill=ramp[3] + (255,))
+    d.point((x + lean - 3, ty - 1), fill=ramp[4] + (255,)); d.point((x + lean + 3, ty - 2), fill=ramp[4] + (255,))
+
+
+def bed(state):
+    rnd = random.Random(SEED + 400 + state)
+    out = ground_shadow([1, 38, 30, 47])
+    body, d = img(32, 48)
+    # back rim and soil
+    d.rectangle([3, 30, 28, 31], fill=METAL[2] + (255,))
+    soil_px(d, rnd, 5, 26, 31, 37, (0, 1, 1, 2, 1)[state], glint=state == 3)
+    d.line([(5, 31), (26, 31)], fill=(20, 18, 30, 255))                 # shade under the back rim
+    if state == 0:
+        for x, y in ((9, 34), (17, 33), (22, 35)):
+            d.point((x, y), fill=ROCK[2] + (255,))
+    # metal front face with a lit top edge, rivets and a plate
+    for y, c in zip(range(37, 45), (4, 3, 3, 3, 2, 2, 1, 0)):
+        d.line([(3, y), (28, y)], fill=METAL[c] + (255,))
+    d.line([(3, 37), (3, 44)], fill=METAL[4] + (255,))
+    d.line([(28, 38), (28, 44)], fill=METAL[1] + (255,))
+    for x in (6, 14, 22, 26):
+        d.point((x, 39), fill=METAL[4] + (255,)); d.point((x + 1, 40), fill=METAL[0] + (255,))
+    d.rectangle([12, 41, 19, 43], fill=METAL[0] + (255,))
+    d.line([(13, 42), (18, 42)], fill=(92, 214, 128, 255) if state >= 3 else (150, 90, 60, 255))
+    # corner posts and lid rail
+    for x in (3, 27):
+        d.rectangle([x, 23, x + 1, 37], fill=METAL[3] + (255,))
+        d.line([(x, 23), (x, 37)], fill=METAL[4] + (255,))
+    d.rectangle([3, 22, 28, 24], fill=METAL[3] + (255,))
+    d.line([(3, 22), (28, 22)], fill=METAL[4] + (255,))
+    d.line([(4, 24), (27, 24)], fill=METAL[1] + (255,))
+    # contents
+    c = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(c)
+    if state == 1:
+        cd.polygon([(11, 33), (13, 31), (18, 30), (22, 32), (23, 34), (20, 35), (13, 35)], fill=ROCK[1] + (255,))
+        cd.polygon([(13, 33), (14, 31), (18, 30), (20, 31), (17, 32), (14, 33)], fill=ROCK[3] + (255,))
+        cd.line([(14, 31), (18, 30)], fill=ROCK[4] + (255,))
+        cd.rectangle([15, 28, 17, 30], fill=CREAM + (255,)); cd.point((15, 28), fill=(255, 255, 255, 255))
+        cd.point((17, 30), fill=ROCK[3] + (255,))
+    elif state == 2:
+        cd.polygon([(13, 34), (15, 32), (18, 32), (20, 34)], fill=ROCK[4] + (255,))
+        d2 = [(16, 33), (16, 27)]
+        cd.line(d2, fill=(150, 176, 118, 255))
+        cd.polygon([(16, 27), (13, 26), (12, 27), (15, 28)], fill=(176, 198, 140, 255))
+        cd.polygon([(16, 29), (19, 28), (20, 29), (17, 30)], fill=(196, 214, 156, 255))
+        cd.point((13, 26), fill=(222, 232, 190, 255))
+    elif state == 3:
+        cd.polygon([(12, 34), (14, 32), (18, 32), (21, 34)], fill=(40, 38, 54, 255))
+        cd.line([(16, 33), (16, 24)], fill=LEAF[1] + (255,))
+        cd.line([(15, 33), (15, 26)], fill=LEAF[2] + (255,))
+        cd.polygon([(16, 25), (12, 22), (10, 24), (13, 27), (16, 27)], fill=(70, 160, 76, 255))
+        cd.polygon([(16, 27), (21, 24), (23, 26), (20, 29), (16, 29)], fill=(96, 186, 90, 255))
+        cd.polygon([(16, 25), (16, 20), (18, 22), (17, 25)], fill=(118, 206, 104, 255))
+        cd.line([(11, 23), (14, 25)], fill=(168, 232, 140, 255)); cd.point((16, 21), fill=(190, 244, 160, 255))
+    elif state == 4:
+        cd.polygon([(11, 34), (15, 32), (20, 32), (24, 34)], fill=LEAF[0] + (255,))
+        # leaves as pointed blades radiating from the stem base (16, 33): (tip, half-width, ramp index)
+        for tip, hw, i in (((6, 24), 3, 1), ((26, 24), 3, 0), ((8, 15), 3, 1), ((24, 14), 3, 1),
+                           ((12, 9), 3, 2), ((20, 8), 3, 2), ((16, 14), 3, 3), ((11, 22), 3, 2), ((21, 22), 3, 2)):
+            dx, dy = tip[0] - 16, tip[1] - 33
+            n = math.hypot(dx, dy)
+            nx, ny = -dy / n * hw, dx / n * hw
+            mx, my = 16 + dx * 0.5, 33 + dy * 0.5
+            cd.polygon([(16, 33), (mx + nx, my + ny), tip, (mx - nx, my - ny)], fill=LEAF[i] + (255,))
+            cd.line([(16, 33), tip], fill=LEAF[min(4, i + 1)] + (255,))
+            cd.point((int(mx + (nx if nx < 0 else -nx) * 0.5), int(my - abs(ny) * 0.4)), fill=LEAF[4] + (255,))
+        cd.line([(15, 33), (15, 28)], fill=LEAF[3] + (255,))
+        cd.point((12, 10), fill=LEAF[4] + (255,)); cd.point((20, 9), fill=LEAF[4] + (255,))
+    body.alpha_composite(c)
+    outline(body)
+    out.alpha_composite(body)
+    # translucent glass pane across the front opening, with a couple of glints
+    g = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(g)
+    gd.rectangle([5, 25, 26, 36], fill=GLASS + (62,))
+    gd.line([(5, 25), (26, 25)], fill=(232, 246, 255, 120))
+    gd.line([(5, 36), (26, 36)], fill=(210, 236, 252, 90))
+    for x0 in (8, 17):
+        gd.line([(x0 + 4, 26), (x0, 35)], fill=(255, 255, 255, 110))
+    gd.point((24, 27), fill=(255, 255, 255, 160))
+    if state == 4:                                            # the plant pushes past the lid
+        gd.rectangle([5, 25, 26, 36], fill=GLASS + (30,))
+    out.alpha_composite(g)
+    return out
+
+
+# ---------------------------------------------------------------- trading counter
+def counter():
+    W, H = 64, 48
+    out, d = img(W, H)
+    d.ellipse([0, 41, 63, 47], fill=(18, 16, 30, 85))
+    b, bd = img(W, H)
+    # dark back wall of the booth
+    bd.rectangle([5, 17, 58, 33], fill=METAL[0] + (255,))
+    for x in range(8, 58, 9):
+        bd.line([(x, 18), (x, 32)], fill=METAL[1] + (255,))
+    # counter body with panels, lit top slab
+    for y, c in zip(range(31, 46), (4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 0, 0)):
+        bd.line([(3, y), (60, y)], fill=METAL[c] + (255,))
+    for x in (3, 21, 39, 58):
+        bd.line([(x, 34), (x, 44)], fill=METAL[1] + (255,)); bd.line([(x + 1, 34), (x + 1, 44)], fill=METAL[3] + (255,))
+    for x in (8, 26, 44):
+        bd.rectangle([x, 37, x + 9, 42], fill=METAL[1] + (255,), outline=METAL[0] + (255,))
+        bd.line([(x + 1, 38), (x + 8, 38)], fill=METAL[3] + (255,))
+    bd.rectangle([2, 29, 61, 32], fill=METAL[4] + (255,))
+    bd.line([(2, 29), (61, 29)], fill=(244, 246, 250, 255))
+    bd.line([(2, 32), (61, 32)], fill=METAL[2] + (255,))
+    # posts
+    for x in (3, 59):
+        bd.rectangle([x, 13, x + 1, 30], fill=METAL[3] + (255,)); bd.line([(x, 13), (x, 30)], fill=METAL[4] + (255,))
+    outline(b)
+    out.alpha_composite(b)
+    # awning: cream and orange stripes, scalloped front edge
+    a, ad = img(W, H)
+    for x in range(1, 63):
+        cream = ((x - 1) // 6) % 2 == 0
+        edge = 18 + (1 if (x - 1) % 6 in (1, 2, 3, 4) else 0) + (1 if (x - 1) % 6 in (2, 3) else 0)
+        ramp = [CREAM, (236, 222, 186)] if cream else [ORANGE[3], ORANGE[2]]
+        for y in range(5, edge + 1):
+            t = (y - 5) / (edge - 5 + 0.01)
+            c = ramp[0] if t < 0.55 else ramp[1]
+            if y == 5:
+                c = (255, 252, 236) if cream else (255, 200, 120)
+            if y >= edge - 1:
+                c = (200, 184, 150) if cream else ORANGE[1]
+            ad.point((x, y), fill=c + (255,))
+    ad.line([(1, 4), (62, 4)], fill=METAL[3] + (255,))
+    outline(a)
+    out.alpha_composite(a)
+    d = ImageDraw.Draw(out)
+    # crate of vegetables, left
+    d.rectangle([7, 22, 24, 30], fill=GOLD[1] + (255,), outline=(60, 38, 14, 255))
+    d.line([(8, 23), (23, 23)], fill=GOLD[3] + (255,))
+    for y in (26, 29):
+        d.line([(8, y), (23, y)], fill=GOLD[0] + (255,))
+    d.line([(8, 24), (8, 29)], fill=GOLD[2] + (255,))
+    for cx, cy, c, hi in ((10, 21, (214, 70, 56), (255, 150, 130)), (14, 20, (110, 190, 84), (180, 236, 150)),
+                          (18, 21, (232, 140, 44), (255, 200, 110)), (22, 20, (150, 70, 150), (214, 150, 206)),
+                          (12, 22, (232, 140, 44), (255, 200, 110)), (20, 22, (110, 190, 84), (180, 236, 150))):
+        d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=c + (255,), outline=(30, 24, 30, 255))
+        d.point((cx - 1, cy - 1), fill=hi + (255,))
+    d.line([(14, 16), (14, 17)], fill=(70, 150, 64, 255)); d.line([(10, 17), (11, 18)], fill=(70, 150, 64, 255))
+    # price board hung from the awning, right
+    d.line([(44, 19), (44, 21)], fill=METAL[3] + (255,)); d.line([(55, 19), (55, 21)], fill=METAL[3] + (255,))
+    d.rectangle([40, 21, 58, 29], fill=(34, 40, 44, 255), outline=(26, 26, 32, 255))
+    d.rectangle([41, 22, 57, 28], fill=(44, 56, 56, 255))
+    d.line([(41, 22), (57, 22)], fill=(70, 84, 82, 255))
+    for y in (23, 26):
+        d.line([(43, y), (47, y)], fill=CREAM + (255,)); d.line([(51, y), (55, y)], fill=WARM[3] + (255,))
+        d.point((49, y), fill=CREAM + (255,))
+    d.point((43, 28), fill=WARM[4] + (255,)); d.line([(51, 28), (54, 28)], fill=WARM[3] + (255,))
+    # pressure lamp: warm glow, hanging from the awning edge
+    for r, a_ in ((10, 22), (7, 44), (5, 70)):
+        glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).ellipse([32 - r, 25 - r, 32 + r, 25 + r], fill=WARM[2] + (a_,))
+        out.alpha_composite(glow)
+    d = ImageDraw.Draw(out)
+    d.line([(32, 19), (32, 21)], fill=METAL[2] + (255,))
+    d.rectangle([29, 21, 35, 22], fill=METAL[3] + (255,))
+    d.rectangle([30, 22, 34, 28], fill=WARM[2] + (255,), outline=WARM[0] + (255,))
+    d.rectangle([31, 23, 33, 27], fill=WARM[3] + (255,))
+    d.line([(31, 23), (31, 26)], fill=WARM[4] + (255,))
+    d.rectangle([30, 28, 34, 29], fill=METAL[2] + (255,))
+    return out
+
+
+# ---------------------------------------------------------------- oxygen locker
+def tank(d, x0, ramp=None):
+    """A blue-white oxygen cylinder from x0..x0+8, y 15..41, lit from the left."""
+    x1 = x0 + 8
+    for x in range(x0, x1 + 1):
+        c = cyl_shade(x, x0, x1, [ICE[1], ICE[2], ICE[3], (206, 232, 250), (240, 250, 255)])
+        d.line([(x, 19), (x, 40)], fill=c + (255,))
+        d.line([(x, 41), (x, 41)], fill=ICE[0] + (255,))
+    d.ellipse([x0, 16, x1, 22], fill=ICE[3] + (255,))                   # domed shoulder
+    d.rectangle([x0 + 3, 13, x1 - 3, 17], fill=METAL[3] + (255,))        # neck and valve
+    d.line([(x0 + 3, 13), (x1 - 3, 13)], fill=METAL[4] + (255,))
+    d.rectangle([x1 - 3, 14, x1, 15], fill=METAL[2] + (255,))
+    d.point((x0 + 2, 19), fill=(255, 255, 255, 255)); d.line([(x0 + 1, 21), (x0 + 1, 24)], fill=(255, 255, 255, 255))
+    d.line([(x0, 28), (x1, 28)], fill=ICE[0] + (255,))                   # label band
+    d.line([(x0, 31), (x1, 31)], fill=ICE[0] + (255,))
+    d.rectangle([x0 + 2, 29, x1 - 2, 30], fill=CREAM + (255,))
+    d.line([(x0 + 1, 38), (x0 + 1, 40)], fill=(255, 255, 255, 255))
+
+
+def locker(n):
+    out = ground_shadow([1, 38, 30, 47])
+    r, d = img(32, 48)
+    d.rectangle([3, 40, 28, 44], fill=METAL[2] + (255,))                 # base plate
+    d.line([(3, 40), (28, 40)], fill=METAL[4] + (255,)); d.line([(3, 44), (28, 44)], fill=METAL[0] + (255,))
+    d.rectangle([4, 13, 27, 39], fill=METAL[0] + (255,))               # dark back panel
+    d.line([(6, 14), (25, 14)], fill=(26, 28, 38, 255))
+    d.rectangle([4, 14, 5, 40], fill=METAL[2] + (255,)); d.rectangle([26, 14, 27, 40], fill=METAL[1] + (255,))
+    d.line([(4, 14), (4, 40)], fill=METAL[4] + (255,))
+    d.rectangle([3, 3, 28, 12], fill=METAL[1] + (255,))                  # header with a gauge
+    d.rectangle([3, 3, 28, 4], fill=METAL[3] + (255,)); d.line([(3, 3), (28, 3)], fill=METAL[4] + (255,))
+    d.rectangle([5, 6, 15, 11], fill=METAL[0] + (255,))
+    for i, c in enumerate((ICE[1], ICE[2], ICE[3])):
+        d.line([(6 + i * 3, 10), (6 + i * 3, 10 - i - 1)], fill=c + (255,))
+    d.rectangle([23, 6, 26, 9], fill=(60, 150, 90, 255) if False else (92, 214, 128, 255))
+    d.point((23, 6), fill=(206, 255, 218, 255)); d.line([(23, 10), (26, 10)], fill=METAL[0] + (255,))
+    for y in (22, 33):                                                   # brackets
+        d.rectangle([4, y, 27, y + 1], fill=METAL[3] + (255,)); d.line([(4, y), (27, y)], fill=METAL[4] + (255,))
+    d.line([(6, 23), (25, 23)], fill=METAL[0] + (255,)) if False else None
+    body = r
+    slots = (6, 17)
+    for i in range(n):
+        t, td = img(32, 48)
+        tank(td, slots[i])
+        outline(t)
+        body.alpha_composite(t)
+        for y in (22, 33):                                               # strap in front of the tank
+            ImageDraw.Draw(body).rectangle([slots[i] - 1, y, slots[i] + 9, y + 1], fill=METAL[2] + (255,))
+            ImageDraw.Draw(body).line([(slots[i] - 1, y), (slots[i] + 9, y)], fill=METAL[4] + (255,))
+    if n == 0:                                                           # empty cradle hooks
+        for x in (7, 18):
+            d.rectangle([x, 21, x + 7, 21], fill=METAL[0] + (255,))
+    outline(body)
+    out.alpha_composite(body)
+    d = ImageDraw.Draw(out)
+    for r_, a_ in ((4, 40), (2, 90)):
+        glow = Image.new("RGBA", (32, 48), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).ellipse([24.5 - r_, 7.5 - r_, 24.5 + r_, 7.5 + r_], fill=(92, 214, 128, a_))
+        out.alpha_composite(glow)
+    d.rectangle([23, 6, 26, 9], fill=(92, 214, 128, 255)); d.point((23, 6), fill=(206, 255, 218, 255))
+    return out
+
+
 # ---------------------------------------------------------------- output
 def strip(frames):
     w, h = frames[0].size
@@ -705,7 +966,7 @@ def strip(frames):
 def contact(items, path):
     """3x view of a 10x6 patch of tiled ground carrying craters, rocks, a rift and the dome."""
     rnd = random.Random(7)
-    pv = Image.new("RGBA", (320, 192))
+    pv = Image.new("RGBA", (352, 240))
     cell = lambda name, i, w, h: items[name].crop((i * w, 0, i * w + w, h))
     for ty in range(6):
         for tx in range(10):
@@ -725,7 +986,15 @@ def contact(items, path):
     pv.alpha_composite(items["moon_flag"], (92, 96))
     pv.alpha_composite(cell("moon_rocks", 0, 32, 48), (6, 72))
     pv.alpha_composite(cell("moon_rocks", 4, 32, 48), (258, 20))
-    pv.resize((960, 576), Image.NEAREST).save(path)
+    for tx in range(11):
+        for ty in (192, 224):
+            pv.alpha_composite(cell("moon_ground", (tx * 3 + ty) % 6, 32, 32), (tx * 32, ty))
+    for i in range(5):                                          # new row: beds, counter, lockers
+        pv.alpha_composite(cell("moon_beds", i, 32, 48), (2 + i * 33, 192))
+    pv.alpha_composite(items["moon_counter"], (167, 192))
+    for i in range(3):
+        pv.alpha_composite(cell("moon_locker", i, 32, 48), (232 + i * 33, 192))
+    pv.resize((1056, 720), Image.NEAREST).save(path)
 
 
 def main():
@@ -736,6 +1005,9 @@ def main():
         "moon_rift": strip([rift(False, False), rift(True, False), rift(False, True), rift(True, True)]),
         "moon_dome": dome(),
         "moon_flag": flag(),
+        "moon_beds": strip([bed(k) for k in range(5)]),
+        "moon_counter": counter(),
+        "moon_locker": strip([locker(k) for k in range(3)]),
     }
     for k, im in items.items():
         im.save(os.path.join(SP, k + ".png"))

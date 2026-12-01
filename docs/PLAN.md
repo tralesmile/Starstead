@@ -259,13 +259,17 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 64 queue
-- [ ] Run 64 Phase 4 slice 3: Moon economy + greenhouse (Moon market pays more for farm goods, buildable dome greenhouse with lunar farming, oxygen tank gear) (CLAIMED 2026-12-01)
-- [ ] Run 64: split ChunkView._props / shore maths to drop the worst frame (CLAIMED 2026-12-01)
+- [x] Run 64 Phase 4 slice 3: Moon trading post at Crater Marius: six glass greenhouse beds (plant any seed, water with lunar ice, 25% quicker, +1 harvest), a counter paying +50% for crops/eggs/milk/wool/cheese/jam (glut -6% per unit after 6/day) and base for moon rock, an oxygen-tank rack ($240, 2 max, +50 suit air each); saved (MoonPost/MoonPostView, tested). [ ] next: buildable extra domes, buggy racing, a second Moon site, second planet
+- [x] Run 64: ChunkView._props sliced 24 per step and shore rectangles computed on the worker thread (identical world, test_chunk_slices). [ ] next: prefetch the 3 start-of-game sync generations on the worker (they now cost ~50 ms each)
+- [x] Run 64 physics: tosses (mined ore, harvests) float in the Moon's low gravity (DropMath.MOON_POP, tested)
 
 ## Run 63 queue
 - [x] Run 63 Phase 4 slice 2: fly your own rocket from the pad ($150 fuel, 2 h each way, take off before 21:00; lift-off, coast and descent screens, skippable), walk Crater Marius (a 44x30 basin: lander, landing dome that refills suit air, a rift only a low-gravity leap crosses, regolith / lunar ice / ilmenite that return daily, grandmother's claim flag beyond the rift, suit air gauge with an arrow home, rescue tether at 0 air), quest Act 3 "First Light", saved (MoonModel/MoonWalk/FlightMath tested + real keys). [ ] next: Moon domes you can build, greenhouse farming, buggy racing, moon market prices (sell there), a second Moon site, oxygen tanks as gear
 - [x] Run 63: terrain generation moved to a worker thread with prefetch (ChunkStream.GenJob; main-thread generations 44 -> 3; worst frame not reliably better, noise as large as the gain). [ ] next: split ChunkView._props (worst step, ~47 ms) and the shore rectangle maths (~27 ms) so the worst frame drops
 - [x] Run 63: grazers keep off the whole rocket pad and the delivered-materials pile grows in four stages (goods and metal bars; ShipModel.pile_stage, AnimalModel keep-out rules, tested)
+
+## Run 64 notes
+- Research (run 64, 1 search, titles only): late-game greenhouse use https://forums.stardewvalley.net/posts/241949/ ; Core Keeper automation https://primagames.com/featured/core-keeper-automated-farming-guide-mechanical-parts-wood-xp-and-more . Weakest vs Stardew/Core Keeper: farming is only on Earth and has no automation. Fixed the first half (Moon greenhouse); idea: sprinkler/robot arm automation for beds.
 
 ## Run 63 notes
 - Research (run 63, 1 search, titles only): Starbound moons and low-gravity play https://www.pcgamer.com/uk/starbound-so-far-spelunking-eyeball-trees-and-moons-of-doom/ ; https://www.gamesradar.com/moon-gamings-weirdest-coolest-moments-lunar-surface . Weakest vs Starbound/Terraria: nothing past the home planet to do with the rocket (fixed: the Moon walk). Ideas: oxygen as the Moon's resource clock (done), moon-only gear (pressure suit tanks), a Moon market that pays more for farm goods.

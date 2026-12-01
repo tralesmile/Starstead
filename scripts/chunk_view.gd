@@ -15,6 +15,9 @@ var lilies: Array = []
 var flowers: Array = []
 var sign_cells: Array[Vector2i] = []
 var tuft_cells: Array[Vector2i] = []
+var _shore_body: StaticBody2D = null
+const PROPS_PER_STEP := 24            # tree/rock/bush instances built per frame
+const RECTS_PER_STEP := 250           # shore collision rectangles added per frame
 var step_count := 0                    # build_steps().size(), for step labels in --stream-bench
 
 func build(world: World, g: WorldGen) -> void:
@@ -26,15 +29,19 @@ func build_steps(world: World, g: WorldGen) -> Array[Callable]:
 	gen = g
 	chunk = g.chunk
 	origin = ChunkGrid.origin_cell(chunk)
-	var rects: Array[Rect2] = []
-	return [_ground.bind(world), _deep_water.bind(world),
-		func() -> void: rects.assign(ShoreMath.blocked_rects_grid(gen.sdf, WorldGen.SIZE)),
-		func() -> void: _shore(world, rects),
-		_props.bind(world),
-		func() -> void:
-			_decor(world)
-			_flowers(world),
-		_extras.bind(world)]
+	var steps: Array[Callable] = [_ground.bind(world), _deep_water.bind(world)]
+	var rects: Array[Rect2] = gen.shore_rects
+	if not gen.shore_ready:   # homestead or a hand-made gen: not prepared by a worker
+		rects = ShoreMath.blocked_rects_grid(gen.sdf, WorldGen.SIZE)
+	for i in range(0, maxi(rects.size(), 1), RECTS_PER_STEP):
+		steps.append(_shore.bind(world, rects, i))
+	var total := gen.trees.size() + gen.rocks.size() + gen.bushes.size()
+	for i in range(0, maxi(total, 1), PROPS_PER_STEP):
+		steps.append(_props.bind(world, i, i + PROPS_PER_STEP))
+	steps.append(_decor.bind(world))
+	steps.append(_flowers.bind(world))
+	steps.append(_extras.bind(world))
+	return steps
 
 func _extras(world: World) -> void:
 	_signs(world)
@@ -95,43 +102,59 @@ func _deep_water(world: World) -> void:
 				var c := origin + Vector2i(x, y)
 				world.layer.set_cell(c, 0, Vector2i(WorldGen.WATER_DEEP, 0))
 				layer_cells.append(c)
-func _shore(world: World, rects: Array[Rect2]) -> void:
-	var shore := StaticBody2D.new()
-	shore.position = Vector2(origin) * 32.0
-	for r in rects:
+func _shore(world: World, rects: Array[Rect2], from: int) -> void:
+	if _shore_body == null:
+		_shore_body = StaticBody2D.new()
+		_shore_body.position = Vector2(origin) * 32.0
+		_add(world, _shore_body)
+	for i in range(from, mini(from + RECTS_PER_STEP, rects.size())):
+		var r := rects[i]
 		var cs := CollisionShape2D.new()
 		var rs := RectangleShape2D.new()
 		rs.size = r.size
 		cs.shape = rs
 		cs.position = r.position + r.size * 0.5
-		shore.add_child(cs)
-	_add(world, shore)
+		_shore_body.add_child(cs)
 
-func _props(world: World) -> void:
-	for p in gen.trees:
-		var wc := origin + p
-		var b := world.make_prop(World.PROP_TEX[gen.tree_kinds[p]], wc, Vector2(12, 8), Vector2(0, -44))
-		world.register_prop(wc, b, true)
-		var st := world.prop_stump(wc, b)
-		nodes.append(st)
-		nodes.append(b)
-		cells.append(wc)
-		Outline.set_sway(b.get_child(0), 2.0 if gen.tree_kinds[p] == "oak" else 1.4, wc.x * 0.7 + wc.y * 0.3)
-		if world.nodes_ref != null:
-			world.nodes_ref.add_once("tree", wc)
-	for p in gen.rocks:
-		var wc := origin + p
-		var b := world.make_prop(World.PROP_TEX.rock, wc, Vector2(24, 14), Vector2(0, -12))
-		world.register_prop(wc, b, false)
-		nodes.append(b)
-		cells.append(wc)
-		if world.nodes_ref != null:
-			world.nodes_ref.add_once("rock", wc)
-	for p in gen.bushes:
-		var wc := origin + p
-		var b := world.make_prop(World.PROP_TEX.bush, wc, Vector2(20, 8), Vector2(0, -12))
-		nodes.append(b)
-		Outline.set_sway(b.get_child(0), 1.0, wc.x + wc.y)
+func _props(world: World, from: int, to: int) -> void:
+	## Instances [from, to) of the order trees, rocks, bushes (a slice of the whole list, so slices add up to one pass).
+	var nt := gen.trees.size()
+	var nr := gen.rocks.size()
+	to = mini(to, nt + nr + gen.bushes.size())
+	for i in range(from, to):
+		if i < nt:
+			_tree(world, gen.trees[i])
+		elif i < nt + nr:
+			_rock(world, gen.rocks[i - nt])
+		else:
+			_bush(world, gen.bushes[i - nt - nr])
+
+func _tree(world: World, p: Vector2i) -> void:
+	var wc := origin + p
+	var b := world.make_prop(World.PROP_TEX[gen.tree_kinds[p]], wc, Vector2(12, 8), Vector2(0, -44))
+	world.register_prop(wc, b, true)
+	var st := world.prop_stump(wc, b)
+	nodes.append(st)
+	nodes.append(b)
+	cells.append(wc)
+	Outline.set_sway(b.get_child(0), 2.0 if gen.tree_kinds[p] == "oak" else 1.4, wc.x * 0.7 + wc.y * 0.3)
+	if world.nodes_ref != null:
+		world.nodes_ref.add_once("tree", wc)
+
+func _rock(world: World, p: Vector2i) -> void:
+	var wc := origin + p
+	var b := world.make_prop(World.PROP_TEX.rock, wc, Vector2(24, 14), Vector2(0, -12))
+	world.register_prop(wc, b, false)
+	nodes.append(b)
+	cells.append(wc)
+	if world.nodes_ref != null:
+		world.nodes_ref.add_once("rock", wc)
+
+func _bush(world: World, p: Vector2i) -> void:
+	var wc := origin + p
+	var b := world.make_prop(World.PROP_TEX.bush, wc, Vector2(20, 8), Vector2(0, -12))
+	nodes.append(b)
+	Outline.set_sway(b.get_child(0), 1.0, wc.x + wc.y)
 
 func _decor(world: World) -> void:
 	var r := RandomNumberGenerator.new()

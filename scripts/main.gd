@@ -771,8 +771,11 @@ func _moon_arrived(home: bool) -> void:
 	_goal_t = 0.0
 
 func _on_moon_ore(id: String, n: int, pos: Vector2) -> void:
-	drops_view.spawn(id, n + PerkModel.ore_extra(GameState.perks, randf()), pos)
-	if _skill_gain("mining"):
+	var rock: bool = id in MoonPost.MOON_GOODS   # greenhouse harvests come through here too
+	drops_view.low_g = true   # tosses float in the low gravity
+	drops_view.spawn(id, n + (PerkModel.ore_extra(GameState.perks, randf()) if rock else 0), pos)
+	drops_view.low_g = false
+	if rock and _skill_gain("mining"):
 		_say("Mining level %d!" % SkillModel.level(int(GameState.skill_xp["mining"])))
 
 func _moon_tool() -> void:
