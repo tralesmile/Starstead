@@ -135,3 +135,14 @@ func test_rig_gallop_frames_and_seat() -> void:
 	for path in ["horse_ride_back", "horse_ride_front", "horse_ride_armour_front", "horse_ride_coat_back", "horse_ride_saddle_back"]:
 		var tex: Texture2D = load("res://assets/sprites/%s.png" % path)
 		check(tex != null and tex.get_width() == 144 and tex.get_height() == 192, "sheet %s" % path)
+
+func test_rig_species_sheets_and_standing_art() -> void:
+	check(MountRig.has_art("horse") and MountRig.has_art("cow") and not MountRig.has_art("goat"), "who has a seated rider")
+	check(MountRig.rider_y("cow") != 0.0 and MountRig.rider_y("goat") == MountRig.rider_y("horse"), "unknown species fall back")
+	for kind in MountRig.SPECIES:
+		for part in ["back", "front", "saddle_back", "saddle_front", "coat_back", "coat_front", "armour_back", "armour_front"]:
+			var tex: Texture2D = load("res://assets/sprites/%s_ride_%s.png" % [kind, part])
+			check(tex != null and tex.get_width() == 144 and tex.get_height() == 192, "ride sheet %s %s" % [kind, part])
+		for path in [kind, "gear_%s_saddle" % kind, "gear_%s_coat" % kind, "gear_%s_armour" % kind]:
+			var t: Texture2D = load("res://assets/sprites/%s.png" % path)
+			check(t != null and t.get_width() == 96 and t.get_height() == 48, "standing sheet %s: two 48 px frames" % path)

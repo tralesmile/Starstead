@@ -1,14 +1,16 @@
 class_name MountRig
 extends Node2D
-## A ridden horse in three layers: the horse behind, the seated rider, then what is in front of the rider
-## (their leg, or the horse's head or rump). Origin = the ground under the hooves. Art: tools/gen_mount.py.
+## A ridden horse or cow in three layers: the animal behind, the seated rider, then what is in front of the rider
+## (their leg, or the animal's head or rump). Origin = the ground under the hooves. Art: tools/gen_mount.py.
 
 const FRAME := 48
 const RIDER_CROP := 36        # rows of the walking sheet above the legs
 const FOOT_Y := -21.0         # centred 48 px frame with its hooves on the origin
-const RIDER_Y := -37.0
+## Species with seated-rider sheets (<species>_ride_*.png). rider_y: a cow's saddle sits a pixel higher.
+const SPECIES := {"horse": {"rider_y": -37.0}, "cow": {"rider_y": -38.0}}
 const GEAR := ["coat", "saddle", "armour"]
 
+var species := "horse"
 var _back: Sprite2D
 var _rider: Sprite2D
 var _front: Sprite2D
@@ -16,11 +18,12 @@ var _gear: Array[Sprite2D] = []
 var _gear_key := "?"
 var _step := 0.0
 
-func _init() -> void:
-	_back = _sheet("res://assets/sprites/horse_ride_back.png")
+func _init(kind: String = "horse") -> void:
+	species = kind if SPECIES.has(kind) else "horse"
+	_back = _sheet("res://assets/sprites/%s_ride_back.png" % species)
 	_rider = Sprite2D.new()
 	_rider.region_enabled = true
-	_front = _sheet("res://assets/sprites/horse_ride_front.png")
+	_front = _sheet("res://assets/sprites/%s_ride_front.png" % species)
 	for n in [_back, _rider, _front]:
 		add_child(n)
 
@@ -30,6 +33,12 @@ static func _sheet(path: String) -> Sprite2D:
 	s.hframes = 3
 	s.vframes = 4
 	return s
+
+static func has_art(kind: String) -> bool:
+	return SPECIES.has(kind)
+
+static func rider_y(kind: String) -> float:
+	return float(SPECIES.get(kind, SPECIES["horse"])["rider_y"])
 
 ## Gallop cycle: stretched, passing, gathered, passing. A hop holds the stretch.
 static func gallop_col(step: float, moving: bool, airborne: bool) -> int:
@@ -67,7 +76,7 @@ func set_gear(worn: Dictionary) -> void:
 		if not worn.has(slot):
 			continue
 		for part in ["back", "front"]:
-			var path := "res://assets/sprites/horse_ride_%s_%s.png" % [slot, part]
+			var path := "res://assets/sprites/%s_ride_%s_%s.png" % [species, slot, part]
 			var s := _sheet(path)
 			add_child(s)
 			move_child(s, (_back if part == "back" else _front).get_index() + 1)
@@ -83,4 +92,4 @@ func pose(facing: int, speed: float, hop_h: float, delta: float) -> void:
 			(s as Sprite2D).frame = frame
 			(s as Sprite2D).offset = Vector2(0, FOOT_Y - hop_h)
 	_rider.region_rect = Rect2(0, facing * FRAME, 32, RIDER_CROP)
-	_rider.offset = Vector2(seat_offset(facing), RIDER_Y + bob - hop_h)
+	_rider.offset = Vector2(seat_offset(facing), rider_y(species) + bob - hop_h)

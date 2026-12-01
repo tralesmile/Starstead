@@ -73,12 +73,20 @@ static func pick_fish(table: Dictionary, depth: String, season: int, roll: float
 			return id
 	return ids[ids.size() - 1] if ids.size() > 0 else ""
 
+static func _in_season(f: Dictionary, season: int) -> bool:
+	for s in f.get("seasons", [0, 1, 2, 3]):
+		if int(s) == season:
+			return true
+	return false
+
 static func legendary_for(table: Dictionary, depth: String, ctx: Dictionary, roll: float) -> String:
 	## A legendary fish may take the hook when its rule fits: depth, enough rain, hour window, not caught yet.
-	## ctx = {rain: 0..1, hour: 0..24, caught: [ids]}. roll in 0..1 against the fish's chance.
+	## ctx = {rain: 0..1, hour: 0..24, caught: [ids], season}. roll in 0..1 against the fish's chance.
 	for id in table:
 		var f: Dictionary = table[id]
 		if not bool(f.get("legendary", false)) or f.depth != depth or id in ctx.get("caught", []) or bool(f.get("sea", false)) != bool(ctx.get("sea", false)):
+			continue
+		if ctx.has("season") and not _in_season(f, int(ctx["season"])):
 			continue
 		var hrs: Array = f.get("hours", [0, 24])
 		var h: float = float(ctx.get("hour", 12.0))
@@ -91,7 +99,7 @@ func cast(sdf: float, table: Dictionary, season: int, bait: Dictionary = {}, ctx
 	if state != State.IDLE or sdf >= 0.0:
 		return false
 	fish_id = pick_fish(table, depth_for(sdf), season, rng.randf(), bool(ctx.get("sea", false)))
-	var lg := legendary_for(table, depth_for(sdf), ctx, rng.randf())
+	var lg := legendary_for(table, depth_for(sdf), ctx.merged({"season": season}, true), rng.randf())
 	if lg != "":
 		fish_id = lg
 	var ev := String(ctx.get("event_fish", ""))   # a sighted legendary under the bobber (FishEvents)

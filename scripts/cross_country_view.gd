@@ -3,6 +3,9 @@ extends Node2D
 ## The meadow cross-country in the world: gate flags, rail fences, three riders, countdown and result.
 ## Rules are in CrossCountry and HopMath; the mount and its hop belong to AnimalView.
 
+const TOP_RAIL_H := 13.0
+const FADE_TIME := 0.5          # the broken pieces fade just before the fence is mended
+
 signal message(msg: String)
 signal sound(name: String)
 
@@ -21,6 +24,8 @@ var _flags: Array[Sprite2D] = []
 var _rails: Array = []          # per fence: its y-sorted pieces
 var _rider_nodes: Array = []
 var _knocked: Dictionary = {}   # fence -> seconds its top rail stays down
+var _debris: Dictionary = {}    # fence -> flying halves and splinters: [{node, p, kind}]
+var _breaks := 0                # varies the scatter from one break to the next
 var _prev := Vector2.ZERO
 var _anim := 0.0
 var _label: Label
@@ -76,7 +81,7 @@ func _build_fence(k: int) -> Array:
 			holder.position = a + Vector2(0, maxf(d.y * 0.5, 0.0))
 			rail.position = a - holder.position
 			rail.set_meta("to", d)
-			rail.set_meta("down", false)
+			rail.set_meta("broken", false)
 			rail.draw.connect(_draw_rail.bind(rail))
 			holder.add_child(rail)
 			holder.set_meta("rail", rail)
@@ -90,26 +95,95 @@ func _build_fence(k: int) -> Array:
 
 func _draw_rail(rail: Node2D) -> void:
 	var d: Vector2 = rail.get_meta("to")
-	var down: bool = rail.get_meta("down")
+	var broken: bool = rail.get_meta("broken")
 	rail.draw_line(Vector2(0, 2), d + Vector2(0, 2), Color(0, 0, 0, 0.2), 3.0)   # shadow on the grass
-	var heights := [-7.0, -13.0]
+	var heights := [-7.0, -TOP_RAIL_H]
 	for j in 2:
+		if broken and j == 1:   # the clipped top rail is now the two halves in _debris
+			continue
 		var h: float = heights[j]
-		var a := Vector2(0, h)
-		var b := d + Vector2(0, h)
-		if down and j == 1:   # the clipped top rail hangs with one end in the grass
-			b = d + Vector2(7, 1)
-		rail.draw_line(a, b, Color(0.18, 0.12, 0.09), 5.0)
-		rail.draw_line(a, b, Color(0.62, 0.43, 0.25), 3.0)
-		rail.draw_line(a + Vector2(-0.5, -1), b + Vector2(-0.5, -1), Color(0.85, 0.66, 0.42), 1.0)
+		_draw_timber(rail, Vector2(0, h), d + Vector2(0, h))
 
-func _set_down(k: int, down: bool) -> void:
+func _draw_timber(on: Node2D, a: Vector2, b: Vector2) -> void:
+	on.draw_line(a, b, Color(0.18, 0.12, 0.09), 5.0)
+	on.draw_line(a, b, Color(0.62, 0.43, 0.25), 3.0)
+	on.draw_line(a + Vector2(-0.5, -1), b + Vector2(-0.5, -1), Color(0.85, 0.66, 0.42), 1.0)
+
+## Snaps the top rail of the piece the mount went through: two halves and splinters fly off with it.
+func _break_rail(k: int, from: Vector2, to: Vector2, vel: Vector2) -> void:
+	_restore_fence(k)   # clipped again before it was mended
+	var pieces: Array = _rails[k]
+	var n := pieces.size() - 1   # the last holder is only the end post
+	var first: Node2D = pieces[0]
+	var last: Node2D = pieces[n]
+	var start: Vector2 = first.position + (first.get_meta("rail") as Node2D).position
+	var end: Vector2 = last.position + (last.get_child(0) as Node2D).position
+	var holder: Node2D = pieces[RailBreak.hit_segment(start, end, from, to, n)]
+	var rail: Node2D = holder.get_meta("rail")
+	rail.set_meta("broken", true)
+	rail.queue_redraw()
+	var a: Vector2 = holder.position + rail.position
+	var b: Vector2 = a + (rail.get_meta("to") as Vector2)
+	_breaks += 1
+	var seed_v := hash(Vector2i(k, _breaks))
+	var list: Array = []
+	var halves := RailBreak.halves(a, b, TOP_RAIL_H, vel, seed_v)
+	for i in halves.size():
+		list.append(_make_debris(halves[i], i))
+	for p in RailBreak.splinters(a.lerp(b, 0.5), TOP_RAIL_H, vel, seed_v):
+		list.append(_make_debris(p, 2 + list.size() % 3))
+	_debris[k] = list
+
+## kind 0 and 1 are the halves (which end is torn); 2..4 are splinters in three wood shades.
+func _make_debris(p: Dictionary, kind: int) -> Dictionary:
+	var node := Node2D.new()
+	node.position = p["pos"]   # the ground point, so it y-sorts against riders and posts
+	var d := {"node": node, "p": p, "kind": kind}
+	node.draw.connect(_draw_debris.bind(d))
+	world.add_child(node)
+	return d
+
+func _draw_debris(d: Dictionary) -> void:
+	var node: Node2D = d["node"]
+	var p: Dictionary = d["p"]
+	var kind: int = d["kind"]
+	var e := RailBreak.ends(p)
+	var drop := Vector2(0, float(p["h"]) + 2.0)
+	var shade := Color(0, 0, 0, 0.22)
+	if kind >= 2:
+		node.draw_line(e[0] + drop, e[1] + drop, shade, 1.0)
+		node.draw_line(e[0], e[1], [Color(0.94, 0.78, 0.52), Color(0.74, 0.53, 0.31), Color(0.42, 0.28, 0.16)][kind - 2], 1.5)
+		return
+	node.draw_line(e[0] + drop, e[1] + drop, shade, 3.0)
+	_draw_timber(node, e[0], e[1])
+	var torn := e[1] if kind == 0 else e[0]
+	var out := (torn - (e[0] + e[1]) * 0.5).normalized()
+	var side := out.orthogonal()
+	var pale := Color(0.97, 0.83, 0.57)
+	node.draw_line(torn - out * 2.0, torn + out * 0.5, pale, 3.0)   # fresh wood and two jagged slivers
+	node.draw_line(torn + side, torn + side + out * 4.0, pale, 1.0)
+	node.draw_line(torn - side, torn - side + out * 2.0, pale, 1.0)
+
+func _step_debris(delta: float) -> void:
+	for k in _debris:
+		var alpha := clampf(float(_knocked.get(k, 0.0)) / FADE_TIME, 0.0, 1.0)
+		for d in _debris[k]:
+			var p: Dictionary = d["p"]
+			var node: Node2D = d["node"]
+			if not bool(p["rest"]):
+				RailBreak.step(p, delta)
+				node.position = p["pos"]
+				node.queue_redraw()
+			node.modulate.a = alpha
+
+func _restore_fence(k: int) -> void:
+	for d in _debris.get(k, []):
+		(d["node"] as Node).queue_free()
+	_debris.erase(k)
 	for h in _rails[k]:
 		if h.has_meta("rail"):
 			var r: Node2D = h.get_meta("rail")
-			# only the middle piece breaks
-			var is_mid: bool = h == _rails[k][2]
-			r.set_meta("down", down and is_mid)
+			r.set_meta("broken", false)
 			r.queue_redraw()
 
 func near_start() -> bool:
@@ -225,7 +299,8 @@ func _process(delta: float) -> void:
 		_knocked[k] = float(_knocked[k]) - delta
 		if float(_knocked[k]) <= 0.0:
 			_knocked.erase(k)
-			_set_down(k, false)
+			_restore_fence(k)
+	_step_debris(delta)
 	for s in _flags:
 		var g: int = s.get_meta("gate")
 		var base := 2
@@ -241,7 +316,7 @@ func _process(delta: float) -> void:
 	if animals.riding != null:   # fences count whether or not a race is on
 		var k := CrossCountry.crossed_fence(from, pos)
 		if k >= 0:
-			_over_fence(k)
+			_over_fence(k, from, pos)
 	if not running:
 		return
 	if animals.riding == null or player.indoors:
@@ -275,18 +350,19 @@ func _process(delta: float) -> void:
 	_label.text = "Lap %d/%d   %s of 4   %.1f s" % [mini(next_gate / CrossCountry.GATES + 1, CrossCountry.LAPS), CrossCountry.LAPS,
 		["1st", "2nd", "3rd", "4th"][CrossCountry.standing(riders, mine)], t]
 
-func _over_fence(k: int) -> void:
+func _over_fence(k: int, from: Vector2, to: Vector2) -> void:
 	if HopMath.clears(animals.hop_t):
 		if HopMath.clean(animals.hop_t):
 			animals.clean_jump()
 			_pop_text(player.position + Vector2(0, -60), "Clean!")
 		return
+	var vel := player.velocity if player.velocity.length() > 20.0 else (to - from) * 60.0   # read before the stumble
 	animals.stumble_mount()
+	_break_rail(k, from, to, vel)
 	_knocked[k] = 4.0
-	_set_down(k, true)
 	player.shake(2.5, 0.22)
 	player.skid.emit(8)
-	sound.emit("knock")
+	sound.emit("rail_crack")
 
 func _pop_text(at: Vector2, text: String) -> void:
 	var l := Label.new()

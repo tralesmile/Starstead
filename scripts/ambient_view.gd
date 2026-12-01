@@ -91,7 +91,8 @@ func _draw() -> void:
 				continue
 			var sp: Sprite2D = cr["sprite"]
 			var dirx := -1.0 if sp.flip_h else 1.0
-			var mp: Vector2 = node.position + Vector2(dirx * 9.0 * big, -14.0 * big)
+			var mouth_at: Vector2 = (AnimalView.LOOK.get(cr["id"], {}) as Dictionary).get("mouth", Vector2(9.0, -14.0) * big)
+			var mp: Vector2 = node.position + Vector2(dirx * mouth_at.x, mouth_at.y)
 			var bsz := AmbientMath.animal_breath_size(big, aa)
 			for k in 2:
 				var ak := clampf(aa - 0.15 * float(k), 0.0, 1.0)

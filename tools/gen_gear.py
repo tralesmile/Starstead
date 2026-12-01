@@ -4,11 +4,15 @@ One sheet per (animal, slot) in data/animals.json gear_slots: gear_<animal>_<slo
 2-frame layout as <animal>.png, transparent except the gear. Draw order: animal, coat, armour, saddle.
 All animals face right. Cloth and plate are clipped to the animal sheet's own opaque, non-outline
 pixels, so they follow each frame's body and keep its inner lines. Eyes are never covered."""
-import os, json
+import os, json, sys
 from PIL import Image, ImageDraw
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_mount  # noqa: E402  (the horse and cow sheets use its outline and mane colours)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPR = os.path.join(ROOT, "assets", "sprites")
 OUT = (42, 26, 16)
+# horse and cow outlines count as outline; the horse's mane and tail stay on top of cloth and plate
+KEEP = {OUT, gen_mount.OUT[:3], gen_mount.MANE[:3]}
 COAT = {"hi": (198, 92, 58), "mid": (164, 64, 44), "lo": (122, 44, 34), "st": (108, 40, 30), "gold": (226, 160, 86)}
 FUR = [(242, 228, 196), (190, 158, 116)]
 STEEL = {"hi": (208, 216, 226), "mid": (146, 156, 172), "lo": (98, 106, 124), "seam": (62, 66, 82), "rivet": (244, 246, 250)}
@@ -28,7 +32,7 @@ class Frame:
         return 0 <= x < self.w and 0 <= y < self.h and self.base.getpixel((x, y))[3] > 0
 
     def body(self, x, y):
-        return self.solid(x, y) and self.base.getpixel((x, y))[:3] != OUT
+        return self.solid(x, y) and self.base.getpixel((x, y))[:3] not in KEEP
 
     def put(self, x, y, c):
         if 0 <= x < self.w and 0 <= y < self.h and (x, y) not in self.eyes:
@@ -142,33 +146,31 @@ def saddle(f, x0, x1, back, drop, girth_to):
 
 def cow(f, slot, i):
     if slot == "coat":
-        coat(f, {y: (4, 18) for y in range(6, 14)} | {y: (4, 21) for y in range(11, 14)}, 18)
+        coat(f, {y: (8, 34) for y in range(22, 33)}, 31)
     elif slot == "armour":
-        plate(f, {y: (3, 5) for y in range(6, 14)}, rivets=[(4, 8), (4, 12)], seams={(x, 10) for x in range(3, 6)})
-        plate(f, {y: (18, 18) for y in range(6, 11)} | {y: (18, 21) for y in range(11, 15)},
-              rivets=[(19, 12)])
-        plate(f, {3: (20, 24), 4: (20, 24)}, rivets=[(21, 3), (23, 3)])
-        f.put(24, 5, STEEL["mid"]); f.put(24, 6, STEEL["lo"])
-        f.free({(22, 2): STEEL["hi"], (22, 1): (196, 62, 50), (21, 1): (196, 62, 50)})
+        plate(f, {y: (7, 12) for y in range(23, 34)}, rivets=[(9, 26), (9, 31)], seams={(x, 29) for x in range(6, 13)})
+        plate(f, {y: (30, 38) for y in range(24, 34)}, rivets=[(32, 26), (32, 31)], seams={(x, 29) for x in range(30, 39)})
+        plate(f, {16: (36, 41), 17: (36, 42), 18: (37, 42), 19: (40, 42), 20: (40, 43), 21: (41, 43), 22: (41, 44)},
+              rivets=[(37, 17), (41, 20)])
+        f.free({(41, 14): (232, 104, 72), (40, 15): (196, 62, 50), (41, 15): (196, 62, 50)})
     else:
-        saddle(f, 8, 15, 5, 4, 16)
+        saddle(f, 15, 26, 20, 7, 35)
 
 
 def horse(f, slot, i):
     if slot == "coat":
-        coat(f, {y: (5, 23) for y in range(9, 17)}, 21)
+        coat(f, {y: (9, 38) for y in range(23, 34)}, 33)
     elif slot == "armour":
-        plate(f, {y: (4, 7) for y in range(9, 17)}, rivets=[(5, 11), (5, 14)], seams={(x, 13) for x in range(4, 8)})
+        plate(f, {y: (8, 13) for y in range(24, 35)}, rivets=[(10, 26), (10, 31)], seams={(x, 29) for x in range(7, 14)})
         # chest plate and segmented neck guard
-        plate(f, {y: (20, 29) for y in range(8, 18)} | {y: (23, 28) for y in range(5, 8)},
-              rivets=[(21, 15), (25, 9), (27, 6), (21, 11)],
-              seams={(x, y) for x in range(19, 30) for y in (7, 10, 13)})
-        plate(f, {y: (23, 28) for y in range(2, 4)} | {4: (23, 26)}, rivets=[(26, 3)])
-        for y in (4, 5, 6):                             # face strip in front of the eye
-            f.put(29, y, STEEL["hi"] if y < 6 else STEEL["lo"])
-        f.free({(26, 1): (196, 62, 50), (25, 0): (196, 62, 50), (26, 0): (232, 104, 72)})
+        plate(f, {y: (30, 42) for y in range(23, 34)} | {y: (31, 42) for y in range(17, 23)},
+              rivets=[(33, 31), (36, 22), (38, 18), (35, 26)],
+              seams={(x, y) for x in range(28, 43) for y in (20, 24, 28)})
+        plate(f, {13: (36, 40), 14: (37, 38), 15: (40, 42), 16: (40, 43), 17: (41, 44), 18: (42, 44), 19: (43, 45)},
+              rivets=[(38, 13), (42, 17)])
+        f.free({(39, 10): (232, 104, 72), (38, 10): (196, 62, 50), (39, 11): (196, 62, 50)})
     else:
-        saddle(f, 10, 17, 8, 5, 19)
+        saddle(f, 15, 26, 22, 7, 36)
 
 
 def sheep(f, slot, i):
@@ -216,7 +218,7 @@ def eyes_of(animal, frame):
     if animal == "chicken":
         comb = [y for y in range(frame.height) for x in range(frame.width) if frame.getpixel((x, y))[:3] == (210, 50, 50)]
         return [(11, 2 + min(comb))]
-    return [{"cow": (22, 5), "horse": (28, 4), "sheep": (18, 7), "goat": (19, 6)}[animal]]
+    return {"cow": [(39, 20), (39, 21)], "horse": [(39, 15), (39, 16)], "sheep": [(18, 7)], "goat": [(19, 6)]}[animal]
 
 
 def main():

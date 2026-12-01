@@ -281,6 +281,7 @@ func _harbour(world: World) -> void:
 	items.append({"kind": "crate", "cell": HarbourModel.CRATE_CELL})
 	items.append({"kind": "fence", "cell": HarbourModel.FENCE_CELL})
 	items.append({"kind": "dealer", "cell": HarbourModel.DEALER_CELL})
+	items.append({"kind": "auction", "cell": AuctionModel.CELL})
 	for p in items:
 		var c: Vector2i = p["cell"]
 		if ChunkGrid.chunk_of_cell(c) != chunk:
@@ -305,6 +306,9 @@ func _harbour(world: World) -> void:
 			dl.set_meta("dim", 0.6)
 			dl.add_to_group("night_lights")
 			b.add_child(dl)
+		elif kind == "auction":
+			b = world.make_prop("res://assets/sprites/auction_stand.png", c, Vector2(44, 10), Vector2(0, -28))
+			world.interactables.add(c, "auction", "{interact}: Fish auction (evenings)")
 		elif kind == "fence":
 			b = world.make_prop("res://assets/sprites/barrel.png", c, Vector2(18, 8), Vector2(0, -10))
 			world.interactables.add(c, "fence", "{interact}: Talk to the buyer")

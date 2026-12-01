@@ -10,7 +10,7 @@ const NAMES: Array[String] = [
 	"step_grass", "step_path", "step_wood", "step_snow", "step_wet", "chop", "tree_fall", "mine", "hoe",
 	"water_pour", "splash", "pickup", "coin", "bow_draw", "bow_twang", "bow_perfect", "arrow_hit", "swing",
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
-	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop"]
+	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -233,6 +233,17 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 				_tone(b, t, 0.1, 165.0 * k, 110.0 * k, 0.9 - 0.12 * i, 0.001, 4.0)
 				_tone(b, t, 0.04, 390.0 * k, 350.0 * k, 0.3, 0.001, 3.0)
 			peak = 0.55
+		"rail_crack":
+			b = _buf(0.5)
+			_noise(b, rng, 0.0, 0.03, 1.0, 0.85 * k, 0.25, 0.001, 2.0)     # the snap
+			_noise(b, rng, 0.018, 0.05, 0.7, 0.6 * k, 0.12, 0.001, 3.0)    # second fibre giving way
+			_tone(b, 0.0, 0.09, 720.0 * k, 300.0 * k, 0.5, 0.001, 3.0)
+			_tone(b, 0.0, 0.18, 190.0 * k, 105.0 * k, 0.6, 0.001, 4.0)     # the timber's thud
+			for i in 4:  # pieces clattering down, quieter each time
+				var t := 0.2 + 0.065 * i + rng.randf() * 0.02
+				_noise(b, rng, t, 0.015, 0.3 - 0.055 * i, 0.5, 0.12, 0.001, 3.0)
+				_tone(b, t, 0.035, 480.0 * k - 40.0 * i, 400.0 * k - 40.0 * i, 0.22 - 0.04 * i, 0.001, 3.0)
+			peak = 0.7
 		"reel_click":
 			b = _buf(0.04)
 			_noise(b, rng, 0.0, 0.012, 0.8, 0.6, 0.2, 0.001, 2.0)

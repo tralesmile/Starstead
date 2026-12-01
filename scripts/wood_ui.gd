@@ -16,7 +16,7 @@ const BAD := Color(0.68, 0.18, 0.12)
 const PRICE := Color(0.45, 0.29, 0.02)
 const TITLE_H := 20.0
 
-enum Trim { SAWDUST, GINGHAM, HAZARD, IRON, EMBER }
+enum Trim { SAWDUST, GINGHAM, HAZARD, IRON, EMBER, NIGHT }
 
 static func panel(c: CanvasItem, r: Rect2, title: String, trim: int = Trim.SAWDUST) -> void:
 	c.draw_rect(r.grow(6), OUTLINE)
@@ -32,8 +32,22 @@ static func panel(c: CanvasItem, r: Rect2, title: String, trim: int = Trim.SAWDU
 	c.draw_rect(Rect2(plank.position, Vector2(plank.size.x, 2)), WOOD)
 	for i in int(plank.size.x / 46.0):   # grain
 		c.draw_line(plank.position + Vector2(14 + i * 46, 6 + (i * 5) % 9), plank.position + Vector2(32 + i * 46, 6 + (i * 5) % 9), Color(0.26, 0.14, 0.06, 0.8), 1.0)
+	if trim == Trim.NIGHT:
+		_night_sky(c, plank)
 	_trim(c, Rect2(r.position + Vector2(0, TITLE_H), Vector2(r.size.x, 4)), trim)
 	c.draw_string(ThemeDB.fallback_font, r.position + Vector2(10, 15), title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, 12, CREAM)
+
+static func _night_sky(c: CanvasItem, plank: Rect2) -> void:
+	## The title plank at night: deep blue, a few stars and a crescent moon right of the title.
+	var sky := Color(0.09, 0.12, 0.27)
+	c.draw_rect(plank, sky)
+	c.draw_rect(Rect2(plank.position, Vector2(plank.size.x, 2)), Color(0.22, 0.28, 0.5))
+	for i in int(plank.size.x / 17.0):
+		var at := plank.position + Vector2(7 + i * 17 + (i * 7) % 5, 3 + (i * 11) % 14)
+		c.draw_rect(Rect2(at, Vector2(1, 1) if i % 4 != 0 else Vector2(2, 2)), Color(0.95, 0.95, 1.0, 0.55 if i % 3 else 0.9))
+	var moon := plank.position + Vector2(plank.size.x * 0.64, 10)
+	c.draw_circle(moon, 6.0, Color(1.0, 0.93, 0.6))
+	c.draw_circle(moon + Vector2(3, -2), 5.0, sky)
 
 static func _trim(c: CanvasItem, r: Rect2, kind: int) -> void:
 	var pair: Array = [Color(0.86, 0.66, 0.36), Color(0.74, 0.52, 0.26)]
@@ -46,6 +60,8 @@ static func _trim(c: CanvasItem, r: Rect2, kind: int) -> void:
 			pair = [Color(0.46, 0.50, 0.56), Color(0.62, 0.67, 0.72)]
 		Trim.EMBER:
 			pair = [Color(0.90, 0.42, 0.12), Color(0.98, 0.68, 0.22)]
+		Trim.NIGHT:
+			pair = [Color(0.20, 0.26, 0.50), Color(0.98, 0.86, 0.45)]
 	var x := r.position.x
 	var i := 0
 	while x < r.end.x:
@@ -79,7 +95,7 @@ const BAG_GRID := Vector2(181, 96)          # bag screen: slot 0
 const CHEST_GRID := Vector2(181, 56)        # chest screen: chest slot 0
 const CHEST_BAG_GRID := Vector2(181, 160)   # chest screen: bag slot 0 (room for 5 bag rows)
 const BUS_ORIGIN := Vector2(150, 50)
-const BUS_ROW := 30.0
+const BUS_ROW := 26.0                        # ten rows (one per number key) still fit 360 px
 const BUS_W := 340.0
 
 static func grid_rows(slots: int) -> int:

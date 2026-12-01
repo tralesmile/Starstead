@@ -869,9 +869,18 @@ func on_process() -> void:
 	if "--bus-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: the bus stop menu at the homestead stop
 		GameState.money = maxi(GameState.money, 60)
 		var st: Dictionary = m.bus_stops.stops[0]
-		m.player.position = (Vector2(st["cell"]) + Vector2(1.0, 1.8)) * 32.0
+		m.player.position = BusModel.arrive_pos(st["cell"])
 	if "--bus-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 8:
 		m._open_bus(m.bus_stops.near())
+	if "--bus-demo=ride" in OS.get_cmdline_user_args():   # QA: take the first listed bus from the homestead through the real menu path
+		if Engine.get_process_frames() == 3:
+			GameState.money = 100
+			m.player.position = BusModel.arrive_pos(m.bus_stops.stops[0]["cell"])
+		elif Engine.get_process_frames() == 8:
+			m._open_bus(m.bus_stops.near())
+		elif Engine.get_process_frames() == 11:
+			m.bus_view._try(0)
+			print("BUS RIDE money=%d time=%s at=%s menu=%s" % [GameState.money, GameState.clock.time_string(), m.player.position / 32.0, m.bus_view.visible])
 	if "--butcher-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: the butcher block menu with game in the bag
 		GameState.bag.add("raw_meat", 4)
 		GameState.bag.add("hide", 5)
@@ -945,12 +954,18 @@ func on_process() -> void:
 		if mode == "boxing":
 			m.sports.tele = 1
 			m.sports.tele_t = 0.2
-	if "--ride-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:   # screenshot helper: gallop a tamed horse
-		var st := {"id": "horse", "trust": 100.0, "hunger": 0.0, "gear": {}, "bond": 80}
+	if m._arg_prefix("--ride-demo") and Engine.get_process_frames() == 3:   # screenshot helper: gallop a tamed horse (=cow: a cow; --ride-face=up|left|right; --ride-gear)
+		var kind := "cow" if "--ride-demo=cow" in OS.get_cmdline_user_args() else "horse"
+		var way := "down"
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--ride-face="):
+				way = a.get_slice("=", 1)
+		var worn := {"coat": "fur_coat", "saddle": "saddle", "armour": "armour"} if "--ride-gear" in OS.get_cmdline_user_args() else {}
+		var st := {"id": kind, "trust": 100.0, "hunger": 0.0, "gear": worn, "bond": 80}
 		GameState.animals.append(st)
-		m.animals._spawn("horse", m.player.position, st)
+		m.animals._spawn(kind, m.player.position, st)
 		m.animals._mount(m.animals.critters[m.animals.critters.size() - 1])
-		Input.action_press("move_down")
+		Input.action_press("move_" + way)
 		Input.action_press("sprint")
 	if m._arg_prefix("--hangar-demo") and Engine.get_process_frames() == 3:   # --hangar-demo | =card | =lift
 		var mode := "card" if "--hangar-demo=card" in OS.get_cmdline_user_args() else ""
@@ -1087,6 +1102,9 @@ func on_process() -> void:
 				break
 		if pf > 16 and pf % 10 == 0:
 			print("PLATESDEMO f=%d hot=%s fitted=%s bag=%d heat=%.1f watched=%s%s" % [pf, not m.car_theft.hot.is_empty(), GameState.plates_fitted, GameState.bag.count(HotPlates.ID), m.police.heat, m.police.watched, m.car_theft.plate_tag()])
+	for aa in OS.get_cmdline_user_args():   # screenshot helper: the quay fish auction (--auction-demo, =bid, =sold)
+		if aa == "--auction-demo" or aa.begins_with("--auction-demo="):
+			_auction_demo(aa.get_slice("=", 1) if "=" in aa else "pick")
 	var dealer_known := "--dealer-demo=known" in OS.get_cmdline_user_args()   # one tier lower: the smoke row is still locked
 	if (dealer_known or "--dealer-demo" in OS.get_cmdline_user_args()) and Engine.get_process_frames() == 6:   # screenshot helper: the alley dealer window with a street name
 		GameState.rep_street = 15 if dealer_known else 35
@@ -1594,3 +1612,23 @@ func _xc_demo(f: int) -> void:
 		m.xc.autopilot = true
 	if m.xc.autopilot and f % 10 == 0:
 		print("XCDEMO f=%d t=%.1f gate=%d hop=%.1f pos=%s" % [f, m.xc.t, m.xc.next_gate, m.player.hop_h, m.player.position.round()])
+
+func _auction_demo(mode: String) -> void:
+	var f := Engine.get_process_frames()
+	if f == 4:
+		GameState.clock.minutes = 11.0 * 60.0   # 17:00
+		for pair in [["tuna", 3], ["mackerel", 6], ["carp", 2], ["sardine", 9]]:
+			GameState.bag.add(pair[0], pair[1])
+		m.player.position = (Vector2(AuctionModel.CELL) + Vector2(0.5, 1.9)) * 32.0
+		m.player.facing = PlayerMath.Facing.UP
+	if f == 8 and mode != "stand":
+		m.auction.open()
+	if f == 10 and mode in ["bid", "sold"]:
+		m.auction.put_up()
+		var heard := ""   # run the room on to "going once", or all the way to the hammer
+		for i in 600:
+			heard = m.auction.model.tick(0.1)
+			m.auction._event(heard)
+			if (mode == "bid" and heard == "once") or heard == "sold":
+				break
+		print("AUCTIONDEMO ", mode, " price=", m.auction.model.price, " value=", m.auction.model.value, " money=", GameState.money)

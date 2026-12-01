@@ -7,6 +7,8 @@ signal ride(stop: Dictionary, fare: int, minutes: int)
 var canvas: Control
 var rows: Array = []
 var here_name := ""
+var here_id := ""
+var night := false
 var wait_min := 0
 var msg := ""
 
@@ -19,8 +21,10 @@ func _init() -> void:
 	add_child(canvas)
 	visible = false
 
-func open(here_stop: Dictionary, options: Array, wait: int) -> void:
+func open(here_stop: Dictionary, options: Array, wait: int, at_night: bool = false) -> void:
 	rows = options
+	night = at_night
+	here_id = String(here_stop["id"])
 	here_name = String(here_stop["name"])
 	wait_min = wait
 	msg = ""
@@ -62,7 +66,7 @@ func handle(e: InputEvent) -> bool:
 
 func _draw_all() -> void:
 	var panel := WoodUI.bus_window(rows.size())
-	WoodUI.panel(canvas, panel, "Bus stop: %s" % here_name, WoodUI.Trim.HAZARD)
+	WoodUI.panel(canvas, panel, ("Night bus: %s" if night else "Bus stop: %s") % here_name, WoodUI.Trim.NIGHT if night else WoodUI.Trim.HAZARD)
 	WoodUI.plank_note(canvas, panel, "next bus in %d min" % wait_min)
 	var hover := WoodUI.bus_row_at(canvas.get_local_mouse_position(), rows.size())
 	for i in rows.size():
@@ -71,15 +75,15 @@ func _draw_all() -> void:
 		var o := rr.position
 		var ok := bool(r["ok"])
 		WoodUI.row(canvas, rr, i == hover, ok)
-		WoodUI.icon_well(canvas, Rect2(o + Vector2(3, 3), Vector2(21, 21)))
-		WoodUI.text(canvas, o + Vector2(3, 18), str((i + 1) % 10), 11, WoodUI.INK if ok else WoodUI.INK_SOFT, 21, HORIZONTAL_ALIGNMENT_CENTER)
-		WoodUI.text(canvas, o + Vector2(32, 18), String(r["name"]), 12, WoodUI.INK if ok else WoodUI.INK_SOFT, 178)
+		WoodUI.icon_well(canvas, Rect2(o + Vector2(3, 1), Vector2(21, 21)))
+		WoodUI.text(canvas, o + Vector2(3, 16), str((i + 1) % 10), 11, WoodUI.INK if ok else WoodUI.INK_SOFT, 21, HORIZONTAL_ALIGNMENT_CENTER)
+		WoodUI.text(canvas, o + Vector2(32, 16), String(r["name"]), 12, WoodUI.INK if ok else WoodUI.INK_SOFT, 178)
 		if ok:
-			WoodUI.text(canvas, o + Vector2(214, 18), "$%d" % r["fare"], 11, WoodUI.PRICE, 50, HORIZONTAL_ALIGNMENT_RIGHT)
-			WoodUI.text(canvas, o + Vector2(268, 18), "%d min" % (int(r["minutes"]) + wait_min), 11, WoodUI.INK, rr.size.x - 276, HORIZONTAL_ALIGNMENT_RIGHT)
+			WoodUI.text(canvas, o + Vector2(214, 16), "$%d" % r["fare"], 11, WoodUI.PRICE, 50, HORIZONTAL_ALIGNMENT_RIGHT)
+			WoodUI.text(canvas, o + Vector2(268, 16), "%d min" % (int(r["minutes"]) + wait_min), 11, WoodUI.INK, rr.size.x - 276, HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
-			WoodUI.text(canvas, o + Vector2(214, 18), String(r["why"]), 11, WoodUI.BAD, rr.size.x - 222, HORIZONTAL_ALIGNMENT_RIGHT)
+			WoodUI.text(canvas, o + Vector2(214, 16), String(r["why"]), 11, WoodUI.BAD, rr.size.x - 222, HORIZONTAL_ALIGNMENT_RIGHT)
 	var fy := WoodUI.BUS_ORIGIN.y + rows.size() * WoodUI.BUS_ROW
 	var w := WoodUI.BUS_W
-	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 13), msg if msg != "" else "Fares by distance. Buses every 30 min, 06:00-23:00.", 10, WoodUI.BAD if msg != "" else WoodUI.INK, w, HORIZONTAL_ALIGNMENT_CENTER)
+	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 13), msg if msg != "" else BusModel.footer(night), 10, WoodUI.BAD if msg != "" else WoodUI.INK, w, HORIZONTAL_ALIGNMENT_CENTER)
 	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 27), KeyBinds.fill("Click a stop or press its number.   {interact} / Esc: leave"), 10, WoodUI.INK_SOFT, w, HORIZONTAL_ALIGNMENT_CENTER)

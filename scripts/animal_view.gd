@@ -7,10 +7,10 @@ signal hopped
 signal landed
 signal message(msg: String)
 
-const LOOK := {
+const LOOK := {   # y: how far the sprite is lifted; mouth: where breath steams, facing right (default by size)
 	"chicken": {"y": 8, "shadow": 14},
-	"horse": {"y": 14, "shadow": 28},
-	"cow": {"y": 11, "shadow": 24},
+	"horse": {"y": 22, "shadow": 28, "mouth": Vector2(20, -24)},
+	"cow": {"y": 22, "shadow": 28, "mouth": Vector2(20, -20)},
 	"sheep": {"y": 9, "shadow": 18},
 	"goat": {"y": 9, "shadow": 18},
 	"deer": {"y": 12, "shadow": 24},
@@ -44,7 +44,7 @@ var mount_stamina := 1.0
 var mount_winded := false
 var hop_t := -1.0          # seconds into a hop (HopMath), -1 = rested
 var _stumble_t := 0.0
-var rig: MountRig          # the seated-rider art, horses only
+var rig: MountRig          # the seated-rider art (horse and cow)
 var stamina_bar: ColorRect
 var stamina_back: ColorRect
 var heart: Sprite2D
@@ -169,8 +169,8 @@ func _mount(c: Dictionary) -> void:
 	player.speed_mult = AnimalModel.ride_mult(model.ride_speed(c["st"]))
 	mount_stamina = 1.0
 	mount_winded = false
-	if c["id"] == "horse":
-		rig = MountRig.new()
+	if MountRig.has_art(c["id"]):
+		rig = MountRig.new(c["id"])
 		rig.set_rider(player.sprite.texture)
 		(c["node"] as Node2D).add_child(rig)
 		(c["sprite"] as Sprite2D).visible = false
@@ -380,11 +380,15 @@ func day_tick() -> void:
 func _pop_heart(node: Node2D) -> void:
 	var h := Sprite2D.new()
 	h.texture = load("res://assets/sprites/heart.png")
-	h.position = Vector2(0, -26)
+	var lift := 26.0
+	for c in critters:
+		if c["node"] == node:
+			lift = maxf(lift, 2.0 * float((LOOK.get(c["id"], LOOK["chicken"]) as Dictionary).y) - 8.0)   # clear of tall animals
+	h.position = Vector2(0, -lift)
 	h.z_index = 10
 	node.add_child(h)
 	var tw := create_tween()
-	tw.tween_property(h, "position:y", -40.0, 0.8)
+	tw.tween_property(h, "position:y", -lift - 14.0, 0.8)
 	tw.parallel().tween_property(h, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(h.queue_free)
 
@@ -634,6 +638,7 @@ func _update_stamina(c: Dictionary, speed: float, delta: float) -> void:
 		if stamina_back.get_parent() != null:
 			stamina_back.get_parent().remove_child(stamina_back)
 		(c["node"] as Node2D).add_child(stamina_back)
+	stamina_back.position.y = -62.0 if rig != null else -44.0   # above the seated rider's head, not across the face
 	stamina_back.visible = mount_stamina < 0.995
 	stamina_bar.size = Vector2(20.0 * mount_stamina, 2)
 	stamina_bar.color = Color(0.9, 0.35, 0.25) if mount_winded else Color(0.4, 0.85, 0.4)

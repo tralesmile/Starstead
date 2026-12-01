@@ -91,3 +91,15 @@ func test_prices_sit_in_the_legend_band() -> void:
 		check_eq(int(items[id]["price"]), int(table[id]["price"]))
 		check(int(table[id]["price"]) > int(table["swordfish"]["price"]) * 3 and int(table[id]["price"]) <= int(table["river_king"]["price"]), id)
 		check_eq(int(items[id]["stack"]), 1)
+
+func test_legends_keep_their_seasons() -> void:
+	var table: Dictionary = DataDB.load_json("fish")
+	for id in table:
+		var f: Dictionary = table[id]
+		if not bool(f.get("legendary", false)):
+			continue
+		var seasons: Array = f["seasons"].map(func(v) -> int: return int(v))
+		for season in 4:
+			var hrs: Array = f.get("hours", [0, 24])
+			var got := Fishing.legendary_for({id: f}, String(f["depth"]), {"rain": 1.0, "hour": float(hrs[0]), "caught": [], "sea": bool(f.get("sea", false)), "season": season}, 0.0)
+			check_eq(got == id, season in seasons, "%s in season %d" % [id, season])

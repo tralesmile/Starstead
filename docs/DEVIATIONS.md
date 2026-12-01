@@ -50,3 +50,5 @@
 2026-12-01 | Run 58: no fully dry spot for the cross-country loop existed in the farmland | The loop's corridor is drained to grass in WorldGen and its props cleared (one southern chunk's layout changes)
 2026-12-01 | Run 58: the game cannot tell whether the rocket seat came from the keycard or the $5000 ticket | Either one opens the hangar cage; noted in PLAN.md
 2026-12-01 | Run 58: the arrow subagent chained git status onto a read against its brief; the command was denied | It re-read with the Read tool; no git change was made
+2026-12-01 | Run 59: the new quay stand art covers the player's head side when seen from behind it, and a teleporting demo shows the region title over the auction window | Left both: walking there the title has faded before you reach the window
+2026-12-01 | Run 59: the rail break was not added to rival riders (their clips show no rail today) | Noted in PLAN.md as a next item

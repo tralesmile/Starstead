@@ -371,6 +371,7 @@ func _run() -> void:
 	await _door_steps()
 	await _kit_steps()
 	await _saddle_steps()
+	await _auction_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -405,3 +406,30 @@ func _saddle_steps() -> void:
 	await _tap(KEY_E)
 	await _frames(3)
 	_expect(not m.xc.running and m.animals.riding == null and m.player.sprite.visible and not m.player.held_still, "E dismounts and calls the race off")
+
+## The quay fish auction with real keys: E opens it, E puts the lot up, Esc lets the room finish, E leaves.
+func _auction_steps() -> void:
+	var back: Vector2 = m.player.position
+	var minutes: float = GameState.clock.minutes
+	GameState.clock.minutes = 11.0 * 60.0
+	GameState.auction_day = -1
+	GameState.bag.add("tuna", 2)
+	m.player.position = (Vector2(AuctionModel.CELL) + Vector2(0.5, 1.9)) * 32.0
+	m.player.facing = PlayerMath.Facing.UP
+	await _frames(8)
+	await _tap(KEY_E)
+	_expect(m.auction.visible, "E opens the fish auction")
+	if m.auction.visible:
+		var had: int = GameState.bag.count("tuna")
+		var money: int = GameState.money
+		await _tap(KEY_E)
+		_expect(m.auction.state == "bid" and GameState.bag.count("tuna") < had, "E puts the lot on the block")
+		await _tap(KEY_ESCAPE)
+		_expect(m.auction.state == "done" and GameState.money > money, "Esc lets the room finish and pays out")
+		await _tap(KEY_E)
+		_expect(not m.auction.visible and not m.pause_view.active, "E leaves the auction")
+		await _tap(KEY_E)
+		_expect(not m.auction.visible, "and it takes only one lot a day")
+	GameState.clock.minutes = minutes
+	m.player.position = back
+	await _frames(4)

@@ -35,7 +35,7 @@ func test_chest_window_fits_and_grids_do_not_overlap() -> void:
 		check_eq(Inventory.slot_at(c, WoodUI.CHEST_GRID, WoodUI.GRID_CELL, WoodUI.GRID_COLS, 30), -1)
 
 func test_bus_rows_fit_and_hit() -> void:
-	for n in range(1, 9):
+	for n in range(1, 11):
 		var w := WoodUI.bus_window(n)
 		check(SCREEN.encloses(w.grow(FRAME)), "bus %d off screen %s" % [n, w])
 		for i in n:

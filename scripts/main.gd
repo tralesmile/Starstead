@@ -13,6 +13,7 @@ var stall_stolen := 0   # grabs from the stall today (resets at day end)
 var highlighted: Sprite2D = null
 var shop: ShopView
 var dealer: DealerView
+var auction: AuctionView
 var build_view: BuildView
 var ambient: AmbientView
 var npcs: NpcView
@@ -363,6 +364,10 @@ func _ready() -> void:
 	dealer.police = police
 	dealer.closed.connect(func(): player.set_physics_process(true))
 	add_child(dealer)
+	auction = AuctionView.new()
+	auction.closed.connect(func(): player.set_physics_process(true))
+	auction.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	add_child(auction)
 	dialogue = DialogueView.new()
 	dialogue.gossip_cb = func(n: int) -> String: return Dialogue.gate_gossip(gate_keeper.gates if gate_keeper.enabled else {}, GameState.story.done, n)
 	add_child(dialogue)
@@ -651,14 +656,14 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view, auction]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -777,6 +782,8 @@ func _process(delta: float) -> void:
 	fish_fx.day = GameState.clock.day
 	fish_fx.wind = WeatherMath.tree_wind(weather.now, PlayerMath.wind_angle(GameState.clock.day)).x * 140.0
 	demos.on_process()
+	if bus_view.visible:
+		_refresh_bus()
 	_goal_t -= delta
 	if _goal_t <= 0.0:
 		_goal_t = 0.5
@@ -861,7 +868,7 @@ func _process(delta: float) -> void:
 			_gate_bounce(gr)
 	var near := world.interactables.near(player.position, _target_cell())
 	var npc_near := npcs.near(player.position + Vector2(0, -8))
-	prompt.text = "" if shop.visible or dealer.visible else String(near.get("prompt", ""))
+	prompt.text = "" if shop.visible or dealer.visible or auction.visible else String(near.get("prompt", ""))
 	if prompt.text == "" and not shop.visible and not npc_near.is_empty():
 		prompt.text = "{interact}: Talk to " + String(npc_near["name"])
 		var jp := jobs.prompt()   # Vance's gate is also a workplace (Rocket Yard Tech)
@@ -891,7 +898,7 @@ func _process(delta: float) -> void:
 	if prompt.text == "" and not _indoors() and not shop.visible:
 		prompt.text = KeyBinds.adopt(car_theft.prompt())
 	if prompt.text == "" and not _indoors() and not car.driving and animals.riding == null and not shop.visible and not bus_stops.near().is_empty():
-		prompt.text = "{interact}: Take the bus (next in %d min)" % BusModel.wait_minutes(GameState.clock.minutes) if BusModel.in_service(GameState.clock.minutes) else "Bus stop: no buses after 23:00"
+		prompt.text = BusModel.prompt(String(bus_stops.near()["id"]), GameState.clock.minutes)
 	if car.can_enter() and prompt.text == "":
 		prompt.text = "{interact}: Drive"
 	elif car.driving and _near_chop():
@@ -965,7 +972,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if perk_view.handle_key(e):   # perk chooser grabs input above every other menu
 		get_viewport().set_input_as_handled()
 		return
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P and not car.driving and not shop.visible and not dealer.visible and not dialogue.visible and fishing.state == Fishing.State.IDLE and _open_pending_perk():
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P and not car.driving and not shop.visible and not dealer.visible and not auction.visible and not dialogue.visible and fishing.state == Fishing.State.IDLE and _open_pending_perk():
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:
@@ -1110,7 +1117,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if dialogue.handle(e):
 		get_viewport().set_input_as_handled()
 		return
-	if shop.visible or dealer.visible:
+	if shop.visible or dealer.visible or auction.visible:
 		return
 	if build_view.handle_key(e):
 		return
@@ -1248,6 +1255,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		if it.get("kind", "") == "bench":
 			_open_craft()
+			return
+		if it.get("kind", "") == "auction":
+			var no := auction.refusal(GameState.clock.day, HarbourActions.hour_now())
+			if no != "":
+				_say(no)
+				toast_t = 4.0
+				return
+			player.velocity = Vector2.ZERO
+			player.move_v = Vector2.ZERO
+			player.set_physics_process(false)
+			auction.open()
 			return
 		if it.get("kind", "") == "dealer":
 			player.velocity = Vector2.ZERO
@@ -1981,18 +1999,40 @@ func _bus_open_cb(cell: Vector2i) -> bool:
 	return StoryGate.lock_message(gate_keeper.gates, rid, GameState.story.done) == ""
 
 func _open_bus(stop: Dictionary) -> void:
-	if not BusModel.in_service(GameState.clock.minutes):
-		_say("The last bus has gone - buses run 06:00-23:00")
+	var why := BusModel.closed_message(String(stop["id"]), GameState.clock.minutes)
+	if why != "":
+		_say(why)
 		return
 	player.velocity = Vector2.ZERO
 	player.move_v = Vector2.ZERO
 	player.set_physics_process(false)
-	bus_view.open(stop, BusModel.options(bus_stops.stops, String(stop["id"]), GameState.money, _bus_open_cb), BusModel.wait_minutes(GameState.clock.minutes))
+	var nx := BusModel.next_departure(GameState.clock.minutes)
+	bus_view.open(stop, BusModel.options(bus_stops.stops, String(stop["id"]), GameState.money, _bus_open_cb, nx["night"]), nx["wait"], nx["night"])
 
-func _bus_ride(stop: Dictionary, fare: int, minutes: int) -> void:
+func _refresh_bus() -> void:
+	## The clock runs while the menu is open: count down, switch to the night timetable, close after the last bus.
+	var nx := BusModel.next_departure(GameState.clock.minutes)
+	var why := BusModel.closed_message(bus_view.here_id, GameState.clock.minutes)
+	if why != "":
+		bus_view.close()
+		_say(why)
+		return
+	if bool(nx["night"]) != bus_view.night:
+		bus_view.night = nx["night"]
+		bus_view.rows = BusModel.options(bus_stops.stops, bus_view.here_id, GameState.money, _bus_open_cb, nx["night"])
+		bus_view.msg = ""
+	bus_view.wait_min = nx["wait"]
+
+func _bus_ride(stop: Dictionary, _fare: int, _minutes: int) -> void:
+	var t := BusModel.quote(bus_stops.stops, bus_view.here_id, String(stop["id"]), GameState.money, _bus_open_cb, GameState.clock.minutes)
+	if t.is_empty() or not bool(t["ok"]):
+		_say("That bus is no longer running")
+		return
+	var fare := int(t["fare"])
+	var minutes := int(ceil(float(t["arrive"]) - GameState.clock.minutes))
 	GameState.money -= fare
-	GameState.clock.minutes = minf(GameState.clock.minutes + float(minutes), float(GameClock.DAY_LENGTH_MIN) - 1.0)
-	player.position = (Vector2(stop["cell"]) + Vector2(1.0, 1.8)) * 32.0
+	GameState.clock.minutes = float(t["arrive"])   # the last night bus lands long before 02:00, so nothing is skipped or clamped
+	player.position = BusModel.arrive_pos(stop["cell"])
 	player.facing = PlayerMath.Facing.DOWN
 	GameState.stats["bus_rides"] = int(GameState.stats.get("bus_rides", 0)) + 1
 	_say("Bus to %s: $%d, %d min. Arrived %s" % [stop["name"], fare, minutes, GameState.clock.time_string()])
