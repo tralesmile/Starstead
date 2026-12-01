@@ -6,6 +6,7 @@ var player: Node2D
 var gen: WorldGen
 var town: TownView
 var kind := ""
+var cave_mouth := Vector2i(RoadNet.NO_CELL, RoadNet.NO_CELL)
 var _spr: Sprite2D
 var _t := 0.0
 var _tree_cells: Array = []
@@ -35,7 +36,7 @@ func target_world() -> Vector2:
 			for b in town.buildings:
 				if String(b["id"]) == "farmhouse":
 					return Vector2(b["door"]) * 32.0 + Vector2(16, 16)
-	return Vector2.INF
+	return GoalArrow.story_spot(kind, cave_mouth)
 
 func _process(delta: float) -> void:
 	_t += delta

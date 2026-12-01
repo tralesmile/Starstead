@@ -67,7 +67,10 @@ func test_full_run_and_save() -> void:
 	check_eq(m.active()["step"]["id"], "claim_light")
 	for e in ["claim_light", "claim_mine", "launch_seen"]:
 		m.notify(e)
-	check(m.finished(), "acts 1 and 2 done")
+	check_eq(m.active()["step"]["id"], "ship_site", "acts 1 and 2 done, the rocket follows")
+	for e in ["ship_open", "ship_part", "ship_done"]:
+		m.notify(e)
+	check(m.finished(), "all quests done")
 	check_eq(m.goal_text(), "")
 	var m2 := _m()
 	m2.from_array(m.to_array())

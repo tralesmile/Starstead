@@ -45,6 +45,7 @@ var world: String = "earth"
 var world_state: Dictionary = {}   # player spot, car, robbery memory (WorldState)
 var bank_balance: int = 0   # Halden Bank savings (CityServices)
 var story := StoryModel.new(DataDB.load_json("story"))
+var ship := ShipModel.new(DataDB.load_json("moonship"))
 var home := HomeUpgrades.new()  # farmhouse upgrades bought at the Town Hall builder
 var business := BusinessModel.new()  # cafe franchise (own business)
 var market := MarketModel.new()  # sell pressure (E8)
@@ -96,7 +97,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "clock": clock.to_dict(), "energy": energy.value, "money": money, "bank_balance": bank_balance,
 		"inventory": inventory, "world": world, "world_state": world_state,
 		"rep_honest": rep_honest, "rep_street": rep_street,
-		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "car_kits": car_kits, "plates_fitted": plates_fitted, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day, "xc_purse_day": xc_purse_day, "auction_day": auction_day, "xc_best": xc_best, "warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "trade": trade.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
+		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "car_kits": car_kits, "plates_fitted": plates_fitted, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "ship": ship.to_dict(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day, "xc_purse_day": xc_purse_day, "auction_day": auction_day, "xc_best": xc_best, "warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "trade": trade.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
 	}
 
 func from_dict(d: Dictionary) -> bool:
@@ -156,6 +157,7 @@ func from_dict(d: Dictionary) -> bool:
 	for k in d.get("job_xp", {}):
 		job_xp[k] = int(d["job_xp"][k])
 	story.from_array(d.get("story", []))
+	ship.from_dict(d.get("ship", {}))
 	tools_owned = Array(d["tools_owned"]) if d.has("tools_owned") else ToolKit.all_tools()   # old saves own every tool
 	debt_paid = int(d.get("debt_paid", 0))
 	drift_board = DriftBoard.clean(d.get("drift_board", []))

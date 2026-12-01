@@ -18,7 +18,7 @@ func test_finale_chain() -> void:
 	check_eq(m.active()["step"]["id"], FinaleSpots.LAUNCH_STEP)
 	check_eq(m.current_act(), "Act 2: Earth City")
 	check_eq(m.notify("launch_seen").size(), 1)
-	check(m.finished())
+	check_eq(m.active()["step"]["id"], "ship_site", "Act 3 goes straight on to your own rocket")
 	check_eq(m.current_act(), "Act 3: The Moon")
 
 func test_spots_are_reachable() -> void:

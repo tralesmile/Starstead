@@ -56,3 +56,6 @@
 2026-12-01 | Run 60: the art subagent chained git status onto a command against its brief; it was denied | It ran the command separately and reported no git writes
 2026-12-01 | Run 61: the playtest note blamed the barn roof for the 'palisade'; the barn subagent found it was probably the plank bridge | Kept the barn redraw and redrew the bridge too; two bridge tries (curve-following fanned boards among them) looked more like a roof and were discarded before the kept one
 2026-12-01 | Run 61: price boards also sell up to 8 wanted goods a day (the subagent's addition beyond the bulk orders) | Kept, because it makes the 'pays +30%' line true; capped, and shop goods are refused
+2026-12-01 | Clearing the rocket pad inside WorldGen changed the homestead golden hash, and clearing its trees also let the Fisher's house move onto the pad | cleared in World.build instead and blocked the pad in TownModel.layout; verified the printed house layout matches the old one exactly.
+2026-12-01 | The full tools/check.sh no longer fits in one 10-minute command | ran it in the background and waited.
+2026-12-01 | A subagent had one bundled shell command refused by the permission check (it included git status although told not to run git) | it made its edits with the file editor and ran the tests separately; no git command from that bundle ran.

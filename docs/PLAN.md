@@ -163,7 +163,8 @@ Houses, buildings, graphics (5, 10)
 - [x] Physics: camera look-ahead grows to 56px and the dead zone shrinks to 2x1 at car speeds (CameraMath.look_for_speed/box_for_speed, Player.ext_velocity, tested)
 - [x] Physics: sprint inertia (PlayerMath.sprint_ease) and skid dust on hard reversals (is_skid). [x] mount stamina (MountMath, winded trot, bar; found already wired). [x] car top speed by ground (roads full, grass 0.82, wet bank 0.55, rain; VehicleMath.surface_cap)
 
-## Backlog additions (2026-11-17 research)
+## Backlog
+- 2026-12-01 (run 62 search, titles only): staged ship building as visible progress; weakest versus Starbound/Stardew: late-game ore and the boss core had nowhere to go and Act 3 had no object in the world (fixed first slice). Idea: let each finished part change something you can use (cabin = bed on the pad). https://pcgamer.com/starbound-creator-outlines-future-player-progression https://techradar.com/gaming/consoles-pc/starfields-ship-builder-makes-me-feel-like-a-kid-again additions (2026-11-17 research)
 - 2026-12-01 (run 59) Weakest vs Moonlighter: selling was one click with no performance (fixed first slice: the fish auction). Reference list, titles/links only: https://saschb2b.github.io/game-mechanics/games/moonlighter-2/shop-pricing , https://siliconera.com/?p=709874 , https://primagames.com/tips/moonlighter-2-shop-guide-pricing-furniture-perks-explained . Ideas (ours): shoppers' faces react to your farm shop prices; a monthly produce auction.
 - 2026-11-30 (run 56) Weakest vs Core Keeper/Terraria: one melee weapon (fixed first slice: sword and spear). Reference list, titles/links only: https://xgamingserver.com/blog/core-keeper-best-weapons-guide/ and https://screenrant.com/valheim-spears-swords-better-weapon-stronger-attack-combat/. Next idea (ours): a charged heavy attack per weapon.
 - Living townsfolk (2026-11-30, run 51; search gave titles only): https://www.thegamer.com/stardew-valley-teaches-an-important-lesson-the-world-doesnt-revolve-around-you/ , https://gamedeveloper.com/design/breaking-down-gta-v-s-pedestrian-dialogue-system-an-analysis-with-speculative-examples , https://anv.itch.io/the-year-after/devlog/176557/how-to-make-npcs-feel-alive . Weakest part vs GTA 2 / Stardew / Citizen Life: people ignored the player's car and every day was the same (both addressed). Our own ideas: rainy-day routines, remarks about your job or car colour, ways to win back a resident.
@@ -252,15 +253,17 @@ Houses, buildings, graphics (5, 10)
 - [ ] Gate: Steam demo, then Early Access
 
 ## Phase 4: Beyond Earth (month 16+)
-- [ ] Rocket building; Moon (low gravity, domes/oxygen, greenhouse farming, lunar mining, buggy racing, Act 3)
+- [ ] Rocket building (run 62: built on the home pad; the flight is next); Moon (low gravity, domes/oxygen, greenhouse farming, lunar mining, buggy racing, Act 3)
 - [ ] Interplanetary trade and smuggling
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 62 queue
-- [ ] Run 62 Phase 4 slice: rocket building at the Vance yard (parts, materials, assembly nights, crane lift) opening the flight to the Moon (CLAIMED 2026-12-01)
-- [ ] Run 62: goal arrow to the two Moon Claim caches and to the rocket gantry; Earth gate walk time + worst chunk-streaming hitch measured (CLAIMED 2026-12-01)
-- [ ] Run 62 graphics: rocket build stages on the pad; physics/feel: swinging crane load (CLAIMED 2026-12-01)
+- [x] Run 62 Phase 4 slice 1: build your own Moon rocket beside the barn from Act 3: five parts (data/moonship.json: silver and gold bars and the Warden Core now have a use), partial material delivery, shipwrights' pay, assembly nights, then a farm-crane lift; new quest "Her Own Rocket" (ShipModel/ShipView/ShipSite, tested + real keys). [ ] next: the flight to the Moon (fuel, launch of your own ship, Moon chunk with low gravity), hands-on price and material balance
+- [x] Run 62: edge arrow to the two Moon Claim caches, the yard gate and the rocket pad (GoalArrow.story_kind). [ ] next: arrow when the cave mouth target is reached by bus
+- [x] Run 62: chunk-streaming hitches cut (dropped chunks freed in batches, a new chunk dresses only itself; --stream-bench prints STREAMSTEP lines; Earth gate travel already measured at 4.4 min by car in test_earth_gate). [ ] next: terrain generation (about 26 ms, half in compute_sdf) on a worker thread or split; time it on real hardware
+- [x] Run 62 graphics: rocket pad, five build stages, gantry crane, hanging parts, crane work lamp and the finished ship's blue glow (tools/gen_moonship.py). [ ] next: sheep and chickens still graze across the pad, delivered-crate pile grows with deliveries
+- [x] Run 62 physics/feel: crane lift with a damped pendulum on a moving trolley, wind, and tag lines you can haul to steady it (CraneMath, tested). [ ] next: tune by hand, creak and thud sounds of its own
 
 ## Run 61 queue
 - [x] Run 61 Phase 3 slice: Act 2 finale "The Moon Claim" (grandmother's tin at the harbour lighthouse, her cache on mine floor 3+, then a skippable night test launch watched from the Vance gate after 21:00; Act 3 hook; FinaleSpots/FinaleView, tested + real keys). [ ] next: goal arrow to the two caches, own launch sounds (it borrows horn, tree fall and reel click), watch by hand

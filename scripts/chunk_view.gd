@@ -15,6 +15,7 @@ var lilies: Array = []
 var flowers: Array = []
 var sign_cells: Array[Vector2i] = []
 var tuft_cells: Array[Vector2i] = []
+var step_count := 0                    # build_steps().size(), for step labels in --stream-bench
 
 func build(world: World, g: WorldGen) -> void:
 	for step in build_steps(world, g):
@@ -459,6 +460,13 @@ func _vance_yard(world: World) -> void:
 		nodes.append(b2)
 
 func unload(world: World) -> void:
+	for n in release(world):
+		if is_instance_valid(n):
+			n.queue_free()
+
+func release(world: World) -> Array:
+	## Forgets the chunk (props, prompts, decor, materials) at once and hands back its nodes, still alive, for the
+	## caller to free: deleting thousands in one frame hitches, so World.stream_update frees them in batches.
 	for c in layer_cells:
 		world.layer.erase_cell(c)
 	for n in nodes:
@@ -467,20 +475,31 @@ func unload(world: World) -> void:
 	for c in cells:
 		world.props.erase(c)
 		world.stumps.erase(c)
-	for s in flowers:
-		world.flower_sprites.erase(s)
+	if not flowers.is_empty():   # one pass: erase() per flower rescanned every flower in the world
+		var mine := {}
+		for s in flowers:
+			mine[s] = true
+		var kept := 0
+		for s in world.flower_sprites:
+			if not mine.has(s):
+				world.flower_sprites[kept] = s
+				kept += 1
+		world.flower_sprites.resize(kept)
 	for c in sign_cells:
 		world.interactables.cells.erase(c)
 	for c in tuft_cells:
 		world.tufts_by_cell.erase(c)
-	world.chunk_mats = world.chunk_mats.filter(func(m): return m != null and not _owns(m))
-	for n in nodes:
-		if is_instance_valid(n):
-			n.queue_free()
+	var mats := materials()
+	world.chunk_mats = world.chunk_mats.filter(func(m): return m != null and not (m in mats))
+	var out: Array = []
+	out.append_array(nodes)   # untyped: a node may be freed elsewhere (gates) while it waits
 	nodes.clear()
+	return out
 
-func _owns(m: ShaderMaterial) -> bool:
+func materials() -> Array:
+	## The ground shader material(s) of this chunk.
+	var out: Array = []
 	for n in nodes:
-		if n is ColorRect and n.material == m:
-			return true
-	return false
+		if is_instance_valid(n) and n is ColorRect and n.material != null:
+			out.append(n.material)
+	return out

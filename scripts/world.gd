@@ -43,10 +43,16 @@ var _pending: ChunkView = null     # the chunk being built over several frames
 var _pending_steps: Array[Callable] = []
 var stream_ms := 0.0                 # time the last stream_update spent (read by --stream-bench)
 var stream_sync := 0                 # chunks that had to be finished at once (start, teleport)
+var stream_parts: Array = []         # [label, ms] for each piece of work in the last stream_update (--stream-bench)
 const VIEW_CELLS := Vector2i(18, 12) # half the area that must exist right now around the player
+const TRASH_PER_CALL := 100          # dropped-chunk nodes (with their children) freed per stream_update
+var _trash: Array = []               # [{chunk, nodes}] of dropped chunks, already forgotten, still to be freed
 
 func build(seed_value: int = 1) -> void:
 	gen = WorldGen.new(seed_value)
+	for y in range(ShipModel.RECT.position.y, ShipModel.RECT.end.y):   # the Moon rocket pad (Act 3) stays open from the start
+		for x in range(ShipModel.RECT.position.x, ShipModel.RECT.end.x):
+			gen.clear_cell(Vector2i(x, y))
 	stream = ChunkStream.new(seed_value, gen)
 	gen.stream_ref = stream
 	y_sort_enabled = true
@@ -335,9 +341,11 @@ func part_reeds(walker: Vector2, dt: float) -> void:
 		_reed_push[s] = cur
 		(s.material as ShaderMaterial).set_shader_parameter("push", cur)
 
-func sync_props(nodes: ResourceNodes) -> void:
-	## Shows/hides prop sprites and collision to match ResourceNodes state.
-	for cell in props:
+func sync_props(nodes: ResourceNodes, only: Array = []) -> void:
+	## Shows/hides prop sprites and collision to match ResourceNodes state (all props, or just the cells in `only`).
+	for cell in (props if only.is_empty() else only):
+		if not props.has(cell):
+			continue
 		var b: StaticBody2D = props[cell]
 		var solid := nodes.is_solid(cell)
 		b.visible = solid
@@ -632,6 +640,11 @@ func stream_update(player_px: Vector2) -> void:
 	## is spread out: one small step per call (generate ONE chunk's terrain, or ONE build step), at most one
 	## chunk dropped. A chunk that is already near the screen (game start, teleport) is finished at once.
 	var t0 := Time.get_ticks_usec()
+	stream_parts.clear()
+	if not _trash.is_empty():
+		var d0 := Time.get_ticks_usec()
+		_free_trash(TRASH_PER_CALL)
+		_part("trash", d0)
 	var center := ChunkGrid.chunk_of_pos(player_px)
 	var loaded: Array = chunk_views.keys()
 	loaded.append(ChunkGrid.HOME)
@@ -639,12 +652,14 @@ func stream_update(player_px: Vector2) -> void:
 		loaded.append(_pending.chunk)
 	for ch in ChunkGrid.to_unload(loaded, center):
 		if chunk_views.has(ch):
-			(chunk_views[ch] as ChunkView).unload(self)
+			var u0 := Time.get_ticks_usec()
+			_trash.append({"chunk": ch, "nodes": (chunk_views[ch] as ChunkView).release(self)})
 			chunk_views.erase(ch)
 			chunk_dropped.emit(ch)
+			_part("unload", u0)
 			break
 		if _pending != null and _pending.chunk == ch:
-			_pending.unload(self)
+			_trash.append({"chunk": ch, "nodes": _pending.release(self)})
 			_pending = null
 			break
 	var urgent := urgent_chunks(player_px)
@@ -663,8 +678,13 @@ func stream_update(player_px: Vector2) -> void:
 			_run_step()
 		else:
 			var want := ChunkGrid.to_load(loaded, center)
-			if not want.is_empty() and not _prewarm_one(want[0]):
-				_start_chunk(want[0])
+			if not want.is_empty():
+				var g0 := Time.get_ticks_usec()
+				if _prewarm_one(want[0]):
+					_part("gen", g0)
+				else:
+					_start_chunk(want[0])
+					_part("start", g0)
 	stream_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 static func urgent_chunks(player_px: Vector2) -> Array[Vector2i]:
@@ -686,25 +706,85 @@ func _prewarm_one(ch: Vector2i) -> bool:
 			return true
 	return false
 
+func trash_count() -> int:
+	var n := 0
+	for t in _trash:
+		n += (t["nodes"] as Array).size()
+	return n
+
+func _free_trash(budget: int) -> void:
+	while budget > 0 and not _trash.is_empty():
+		var list: Array = _trash[0]["nodes"]
+		if list.is_empty():
+			_trash.pop_front()
+			continue
+		var n = list.pop_back()
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+		budget -= 1
+	if not _trash.is_empty() and (_trash[0]["nodes"] as Array).is_empty():
+		_trash.pop_front()
+
+func _flush_trash(ch: Vector2i) -> void:
+	## A chunk about to be rebuilt (teleport back) must not overlap its own old nodes.
+	for i in range(_trash.size() - 1, -1, -1):
+		if _trash[i]["chunk"] == ch:
+			for n in _trash[i]["nodes"]:
+				if is_instance_valid(n):
+					(n as Node).queue_free()
+			_trash.remove_at(i)
+
 func _start_chunk(ch: Vector2i) -> void:
+	_flush_trash(ch)
 	_pending = ChunkView.new()
 	_pending_steps = _pending.build_steps(self, stream.gen_for(ch))
+	_pending.step_count = _pending_steps.size()
 
 func _finish_pending() -> void:
 	while _pending != null:
 		_run_step()
 
+func _part(label: String, from_usec: int) -> void:
+	stream_parts.append([label, (Time.get_ticks_usec() - from_usec) / 1000.0])
+
 func _run_step() -> void:
+	var s0 := Time.get_ticks_usec()
 	if not _pending_steps.is_empty():
+		var label := "step%d" % (_pending.step_count - _pending_steps.size())
 		(_pending_steps.pop_front() as Callable).call()
+		_part(label, s0)
 		return
 	var v := _pending   # last step: hand the finished chunk over
 	_pending = null
 	chunk_views[v.chunk] = v
-	set_season(season)
-	if nodes_ref != null:
-		sync_props(nodes_ref)
+	_dress_chunk(v)
 	chunk_built.emit(v.chunk)
+	_part("handover", s0)
+
+func _dress_chunk(v: ChunkView) -> void:
+	## Season colours and chopped/mined state for a finished chunk only (a whole-world set_season + sync_props
+	## here cost up to 38 ms). Grown trees are included: one planted since the last season change gets its tint here.
+	var m := SeasonMath.ground_mul(season)
+	for gm in v.materials():
+		gm.set_shader_parameter("season_mul", Vector3(m.r, m.g, m.b))
+		gm.set_shader_parameter("season_frost", SeasonMath.ground_frost(season))
+	var bodies: Array = v.nodes.duplicate()
+	for c in planted:
+		if props.has(c):
+			bodies.append(props[c])
+	for n in bodies:
+		if is_instance_valid(n) and n is StaticBody2D and n.get_child_count() > 0 and n.get_child(0) is Sprite2D:
+			var spr := n.get_child(0) as Sprite2D
+			if spr.texture != null:
+				var k := SeasonMath.kind_of(spr.texture.resource_path)
+				if k != "":
+					var tint := SeasonMath.tree_tint(season, k)
+					spr.modulate = Color(tint.r, tint.g, tint.b, spr.modulate.a)
+	if nodes_ref != null:
+		var cells: Array = v.cells.duplicate()
+		cells.append_array(planted.keys())
+		if not cells.is_empty():
+			sync_props(nodes_ref, cells)
 
 func refresh_gate_props() -> void:
 	## Remove barricades whose region the story has opened.

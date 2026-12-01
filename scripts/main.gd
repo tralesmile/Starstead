@@ -59,6 +59,8 @@ var inv_view: InventoryView
 var journal_view: JournalView
 var story_view: StoryView
 var finale: FinaleView
+var ship_site: ShipSite
+var ship_view: ShipView
 var gift_view: GiftView
 var doorstep: DoorVisitView
 var street_props: StreetPropsView
@@ -416,6 +418,21 @@ func _ready() -> void:
 	finale.ended.connect(func(): _finale_scene(false))
 	world.add_child(finale)
 	add_child(story_view)
+	ship_site = ShipSite.new().setup(player)
+	ship_site.story_event.connect(story_view.event)
+	ship_site.said.connect(func(t: String):
+		_say(t)
+		toast_t = 5.0)
+	ship_site.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	ship_site.dust.connect(func(at: Vector2, n: int): ambient.puff(at, n, 130.0))
+	ship_site.started.connect(func(): _finale_scene(true))
+	ship_site.ended.connect(func(): _finale_scene(false))
+	world.add_child(ship_site)
+	ship_view = ShipView.new()
+	ship_view.closed.connect(func(): player.set_physics_process(true))
+	ship_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	ship_view.lift_wanted.connect(func(): ship_site.start_lift(cos(PlayerMath.wind_angle(GameState.clock.day))))
+	add_child(ship_view)
 	journal_view = JournalView.new()
 	journal_view.closed.connect(func(): player.set_physics_process(true))
 	add_child(journal_view)
@@ -590,6 +607,7 @@ func _ready() -> void:
 	add_child(craft_view)
 	goal_arrow = GoalArrowView.new()
 	goal_arrow.setup(player, world.gen, town)
+	goal_arrow.cave_mouth = world.stream.roads.cave_mouth
 	add_child(goal_arrow)
 	cave = CaveView.new()
 	cave.setup(world, player, self)
@@ -678,14 +696,14 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
-	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or perk_view.visible or (welcome != null and welcome.active)
+	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view, auction, trade_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view, auction, trade_view, ship_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -830,7 +848,11 @@ func _process(delta: float) -> void:
 		world.refresh_gate_props()
 		if VanceYard.gate_open(GameState.story.done):
 			get_tree().call_group("vance_gate", "queue_free")   # Act 2 seat earned: the yard gate rolls away
-		goal_arrow.set_kind(GoalArrow.kind(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, "watering_can" in GameState.tools_owned))
+		if ship_site.active():   # sheep and deer walk round the rocket, not through it
+			for x in range(41, 44):
+				animals.extra_solid[Vector2i(x, 18)] = true
+		var arrow := GoalArrow.kind(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, "watering_can" in GameState.tools_owned)
+		goal_arrow.set_kind(arrow if arrow != "" or finale.running or ship_site.running else GoalArrow.story_kind(finale.step_id()))
 		goal_label.text = "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned), 60)
 	if GameState.clock.advance(0.0 if (welcome != null and welcome.active) or bankjob.visible else delta):
 		_pass_out("late", true)
@@ -892,7 +914,7 @@ func _process(delta: float) -> void:
 		(l as PointLight2D).energy = 1.3 * lamp_k * float(l.get_meta("dim", 1.0))
 		(l as PointLight2D).visible = lamp_k > 0.01
 	world.part_reeds(player.position, delta)
-	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible
+	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible or ship_view.visible
 	if not _indoors():
 		world.stream_update(player.position)
 		var reg: Dictionary = world.region_now(player.position)
@@ -905,7 +927,7 @@ func _process(delta: float) -> void:
 			_gate_bounce(gr)
 	var near := world.interactables.near(player.position, _target_cell())
 	var npc_near := npcs.near(player.position + Vector2(0, -8))
-	prompt.text = "" if shop.visible or dealer.visible or auction.visible or trade_view.visible else String(near.get("prompt", ""))
+	prompt.text = "" if shop.visible or dealer.visible or auction.visible or trade_view.visible or ship_view.visible else String(near.get("prompt", ""))
 	if prompt.text == "" and not shop.visible and not npc_near.is_empty():
 		prompt.text = "{interact}: Talk to " + String(npc_near["name"])
 		var jp := jobs.prompt()   # Vance's gate is also a workplace (Rocket Yard Tech)
@@ -944,6 +966,8 @@ func _process(delta: float) -> void:
 		prompt.text = "Fuel %d%%  {interact}: exit" % int(100.0 * car.fuel / VehicleMath.FUEL_MAX) + car_theft.plate_tag()
 	if not _indoors() and finale.prompt() != "":
 		prompt.text = finale.prompt()
+	if not _indoors() and not car.driving and animals.riding == null and not ship_view.visible and ship_site.prompt() != "":
+		prompt.text = ship_site.prompt()
 	prompt.text = KeyBinds.fill(prompt.text)
 	prompt.text = rooms.prompt_or(prompt.text, _target_cell())
 	player.indoors = _indoors()
@@ -1014,7 +1038,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P and not car.driving and not shop.visible and not dealer.visible and not auction.visible and not dialogue.visible and fishing.state == Fishing.State.IDLE and _open_pending_perk():
 		get_viewport().set_input_as_handled()
 		return
-	if finale.handle(e):   # the launch scene takes every press; {interact} or Esc skips it
+	if finale.handle(e) or ship_site.handle(e):   # a scene takes every press; {interact} or Esc skips it
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:
@@ -1159,7 +1183,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if dialogue.handle(e):
 		get_viewport().set_input_as_handled()
 		return
-	if shop.visible or dealer.visible or auction.visible or trade_view.visible:
+	if shop.visible or dealer.visible or auction.visible or trade_view.visible or ship_view.visible:
 		return
 	if build_view.handle_key(e):
 		return
@@ -1200,6 +1224,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		_open_bus(bus_stops.near())
 		return
 	if e.is_action_pressed("interact") and not _indoors() and finale.try_interact():
+		return
+	if e.is_action_pressed("interact") and not _indoors() and ship_site.prompt() != "":
+		player.set_physics_process(false)
+		player.velocity = Vector2.ZERO
+		ship_view.open()
+		story_view.event("ship_open")
+		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("interact"):
 		var it := world.interactables.near(player.position, _target_cell())
@@ -1376,6 +1407,9 @@ func _fist_strike() -> void:
 ## The tool's work on a tile. Posed tools call this on the strike frame of the swing (SwingHit), with the tool
 ## and tile picked at the button press, so changing the hotbar mid-swing can not change the blow.
 func _apply_tool(tool: String, cell: Vector2i) -> void:
+	if ship_site.blocks(cell) and not _indoors():
+		_say("The rocket pad takes this ground.")
+		return
 	if car.driving or interior.active or cave.active:
 		return
 	var dl: Array = []

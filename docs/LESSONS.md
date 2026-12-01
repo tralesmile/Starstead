@@ -67,3 +67,4 @@
 - Run 60: for moving ambient sprites, check the whole path against big objects, not only the start spot (crows crossed the car just after take-off); print the computed positions before guessing from a screenshot.
 - Run 61: before redrawing the 'ugliest thing', confirm which node draws it (a playtest note called the plank bridge a barn roof): screenshot the spot, then grep what draws there.
 - Run 61: GameState.clock.minutes counts from 06:00, not midnight: use fposmod(6 + minutes/60, 24) for an hour.
+- 2026-12-01: removing a tree or bush before TownView runs can MOVE houses (TownModel picks the first free spot). When reserving ground, block it in the layout and compare the printed building cells before and after.

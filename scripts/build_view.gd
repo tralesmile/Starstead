@@ -148,7 +148,7 @@ func target() -> Vector2i:
 	return PlayerMath.facing_tile(player.position, player.facing)
 
 func _blocked(c: Vector2i) -> bool:
-	return GameState.nodes.is_solid(c) or GameState.farm.soil.has(c)
+	return GameState.nodes.is_solid(c) or GameState.farm.soil.has(c) or (ShipModel.RECT.has_point(c) and ShipModel.site_open(GameState.story.done))
 
 func _update_roofs(d: float) -> void:
 	## Roofs fade out while the player stands on an enclosed floor, back in outside.

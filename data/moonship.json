@@ -1,0 +1,9 @@
+{
+ "parts": [
+  {"id": "frame", "name": "Engine frame", "money": 600, "nights": 1, "items": {"iron_bar": 6, "hardwood": 10}, "say": "Four legs and an iron cradle. It looks like a water tower that wants more."},
+  {"id": "tanks", "name": "Fuel tanks", "money": 900, "nights": 2, "items": {"copper_bar": 10, "iron_bar": 4}, "say": "Two copper tanks, riveted by hand. Grandmother's notes say copper never sparks."},
+  {"id": "hull", "name": "Hull and cabin", "money": 1200, "nights": 2, "items": {"iron_bar": 8, "silver_bar": 2, "cloth": 2}, "say": "A cabin, a porthole and a seat stitched from your own cloth."},
+  {"id": "nose", "name": "Guidance nose cone", "money": 1500, "nights": 2, "items": {"gold_bar": 2, "copper_bar": 6, "sea_glass": 2}, "say": "Gold wire and sea-glass lenses. It already points at the Moon."},
+  {"id": "heart", "name": "Engine heart", "money": 2000, "nights": 3, "items": {"warden_core": 1, "silver_bar": 3, "gold_bar": 2}, "say": "The Warden's core hums in its new home. The rocket is finished."}
+ ]
+}

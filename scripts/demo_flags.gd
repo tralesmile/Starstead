@@ -15,6 +15,8 @@ func _init(main) -> void:
 
 func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ship-demo"):
+			_ship_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "window")
 		if a.begins_with("--finale-demo"):
 			_finale_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "launch")
 	for a in OS.get_cmdline_user_args():
@@ -1556,6 +1558,7 @@ var _sb_i := 0
 var _sb_last := 0
 var _sb_chunk: Array[float] = []
 var _sb_frame: Array[float] = []
+var _sb_parts: Dictionary = {}   # label -> {n, sum, worst, frame}: work inside stream_update and the whole frame it ran in
 
 func _stream_bench() -> void:
 	var f := Engine.get_process_frames()
@@ -1572,6 +1575,13 @@ func _stream_bench() -> void:
 		_sb_frame.append((now - _sb_last) / 1000.0)
 		if m.world.stream_ms > 1.0:
 			_sb_chunk.append(m.world.stream_ms)
+		for part in m.world.stream_parts:
+			var st: Dictionary = _sb_parts.get_or_add(part[0], {"n": 0, "sum": 0.0, "worst": 0.0, "frame": 0.0})
+			st.n += 1
+			st.sum += part[1]
+			st.worst = maxf(st.worst, part[1])
+			st.frame = maxf(st.frame, _sb_frame[-1])
+		m.world.stream_parts.clear()   # indoors / paused frames must not count the same work twice
 		if _sb_i == _sb_pts.size():
 			var sum := 0.0
 			for v in _sb_chunk:
@@ -1579,6 +1589,11 @@ func _stream_bench() -> void:
 			var fr := _sb_frame.duplicate()
 			fr.sort()
 			print("STREAM frames=%d chunk_frames=%d chunk_mean_ms=%.1f chunk_worst_ms=%.1f chunk_over_50=%d frame_median_ms=%.1f frame_p99_ms=%.1f frame_worst_ms=%.1f sync=%d" % [fr.size(), _sb_chunk.size(), sum / maxf(_sb_chunk.size(), 1), _sb_chunk.max() if not _sb_chunk.is_empty() else 0.0, _sb_chunk.filter(func(v): return v > 50.0).size(), fr[fr.size() / 2], fr[fr.size() * 99 / 100], fr[-1], m.world.stream_sync])
+			var labels := _sb_parts.keys()
+			labels.sort()
+			for k in labels:
+				var st: Dictionary = _sb_parts[k]
+				print("STREAMSTEP %s n=%d mean_ms=%.1f worst_ms=%.1f worst_frame_ms=%.1f" % [k, st.n, st.sum / st.n, st.worst, st.frame])
 			m.get_tree().quit()
 			_sb_i += 1
 			return
@@ -1729,6 +1744,32 @@ func _auction_demo(mode: String) -> void:
 			if (mode == "bid" and heard == "once") or heard == "sold":
 				break
 		print("AUCTIONDEMO ", mode, " price=", m.auction.model.price, " value=", m.auction.model.value, " money=", GameState.money)
+
+## Moon rocket QA: --ship-demo=window|lift|building|done[,PARTS] stands you at the pad with PARTS parts already on.
+func _ship_setup(mode: String) -> void:
+	var bits := mode.split(",")
+	var n := int(bits[1]) if bits.size() > 1 else 2
+	for q in GameState.story.quests:
+		if q["id"] != "moon_rocket":
+			for st in q["steps"]:
+				GameState.story.done[str(st["id"])] = true
+	GameState.ship.from_dict({"installed": 5 if bits[0] == "done" else n})
+	GameState.money = 5000
+	m.player.position = ShipModel.base_px() + Vector2(74, -14)
+	m.player.cam_focus = m.player.position
+	if bits[0] == "window":
+		var want: Dictionary = GameState.ship.current().get("items", {})
+		var first := true
+		for id in want:
+			GameState.bag.add(String(id), int(want[id]) if first else 1)
+			first = false
+		m.ship_view.open()
+	elif bits[0] == "lift" or bits[0] == "building":
+		GameState.ship.ready_day = GameState.clock.day if bits[0] == "lift" else GameState.clock.day + 2
+		if bits[0] == "lift":
+			await m.get_tree().create_timer(0.5).timeout
+			m.ship_site.start_lift(0.6)
+	print("SHIPDEMO ", mode, " installed=", GameState.ship.installed, " state=", GameState.ship.state(GameState.clock.day))
 
 ## Act 2 finale QA: =tin stands you by grandmother's tin at the lighthouse; =launch puts you at the yard gate at night.
 func _finale_setup(mode: String) -> void:

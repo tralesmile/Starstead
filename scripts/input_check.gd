@@ -374,6 +374,7 @@ func _run() -> void:
 	await _auction_steps()
 	await _trade_steps()
 	await _finale_steps()
+	await _ship_steps()
 	await _legend_steps()
 
 	var total := passed + failed
@@ -447,6 +448,41 @@ func _finale_steps() -> void:
 	GameState.story.from_array(done_before)
 	GameState.money = money
 	GameState.clock.minutes = minutes
+	m.player.position = back
+	await _frames(4)
+
+## The Moon rocket with real keys: E opens it, E hands over and pays, E calls the crane, E skips the lift.
+func _ship_steps() -> void:
+	var back: Vector2 = m.player.position
+	var done_before: Array = GameState.story.to_array()
+	var ship_before: Dictionary = GameState.ship.to_dict()
+	var money: int = GameState.money
+	var day: int = GameState.clock.day
+	GameState.story.done["night_launch"] = true
+	GameState.ship.from_dict({})
+	var part: Dictionary = GameState.ship.current()
+	for id in part["items"]:
+		GameState.bag.add(String(id), int(part["items"][id]))
+	GameState.money = int(part["money"]) + 10
+	m.player.position = ShipModel.base_px() + Vector2(0, 52)
+	await _frames(8)
+	await _tap(KEY_E)
+	_expect(m.ship_view.visible, "E opens the Moon rocket window")
+	await _tap(KEY_E)
+	_expect(GameState.ship.stocked(), "E hands over the materials")
+	await _click(ShipView.button_rect().get_center())
+	_expect(GameState.ship.ready_day > day, "a click pays and starts the assembly")
+	GameState.clock.day = GameState.ship.ready_day
+	await _tap(KEY_E)
+	await _frames(20)
+	_expect(m.ship_site.running and not m.ship_view.visible, "E calls the crane")
+	await _tap(KEY_E)
+	await _frames(3)
+	_expect(not m.ship_site.running and GameState.ship.installed == 1 and m.player.is_physics_processing() and not m.pause_view.active, "E skips the lift and the part is on")
+	GameState.clock.day = day
+	GameState.story.from_array(done_before)
+	GameState.ship.from_dict(ship_before)
+	GameState.money = money
 	m.player.position = back
 	await _frames(4)
 

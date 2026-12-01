@@ -269,6 +269,43 @@
      }
     }
    ]
+  },
+  {
+   "id": "moon_rocket",
+   "title": "Act 3: Her Own Rocket",
+   "steps": [
+    {
+     "id": "ship_site",
+     "text": "Look over the new launch pad north-east of the barn",
+     "trigger": {
+      "event": "ship_open"
+     },
+     "say": "Grandmother's drawings, nailed to the crane: five parts, in order. Bring what each one needs.",
+     "reward": {}
+    },
+    {
+     "id": "ship_first",
+     "text": "Build the engine frame on your pad and lift it into place",
+     "trigger": {
+      "event": "ship_part"
+     },
+     "say": "The first part is standing. From the farmhouse you can watch it grow.",
+     "reward": {
+      "money": 200
+     }
+    },
+    {
+     "id": "ship_done",
+     "text": "Finish all five parts of your Moon rocket",
+     "trigger": {
+      "event": "ship_done"
+     },
+     "say": "She stands. Grandmother's claim finally has a way up. (The flight to the Moon is still to be built.)",
+     "reward": {
+      "money": 500
+     }
+    }
+   ]
   }
  ],
  "debt_due_day": 28,

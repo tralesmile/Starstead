@@ -74,6 +74,9 @@ func setup(world: World, gen: WorldGen, stall: Vector2i) -> void:
 		for dx in range(-2, 3):
 			for dy in range(-2, 3):
 				blocked.append(d + Vector2i(dx, dy))
+	for y in range(ShipModel.RECT.position.y, ShipModel.RECT.end.y):   # no house on the rocket pad
+		for x in range(ShipModel.RECT.position.x, ShipModel.RECT.end.x):
+			blocked.append(Vector2i(x, y))
 	var ok := func(c: Vector2i) -> bool:
 		return c.x > 1 and c.y > 1 and c.x < WorldGen.SIZE - 2 and c.y < WorldGen.SIZE - 2 and gen.sdf_at(c.x, c.y) >= 2.0 and gen.tile_at(c.x, c.y) < WorldGen.PATH and not (c in gen.trees) and not (c in gen.rocks) and not (c in gen.bushes)
 	var home: Vector2i = Vector2i(int(npcs["npcs"][0]["home"][0]), int(npcs["npcs"][0]["home"][1]))
@@ -116,7 +119,7 @@ func _village(world: World, gen: WorldGen, stall: Vector2i) -> void:
 	## (routed around the paddock fence).
 	var hub := stall + Vector2i(1, 2)
 	var walk := func(c: Vector2i) -> bool:
-		return c.x > 0 and c.y > 0 and c.x < WorldGen.SIZE - 1 and c.y < WorldGen.SIZE - 1 and gen.sdf_at(c.x, c.y) >= 1.0 and not (c in gen.trees) and not (c in gen.rocks) and not (c in gen.dock)
+		return not ShipModel.RECT.has_point(c) and c.x > 0 and c.y > 0 and c.x < WorldGen.SIZE - 1 and c.y < WorldGen.SIZE - 1 and gen.sdf_at(c.x, c.y) >= 1.0 and not (c in gen.trees) and not (c in gen.rocks) and not (c in gen.dock)
 	var taken := {}
 	for ob in buildings:
 		for c in TownModel.footprint_cells(ob):
