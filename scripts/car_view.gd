@@ -13,6 +13,8 @@ var driving := false
 var fuel := VehicleMath.FUEL_MAX
 var health := VehicleMath.HEALTH_MAX
 var borrowed := false     # driving a hot-wired car: your own body kits stay on your own car
+var hold := false        # race grid: engine revs but the car stays put until green
+var launch_mult := 1.0   # RaceStart launch bonus/penalty on top speed
 var slip := 1.0          # slipstream factor set by the race (VehicleMath.slipstream)
 var _skid_t := 0.0
 var _prev_cap := 1.0
@@ -167,6 +169,9 @@ func _physics_process(delta: float) -> void:
 		var st := Input.get_axis("move_left", "move_right")
 		var hb := Input.is_action_pressed("use_tool")
 		th = VehicleMath.throttle_with_fuel(th, fuel)
+		if hold:
+			th = 0.0
+			hb = true
 		var on := kits()
 		fuel = CarKits.fuel_after(fuel, VehicleMath.fuel_after(fuel, th, delta), on)
 		var grip_m := 1.0
@@ -201,7 +206,7 @@ func _physics_process(delta: float) -> void:
 				water = maxf(water, puddles.standing_water(wp))
 			grip_m *= PuddleMath.aquaplane_grip(vel.length(), water)
 			_wheel_spray(water, delta)
-		var r := VehicleMath.step(vel, heading, th, st, hb, delta, grip_m * GearModel.grip_mult(GameState.bag) * CarKits.grip_mult(on, vel.length()), GearModel.top_speed_mult(GameState.bag))
+		var r := VehicleMath.step(vel, heading, th, st, hb, delta, grip_m * GearModel.grip_mult(GameState.bag) * CarKits.grip_mult(on, vel.length()), GearModel.top_speed_mult(GameState.bag) * launch_mult)
 		vel = (r["vel"] as Vector2).limit_length(VehicleMath.speed_cap(health) * GearModel.top_speed_mult(GameState.bag) * surf * slip)
 		heading = r["heading"]
 		if _mud > 0.0:

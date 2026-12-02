@@ -17,6 +17,11 @@ var running := false
 var circuit := false                # racing on the Halden circuit (licence needed, prize x3)
 var t := 0.0
 var label: Label
+var start_view: RaceStartView
+var grid_t := 0.0                   # seconds since the grid formed
+var press_t := -1.0                 # when you first floored it (grid time)
+var launch := {}
+var launch_pending := false
 var markers: Array = []
 var gate_nodes: Array[Node2D] = []
 var gates: Array = []               # start line centres (px): the circuit line and the homestead track line
@@ -33,6 +38,8 @@ func setup(c: CarView, w: World, g: WorldGen, hud: Node) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	layer.add_child(label)
+	start_view = RaceStartView.new()
+	layer.add_child(start_view)
 	hud.add_child(layer)
 
 func _drivable(c: Vector2i) -> bool:
@@ -92,6 +99,12 @@ func start() -> void:
 		rival_nodes[id] = rn
 		k += 1
 	t = 0.0
+	grid_t = 0.0
+	press_t = -1.0
+	launch = {}
+	launch_pending = false
+	car.hold = true
+	car.launch_mult = 1.0
 	running = true
 	for p in cps:
 		var m := ColorRect.new()
@@ -129,9 +142,33 @@ func _process(delta: float) -> void:
 		else:
 			label.text = KeyBinds.fill("Race: drive to a start line ({map} map)")
 		return
+	if car.hold:
+		grid_t += delta
+		start_view.t = grid_t
+		if press_t < 0.0 and -Input.get_axis("move_up", "move_down") > 0.5:
+			press_t = grid_t
+		if RaceStart.is_go(grid_t):
+			car.hold = false
+			if press_t >= 0.0:   # floored it before green
+				_set_launch(RaceStart.reaction(press_t))
+			else:
+				launch = {"mult": 1.0, "secs": 0.0, "label": ""}
+				launch_pending = true
+		else:
+			label.text = "Get ready..."
+			return
+	else:
+		start_view.t = grid_t
+		grid_t += delta
+		if launch_pending and -Input.get_axis("move_up", "move_down") > 0.5:
+			launch_pending = false
+			_set_launch(RaceStart.reaction(grid_t))
+		car.launch_mult = RaceStart.mult_at(launch, grid_t - RaceStart.GO_T)
 	t += delta
 	model.update("you", car.position, t)
 	for id in rivals:
+		if t < RaceStart.rival_delay(rival_nodes.keys().find(id)):
+			continue
 		var rcp: int = model.racers[id]["cp"]
 		rivals[id]["pos"] = RaceModel.ai_step(rivals[id]["pos"], model.checkpoints[rcp], float(rivals[id]["speed"]), delta)
 		model.update(id, rivals[id]["pos"], t)
@@ -152,8 +189,16 @@ func _process(delta: float) -> void:
 	if model.is_finished("you") or t > 60.0 + 60.0 * laps:
 		_finish()
 
+func _set_launch(react: float) -> void:
+	launch = RaceStart.launch(react)
+	if str(launch["label"]) != "":
+		start_view.show_banner(str(launch["label"]))
+
 func _finish() -> void:
 	running = false
+	car.hold = false
+	car.launch_mult = 1.0
+	start_view.t = -1.0
 	car.slip = 1.0
 	var place := model.place("you") if model.is_finished("you") else 0
 	var prize := model.payout_for_place(place) * laps * (CircuitModel.PRIZE_MULT if circuit else 1)
@@ -163,6 +208,33 @@ func _finish() -> void:
 	var best := model.is_finished("you") and (best_prev < 0.0 or t < best_prev)
 	if best:
 		GameState.race_best[key] = t
+	start_view.show_banner(RaceStart.finish_banner(place))
+	var nconf := RaceStart.confetti_count(place)
+	if nconf > 0:
+		var cf := CPUParticles2D.new()
+		cf.position = car.position + Vector2(0, -14)
+		cf.amount = nconf
+		cf.one_shot = true
+		cf.explosiveness = 0.95
+		cf.lifetime = 1.6
+		cf.direction = Vector2(0, -1)
+		cf.spread = 70.0
+		cf.initial_velocity_min = 70.0
+		cf.initial_velocity_max = 130.0
+		cf.gravity = Vector2(0, 160)
+		cf.scale_amount_min = 1.5
+		cf.scale_amount_max = 2.5
+		cf.angular_velocity_min = -300.0
+		cf.angular_velocity_max = 300.0
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(1, 0.85, 0.2), Color(0.3, 0.8, 1), Color(1, 0.4, 0.5), Color(0.5, 1, 0.5)])
+		grad.offsets = PackedFloat32Array([0.0, 0.33, 0.66, 1.0])
+		grad.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		cf.color_initial_ramp = grad
+		cf.z_index = 20
+		world.add_child(cf)
+		cf.emitting = true
+		get_tree().create_timer(2.5).timeout.connect(cf.queue_free)
 	if place == 1:
 		GameState.bump("race_wins")
 	if place == 0:
