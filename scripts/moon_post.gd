@@ -6,6 +6,7 @@ extends RefCounted
 const BEDS := [Vector2i(5, 27), Vector2i(6, 27), Vector2i(7, 27), Vector2i(8, 27), Vector2i(9, 27), Vector2i(10, 27)]
 const COUNTER := Vector2i(19, 26)          # two cells wide (19 and 20)
 const LOCKER := Vector2i(22, 27)
+const BAY := Vector2i(14, 27)              # the rover bay: upgrades
 const FARM_MULT := 1.5                     # farm goods fetch this much more here
 const FREE_UNITS := 6                      # per good per day at full price, then -6% each down to 50%
 const TANK_COST := 240
@@ -28,7 +29,7 @@ static func bed_at(c: Vector2i) -> int:
 	return BEDS.find(c)
 
 static func solid_cell(c: Vector2i) -> bool:
-	return c in BEDS or c == COUNTER or c == COUNTER + Vector2i(1, 0) or c == LOCKER
+	return c in BEDS or c == COUNTER or c == COUNTER + Vector2i(1, 0) or c == LOCKER or c == BAY
 
 ## Days a crop needs here: a quarter quicker than outdoors, never under 2.
 static func need_days(grow_days: int) -> int:

@@ -42,6 +42,7 @@ var trips := 0
 var air := AIR_MAX
 var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AIR to the suit)
 var post := MoonPost.new()     # greenhouse beds and the trading counter
+var rover := MoonRover.new()   # rover bolt-ons and ore hold
 var trial := MoonTrial.new()   # the buggy time trial: best lap and the day's purse
 
 func air_cap() -> float:
@@ -128,6 +129,18 @@ func _has_open_side(c: Vector2i) -> bool:
 func solid(c: Vector2i) -> bool:
 	return not in_bounds(c) or rocks.has(c) or ores.has(c) or DOME.has_point(c) or c == LANDER or MoonPost.solid_cell(c)
 
+## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
+func scoop_ore(c: Vector2i) -> Dictionary:
+	if not ores.has(c):
+		return {}
+	var spec: Dictionary = ORES[ores[c]["kind"]]
+	var got := rover.scoop(String(spec["item"]), int(spec["n"]))
+	if got <= 0:
+		return {}
+	ores.erase(c)
+	mined[c] = true
+	return {"id": spec["item"], "n": got}
+
 ## A pickaxe blow. {} = nothing there; {hit} = cracked; {id, n, kind} = broken.
 func hit_ore(c: Vector2i, power: int) -> Dictionary:
 	if not ores.has(c):
@@ -161,7 +174,7 @@ func to_dict() -> Dictionary:
 	var cells := []
 	for c in mined:
 		cells.append([c.x, c.y])
-	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict()}
+	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict(), "rover": rover.to_dict()}
 
 func from_dict(d: Dictionary) -> void:
 	day = int(d.get("day", -1))
@@ -175,5 +188,7 @@ func from_dict(d: Dictionary) -> void:
 	post.from_dict(d.get("post", {}))
 	trial = MoonTrial.new()
 	trial.from_dict(d.get("trial", {}))
+	rover = MoonRover.new()
+	rover.from_dict(d.get("rover", {}))
 	ores = {}
 	air = air_cap()

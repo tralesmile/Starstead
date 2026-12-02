@@ -1827,11 +1827,21 @@ func _moon_setup(mode: String) -> void:
 				m.player.facing = PlayerMath.Facing.UP
 				print("MOONDEMO ore ", c, " at ", at)
 				break
-	if mode in ["pad", "buggy", "trial"]:
+	if mode in ["bay", "haul"]:
+		var rv: MoonRover = m.moon.model.rover
+		rv.owned = ["rack", "tyres"]
+		GameState.money = 2000
+		if mode == "bay":
+			rv.owned = ["rack"]
+			at = MoonModel.cell_px(MoonPost.BAY) + Vector2(0, 40)
+		else:
+			rv.hold = {"moon_regolith": 6, "lunar_ice": 3}
+			m.moon.buggy.refresh_rig()
+	if mode in ["pad", "buggy", "trial", "haul"]:
 		at = Vector2(MoonTrial.BUGGY_PAD) * 32.0 + Vector2(16, 30) + Vector2(34, 8)
 	m.player.position = MoonView.ORIGIN + at
 	m.player.cam_focus = m.player.position
-	if mode in ["buggy", "trial"]:
+	if mode in ["buggy", "trial", "haul"]:
 		await m.get_tree().create_timer(0.3).timeout
 		m.moon.interact()
 		if mode == "trial":
@@ -1842,7 +1852,7 @@ func _moon_setup(mode: String) -> void:
 			tr.next = 3
 			tr.time = 14.2
 			m.moon.buggy._tint_gates()
-		m.player.auto_input = Vector2(1, 0.15) if mode == "buggy" else Vector2(-1, -0.5)
+		m.player.auto_input = Vector2(1, 0.15) if mode in ["buggy", "haul"] else Vector2(-1, -0.5)
 		await m.get_tree().create_timer(1.2).timeout
 		if mode == "buggy":
 			m.moon.leap()

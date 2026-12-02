@@ -31,6 +31,10 @@ func build() -> void:
 	var lb := MoonView.px(MoonPost.LOCKER) + Vector2(16, 30)
 	locker = view._prop(view._t("moon_locker"), lb, Vector2(32, 48), model.tanks)
 	view._body(Rect2(Vector2(MoonPost.LOCKER) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
+	var bb := MoonView.px(MoonPost.BAY) + Vector2(16, 30)
+	view._shadow(bb, 26.0)
+	view._prop(view._t("moon_bay"), bb, Vector2(32, 48), 0)
+	view._body(Rect2(Vector2(MoonPost.BAY) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
 
 func _tint(s: Sprite2D, i: int) -> void:
 	var crop: String = model.post.beds[i]["crop"]
@@ -67,6 +71,9 @@ func near_counter() -> bool:
 func near_locker() -> bool:
 	return _near_cell(MoonPost.LOCKER, Vector2(0, 14))
 
+func near_bay() -> bool:
+	return _near_cell(MoonPost.BAY, Vector2(0, 14))
+
 static func seed_in_bag(bag: Inventory, crops: Dictionary) -> String:
 	for crop in crops:
 		if bag.count(str(crops[crop]["seed"])) > 0:
@@ -91,6 +98,9 @@ func prompt() -> String:
 		return "{interact}: Sell farm goods here (+50%)"
 	if near_locker():
 		return "Both tanks fitted" if model.tanks >= MoonPost.TANK_MAX else "{interact}: Buy oxygen tank $%d" % MoonPost.TANK_COST
+	if near_bay():
+		var nx: Dictionary = model.rover.next_upgrade()
+		return "Rover bay: all upgrades fitted" if nx.is_empty() else "{interact}: Fit %s $%d (%s)" % [nx["name"], int(nx["cost"]), nx["note"]]
 	return ""
 
 ## Returns true when the press was used.
@@ -138,6 +148,18 @@ func interact() -> bool:
 			GameState.money += int(r["money"])
 			view.sound.emit("coin", 0.9, 1.0)
 			view.message.emit("Sold %d goods for $%d" % [r["units"], r["money"]])
+		return true
+	if near_bay():
+		var nx: Dictionary = model.rover.next_upgrade()
+		var bwhy := MoonRover.why_not(nx, GameState.money)
+		if bwhy != "":
+			view.message.emit(bwhy)
+		else:
+			GameState.money -= int(nx["cost"])
+			model.rover.buy()
+			view.buggy.refresh_rig()
+			view.sound.emit("coin", 0.9, 0.8)
+			view.message.emit("%s fitted to the rover" % nx["name"])
 		return true
 	if near_locker():
 		var why := MoonPost.tank_why_not(model.tanks, GameState.money)

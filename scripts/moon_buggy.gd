@@ -14,6 +14,9 @@ const BRAKE_GRIP := 0.28    # brakes bite a little better than coasting
 const SUSPENSION := 1.6     # px of body bounce on rough dust at speed
 const WHEEL_FPS := 9.0
 
+var top_mult := TOP_MULT   # set from MoonRover (upgrades, load)
+var grip := GRIP_BUGGY
+
 func leap(ground_v: Vector2, input: Vector2) -> Vector2:
 	if not can_leap():
 		return ground_v
@@ -29,7 +32,7 @@ func leap(ground_v: Vector2, input: Vector2) -> Vector2:
 
 func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 	landed = false
-	var top := speed * TOP_MULT
+	var top := speed * top_mult
 	if airborne:
 		h += vz * delta - 0.5 * GRAVITY * delta * delta
 		vz -= GRAVITY * delta
@@ -45,7 +48,7 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 		return out
 	rest = maxf(0.0, rest - delta)
 	var braking := input.length() > 0.1 and v.length() > 20.0 and v.normalized().dot(input.normalized()) < -0.3
-	var ground := PlayerMath.accelerate(v, input, delta, top, BRAKE_GRIP if braking else GRIP_BUGGY)
+	var ground := PlayerMath.accelerate(v, input, delta, top, BRAKE_GRIP if braking else grip)
 	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
 	bob_t = fposmod(bob_t + delta * 3.0 * pace, 1.0) if pace > 0.3 else 0.0
 	return ground

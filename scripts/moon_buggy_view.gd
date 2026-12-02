@@ -12,6 +12,7 @@ var driving := false
 var park := Vector2.ZERO               # world px where the rover waits
 var _spr: Sprite2D
 var _shadow: Node2D
+var _rack: Sprite2D                    # cargo rack overlay (empty / loaded rows)
 var _front: Sprite2D                   # the rover's lower body drawn over the driver's legs
 var _gates: Array = []                 # Sprite2D per gate
 var _t := 0.0
@@ -39,6 +40,12 @@ func build() -> void:
 	_spr = mv._prop(_tex_buggy, park, Vector2(56, 44), 0)
 	_spr.offset = Vector2(0, -22)
 	mv.nodes.append(_spr)
+	_rack = Sprite2D.new()
+	_rack.texture = mv._t("moon_buggy_rack")
+	_rack.region_enabled = true
+	_rack.region_rect = Rect2(0, 0, 56, 44)
+	_rack.z_index = 1
+	_spr.add_child(_rack)
 	_front = Sprite2D.new()
 	_front.texture = _tex_buggy
 	_front.region_enabled = true
@@ -53,6 +60,15 @@ func build() -> void:
 		_gates.append(s)
 	trial().cancel()
 	_tint_gates()
+	refresh_rig()
+
+func rover() -> MoonRover:
+	return mv.model.rover
+
+## Shows the rack once it is bought; its row says whether the hold has ore.
+func refresh_rig() -> void:
+	_rack.visible = rover().has("rack")
+	_rack.region_rect.position.y = 44.0 if rover().hold_count() > 0 else 0.0
 
 func _tint_gates() -> void:
 	var tr := trial()
@@ -67,7 +83,10 @@ func near_park() -> bool:
 
 func board() -> void:
 	driving = true
-	mv.walk = MoonBuggy.new()
+	var mb := MoonBuggy.new()
+	mb.top_mult = rover().top_mult()
+	mb.grip = rover().grip()
+	mv.walk = mb
 	mv.player.lunar = mv.walk
 	mv.player.move_v = Vector2.ZERO
 	mv.player.held.visible = false
@@ -82,10 +101,13 @@ func dismount() -> void:
 	driving = false
 	trial().cancel()
 	_tint_gates()
+	_unload()
 	park = mv.player.position + Vector2(0, 8)
 	_spr.position = park
 	_spr.offset = Vector2(0, -22)
 	_spr.region_rect = Rect2(0, 0, 56, 44)
+	_rack.offset = _spr.offset
+	_rack.region_rect.position.x = 0.0
 	_front.visible = false
 	_shadow.visible = true
 	_shadow.position = park + Vector2(0, -2)
@@ -93,6 +115,48 @@ func dismount() -> void:
 	mv.player.lunar = mv.walk
 	mv.player.held.visible = true
 	mv.player.sprite.offset.y = -22.0
+
+## Hand the hold to the bag: stepping out at the rover tosses the ore out.
+func _unload() -> void:
+	var cargo := rover().unload()
+	for id in cargo:
+		mv.ore_broken.emit(id, int(cargo[id]), mv.player.position + Vector2(0, 14))
+	if not cargo.is_empty():
+		mv.message.emit("Hold unloaded")
+	refresh_rig()
+
+func _scoop(p: Vector2, spd: float) -> void:
+	var r := rover()
+	if not r.has("rack") or r.room() <= 0 or spd < MoonRover.SCOOP_SPEED:
+		return
+	var here := mv.local()
+	var cell := Vector2i(int(here.x / 32.0), int(here.y / 32.0))
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var c := cell + Vector2i(dx, dy)
+			if not mv.model.ores.has(c):
+				continue
+			if not MoonRover.scoops(here.distance_to(MoonModel.cell_px(c)), spd):
+				continue
+			var got := mv.model.scoop_ore(c)
+			if got.is_empty():
+				continue
+			var node: Dictionary = mv.ore_nodes.get(c, {})
+			if not node.is_empty():
+				(node["sprite"] as Node).queue_free()
+				(node["body"] as Node).queue_free()
+				mv.ore_nodes.erase(c)
+			mv.kick(MoonModel.cell_px(c) + MoonView.ORIGIN, 5, Vector2.ZERO, 22.0)
+			mv.sound.emit("coin", 0.7, 0.6 + 0.04 * r.hold_count())
+			_say("+%d %s  (hold %d/%d)" % [got["n"], str(got["id"]).replace("_", " "), r.hold_count(), MoonRover.HOLD_MAX], 1.4)
+			refresh_rig()
+			_retune()
+
+## The load changes top speed and grip as it grows.
+func _retune() -> void:
+	if mv.walk is MoonBuggy:
+		(mv.walk as MoonBuggy).top_mult = rover().top_mult()
+		(mv.walk as MoonBuggy).grip = rover().grip()
 
 func interact() -> bool:
 	if driving:
@@ -129,7 +193,7 @@ func process(delta: float) -> void:
 		return
 	var p := mv.player
 	var v := p.move_v
-	var top := PlayerMath.SPEED * MoonBuggy.TOP_MULT
+	var top := PlayerMath.SPEED * (mv.walk as MoonBuggy).top_mult
 	var dir := v.normalized() if v.length() > 6.0 else CombatModel.facing_vec(p.facing)
 	# the rover rides under the driver
 	_spr.position = p.position
@@ -137,6 +201,9 @@ func process(delta: float) -> void:
 	var fx := 56 * MoonBuggy.frame(dir, MoonBuggy.wheel_phase(_t, v.length(), top))
 	_spr.region_rect = Rect2(fx, 0, 56, 44)
 	_front.region_rect = Rect2(fx, 28, 56, 16)
+	_rack.offset = _spr.offset
+	_rack.region_rect.position.x = fx
+	_scoop(p.position, v.length())
 	_front.position.y = -8.0 - mv.walk.height()
 	p.sprite.offset.y = -22.0 - mv.walk.height() - SEAT
 	if not mv.walk.airborne:

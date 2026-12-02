@@ -123,3 +123,55 @@ func test_gold_is_reachable_at_buggy_top_speed() -> void:
 	var top := PlayerMath.SPEED * MoonBuggy.TOP_MULT
 	check(top * 0.85 > MoonTrial.GOLD_SPEED, "gold needs %s, top %s" % [MoonTrial.GOLD_SPEED, top])
 	check(PlayerMath.SPEED * MoonWalk.WALK_MULT < MoonTrial.BRONZE_SPEED)
+
+func test_rover_upgrades_and_hold() -> void:
+	var r := MoonRover.new()
+	check(r.room() == 0, "no rack, no hold")
+	check(MoonRover.why_not(r.next_upgrade(), 100) != "", "rack costs money")
+	check(MoonRover.why_not(r.next_upgrade(), 300) == "", "rack affordable")
+	r.buy()
+	check(r.has("rack") and r.room() == MoonRover.HOLD_MAX, "rack gives the hold")
+	check(r.scoop("lunar_ice", 20) == MoonRover.HOLD_MAX, "hold caps")
+	check(r.scoop("ilmenite", 1) == 0, "full")
+	check(r.next_upgrade()["id"] == "tyres", "tyres next")
+	r.buy()
+	r.buy()
+	check(r.next_upgrade().is_empty() and MoonRover.why_not({}, 9999) != "", "all fitted")
+	var d := MoonRover.new()
+	d.from_dict(r.to_dict())
+	check(d.has("motor") and d.hold_count() == MoonRover.HOLD_MAX, "round trip")
+	check(d.unload()["lunar_ice"] == MoonRover.HOLD_MAX and d.hold_count() == 0, "unload empties")
+
+func test_load_is_heavy_and_upgrades_help() -> void:
+	var plain := MoonRover.new()
+	var full := MoonRover.new()
+	full.owned = ["rack"]
+	full.scoop("moon_regolith", 16)
+	check(full.top_mult() < plain.top_mult(), "full hold is slower")
+	check(full.grip() < plain.grip(), "full hold slides further")
+	var fast := MoonRover.new()
+	fast.owned = ["rack", "tyres", "motor"]
+	check(fast.top_mult() > plain.top_mult() and fast.grip() > plain.grip(), "upgrades help")
+	var a := MoonBuggy.new()
+	var b := MoonBuggy.new()
+	b.grip = full.grip()
+	var v := Vector2(180, 0)
+	var da := _drive(a, v, Vector2.ZERO, 1.0, 90.0)
+	var db := _drive(b, v, Vector2.ZERO, 1.0, 90.0)
+	check(db.length() > da.length(), "heavy rover keeps its speed: %s vs %s" % [db.length(), da.length()])
+
+func test_scoop_rules_and_model() -> void:
+	check(MoonRover.scoops(10.0, 80.0), "rolling over scoops")
+	check(not MoonRover.scoops(10.0, 20.0), "crawling does not")
+	check(not MoonRover.scoops(40.0, 80.0), "too far")
+	var m := MoonModel.new()
+	m.set_day(3)
+	var c: Vector2i = m.ores.keys()[0]
+	check(m.scoop_ore(c).is_empty(), "no rack, no scoop")
+	m.rover.owned = ["rack"]
+	var got := m.scoop_ore(c)
+	check(not got.is_empty() and not m.ores.has(c) and m.mined.has(c), "scooped and mined today")
+	check(m.rover.hold_count() == int(got["n"]), "in the hold")
+	var m2 := MoonModel.new()
+	m2.from_dict(m.to_dict())
+	check(m2.rover.has("rack") and m2.rover.hold_count() > 0, "saved")
