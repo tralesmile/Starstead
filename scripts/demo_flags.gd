@@ -43,6 +43,10 @@ func on_ready() -> void:
 		Input.action_press("move_right")
 		if "--race-demo" in OS.get_cmdline_user_args():
 			m.race.start()
+			if "--split-demo" in OS.get_cmdline_user_args():   # screenshot helper: the gap to your best lap on the race HUD
+				m.race.split_label.text = "-0.42"
+				m.race.split_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.5))
+				m.race.split_t = 30.0
 	if "--pause-demo" in OS.get_cmdline_user_args():   # screenshot helper: the pause menu (=keys: the controls card)
 		m._open_pause.call_deferred()
 	if "--pause-demo=keys" in OS.get_cmdline_user_args():

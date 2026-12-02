@@ -175,3 +175,25 @@ func test_scoop_rules_and_model() -> void:
 	var m2 := MoonModel.new()
 	m2.from_dict(m.to_dict())
 	check(m2.rover.has("rack") and m2.rover.hold_count() > 0, "saved")
+
+func test_landing_settle_squats_then_dies_out() -> void:
+	check_eq(MoonBuggy.settle(0.0, 50.0), -3.0)  # full hop: squat 3 px at touch-down
+	var rebound := false
+	for i in 40:
+		if MoonBuggy.settle(i / 40.0, 50.0) > 0.0:
+			rebound = true
+	check(rebound, "springs rebound once")
+	check_eq(MoonBuggy.settle(1.2, 50.0), 0.0)
+	check_eq(MoonBuggy.settle(0.1, 8.0), 0.0)  # feather touch: nothing
+	check(absf(MoonBuggy.settle(0.0, 30.0)) < absf(MoonBuggy.settle(0.0, 50.0)), "softer landing squats less")
+
+func test_hop_landing_sets_settle_clock() -> void:
+	var b := MoonBuggy.new()
+	var v := b.leap(Vector2(100, 0), Vector2.RIGHT)
+	for i in 200:
+		v = b.step(v, Vector2.RIGHT, 1.0 / 60.0, PlayerMath.SPEED)
+		if b.landed:
+			break
+	check(b.landed, "hop lands")
+	check(b.land_v > 30.0, "impact speed recorded %s" % b.land_v)
+	check(b.height() < 0.0, "body squats right after landing")

@@ -17,6 +17,9 @@ var running := false
 var circuit := false                # racing on the Halden circuit (licence needed, prize x3)
 var t := 0.0
 var label: Label
+var split_label: Label               # +/- gap to your best lap, shown for a moment after each checkpoint
+var split_t := 0.0
+var _split_cp := -1
 var start_view: RaceStartView
 var grid_t := 0.0                   # seconds since the grid formed
 var press_t := -1.0                 # when you first floored it (grid time)
@@ -35,9 +38,17 @@ func setup(c: CarView, w: World, g: WorldGen, hud: Node) -> void:
 	label = Label.new()
 	label.position = Vector2(250, 6)
 	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	layer.add_child(label)
+	split_label = Label.new()
+	split_label.position = Vector2(250, 26)
+	split_label.add_theme_font_size_override("font_size", 18)
+	split_label.add_theme_constant_override("outline_size", 4)
+	split_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	layer.add_child(split_label)
 	start_view = RaceStartView.new()
 	layer.add_child(start_view)
 	hud.add_child(layer)
@@ -166,6 +177,16 @@ func _process(delta: float) -> void:
 		car.launch_mult = RaceStart.mult_at(launch, grid_t - RaceStart.GO_T)
 	t += delta
 	model.update("you", car.position, t)
+	var ycp := int(model.racers["you"]["cp"]) + int(model.racers["you"]["lap"]) * model.checkpoints.size()
+	if ycp != _split_cp:
+		_split_cp = ycp
+		var dtxt := RaceModel.delta_text(model.split_delta("you"))
+		if dtxt != "":
+			split_label.text = dtxt
+			split_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.5) if model.split_delta("you") <= 0.0 else Color(1.0, 0.4, 0.35))
+			split_t = 2.5
+	split_t = maxf(0.0, split_t - delta)
+	split_label.modulate.a = clampf(split_t / 0.8, 0.0, 1.0)
 	for id in rivals:
 		if t < RaceStart.rival_delay(rival_nodes.keys().find(id)):
 			continue
@@ -196,6 +217,9 @@ func _set_launch(react: float) -> void:
 
 func _finish() -> void:
 	running = false
+	split_t = 0.0
+	split_label.modulate.a = 0.0
+	_split_cp = -1
 	car.hold = false
 	car.launch_mult = 1.0
 	start_view.t = -1.0

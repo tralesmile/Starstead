@@ -16,7 +16,7 @@ func _init(cps: Array = [], lap_count: int = 1, hit_radius: float = 24.0) -> voi
 	radius = hit_radius
 
 func add_racer(id: String) -> void:
-	racers[id] = {"cp": 0, "lap": 0, "lap_start": 0.0, "finish": -1.0, "best_lap": -1.0, "dist": 0.0}
+	racers[id] = {"cp": 0, "lap": 0, "lap_start": 0.0, "finish": -1.0, "best_lap": -1.0, "dist": 0.0, "splits": [], "best_splits": [], "delta": NAN}
 
 func start() -> void:
 	clock = 0.0
@@ -37,6 +37,10 @@ func update(id: String, pos: Vector2, now: float) -> bool:
 	if r["dist"] > radius:
 		return false
 	r["cp"] = int(r["cp"]) + 1
+	var sp: Array = r["splits"]
+	sp.append(now - float(r["lap_start"]))
+	var bs: Array = r["best_splits"]
+	r["delta"] = (float(sp[-1]) - float(bs[sp.size() - 1])) if bs.size() >= sp.size() else NAN
 	if int(r["cp"]) >= checkpoints.size():
 		r["cp"] = 0
 		r["lap"] = int(r["lap"]) + 1
@@ -44,10 +48,22 @@ func update(id: String, pos: Vector2, now: float) -> bool:
 		r["lap_start"] = now
 		if float(r["best_lap"]) < 0.0 or lt < float(r["best_lap"]):
 			r["best_lap"] = lt
+			r["best_splits"] = sp.duplicate()
+		r["splits"] = []
 		if int(r["lap"]) >= laps:
 			r["finish"] = now
 			record_time(now)
 	return true
+
+## Gap (s) at the last checkpoint against this racer's best lap: negative = ahead. NAN before a best lap exists.
+func split_delta(id: String) -> float:
+	return float(racers[id]["delta"])
+
+## HUD text for a split gap: "-0.42" / "+1.10", or "" when there is nothing to compare.
+static func delta_text(d: float) -> String:
+	if is_nan(d):
+		return ""
+	return "%s%.2f" % ["-" if d < 0.0 else "+", absf(d)]
 
 ## Returns true when t is a new best.
 func record_time(t: float) -> bool:

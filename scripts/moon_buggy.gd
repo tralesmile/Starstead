@@ -13,6 +13,12 @@ const LAND_KEEP := 0.9
 const BRAKE_GRIP := 0.28    # brakes bite a little better than coasting
 const SUSPENSION := 1.6     # px of body bounce on rough dust at speed
 const WHEEL_FPS := 9.0
+const SETTLE_AMP := 3.0     # px of squat for a hop that lands at full take-off speed
+const SETTLE_DECAY := 5.0   # 1/s: the springs die out in about 0.8 s
+const SETTLE_FREQ := 14.0   # rad/s: squat, then a small rebound
+
+var land_t := 99.0          # seconds since the wheels last touched down
+var land_v := 0.0           # downward speed of that touch-down
 
 var top_mult := TOP_MULT   # set from MoonRover (upgrades, load)
 var grip := GRIP_BUGGY
@@ -35,6 +41,7 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 	var top := speed * top_mult
 	if airborne:
 		h += vz * delta - 0.5 * GRAVITY * delta * delta
+		var vz_before := vz
 		vz -= GRAVITY * delta
 		var cap := maxf(v.length(), top * 0.5)
 		var out := (v + input.limit_length(1.0) * AIR_STEER * delta).limit_length(cap)
@@ -43,10 +50,13 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 			vz = 0.0
 			airborne = false
 			landed = true
+			land_v = absf(vz_before)
+			land_t = 0.0
 			rest = 0.12
 			out *= LAND_KEEP
 		return out
 	rest = maxf(0.0, rest - delta)
+	land_t += delta
 	var braking := input.length() > 0.1 and v.length() > 20.0 and v.normalized().dot(input.normalized()) < -0.3
 	var ground := PlayerMath.accelerate(v, input, delta, top, BRAKE_GRIP if braking else grip)
 	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
@@ -56,6 +66,8 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 func height() -> float:
 	if airborne:
 		return h
+	if land_t < 1.0:
+		return settle(land_t, land_v) + SUSPENSION * 4.0 * bob_t * (1.0 - bob_t)
 	return SUSPENSION * 4.0 * bob_t * (1.0 - bob_t)
 
 ## 0..3 wheel-turn phase: rolls with distance, stops when parked.
@@ -88,3 +100,11 @@ static func coast_distance(v: float) -> float:
 ## Tyre dust: grain count per second grows with speed; none when parked.
 static func dust_rate(speed: float, top: float) -> float:
 	return clampf((speed - 30.0) / maxf(top - 30.0, 1.0), 0.0, 1.0) * 26.0
+
+## Body height offset (px, whole pixels) t seconds after touching down at `impact` px/s: the springs squat then
+## rebound a little and die out. Zero for a feather touch or after about a second.
+static func settle(t: float, impact: float) -> float:
+	var amp := SETTLE_AMP * clampf(impact / HOP_V, 0.0, 1.3)
+	if t < 0.0 or t > 1.0 or amp < 0.4:
+		return 0.0
+	return roundf(-amp * exp(-SETTLE_DECAY * t) * cos(SETTLE_FREQ * t))

@@ -66,3 +66,16 @@ func test_gate_near() -> void:
 	check_eq(RaceModel.gate_near(Vector2(40, 10), gates), 0)
 	check_eq(RaceModel.gate_near(Vector2(470, 0), gates), 1)
 	check_eq(RaceModel.gate_near(Vector2(250, 0), gates), -1)
+
+func test_split_delta_against_best_lap() -> void:
+	var r := _r()
+	check(is_nan(r.split_delta("a")), "no gap before a best lap")
+	_lap(r, "a", 0.0)  # lap 1: 1,2,3 s
+	check(is_nan(r.split_delta("a")))
+	r.update("a", Vector2(100, 0), 3.0 + 0.8)  # lap 2 split 1 at 0.8 s: 0.2 ahead
+	check(absf(r.split_delta("a") + 0.2) < 0.001, "gap %s" % r.split_delta("a"))
+	r.update("a", Vector2(100, 100), 3.0 + 2.5)  # 2.5 vs 2.0: 0.5 behind
+	check(absf(r.split_delta("a") - 0.5) < 0.001)
+	check_eq(RaceModel.delta_text(-0.42), "-0.42")
+	check_eq(RaceModel.delta_text(1.1), "+1.10")
+	check_eq(RaceModel.delta_text(NAN), "")
