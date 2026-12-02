@@ -262,7 +262,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 67 Phase 4 slice 6: interplanetary trade and customs (see Phase 4 item above; tests/test_customs.gd, 7 tests; 4 check screens).
 - [x] Run 67 graphics: customs booth with a lifting barrier arm and CLEARED/SEIZED stamps (tools/gen_customs.py, subagent) and a touchdown dust ring on the flight screens (soft puffs on Earth, flat far-flying grit on the Moon). [ ] next: dust ring on the real pad when you land, booth beacon lamp glow at night
 - [x] Run 67 physics/feel: landing legs squat and rebound at touchdown, floatier on the Moon (LandingMath.settle damped spring, FlightMath.SETTLE phase; tested). [ ] next: camera shake on touchdown, rover wheels settling after a hop
-- [ ] Moon-side price board with Earth export orders (needs a second market tagged world moon and a prop in MoonView); black-market fence that buys ilmenite with no questions; customs for the next planet.
+- [ ] Moon-side price board with Earth export orders (needs a second market tagged world moon and a prop in MoonView); black-market fence that buys ilmenite with no questions; customs for the next planet. (CLAIMED 2026-12-02)
 
 ## Run 64 queue
 - [x] Run 64 Phase 4 slice 3: Moon trading post at Crater Marius: six glass greenhouse beds (plant any seed, water with lunar ice, 25% quicker, +1 harvest), a counter paying +50% for crops/eggs/milk/wool/cheese/jam (glut -6% per unit after 6/day) and base for moon rock, an oxygen-tank rack ($240, 2 max, +50 suit air each); saved (MoonPost/MoonPostView, tested). [ ] next: buildable extra domes, buggy racing, a second Moon site, second planet
