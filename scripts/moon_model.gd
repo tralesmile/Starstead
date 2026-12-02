@@ -42,6 +42,7 @@ var trips := 0
 var air := AIR_MAX
 var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AIR to the suit)
 var post := MoonPost.new()     # greenhouse beds and the trading counter
+var trial := MoonTrial.new()   # the buggy time trial: best lap and the day's purse
 
 func air_cap() -> float:
 	return AIR_MAX + MoonPost.TANK_AIR * tanks
@@ -73,7 +74,7 @@ static func _kept_clear(c: Vector2i) -> bool:
 		return true
 	if Rect2i(3, 25, 18, 4).has_point(c):   # greenhouse beds and the counter
 		return true
-	if DOME.grow(2).has_point(c):
+	if DOME.grow(2).has_point(c) or MoonTrial.near_gate_cell(c):
 		return true
 	if absi(c.y - RIFT_Y) <= 2:
 		return true
@@ -108,7 +109,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, W - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or DOME.grow(2).has_point(c) or c == CLAIM or MoonPost.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or DOME.grow(2).has_point(c) or c == CLAIM or MoonPost.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -160,7 +161,7 @@ func to_dict() -> Dictionary:
 	var cells := []
 	for c in mined:
 		cells.append([c.x, c.y])
-	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict()}
+	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict()}
 
 func from_dict(d: Dictionary) -> void:
 	day = int(d.get("day", -1))
@@ -172,5 +173,7 @@ func from_dict(d: Dictionary) -> void:
 	tanks = int(d.get("tanks", 0))
 	post = MoonPost.new()
 	post.from_dict(d.get("post", {}))
+	trial = MoonTrial.new()
+	trial.from_dict(d.get("trial", {}))
 	ores = {}
 	air = air_cap()

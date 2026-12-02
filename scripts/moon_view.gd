@@ -43,12 +43,15 @@ var _fx: Node2D
 var _flag: Sprite2D
 var _hud: Control
 var post_view: MoonPostView
+var buggy: MoonBuggyView
+var _span: Node2D
 
 func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
 	world = w
 	player = p
 	model = m
 	post_view = MoonPostView.new(self, m)
+	buggy = MoonBuggyView.new(self)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	_hud = Control.new()
@@ -102,6 +105,7 @@ func leave_site() -> void:
 	if not active:
 		return
 	active = false
+	buggy.leave()
 	for n in nodes:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -205,6 +209,8 @@ func _build() -> void:
 	ship.offset = Vector2(0, -76)
 	_body(Rect2(Vector2(MoonModel.LANDER) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
 	post_view.build()
+	buggy.build()
+	_span = _layer(-16, buggy.draw_span)
 	_flag = _prop(_t("moon_flag"), px(MoonModel.CLAIM) + Vector2(16, 28), Vector2(32, 48), 0)
 	_flag.visible = model.flag_planted
 	for spec in [[dome_base + Vector2(0, -30), Color(1.0, 0.76, 0.42), 2.2, 0.55], [ship_base + Vector2(0, -50), Color(0.5, 0.72, 1.0), 1.5, 0.45]]:
@@ -328,12 +334,14 @@ func _process(delta: float) -> void:
 	if walk.landed:
 		walk.landed = false
 		_touchdown()
+	buggy.process(delta)
+	_span.queue_redraw()
 	if not walk.airborne:
 		player.collision_mask = 3
 		var moved := player.position.distance_to(_last)
 		if moved < 20.0:
 			_walked += moved
-		if _walked >= STRIDE:
+		if _walked >= STRIDE and not buggy.driving:
 			_walked = 0.0
 			_side = -_side
 			var dir := player.move_v.normalized() if player.move_v.length() > 5.0 else CombatModel.facing_vec(player.facing)
@@ -344,7 +352,7 @@ func _process(delta: float) -> void:
 			kick(player.position, 3, player.move_v, 12.0)
 	_last = player.position
 	if player.is_physics_processing():
-		match model.breathe(delta, local(), player.sprinting):
+		match model.breathe(delta * (0.2 if buggy.driving else 1.0), local(), player.sprinting and not buggy.driving):
 			"low":
 				message.emit("Suit air low: get to the dome or the lander")
 			"out":
@@ -358,6 +366,8 @@ func _process(delta: float) -> void:
 	_hud.queue_redraw()
 
 func _rescue() -> void:
+	if buggy.driving:
+		buggy.dismount()
 	player.position = ORIGIN + MoonModel.cell_px(MoonModel.ARRIVE)
 	player.move_v = Vector2.ZERO
 	player.cam_focus = player.position
@@ -373,7 +383,7 @@ func target_cell() -> Vector2i:
 
 ## Pickaxe on the faced rock. Returns the toast text ("" = nothing happened).
 func use_pickaxe(power: int) -> String:
-	if not active or walk.airborne:
+	if not active or walk.airborne or buggy.driving:
 		return ""
 	var c := target_cell()
 	var res := model.hit_ore(c, power)
@@ -408,7 +418,9 @@ func near_claim() -> bool:
 func interact() -> bool:
 	if not active or walk.airborne:
 		return false
-	if near_lander():
+	if buggy.interact():
+		return true
+	if near_lander() and not buggy.driving:
 		home_wanted.emit()
 		return true
 	if post_view.interact():
@@ -425,6 +437,8 @@ func interact() -> bool:
 func prompt() -> String:
 	if not active:
 		return ""
+	if buggy.driving or buggy.near_park():
+		return buggy.prompt()
 	if near_lander():
 		return "{interact}: Fly home"
 	if near_claim() and not model.flag_planted:
@@ -438,6 +452,7 @@ func prompt() -> String:
 
 func _draw_hud() -> void:
 	var size := _hud.size
+	buggy.draw_hud(_hud)
 	var box := Rect2(size.x - 172, 8, 164, 18)
 	_hud.draw_rect(box, TextPlate.BG)
 	_hud.draw_rect(box, TextPlate.RIM, false, 1.0)

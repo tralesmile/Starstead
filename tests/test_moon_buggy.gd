@@ -1,0 +1,125 @@
+extends BaseTest
+
+func _drive(b: MoonBuggy, v: Vector2, input: Vector2, secs: float, top: float) -> Vector2:
+	for i in int(secs * 60.0):
+		v = b.step(v, input, 1.0 / 60.0, top)
+	return v
+
+func test_buggy_is_faster_but_slower_to_start_than_boots() -> void:
+	var top := PlayerMath.SPEED
+	var b := MoonBuggy.new()
+	var w := MoonWalk.new()
+	var vb := _drive(b, Vector2.ZERO, Vector2.RIGHT, 0.5, top)
+	var vw := _drive2(w, Vector2.ZERO, Vector2.RIGHT, 0.5, top)
+	check(vb.length() < vw.length() * 1.5, "rover pulls away gently: %s vs %s" % [vb.length(), vw.length()])
+	var vfull := _drive(b, Vector2.ZERO, Vector2.RIGHT, 6.0, top)
+	check(vfull.length() > vw.length() * 2.0, "top speed is more than twice the walk")
+	check(absf(vfull.length() - top * MoonBuggy.TOP_MULT) < 1.0, "reaches TOP_MULT")
+
+func _drive2(w: MoonWalk, v: Vector2, input: Vector2, secs: float, top: float) -> Vector2:
+	for i in int(secs * 60.0):
+		v = w.step(v, input, 1.0 / 60.0, top)
+	return v
+
+func test_coasting_slides_far_and_brakes_bite() -> void:
+	var far := MoonBuggy.coast_distance(180.0)
+	check(far > 120.0, "coast %s" % far)
+	var b := MoonBuggy.new()
+	var v := Vector2(180, 0)
+	var coast := _drive(b, v, Vector2.ZERO, 0.5, 90.0)
+	var brake := _drive(MoonBuggy.new(), v, Vector2.LEFT, 0.5, 90.0)
+	check(brake.x < coast.x - 5.0, "reversing the stick brakes harder than letting go")
+
+func test_hop_arc_and_momentum() -> void:
+	var b := MoonBuggy.new()
+	var v := b.leap(Vector2(150, 0), Vector2.RIGHT)
+	check(b.airborne)
+	check(v.length() >= 150.0, "keeps speed")
+	var t := 0.0
+	var peak := 0.0
+	while b.airborne and t < 3.0:
+		v = b.step(v, Vector2.ZERO, 1.0 / 60.0, 90.0)
+		peak = maxf(peak, b.h)
+		t += 1.0 / 60.0
+	check(b.landed)
+	check(absf(t - MoonWalk.air_time(MoonBuggy.HOP_V)) < 0.05, "airtime %s" % t)
+	check(absf(peak - MoonWalk.apex(MoonBuggy.HOP_V)) < 1.0, "apex %s" % peak)
+	check(v.length() < 150.0 * 1.01 and v.length() > 100.0, "land brake keeps most speed %s" % v.length())
+
+func test_wheel_frames_and_dust() -> void:
+	check_eq(MoonBuggy.frame(Vector2(0, 1), 0), 0)
+	check_eq(MoonBuggy.frame(Vector2(-1, 0.2), 0), 1)
+	check_eq(MoonBuggy.frame(Vector2(1, 0), 1), 6)
+	check_eq(MoonBuggy.frame(Vector2(0, -1), 1), 7)
+	check_eq(MoonBuggy.wheel_phase(1.3, 0.0, 200.0), 0, "parked")
+	check_eq(MoonBuggy.dust_rate(10.0, 200.0), 0.0)
+	check(MoonBuggy.dust_rate(200.0, 200.0) > 20.0)
+
+func test_gates_are_open_ground_and_reachable() -> void:
+	var m := MoonModel.new()
+	for d in [1, 2, 3, 9, 40]:
+		m.set_day(d)
+		for g in MoonTrial.GATES:
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					check(not m.solid(g + Vector2i(dx, dy)), "gate %s blocked day %d" % [g, d])
+		check(not m.solid(MoonTrial.BUGGY_PAD), "pad")
+	# a walk (BFS, no rift crossing) links every gate and the pad
+	var seen := {MoonTrial.BUGGY_PAD: true}
+	var q: Array = [MoonTrial.BUGGY_PAD]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + dir
+			if not seen.has(n) and not m.solid(n) and not MoonModel.is_rift(n):
+				seen[n] = true
+				q.append(n)
+	for g in MoonTrial.GATES:
+		check(seen.has(g), "gate %s unreachable" % g)
+
+func test_trial_flow_medals_and_purse() -> void:
+	var tr := MoonTrial.new()
+	check_eq(tr.update(Vector2(900, 100), 0.1), "", "far from the start")
+	check_eq(tr.update(MoonTrial.gate_px(0), 0.1), "start")
+	for i in range(1, MoonTrial.GATES.size()):
+		check_eq(tr.update(MoonTrial.gate_px(i), 1.0), "gate")
+	tr.time = MoonTrial.medal_time("gold") - 1.0
+	check_eq(tr.update(MoonTrial.gate_px(0), 0.0), "finish")
+	var res := tr.settle(5)
+	check_eq(res["medal"], "gold")
+	check_eq(res["purse"], int(MoonTrial.PURSE["gold"]))
+	check(res["record"])
+	check(tr.best > 0.0)
+	# not armed again until you drive away, one purse a day
+	check_eq(tr.update(MoonTrial.gate_px(0), 0.1), "")
+	check_eq(tr.update(MoonTrial.gate_px(0) + Vector2(200, 0), 0.1), "")
+	check_eq(tr.update(MoonTrial.gate_px(0), 0.1), "start")
+	tr.running = false
+	tr.time = MoonTrial.medal_time("silver") - 0.5
+	var r2 := tr.settle(5)
+	check_eq(r2["purse"], 0, "already paid today")
+	check(not r2["record"], "slower than best")
+	check_eq(MoonTrial.medal_for(MoonTrial.medal_time("bronze") + 5.0), "")
+
+func test_trial_times_out_and_saves() -> void:
+	var tr := MoonTrial.new()
+	tr.update(MoonTrial.gate_px(0), 0.1)
+	var ev := ""
+	for i in 130:
+		ev = tr.update(Vector2(5, 5), 1.0)
+		if ev == "timeout":
+			break
+	check_eq(ev, "timeout")
+	check(not tr.running)
+	tr.best = 33.3
+	tr.paid_day = 4
+	var t2 := MoonTrial.new()
+	t2.from_dict(tr.to_dict())
+	check_eq(t2.best, 33.3)
+	check_eq(t2.paid_day, 4)
+
+func test_gold_is_reachable_at_buggy_top_speed() -> void:
+	# a straight run along the lap at 85% of top speed beats gold; walking pace never reaches bronze
+	var top := PlayerMath.SPEED * MoonBuggy.TOP_MULT
+	check(top * 0.85 > MoonTrial.GOLD_SPEED, "gold needs %s, top %s" % [MoonTrial.GOLD_SPEED, top])
+	check(PlayerMath.SPEED * MoonWalk.WALK_MULT < MoonTrial.BRONZE_SPEED)

@@ -70,3 +70,5 @@
 - 2026-12-01: removing a tree or bush before TownView runs can MOVE houses (TownModel picks the first free spot). When reserving ground, block it in the layout and compare the printed building cells before and after.
 - Run 63: a small sprite standing right below another can hide it (the player covers a 25 px mound): put QA stand-in spots a sprite's height away before judging a shot. Sprites that carry scaffolding (the pad rocket) need their own flight version; check each sprite in its new context.
 - Run 63: Space is bound to {interact} as well as E, so a new Space action must be handled before the interact branch in Main._unhandled_input (the Moon leap and the saddle hop both do).
+- Run 65: tools/check.sh takes over 25 min now: start it with `setsid nohup ... &` and poll with sleeps under 10 min; a foreground call is killed at 10 min. New class_name scripts need `godot --headless --import` before the first run. A region-sprite offset must be -frame_height/2 for a bottom-origin base; a wrong offset floated the rover 18 px.
+- Run 65: key letters in prompts must be {interact} etc., or test_hint_keys fails.

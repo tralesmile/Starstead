@@ -1777,7 +1777,7 @@ func _ship_setup(mode: String) -> void:
 			m.ship_site.start_lift(0.6)
 	print("SHIPDEMO ", mode, " installed=", GameState.ship.installed, " state=", GameState.ship.state(GameState.clock.day))
 
-## Moon QA: --moon-demo=site|leap|north|dome|mine|claim|rift|go|coast|descent|back stands you on the Moon (or in a flight).
+## Moon QA: --moon-demo=buggy (drives east from the pad)|trial (mid-lap HUD)|site|leap|north|dome|mine|claim|rift|go|coast|descent|back stands you on the Moon (or in a flight).
 func _moon_setup(mode: String) -> void:
 	for q in GameState.story.quests:
 		if q["id"] != "moon_claim_stand":
@@ -1827,8 +1827,26 @@ func _moon_setup(mode: String) -> void:
 				m.player.facing = PlayerMath.Facing.UP
 				print("MOONDEMO ore ", c, " at ", at)
 				break
+	if mode in ["pad", "buggy", "trial"]:
+		at = Vector2(MoonTrial.BUGGY_PAD) * 32.0 + Vector2(16, 30) + Vector2(34, 8)
 	m.player.position = MoonView.ORIGIN + at
 	m.player.cam_focus = m.player.position
+	if mode in ["buggy", "trial"]:
+		await m.get_tree().create_timer(0.3).timeout
+		m.moon.interact()
+		if mode == "trial":
+			m.player.position = MoonView.ORIGIN + MoonTrial.gate_px(2) + Vector2(-60, 20)
+			m.player.cam_focus = m.player.position
+			var tr: MoonTrial = m.moon.model.trial
+			tr.running = true
+			tr.next = 3
+			tr.time = 14.2
+			m.moon.buggy._tint_gates()
+		m.player.auto_input = Vector2(1, 0.15) if mode == "buggy" else Vector2(-1, -0.5)
+		await m.get_tree().create_timer(1.2).timeout
+		if mode == "buggy":
+			m.moon.leap()
+		print("MOONDEMO buggy driving=", m.moon.buggy.driving, " v=", m.player.move_v)
 	if mode == "claim":
 		m.player.position = MoonView.ORIGIN + MoonModel.cell_px(MoonModel.CLAIM) + Vector2(0, 22)
 		m.moon.interact()

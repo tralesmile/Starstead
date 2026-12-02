@@ -395,7 +395,8 @@ RIM = (24, 14, 10, 255)                                       # one near-black e
 TUNIC_EDGE = (34, 48, 26)
 TUNIC = [(64, 89, 42), (86, 122, 46), (110, 148, 64), (136, 172, 82)]       # gen_player_hd PAL["tunic"][1:]
 VEST = [(78, 32, 24), (104, 42, 28), (132, 56, 34), (160, 76, 44)]          # oxblood leather over the green shirt
-SLEEVE_X = {0: [(0, 9), (22, 31)], 1: [(14, 17)], 2: [(0, 9), (22, 31)], 3: [(14, 17)]}  # these columns stay shirt
+SLEEVE = [(120, 84, 52), (150, 108, 66), (182, 138, 86), (208, 166, 108)]          # tan linen sleeves: warm, so grass cannot eat the arms
+SLEEVE_X = {0: [(0, 9), (22, 31)], 1: [(14, 17)], 2: [(0, 9), (22, 31)], 3: [(14, 17)]}  # these columns are sleeves
 
 def rider_sheet(player):
     """Idle frame of each facing: vest on the body, green sleeves, dark rim."""
@@ -412,8 +413,9 @@ def rider_sheet(player):
                            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
                 if edge or c[:3] == TUNIC_EDGE:
                     im.putpixel((x, y), RIM)
-                elif c[:3] in TUNIC and not any(a <= x <= b for a, b in SLEEVE_X[row]):
-                    im.putpixel((x, y), VEST[TUNIC.index(c[:3])] + (255,))
+                elif c[:3] in TUNIC:
+                    sleeve = any(a <= x <= b for a, b in SLEEVE_X[row])
+                    im.putpixel((x, y), (SLEEVE if sleeve else VEST)[TUNIC.index(c[:3])] + (255,))
         out.paste(im, (0, row * 48))
     return out
 

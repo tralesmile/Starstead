@@ -1,0 +1,87 @@
+class_name MoonBuggy
+extends MoonWalk
+## Pure lunar-rover driving (unit-tested). Same hooks as the walker (Player.lunar), but the wheels grip
+## dust even worse than boots: it takes a long time to get going, slides a long way when you lift off,
+## and Space pops the whole buggy into a long low-gravity hop that carries its speed.
+
+const TOP_MULT := 2.2       # on the walker's Earth top speed
+const GRIP_BUGGY := 0.11    # of Earth grip: long drifts
+const AIR_STEER := 14.0     # px/s^2 in the air (no jets on a buggy)
+const HOP_V := 50.0         # take-off speed: about 15 px high, 1.25 s
+const HOP_PUSH := 130.0
+const LAND_KEEP := 0.9
+const BRAKE_GRIP := 0.28    # brakes bite a little better than coasting
+const SUSPENSION := 1.6     # px of body bounce on rough dust at speed
+const WHEEL_FPS := 9.0
+
+func leap(ground_v: Vector2, input: Vector2) -> Vector2:
+	if not can_leap():
+		return ground_v
+	airborne = true
+	took_off = true
+	h = 0.0
+	vz = HOP_V
+	bob_t = 0.0
+	var dir := input if input.length() > 0.1 else (ground_v if ground_v.length() > 25.0 else Vector2.ZERO)
+	if dir == Vector2.ZERO:
+		return Vector2.ZERO
+	return dir.normalized() * maxf(HOP_PUSH, ground_v.length())
+
+func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
+	landed = false
+	var top := speed * TOP_MULT
+	if airborne:
+		h += vz * delta - 0.5 * GRAVITY * delta * delta
+		vz -= GRAVITY * delta
+		var cap := maxf(v.length(), top * 0.5)
+		var out := (v + input.limit_length(1.0) * AIR_STEER * delta).limit_length(cap)
+		if h <= 0.0 and vz < 0.0:
+			h = 0.0
+			vz = 0.0
+			airborne = false
+			landed = true
+			rest = 0.12
+			out *= LAND_KEEP
+		return out
+	rest = maxf(0.0, rest - delta)
+	var braking := input.length() > 0.1 and v.length() > 20.0 and v.normalized().dot(input.normalized()) < -0.3
+	var ground := PlayerMath.accelerate(v, input, delta, top, BRAKE_GRIP if braking else GRIP_BUGGY)
+	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
+	bob_t = fposmod(bob_t + delta * 3.0 * pace, 1.0) if pace > 0.3 else 0.0
+	return ground
+
+func height() -> float:
+	if airborne:
+		return h
+	return SUSPENSION * 4.0 * bob_t * (1.0 - bob_t)
+
+## 0..3 wheel-turn phase: rolls with distance, stops when parked.
+static func wheel_phase(t: float, speed: float, top: float) -> int:
+	if speed < 6.0:
+		return 0
+	return int(t * WHEEL_FPS * clampf(speed / maxf(top, 1.0), 0.2, 1.0)) % 2
+
+## Frame in moon_buggy.png: 0 down, 1 left, 2 right, 3 up (+4 for the alternate treads).
+static func frame(facing_dir: Vector2, phase: int) -> int:
+	var f := 0
+	if absf(facing_dir.x) > absf(facing_dir.y):
+		f = 2 if facing_dir.x > 0.0 else 1
+	else:
+		f = 0 if facing_dir.y >= 0.0 else 3
+	return f + 4 * phase
+
+## Distance a coasting buggy covers after you let go at speed v (px).
+static func coast_distance(v: float) -> float:
+	var v1 := Vector2(v, 0)
+	var d := 0.0
+	var dt := 1.0 / 60.0
+	var n := 0
+	while v1.length() > 1.0 and n < 1200:
+		v1 = PlayerMath.accelerate(v1, Vector2.ZERO, dt, 100.0, GRIP_BUGGY)
+		d += v1.length() * dt
+		n += 1
+	return d
+
+## Tyre dust: grain count per second grows with speed; none when parked.
+static func dust_rate(speed: float, top: float) -> float:
+	return clampf((speed - 30.0) / maxf(top - 30.0, 1.0), 0.0, 1.0) * 26.0
