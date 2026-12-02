@@ -260,6 +260,7 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 64 queue
 - [x] Run 64 Phase 4 slice 3: Moon trading post at Crater Marius: six glass greenhouse beds (plant any seed, water with lunar ice, 25% quicker, +1 harvest), a counter paying +50% for crops/eggs/milk/wool/cheese/jam (glut -6% per unit after 6/day) and base for moon rock, an oxygen-tank rack ($240, 2 max, +50 suit air each); saved (MoonPost/MoonPostView, tested). [ ] next: buildable extra domes, buggy racing, a second Moon site, second planet
+- [ ] Run 65 (PLAYTEST) Phase 4 slice 4: Moon buggy: craft/rent a rover, drive Crater Marius (low-gravity drift, dust trail), buggy time trial around the basin, saved (CLAIMED 2026-12-02)
 - [x] Run 64: ChunkView._props sliced 24 per step and shore rectangles computed on the worker thread (identical world, test_chunk_slices). [ ] next: prefetch the 3 start-of-game sync generations on the worker (they now cost ~50 ms each)
 - [x] Run 64 physics: tosses (mined ore, harvests) float in the Moon's low gravity (DropMath.MOON_POP, tested)
 
