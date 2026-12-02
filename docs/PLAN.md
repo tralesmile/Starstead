@@ -254,7 +254,7 @@ Houses, buildings, graphics (5, 10)
 
 ## Phase 4: Beyond Earth (month 16+)
 - [ ] Rocket building (run 62: built on the home pad; the flight is next); Moon (low gravity, domes/oxygen, greenhouse farming, lunar mining, buggy racing, Act 3)
-- [ ] Interplanetary trade and smuggling
+- [ ] Interplanetary trade and smuggling (CLAIMED 2026-12-02)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
