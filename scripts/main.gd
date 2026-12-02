@@ -62,6 +62,7 @@ var finale: FinaleView
 var ship_site: ShipSite
 var ship_view: ShipView
 var moon: MoonView
+var moon_dest: MoonDestView
 var moon_flight: MoonFlightView
 var customs: CustomsView
 var gift_view: GiftView
@@ -455,6 +456,10 @@ func _ready() -> void:
 		_finale_scene(true)
 		moon_flight.start(true))
 	add_child(moon)
+	moon_dest = MoonDestView.new()
+	moon_dest.chosen.connect(_moon_fly)
+	moon_dest.closed.connect(func(): player.set_physics_process(true))
+	add_child(moon_dest)
 	moon_flight = MoonFlightView.new()
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)
@@ -728,14 +733,14 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, upgrade_view, auction, trade_view, ship_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, upgrade_view, auction, trade_view, ship_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -757,13 +762,27 @@ func _finale_scene(on: bool) -> void:
 
 ## The pad's fly button: check the rules, pay the fuel and play the flight out.
 func _moon_depart() -> void:
-	var why := MoonModel.why_not(GameState.ship.complete(), GameState.money, GameState.clock.minutes, police.stars() > 0)
+	var opts := MoonDestView.options(GameState.moon.trips, GameState.money, moon.model.site_id)
+	if opts.size() > 1 and not moon_dest.visible:
+		player.velocity = Vector2.ZERO
+		player.move_v = Vector2.ZERO
+		player.set_physics_process(false)
+		moon_dest.open(opts)
+		return
+	_moon_fly(moon.model.site_id)
+
+## Pays the site's fuel and plays the flight out (the model switches to the chosen site first).
+func _moon_fly(site: String) -> void:
+	var fuel := int(MoonModel.site_data(site).get("fuel", MoonModel.FUEL_COST))
+	var why := MoonModel.why_not(GameState.ship.complete(), GameState.money, GameState.clock.minutes, police.stars() > 0, fuel)
 	if why != "":
 		player.set_physics_process(true)
 		_say(why)
 		toast_t = 4.0
 		return
-	GameState.money -= MoonModel.FUEL_COST
+	moon.model.switch_site(site)
+	moon_flight.place = moon.model.site_name
+	GameState.money -= fuel
 	player.set_physics_process(false)
 	player.velocity = Vector2.ZERO
 	_finale_scene(true)
@@ -1229,6 +1248,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if ferry_view.visible:
 		ferry_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if moon_dest.visible:
+		moon_dest.handle(e)
 		get_viewport().set_input_as_handled()
 		return
 	if bus_view.visible:

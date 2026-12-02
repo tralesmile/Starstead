@@ -91,15 +91,15 @@ func enter(day: int, return_to: Vector2) -> void:
 	player.move_v = Vector2.ZERO
 	player.velocity = Vector2.ZERO
 	player.knock = Vector2.ZERO
-	player.position = ORIGIN + MoonModel.cell_px(MoonModel.ARRIVE)
+	player.position = ORIGIN + MoonModel.cell_px(model.arrive)
 	player.facing = PlayerMath.Facing.DOWN
 	player.cam_focus = player.position
 	_last = player.position
 	player.collision_mask = 3
 	player.camera.limit_left = int(ORIGIN.x)
 	player.camera.limit_top = int(ORIGIN.y - SKY)
-	player.camera.limit_right = int(ORIGIN.x + MoonModel.W * 32)
-	player.camera.limit_bottom = int(ORIGIN.y + MoonModel.H * 32)
+	player.camera.limit_right = int(ORIGIN.x + model.w * 32)
+	player.camera.limit_bottom = int(ORIGIN.y + model.h * 32)
 	_hud.visible = true
 
 func leave_site() -> void:
@@ -167,29 +167,30 @@ func _shadow(base: Vector2, width: float) -> void:
 func _build() -> void:
 	var space := ColorRect.new()
 	space.position = ORIGIN - Vector2(900, 700)
-	space.size = Vector2(1800 + MoonModel.W * 32, 1400 + MoonModel.H * 32)
+	space.size = Vector2(1800 + model.w * 32, 1400 + model.h * 32)
 	space.color = Color(0.015, 0.018, 0.045)
 	space.z_index = -22
 	_add(space)
 	_sky = _layer(-21, _draw_sky.bind())
 	_ground = _layer(-20, _draw_ground.bind())
+	_ground.modulate = model.tint
 	_print_layer = _layer(-17, _draw_prints.bind())
 	_fx = _layer(30, _draw_grains.bind())
-	var w := MoonModel.W * 32.0
-	var h := MoonModel.H * 32.0
+	var w := model.w * 32.0
+	var h := model.h * 32.0
 	for r in [Rect2(0, 0, w, 32), Rect2(0, h - 32, w, 32), Rect2(0, 32, 32, h - 64), Rect2(w - 32, 32, 32, h - 64)]:
 		_body(r)
-	_body(Rect2(32, MoonModel.RIFT_Y * 32.0 + 4, w - 64, 24), 2)   # layer 2: only boots on the ground hit it
+	_body(Rect2(32, model.rift_y * 32.0 + 4, w - 64, 24), 2)   # layer 2: only boots on the ground hit it
 	# the rim: a ring of boulders and spires round the basin
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for x in MoonModel.W:
-		for y in [0, MoonModel.H - 1]:
+	for x in model.w:
+		for y in [0, model.h - 1]:
 			if x % 2 == 0 or y > 0:
 				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-5, 5), 30), Vector2(32, 48), 4 if rng.randf() < 0.3 and y > 0 else 0)
-	for y in range(1, MoonModel.H - 1):
-		for x in [0, MoonModel.W - 1]:
-			if y != MoonModel.RIFT_Y:
+	for y in range(1, model.h - 1):
+		for x in [0, model.w - 1]:
+			if y != model.rift_y:
 				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-4, 4), 30), Vector2(32, 48), 4 if rng.randf() < 0.4 else 0)
 	for c in model.rocks:
 		var at: Vector2 = px(c) + Vector2(16, 30)
@@ -201,19 +202,20 @@ func _build() -> void:
 		var at: Vector2 = px(c) + Vector2(16, 30)
 		var s := _prop(_t("moon_rocks"), at, Vector2(32, 48), int(MoonModel.ORES[model.ores[c]["kind"]]["frame"]))
 		ore_nodes[c] = {"sprite": s, "body": _body(Rect2(Vector2(c) * 32.0 + Vector2(3, 10), Vector2(26, 20)))}
-	var dome_base := ORIGIN + Vector2(MoonModel.DOME.get_center().x * 32.0, MoonModel.DOME.end.y * 32.0)
+	var dome_base := ORIGIN + Vector2(model.dome.get_center().x * 32.0, model.dome.end.y * 32.0)
 	_prop(_t("moon_dome"), dome_base, Vector2(192, 144), 0)
-	_body(Rect2(Vector2(MoonModel.DOME.position) * 32.0, Vector2(MoonModel.DOME.size) * 32.0))
-	var ship_base := px(MoonModel.LANDER) + Vector2(16, 30)
+	_body(Rect2(Vector2(model.dome.position) * 32.0, Vector2(model.dome.size) * 32.0))
+	var ship_base := px(model.lander) + Vector2(16, 30)
 	_shadow(ship_base, 58.0)
 	var ship := _prop(_t("moonship_flight"), ship_base, Vector2(64, 160), 0)
 	ship.offset = Vector2(0, -76)
-	_body(Rect2(Vector2(MoonModel.LANDER) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
-	post_view.build()
-	buggy.build()
-	_span = _layer(-16, buggy.draw_span)
-	_flag = _prop(_t("moon_flag"), px(MoonModel.CLAIM) + Vector2(16, 28), Vector2(32, 48), 0)
-	_flag.visible = model.flag_planted
+	_body(Rect2(Vector2(model.lander) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
+	if model.is_home_site():   # the trading post, rover bay and trial track exist at Crater Marius only
+		post_view.build()
+		buggy.build()
+	_span = _layer(-16, buggy.draw_span if model.is_home_site() else (func(): pass))
+	_flag = _prop(_t("moon_flag"), px(model.claim) + Vector2(16, 28), Vector2(32, 48), 0)
+	_flag.visible = model.flag_planted and model.is_home_site()
 	for spec in [[dome_base + Vector2(0, -30), Color(1.0, 0.76, 0.42), 2.2, 0.55], [ship_base + Vector2(0, -50), Color(0.5, 0.72, 1.0), 1.5, 0.45]]:
 		var lamp := PointLight2D.new()
 		lamp.texture = Lantern.light_texture()
@@ -229,10 +231,10 @@ func _draw_sky() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	for i in 150:
-		var at := ORIGIN + Vector2(rng.randf_range(-200, MoonModel.W * 32 + 200), rng.randf_range(-SKY - 40, 20)).round()
+		var at := ORIGIN + Vector2(rng.randf_range(-200, model.w * 32 + 200), rng.randf_range(-SKY - 40, 20)).round()
 		var a := rng.randf_range(0.35, 0.95)
 		n.draw_rect(Rect2(at, Vector2.ONE * (2.0 if rng.randf() < 0.08 else 1.0)), Color(0.9, 0.93, 1.0, a))
-	draw_earth(n, ORIGIN + Vector2(MoonModel.ARRIVE.x * 32.0 + 190, -78), 46.0)
+	draw_earth(n, ORIGIN + Vector2(model.arrive.x * 32.0 + 190, -78), 46.0)
 
 ## A little home world of our own making: ocean, two land shapes, cloud streaks and a night side.
 static func draw_earth(n: CanvasItem, c: Vector2, r: float) -> void:
@@ -261,18 +263,30 @@ func _draw_ground() -> void:
 	var g := _t("moon_ground")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	for y in MoonModel.H:
-		for x in MoonModel.W:
+	for y in model.h:
+		for x in model.w:
 			var f := rng.randi_range(0, 5)
 			_ground.draw_texture_rect_region(g, Rect2(px(Vector2i(x, y)), Vector2(32, 32)), Rect2(f * 32, 0, 32, 32))
 	# the lit lip of the north rim against the black
-	_ground.draw_rect(Rect2(ORIGIN, Vector2(MoonModel.W * 32, 3)), Color(0.78, 0.8, 0.84))
+	_ground.draw_rect(Rect2(ORIGIN, Vector2(model.w * 32, 3)), Color(0.78, 0.8, 0.84))
 	var cr := _t("moon_craters")
 	for c in model.craters:
 		_ground.draw_texture_rect_region(cr, Rect2(ORIGIN + (c["pos"] as Vector2), Vector2(128, 96)), Rect2(int(c["frame"]) * 128, 0, 128, 96))
+	if model.rays > 0:   # Tycho: pale ejecta streaks fan out from the ridge crater, fading with distance
+		var rr := RandomNumberGenerator.new()
+		rr.seed = 77
+		var src := ORIGIN + Vector2(model.w * 32.0 * 0.62, model.rift_y * 32.0 - 40.0)
+		for i in model.rays:
+			var a := rr.randf_range(0.0, TAU)
+			var len := rr.randf_range(220.0, 620.0)
+			var wd := float(rr.randi_range(2, 5))
+			for k in 6:
+				var f0 := float(k) / 6.0
+				var f1 := float(k + 1) / 6.0
+				_ground.draw_line(src + Vector2(cos(a), sin(a)) * (60.0 + len * f0), src + Vector2(cos(a), sin(a)) * (60.0 + len * f1), Color(0.93, 0.92, 0.88, 0.2 * (1.0 - f0)), wd)
 	var rift := _t("moon_rift")
-	for x in range(0, MoonModel.W):
-		_ground.draw_texture_rect_region(rift, Rect2(px(Vector2i(x, MoonModel.RIFT_Y)), Vector2(32, 32)), Rect2(0, 0, 32, 32))
+	for x in range(0, model.w):
+		_ground.draw_texture_rect_region(rift, Rect2(px(Vector2i(x, model.rift_y)), Vector2(32, 32)), Rect2(0, 0, 32, 32))
 
 func _draw_prints() -> void:
 	for p in prints:
@@ -305,8 +319,8 @@ func leap() -> bool:
 	sound.emit("step_wood", 0.7, 0.55)
 	return true
 
-static func over_rift(local_pos: Vector2) -> bool:
-	var top := MoonModel.RIFT_Y * 32.0 + 4.0
+func over_rift(local_pos: Vector2) -> bool:
+	var top := model.rift_y * 32.0 + 4.0
 	return local_pos.y > top - RIFT_BAND and local_pos.y < top + 24.0 + RIFT_BAND
 
 func _touchdown() -> void:
@@ -336,6 +350,7 @@ func _process(delta: float) -> void:
 		walk.landed = false
 		_touchdown()
 	buggy.process(delta)
+	walk.ground_mult = MoonWalk.crater_mult(model.craters, local())
 	_span.queue_redraw()
 	if not walk.airborne:
 		player.collision_mask = 3
@@ -369,7 +384,7 @@ func _process(delta: float) -> void:
 func _rescue() -> void:
 	if buggy.driving:
 		buggy.dismount()
-	player.position = ORIGIN + MoonModel.cell_px(MoonModel.ARRIVE)
+	player.position = ORIGIN + MoonModel.cell_px(model.arrive)
 	player.move_v = Vector2.ZERO
 	player.cam_focus = player.position
 	_last = player.position
@@ -411,25 +426,25 @@ func use_pickaxe(power: int) -> String:
 	return "Hit"
 
 func near_lander() -> bool:
-	return local().distance_to(MoonModel.cell_px(MoonModel.LANDER) + Vector2(0, 24)) < 56.0
+	return local().distance_to(MoonModel.cell_px(model.lander) + Vector2(0, 24)) < 56.0
 
 func near_claim() -> bool:
-	return local().distance_to(MoonModel.cell_px(MoonModel.CLAIM)) < 44.0
+	return local().distance_to(MoonModel.cell_px(model.claim)) < 44.0
 
 func interact() -> bool:
 	if not active or walk.airborne:
 		return false
-	if buggy.interact():
+	if model.is_home_site() and buggy.interact():
 		return true
 	if near_lander() and not buggy.driving:
 		home_wanted.emit()
 		return true
-	if post_view.interact():
+	if model.is_home_site() and post_view.interact():
 		return true
-	if near_claim() and not model.flag_planted:
+	if model.is_home_site() and near_claim() and not model.flag_planted:
 		model.flag_planted = true
 		_flag.visible = true
-		kick(px(MoonModel.CLAIM) + Vector2(16, 28), 20, Vector2.ZERO, 30.0)
+		kick(px(model.claim) + Vector2(16, 28), 20, Vector2.ZERO, 30.0)
 		sound.emit("coin", 0.9, 0.6)
 		story_event.emit("moon_flag")
 		return true
@@ -438,13 +453,13 @@ func interact() -> bool:
 func prompt() -> String:
 	if not active:
 		return ""
-	if buggy.driving or buggy.near_park():
+	if model.is_home_site() and (buggy.driving or buggy.near_park()):
 		return buggy.prompt()
 	if near_lander():
 		return "{interact}: Fly home"
-	if near_claim() and not model.flag_planted:
+	if model.is_home_site() and near_claim() and not model.flag_planted:
 		return "{interact}: Plant grandmother's claim flag"
-	var pp := post_view.prompt()
+	var pp := post_view.prompt() if model.is_home_site() else ""
 	if pp != "":
 		return pp
 	if model.near_air(local()):
@@ -468,7 +483,7 @@ func _draw_hud() -> void:
 	_hud.draw_rect(Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2) * f, 6)), col)
 	_hud.draw_string(font, box.position + Vector2(135, 13), "%d" % int(ceil(model.air)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
 	# an arrow back to the lander when it is off screen
-	var home := ORIGIN + MoonModel.cell_px(MoonModel.LANDER)
+	var home := ORIGIN + MoonModel.cell_px(model.lander)
 	var on_screen: Vector2 = player.get_viewport().get_canvas_transform() * home
 	if Rect2(Vector2(24, 60), size - Vector2(48, 150)).has_point(on_screen):
 		return

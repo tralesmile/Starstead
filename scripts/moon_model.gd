@@ -47,6 +47,8 @@ var rock_seed := 1969
 var ore_seed := 7919
 var fuel_cost := FUEL_COST
 var site_name := "Crater Marius"
+var tint := Color.WHITE        # ground tint (Tycho's ridge is a little warmer)
+var rays := 0                  # bright ejecta streaks across the ground
 var south_ores: Dictionary = SOUTH
 var north_ores: Dictionary = NORTH
 
@@ -86,6 +88,9 @@ func _apply_site(id: String) -> void:
 	fuel_cost = int(d.get("fuel", fuel_cost))
 	south_ores = d.get("south", south_ores)
 	north_ores = d.get("north", north_ores)
+	var t = d.get("tint", [1, 1, 1])
+	tint = Color(float(t[0]), float(t[1]), float(t[2])) if t is Array and t.size() == 3 else Color.WHITE
+	rays = int(d.get("rays", 0))
 
 static func _v(a, fallback: Vector2i) -> Vector2i:
 	return Vector2i(int(a[0]), int(a[1])) if a is Array and a.size() == 2 else fallback
@@ -107,7 +112,7 @@ var trial := MoonTrial.new()   # the buggy time trial: best lap and the day's pu
 func air_cap() -> float:
 	return AIR_MAX + MoonPost.TANK_AIR * tanks
 
-static func why_not(complete: bool, money: int, minutes: float, wanted: bool) -> String:
+static func why_not(complete: bool, money: int, minutes: float, wanted: bool, fuel: int = FUEL_COST) -> String:
 	## "" = cleared for take-off.
 	if not complete:
 		return "The rocket is not finished"
@@ -115,8 +120,8 @@ static func why_not(complete: bool, money: int, minutes: float, wanted: bool) ->
 		return "Not with officers after you"
 	if minutes > LAST_TAKEOFF:
 		return "Too late to fly today (take off before 21:00)"
-	if money < FUEL_COST:
-		return "Fuel costs $%d" % FUEL_COST
+	if money < fuel:
+		return "Fuel costs $%d" % fuel
 	return ""
 
 static func cell_px(c: Vector2i) -> Vector2:
@@ -148,6 +153,11 @@ func _kept_clear(c: Vector2i) -> bool:
 
 func _init(id: String = "marius") -> void:
 	_apply_site(id)
+	_layout()
+
+func _layout() -> void:
+	rocks = {}
+	craters = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rock_seed
 	var tries := 0
@@ -158,6 +168,32 @@ func _init(id: String = "marius") -> void:
 			rocks[c] = 4 if rng.randf() < 0.3 else 0
 	for spot in [[3, 2, 0], [17, 7, 1], [36, 8, 2], [5, 17, 1], [31, 18, 0], [14, 1, 2], [26, 2, 1], [37, 24, 2], [2, 25, 1], [18, 18, 2]]:
 		craters.append({"pos": Vector2(spot[0], spot[1]) * 32.0, "frame": spot[2]})
+	craters = craters.filter(func(c): return c["pos"].x < w * 32.0 - 128 and c["pos"].y < h * 32.0 - 96)
+
+var _stash: Dictionary = {}   # site id -> {day, cells}: what was mined there today
+
+## Changes the active site (the destination menu): keeps each site's mined cells for the day.
+func switch_site(id: String) -> void:
+	if id == site_id or site_data(id).is_empty():
+		return
+	_stash[site_id] = {"day": day, "mined": mined}
+	_apply_site(id)
+	_layout()
+	ores = {}
+	var back: Dictionary = _stash.get(id, {})
+	day = int(back.get("day", -1))
+	mined = back.get("mined", {})
+
+## Sites you can choose from the pad: Tycho Ridge opens after the first trip home.
+static func sites_open(trips: int) -> Array:
+	var out := []
+	for id in site_ids():
+		if id == "marius" or trips >= 1:
+			out.append(id)
+	return out
+
+func is_home_site() -> bool:
+	return site_id == "marius"
 
 ## Lays out today's ore. A new day forgets what was mined.
 func set_day(d: int) -> void:
@@ -194,7 +230,7 @@ func _has_open_side(c: Vector2i) -> bool:
 	return false
 
 func solid(c: Vector2i) -> bool:
-	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or MoonPost.solid_cell(c) or MoonFence.solid_cell(c)
+	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or (is_home_site() and (MoonPost.solid_cell(c) or MoonFence.solid_cell(c)))
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:
@@ -241,9 +277,27 @@ func to_dict() -> Dictionary:
 	var cells := []
 	for c in mined:
 		cells.append([c.x, c.y])
-	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict(), "rover": rover.to_dict(), "fence": fence.to_dict()}
+	var other := {}
+	for id in _stash:
+		if id == site_id:
+			continue
+		var cs := []
+		for c in _stash[id]["mined"]:
+			cs.append([c.x, c.y])
+		other[id] = {"day": _stash[id]["day"], "mined": cs}
+	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict(), "rover": rover.to_dict(), "fence": fence.to_dict()}
 
 func from_dict(d: Dictionary) -> void:
+	_stash = {}
+	for id in d.get("other", {}):
+		var m := {}
+		for p in d["other"][id].get("mined", []):
+			m[Vector2i(int(p[0]), int(p[1]))] = true
+		_stash[String(id)] = {"day": int(d["other"][id].get("day", -1)), "mined": m}
+	var want := String(d.get("site", "marius"))
+	if want != site_id:
+		_apply_site(want)
+		_layout()
 	day = int(d.get("day", -1))
 	mined = {}
 	for p in d.get("mined", []):

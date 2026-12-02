@@ -299,3 +299,79 @@ func test_arrival_shake_and_dust_ring_points() -> void:
 	for p in pts:
 		check(absf(p.x) <= 50.01 and absf(p.y) <= 27.6, "ring is squashed to the top-down view")
 	check(LandingMath.ring_points(0, 10.0).is_empty())
+
+func test_switch_site_changes_layout_and_keeps_each_sites_mined_cells() -> void:
+	var m := MoonModel.new()
+	m.set_day(3)
+	var c: Vector2i = m.ores.keys()[0]
+	m.hit_ore(c, 99)
+	check(m.mined.has(c))
+	m.switch_site("tycho")
+	check_eq(m.site_id, "tycho")
+	check_eq(m.w, 52)
+	check_eq(m.fuel_cost, 220)
+	check(not m.is_home_site())
+	m.set_day(3)
+	check(not m.mined.has(c), "tycho has its own mined cells")
+	m.switch_site("marius")
+	check_eq(m.w, 44)
+	m.set_day(3)
+	check(m.mined.has(c) and not m.ores.has(c), "marius remembers today's mining")
+	m.switch_site("nowhere")
+	check_eq(m.site_id, "marius")
+
+func test_marius_post_cells_do_not_block_tycho() -> void:
+	var m := MoonModel.new()
+	var blocked := []
+	for c in [Vector2i(3, 25), Vector2i(10, 26)]:
+		blocked.append(m.solid(c))
+	m.switch_site("tycho")
+	check(not m.solid(Vector2i(3, 25)) or m.rocks.has(Vector2i(3, 25)), "no invisible post wall at tycho")
+	check(m.solid(m.lander), "the lander is solid at its own cell")
+
+func test_save_round_trip_keeps_site_and_other_sites_mined() -> void:
+	var m := MoonModel.new()
+	m.set_day(2)
+	var c: Vector2i = m.ores.keys()[0]
+	m.hit_ore(c, 99)
+	m.switch_site("tycho")
+	m.set_day(2)
+	var d := m.to_dict()
+	var n := MoonModel.new()
+	n.from_dict(JSON.parse_string(JSON.stringify(d)))
+	check_eq(n.site_id, "tycho")
+	n.switch_site("marius")
+	n.set_day(2)
+	check(n.mined.has(c), "marius mined cell survived the round trip")
+
+func test_destination_options_and_fuel() -> void:
+	check_eq(MoonModel.sites_open(0), ["marius"])
+	check_eq(MoonModel.sites_open(1).size(), 2)
+	var o := MoonDestView.options(1, 200, "marius")
+	check_eq(o.size(), 2)
+	check(o[0]["ok"] and not o[1]["ok"], "200 buys Marius fuel (150) but not Tycho (220)")
+	check_eq(MoonModel.why_not(true, 200, 600.0, false, 220), "Fuel costs $220")
+	check_eq(MoonModel.why_not(true, 300, 600.0, false, 220), "")
+
+func test_crater_floor_dust_slows_boots_smoothly() -> void:
+	var craters := [{"pos": Vector2(100, 100), "frame": 0}]
+	var mid := Vector2(164, 148)
+	check_eq(MoonWalk.crater_mult(craters, mid), MoonWalk.DUST_MIN)
+	check_eq(MoonWalk.crater_mult(craters, mid + Vector2(120, 0)), 1.0)
+	var prev := MoonWalk.DUST_MIN
+	for i in range(0, 50, 5):   # walking out from the middle never gets slower
+		var m := MoonWalk.crater_mult(craters, mid + Vector2(i, 0))
+		check(m >= prev - 0.0001, "monotonic at %d" % i)
+		prev = m
+	check_eq(MoonWalk.crater_mult([], mid), 1.0)
+
+func test_walk_top_speed_follows_ground_mult() -> void:
+	var fast := MoonWalk.new()
+	var slow := MoonWalk.new()
+	slow.ground_mult = MoonWalk.DUST_MIN
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	for i in 300:
+		a = fast.step(a, Vector2.RIGHT, DT, 90.0)
+		b = slow.step(b, Vector2.RIGHT, DT, 90.0)
+	check(b.length() < a.length() * 0.85, "%f vs %f" % [b.length(), a.length()])

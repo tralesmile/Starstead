@@ -1801,10 +1801,19 @@ func _moon_setup(mode: String) -> void:
 		m.moon_flight.t = {"go": 1.6, "coast": FlightMath.LIFT + 1.4, "descent": FlightMath.LIFT + FlightMath.COAST + 2.4, "back": FlightMath.LIFT + 1.4, "touch": FlightMath.LIFT + FlightMath.COAST + FlightMath.DESCENT + 0.3, "touchhome": FlightMath.LIFT + FlightMath.COAST + FlightMath.DESCENT + 0.3}[mode]
 		print("MOONDEMO flight ", mode)
 		return
+	if mode == "dest":   # the destination board (Tycho opens after one trip home)
+		GameState.moon.trips = 1
+		m._moon_depart()
+		print("MOONDEMO dest rows=", m.moon_dest.rows.size())
+		return
+	if mode.begins_with("tycho"):
+		m.moon.model.switch_site("tycho")
 	m.moon.enter(GameState.clock.day, m.player.position)
 	m.story_view.event("moon_land")
-	var at := MoonModel.cell_px(MoonModel.ARRIVE)
+	var at := MoonModel.cell_px(m.moon.model.arrive)
 	match mode:
+		"tychonorth":
+			at = MoonModel.cell_px(m.moon.model.claim) + Vector2(-44, 34)
 		"north", "claim":
 			at = MoonModel.cell_px(MoonModel.CLAIM) + Vector2(-44, 34)
 		"dome":

@@ -22,6 +22,20 @@ var rest := 0.0
 var bob_t := 0.0
 var landed := false          # true for the one step on which the boots touch down
 var took_off := false
+var ground_mult := 1.0       # 1.0 on firm ground; < 1 in a crater's loose dust (set by MoonView each frame)
+
+## Boots sink into the loose dust on a crater floor: 1.0 on the rim and outside, down to DUST_MIN in the middle.
+## `craters` are the model's {pos (px top-left), frame} entries (128x96 sprites); `at` is in the same space.
+const DUST_MIN := 0.78
+static func crater_mult(craters: Array, at: Vector2) -> float:
+	var best := 1.0
+	for c in craters:
+		var mid: Vector2 = (c["pos"] as Vector2) + Vector2(64, 48)
+		var d := Vector2((at.x - mid.x) / 50.0, (at.y - mid.y) / 34.0).length()   # 1.0 = the rim
+		if d < 1.0:
+			var k := smoothstep(1.0, 0.45, d)
+			best = minf(best, lerpf(1.0, DUST_MIN, k))
+	return best
 
 static func air_time(v0: float = LEAP_V, g: float = GRAVITY) -> float:
 	return 2.0 * v0 / g
@@ -64,8 +78,9 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 			out *= LAND_BRAKE
 		return out
 	rest = maxf(0.0, rest - delta)
-	var ground := PlayerMath.accelerate(v, input, delta, speed * WALK_MULT, GRIP)
-	var pace := clampf(ground.length() / maxf(speed * WALK_MULT, 1.0), 0.0, 1.0)
+	var top := speed * WALK_MULT * ground_mult
+	var ground := PlayerMath.accelerate(v, input, delta, top, GRIP)
+	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
 	if pace > 0.2:
 		bob_t = fposmod(bob_t + delta * BOB_RATE * pace, 1.0)
 	else:

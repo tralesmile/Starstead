@@ -6,6 +6,7 @@ extends CanvasLayer
 signal arrived(home: bool)
 signal sound(name: String, gain: float, pitch: float)
 
+var place := "Crater Marius"   # the site named in the caption
 var running := false
 var homeward := false
 var t := 0.0
@@ -149,7 +150,7 @@ func _draw_all() -> void:
 		var foot := Vector2(mid, ground + 4.0 - smoothstep(0.1, 0.75, f) * (ground * 0.38))
 		_blast(Vector2(mid, ground + up * 170.0), clampf(f * 4.0, 0.0, 1.0) * (1.0 - up), from_earth)
 		_rocket(foot + Vector2(sin(t * 60.0) * 1.2 * (1.0 - up), 0), 1.0, 0.0, clampf(f * 3.0, 0.0, 1.0))
-		caption = "Hold on to something." if from_earth else "Leaving Crater Marius."
+		caption = "Hold on to something." if from_earth else "Leaving %s." % place
 	elif p == "coast":
 		_stars(size, Vector2(-f * 70.0, f * 26.0))
 		var behind := Vector2(size.x * 0.16, size.y * 0.76)
