@@ -32,6 +32,64 @@ const ORES := {
 const SOUTH := {"regolith": 9, "ice": 1}
 const NORTH := {"regolith": 2, "ice": 5, "ilmenite": 5}
 
+## Site layout, read from data/moon_sites.json (defaults = Crater Marius, whose constants stay for old callers).
+var site_id := "marius"
+var w := W
+var h := H
+var rift_y := RIFT_Y
+var lander := LANDER
+var arrive := ARRIVE
+var dome := DOME
+var dome_door := DOME_DOOR
+var claim := CLAIM
+var rock_count := 46
+var rock_seed := 1969
+var ore_seed := 7919
+var fuel_cost := FUEL_COST
+var site_name := "Crater Marius"
+var south_ores: Dictionary = SOUTH
+var north_ores: Dictionary = NORTH
+
+static func site_data(id: String) -> Dictionary:
+	var f := FileAccess.open("res://data/moon_sites.json", FileAccess.READ)
+	if f == null:
+		return {}
+	var all = JSON.parse_string(f.get_as_text())
+	if typeof(all) != TYPE_DICTIONARY:
+		return {}
+	return all.get("sites", {}).get(id, {})
+
+static func site_ids() -> Array:
+	var f := FileAccess.open("res://data/moon_sites.json", FileAccess.READ)
+	var all = JSON.parse_string(f.get_as_text()) if f != null else null
+	return all.get("sites", {}).keys() if typeof(all) == TYPE_DICTIONARY else ["marius"]
+
+func _apply_site(id: String) -> void:
+	var d := site_data(id)
+	if d.is_empty():
+		return
+	site_id = id
+	site_name = String(d.get("name", site_name))
+	w = int(d.get("w", w))
+	h = int(d.get("h", h))
+	rift_y = int(d.get("rift_y", rift_y))
+	lander = _v(d.get("lander"), lander)
+	arrive = _v(d.get("arrive"), arrive)
+	dome_door = _v(d.get("dome_door"), dome_door)
+	claim = _v(d.get("claim"), claim)
+	var r: Array = d.get("dome", [])
+	if r.size() == 4:
+		dome = Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+	rock_count = int(d.get("rocks", rock_count))
+	rock_seed = int(d.get("seed", rock_seed))
+	ore_seed = int(d.get("ore_seed", ore_seed))
+	fuel_cost = int(d.get("fuel", fuel_cost))
+	south_ores = d.get("south", south_ores)
+	north_ores = d.get("north", north_ores)
+
+static func _v(a, fallback: Vector2i) -> Vector2i:
+	return Vector2i(int(a[0]), int(a[1])) if a is Array and a.size() == 2 else fallback
+
 var rocks: Dictionary = {}     # cell -> frame (0 boulder, 4 spire): solid, never mined
 var craters: Array = []        # [{pos: px top-left, frame}]
 var ores: Dictionary = {}      # cell -> {kind, hp}
@@ -67,28 +125,35 @@ static func cell_px(c: Vector2i) -> Vector2:
 static func in_bounds(c: Vector2i) -> bool:
 	return c.x >= 1 and c.y >= 1 and c.x < W - 1 and c.y < H - 1
 
+func bounds(c: Vector2i) -> bool:
+	return c.x >= 1 and c.y >= 1 and c.x < w - 1 and c.y < h - 1
+
+func rift(c: Vector2i) -> bool:
+	return c.y == rift_y
+
 static func is_rift(c: Vector2i) -> bool:
 	return c.y == RIFT_Y
 
-static func _kept_clear(c: Vector2i) -> bool:
+func _kept_clear(c: Vector2i) -> bool:
 	## The landing ground, the dome apron, both lips of the rift and the claim spot stay open.
-	if Rect2i(LANDER - Vector2i(3, 4), Vector2i(7, 8)).has_point(c):
+	if Rect2i(lander - Vector2i(3, 4), Vector2i(7, 8)).has_point(c):
 		return true
 	if Rect2i(3, 25, 18, 4).has_point(c):   # greenhouse beds and the counter
 		return true
-	if DOME.grow(2).has_point(c) or MoonTrial.near_gate_cell(c):
+	if dome.grow(2).has_point(c) or MoonTrial.near_gate_cell(c):
 		return true
-	if absi(c.y - RIFT_Y) <= 2:
+	if absi(c.y - rift_y) <= 2:
 		return true
-	return Rect2i(CLAIM - Vector2i(2, 2), Vector2i(5, 5)).has_point(c)
+	return Rect2i(claim - Vector2i(2, 2), Vector2i(5, 5)).has_point(c)
 
-func _init() -> void:
+func _init(id: String = "marius") -> void:
+	_apply_site(id)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1969
+	rng.seed = rock_seed
 	var tries := 0
-	while rocks.size() < 46 and tries < 600:
+	while rocks.size() < rock_count and tries < 600:
 		tries += 1
-		var c := Vector2i(rng.randi_range(1, W - 2), rng.randi_range(1, H - 2))
+		var c := Vector2i(rng.randi_range(1, w - 2), rng.randi_range(1, h - 2))
 		if not _kept_clear(c) and not rocks.has(c):
 			rocks[c] = 4 if rng.randf() < 0.3 else 0
 	for spot in [[3, 2, 0], [17, 7, 1], [36, 8, 2], [5, 17, 1], [31, 18, 0], [14, 1, 2], [26, 2, 1], [37, 24, 2], [2, 25, 1], [18, 18, 2]]:
@@ -103,16 +168,16 @@ func set_day(d: int) -> void:
 		day = d
 	ores = {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7919 * d + 31
-	for band in [[SOUTH, RIFT_Y + 2, H - 2], [NORTH, 2, RIFT_Y - 2]]:
+	rng.seed = ore_seed * d + 31
+	for band in [[south_ores, rift_y + 2, h - 2], [north_ores, 2, rift_y - 2]]:
 		var want: Dictionary = band[0]
 		for kind in want:
 			var placed := 0
 			var tries := 0
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
-				var c := Vector2i(rng.randi_range(2, W - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or DOME.grow(2).has_point(c) or c == CLAIM or MoonPost.solid_cell(c) or MoonFence.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(band[1], band[2]))
+				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or dome.grow(2).has_point(c) or c == claim or MoonPost.solid_cell(c) or MoonFence.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -124,12 +189,12 @@ func set_day(d: int) -> void:
 func _has_open_side(c: Vector2i) -> bool:
 	for dir in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
 		var n: Vector2i = c + dir
-		if in_bounds(n) and not rocks.has(n) and not is_rift(n):
+		if bounds(n) and not rocks.has(n) and not rift(n):
 			return true
 	return false
 
 func solid(c: Vector2i) -> bool:
-	return not in_bounds(c) or rocks.has(c) or ores.has(c) or DOME.has_point(c) or c == LANDER or MoonPost.solid_cell(c) or MoonFence.solid_cell(c)
+	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or MoonPost.solid_cell(c) or MoonFence.solid_cell(c)
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:
@@ -156,9 +221,9 @@ func hit_ore(c: Vector2i, power: int) -> Dictionary:
 	mined[c] = true
 	return {"id": spec["item"], "n": int(spec["n"]), "kind": o["kind"]}
 
-static func near_air(at: Vector2) -> bool:
+func near_air(at: Vector2) -> bool:
 	## `at` is relative to the site's top-left corner.
-	return at.distance_to(cell_px(LANDER) + Vector2(0, 24)) <= REFILL_R or at.distance_to(cell_px(DOME_DOOR)) <= REFILL_R
+	return at.distance_to(cell_px(lander) + Vector2(0, 24)) <= REFILL_R or at.distance_to(cell_px(dome_door)) <= REFILL_R
 
 ## Suit air for one frame. Returns "" , "low" (just crossed the warning line) or "out".
 func breathe(delta: float, at: Vector2, sprinting: bool) -> String:

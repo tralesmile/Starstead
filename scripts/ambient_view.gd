@@ -41,6 +41,31 @@ func puff(at: Vector2, amount: int = 3, spread: float = 60.0, tint: Color = Colo
 	add_child(p)
 	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
 
+## A slow billow of dust thrown outward along `dir` (landing exhaust): bigger, slower to fade than puff().
+func billow(at: Vector2, dir: Vector2, amount: int = 4, tint: Color = Color(0.82, 0.78, 0.7, 0.6)) -> void:
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.emitting = true
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = amount
+	p.lifetime = 0.9
+	p.direction = dir
+	p.spread = 22.0
+	p.initial_velocity_min = 26.0
+	p.initial_velocity_max = 52.0
+	p.damping_min = 30.0
+	p.damping_max = 45.0
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 6.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.75))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = ramp
+	p.color = tint
+	add_child(p)
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
+
 func _process(d: float) -> void:
 	t += d
 	queue_redraw()

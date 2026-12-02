@@ -19,6 +19,8 @@ func on_ready() -> void:
 			_ship_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "window")
 		if a.begins_with("--customs-demo"):
 			_customs_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "ask")
+		if a.begins_with("--landing-demo"):
+			_landing_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "earth")
 		if a.begins_with("--moon-demo"):
 			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
 		if a.begins_with("--finale-demo"):
@@ -1931,3 +1933,14 @@ func _customs_setup(mode: String) -> void:
 			s += 1
 		m.customs.seed_n = s
 		m.customs.choose(1)
+
+
+## Touchdown QA: --landing-demo=earth|moon runs the arrival handler (dust ring on the pad or at the lander, camera shake).
+func _landing_setup(mode: String) -> void:
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			GameState.story.done[str(st["id"])] = true
+	GameState.ship.from_dict({"installed": 5})
+	m.player.position = ShipModel.base_px() + Vector2(90, 30)
+	await m.get_tree().create_timer(0.4).timeout
+	m._moon_arrived(mode == "earth")

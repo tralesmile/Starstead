@@ -128,6 +128,60 @@ func _reach(m: MoonModel, from: Vector2i) -> Dictionary:
 				open.append(n)
 	return seen
 
+func _reach_site(m: MoonModel) -> Dictionary:
+	var seen := {m.arrive: true}
+	var open: Array = [m.arrive]
+	while not open.is_empty():
+		var c: Vector2i = open.pop_back()
+		for dir in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+			var n: Vector2i = c + dir
+			if m.rift(n):
+				if dir.y == 0:
+					continue
+				n += dir
+			if not seen.has(n) and not m.solid(n):
+				seen[n] = true
+				open.append(n)
+	return seen
+
+func test_sites_are_read_from_data() -> void:
+	check(MoonModel.site_ids().has("marius") and MoonModel.site_ids().has("tycho"))
+	var a := MoonModel.new()
+	check_eq(a.w, MoonModel.W)
+	check_eq(a.lander, MoonModel.LANDER)
+	check_eq(a.fuel_cost, MoonModel.FUEL_COST)
+	var t := MoonModel.new("tycho")
+	check_eq(t.site_name, "Tycho Ridge")
+	check(t.w > a.w and t.h > a.h and t.fuel_cost > a.fuel_cost, "Tycho is bigger and dearer")
+	check(not t.bounds(Vector2i(t.w - 1, 5)) and t.bounds(Vector2i(a.w + 2, 5)), "bounds follow the site")
+	check(MoonModel.new("nowhere").site_id == "marius", "unknown site falls back")
+
+func test_tycho_is_playable() -> void:
+	var t := MoonModel.new("tycho")
+	for d in [1, 5, 40]:
+		t.set_day(d)
+		var seen := _reach_site(t)
+		check(seen.has(t.claim), "day %d: claim reachable" % d)
+		var got := 0
+		for c in t.ores:
+			for dir in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+				if seen.has(c + dir):
+					got += 1
+					break
+		check(got >= t.ores.size() - 2, "day %d: %d of %d ores reachable" % [d, got, t.ores.size()])
+		check(not t.ores.is_empty())
+		for c in t.ores:
+			if t.ores[c]["kind"] == "ilmenite":
+				check(c.y < t.rift_y, "best ore beyond the rift")
+	var ilm := 0
+	for c in t.ores:
+		if t.ores[c]["kind"] == "ilmenite":
+			ilm += 1
+	check(ilm >= 6, "Tycho is the richer ilmenite site: %d" % ilm)
+	check(not t.solid(t.arrive), "arrival cell is free")
+	check(t.near_air(MoonModel.cell_px(t.lander) + Vector2(0, 24)), "air at the Tycho lander")
+	check(t.rocks.keys() != MoonModel.new().rocks.keys(), "own rock layout")
+
 func test_the_rift_splits_the_basin() -> void:
 	var m := MoonModel.new()
 	m.set_day(2)
@@ -233,3 +287,15 @@ func test_landing_legs_squat_then_rebound_and_settle() -> void:
 	check(LandingMath.dust_ring(1.0, true)["alpha"] > LandingMath.dust_ring(1.0, false)["alpha"], "dust hangs longer in vacuum")
 	check(LandingMath.dust_ring(2.0, true)["radius"] > LandingMath.dust_ring(2.0, false)["radius"], "and reaches further")
 	check(LandingMath.dust_ring(0.0, false)["radius"] == 0.0)
+
+func test_arrival_shake_and_dust_ring_points() -> void:
+	var e := LandingMath.arrival_shake(false)
+	var mo := LandingMath.arrival_shake(true)
+	check(float(e["amp"]) > float(mo["amp"]), "Earth thumps harder than the Moon")
+	check(float(mo["secs"]) > float(e["secs"]), "the Moon's is slower")
+	check(float(LandingMath.arrival_shake(false, true)["amp"]) < float(e["amp"]), "a skipped flight is gentler")
+	var pts := LandingMath.ring_points(12, 50.0)
+	check_eq(pts.size(), 12)
+	for p in pts:
+		check(absf(p.x) <= 50.01 and absf(p.y) <= 27.6, "ring is squashed to the top-down view")
+	check(LandingMath.ring_points(0, 10.0).is_empty())

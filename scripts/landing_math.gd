@@ -28,3 +28,15 @@ static func dust_ring(dt: float, moon: bool) -> Dictionary:
 	if moon:
 		return {"radius": 190.0 * (1.0 - exp(-3.2 * d)), "alpha": exp(-1.2 * d)}
 	return {"radius": 130.0 * (1.0 - exp(-5.0 * d)), "alpha": exp(-1.8 * d)}
+
+## Camera shake once the walkabout resumes after a landing: {amp, secs}. Earth is a firm thump; the Moon a slow, soft one.
+static func arrival_shake(moon: bool, fast: bool = false) -> Dictionary:
+	return {"amp": (1.1 if moon else 2.2) * (0.5 if fast else 1.0), "secs": 0.32 if moon else 0.2}
+
+## `n` points evenly round a ring of `radius`, squashed to the top-down view (y by 0.55) for the dust thrown at touchdown.
+static func ring_points(n: int, radius: float) -> Array:
+	var pts := []
+	for i in n:
+		var a := TAU * float(i) / float(maxi(n, 1))
+		pts.append(Vector2(cos(a) * radius, sin(a) * radius * 0.55))
+	return pts

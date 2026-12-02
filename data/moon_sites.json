@@ -1,0 +1,87 @@
+{
+ "default": "marius",
+ "sites": {
+  "marius": {
+   "name": "Crater Marius",
+   "w": 44,
+   "h": 30,
+   "rift_y": 14,
+   "lander": [
+    24,
+    24
+   ],
+   "arrive": [
+    24,
+    26
+   ],
+   "dome": [
+    11,
+    21,
+    6,
+    3
+   ],
+   "dome_door": [
+    14,
+    24
+   ],
+   "claim": [
+    33,
+    5
+   ],
+   "seed": 1969,
+   "ore_seed": 7919,
+   "rocks": 46,
+   "fuel": 150,
+   "south": {
+    "regolith": 9,
+    "ice": 1
+   },
+   "north": {
+    "regolith": 2,
+    "ice": 5,
+    "ilmenite": 5
+   }
+  },
+  "tycho": {
+   "name": "Tycho Ridge",
+   "w": 52,
+   "h": 34,
+   "rift_y": 16,
+   "lander": [
+    26,
+    28
+   ],
+   "arrive": [
+    26,
+    30
+   ],
+   "dome": [
+    13,
+    25,
+    6,
+    3
+   ],
+   "dome_door": [
+    16,
+    28
+   ],
+   "claim": [
+    40,
+    5
+   ],
+   "seed": 1994,
+   "ore_seed": 6151,
+   "rocks": 64,
+   "fuel": 220,
+   "south": {
+    "regolith": 8,
+    "ice": 2
+   },
+   "north": {
+    "regolith": 1,
+    "ice": 4,
+    "ilmenite": 9
+   }
+  }
+ }
+}

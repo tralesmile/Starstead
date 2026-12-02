@@ -781,6 +781,14 @@ func _moon_arrived(home: bool) -> void:
 	else:
 		moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))
 		story_view.event("moon_land")
+		var ring := LandingMath.ring_points(14, 40.0)
+		for p in ring:
+			moon.kick(player.position + p, 2, p.normalized(), 34.0)   # vacuum throws the dust far and low
+	if home:
+		for p in LandingMath.ring_points(10, 56.0):
+			ambient.billow(ShipModel.base_px() + Vector2(0, 40) + p * 0.3, p.normalized(), 4)   # the exhaust blows a ring of dust across the pad
+	var sh := LandingMath.arrival_shake(not home)
+	player.shake(float(sh["amp"]), float(sh["secs"]))
 	player.set_physics_process(true)
 	_goal_t = 0.0
 

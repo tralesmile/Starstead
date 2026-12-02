@@ -358,7 +358,7 @@ func _process(delta: float) -> void:
 				message.emit("Suit air low: get to the dome or the lander")
 			"out":
 				_rescue()
-		if model.air <= MoonModel.AIR_LOW and not MoonModel.near_air(local()):
+		if model.air <= MoonModel.AIR_LOW and not model.near_air(local()):
 			_beep -= delta
 			if _beep <= 0.0:
 				_beep = 1.6
@@ -447,7 +447,7 @@ func prompt() -> String:
 	var pp := post_view.prompt()
 	if pp != "":
 		return pp
-	if MoonModel.near_air(local()):
+	if model.near_air(local()):
 		return "Suit refilling    Space: Leap    {use_tool}: Mine (pickaxe)"
 	return "Space: Leap    {use_tool}: Mine (pickaxe)"
 
