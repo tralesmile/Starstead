@@ -63,6 +63,7 @@ var ship_site: ShipSite
 var ship_view: ShipView
 var moon: MoonView
 var moon_flight: MoonFlightView
+var customs: CustomsView
 var gift_view: GiftView
 var doorstep: DoorVisitView
 var street_props: StreetPropsView
@@ -453,6 +454,12 @@ func _ready() -> void:
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)
 	add_child(moon_flight)
+	customs = CustomsView.new()
+	customs.settled.connect(_customs_settled)
+	customs.closed.connect(func():
+		player.set_physics_process(true)
+		ship_site.raise_barrier())
+	add_child(customs)
 	journal_view = JournalView.new()
 	journal_view.closed.connect(func(): player.set_physics_process(true))
 	add_child(journal_view)
@@ -719,7 +726,7 @@ func _overlay_open() -> bool:
 	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
-	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or perk_view.visible or (welcome != null and welcome.active)
+	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
@@ -764,11 +771,22 @@ func _moon_arrived(home: bool) -> void:
 		moon.leave_site()
 		GameState.moon.trips += 1
 		story_view.event("moon_home")
+		if customs.begin(GameState.bag, GameState.clock.day):
+			player.set_physics_process(false)
 	else:
 		moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))
 		story_view.event("moon_land")
 	player.set_physics_process(true)
 	_goal_t = 0.0
+
+func _customs_settled(r: Dictionary) -> void:
+	GameState.money -= int(r["pay"])
+	for id in r["seize"]:
+		GameState.bag.remove(String(id), int(r["seize"][id]))
+	GameState.rep_street += int(r["rep"])
+	if float(r["heat"]) > 0.0:
+		police.add_heat(float(r["heat"]))
+	sfx_director.play("coin" if r["seize"].is_empty() else "error", 0.6, 1.0)
 
 func _on_moon_ore(id: String, n: int, pos: Vector2) -> void:
 	var rock: bool = id in MoonPost.MOON_GOODS   # greenhouse harvests come through here too
@@ -1118,7 +1136,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_P and not car.driving and not shop.visible and not dealer.visible and not auction.visible and not dialogue.visible and fishing.state == Fishing.State.IDLE and _open_pending_perk():
 		get_viewport().set_input_as_handled()
 		return
-	if finale.handle(e) or ship_site.handle(e) or moon_flight.handle(e):   # a scene takes every press; {interact} or Esc skips it
+	if finale.handle(e) or ship_site.handle(e) or moon_flight.handle(e) or customs.handle(e):   # a scene takes every press; {interact} or Esc skips it
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseMotion:

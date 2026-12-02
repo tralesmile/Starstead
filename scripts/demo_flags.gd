@@ -17,6 +17,8 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ship-demo"):
 			_ship_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "window")
+		if a.begins_with("--customs-demo"):
+			_customs_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "ask")
 		if a.begins_with("--moon-demo"):
 			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
 		if a.begins_with("--finale-demo"):
@@ -1787,10 +1789,10 @@ func _moon_setup(mode: String) -> void:
 	GameState.money = 5000
 	GameState.bag.add("pickaxe_iron", 1)
 	m.player.position = ShipModel.base_px() + Vector2(0, 52)
-	if mode in ["go", "coast", "descent", "back"]:
+	if mode in ["go", "coast", "descent", "back", "touch", "touchhome"]:
 		m._finale_scene(true)
-		m.moon_flight.start(mode == "back")
-		m.moon_flight.t = {"go": 1.6, "coast": FlightMath.LIFT + 1.4, "descent": FlightMath.LIFT + FlightMath.COAST + 2.4, "back": FlightMath.LIFT + 1.4}[mode]
+		m.moon_flight.start(mode in ["back", "touchhome"])
+		m.moon_flight.t = {"go": 1.6, "coast": FlightMath.LIFT + 1.4, "descent": FlightMath.LIFT + FlightMath.COAST + 2.4, "back": FlightMath.LIFT + 1.4, "touch": FlightMath.LIFT + FlightMath.COAST + FlightMath.DESCENT + 0.3, "touchhome": FlightMath.LIFT + FlightMath.COAST + FlightMath.DESCENT + 0.3}[mode]
 		print("MOONDEMO flight ", mode)
 		return
 	m.moon.enter(GameState.clock.day, m.player.position)
@@ -1887,3 +1889,30 @@ func _finale_setup(mode: String) -> void:
 				print("FINALEDEMO ", mode, " step=", m.finale.step_id())
 				return
 			GameState.story.done[str(st["id"])] = true
+
+
+## Customs QA: --customs-demo=ask|done|seized|booth stands you at the pad with taxable moon goods; ask opens the desk,
+## done declares, seized slips through with a seed that is searched, booth just shows the checkpoint with its arm up.
+func _customs_setup(mode: String) -> void:
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			GameState.story.done[str(st["id"])] = true
+	GameState.ship.from_dict({"installed": 5})
+	GameState.moon.trips = 1
+	GameState.money = 800
+	GameState.bag.add("ilmenite", 3)
+	GameState.bag.add("lunar_ice", 4)
+	GameState.bag.add("moon_regolith", 2)
+	m.player.position = ShipModel.base_px() + Vector2(80, 36)
+	if mode == "booth":
+		m.ship_site.raise_barrier()
+		return
+	m.customs.begin(GameState.bag, GameState.clock.day)
+	if mode == "done":
+		m.customs.choose(0)
+	elif mode == "seized":
+		var s := 0
+		while not CustomsModel.searched(m.customs.prices, m.customs.goods, GameState.rep_street, GameState.clock.day, s):
+			s += 1
+		m.customs.seed_n = s
+		m.customs.choose(1)

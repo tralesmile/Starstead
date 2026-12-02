@@ -103,6 +103,21 @@ func _blast(at: Vector2, k: float, earth: bool) -> void:
 		else:
 			_canvas.draw_rect(Rect2(p.round(), Vector2(3, 2)), Color(0.82, 0.83, 0.87, k * (1.0 - spread)))
 
+## The ring of dust thrown out when the legs touch: soft grey puffs on Earth, flat grit that flies further on the Moon.
+func _touch_dust(at: Vector2, dt: float, earth: bool) -> void:
+	var ring := LandingMath.dust_ring(dt, not earth)
+	var r: float = ring["radius"]
+	var a: float = ring["alpha"]
+	for i in 16:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var share := 0.45 + 0.55 * fposmod(i * 0.618, 1.0)
+		var x := side * r * share
+		if earth:
+			var puff := 5.0 + 9.0 * share * (1.0 - a * 0.4)
+			_canvas.draw_circle((at + Vector2(x, -puff * 0.5 - (i % 3) * 3.0)).round(), puff, Color(0.72, 0.69, 0.66, a * 0.8))
+		else:
+			_canvas.draw_rect(Rect2((at + Vector2(x, -2.0 - (i % 4) * 2.0 * (1.0 - a))).round(), Vector2(4, 2)), Color(0.84, 0.85, 0.89, a))
+
 func _surface(size: Vector2, top: float, earth: bool) -> void:
 	if top >= size.y:
 		return
@@ -150,8 +165,10 @@ func _draw_all() -> void:
 		_rocket(along, 0.42, lean, 0.35 if fmod(t, 0.9) < 0.5 else 0.0)
 		caption = "Grandmother's course, drawn in pencil." if from_earth else "Home gets bigger."
 	else:
-		var height := FlightMath.descent_height(f)
+		var settling := p == "settle"
+		var height := 0.0 if settling else FlightMath.descent_height(f)
 		var to_earth := homeward
+		var dt := f * FlightMath.SETTLE if settling else 0.0
 		if to_earth:
 			_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.33, 0.58, 1.0 - height))
 		_stars(size, Vector2(0, -height * 90.0))
@@ -160,8 +177,11 @@ func _draw_all() -> void:
 		_surface(size, ground + height * 260.0, to_earth)
 		var foot := Vector2(mid, ground + 4.0 - height * ground * 0.45)
 		_blast(Vector2(mid, ground + height * 260.0), clampf((0.45 - height) * 4.0, 0.0, 1.0), to_earth)
-		_rocket(foot, 1.0, 0.0, clampf(0.45 + height, 0.0, 1.0) if f < 0.96 else 0.0)
-		caption = ("Down. She holds." if to_earth else "Contact. Nobody has stood here before.") if f > 0.8 else "Easy... easy..."
+		if settling:   # engines cut: the legs squat under the weight and the dust ring rolls out
+			foot.y += LandingMath.settle(dt, not to_earth)
+			_touch_dust(Vector2(mid, ground + 6.0), dt, to_earth)
+		_rocket(foot, 1.0, 0.0, clampf(0.45 + height, 0.0, 1.0) if f < 0.96 and not settling else 0.0)
+		caption = ("Down. She holds." if to_earth else "Contact. Nobody has stood here before.") if f > 0.8 or settling else "Easy... easy..."
 	_canvas.draw_rect(Rect2(0, 0, size.x, 24), Color(0.02, 0.02, 0.04))
 	_canvas.draw_rect(Rect2(0, size.y - 26, size.x, 26), Color(0.02, 0.02, 0.04))
 	var font := ThemeDB.fallback_font

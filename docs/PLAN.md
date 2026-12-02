@@ -254,9 +254,15 @@ Houses, buildings, graphics (5, 10)
 
 ## Phase 4: Beyond Earth (month 16+)
 - [ ] Rocket building (run 62: built on the home pad; the flight is next); Moon (low gravity, domes/oxygen, greenhouse farming, lunar mining, buggy racing, Act 3)
-- [ ] Interplanetary trade and smuggling (CLAIMED 2026-12-02)
+- [ ] Interplanetary trade and smuggling [x] run 67: Vance customs desk at the home pad after every Moon flight (CustomsModel/CustomsView: 3 common moon goods pass free, the rest and licensed ilmenite are taxed 10/15/40%; declare and pay, or slip through at a risk that rises with the goods' value and falls with street rep; a search seizes the goods, fines half their value and adds 30 heat), a customs booth with a barrier arm on the pad, and Port Halden's board pays +30% for moon goods (orders include lunar ice and ilmenite). [ ] next: a Moon-side board with Earth export orders, a black-market fence for ilmenite, a second planet's own customs
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
+
+## Run 67 queue
+- [x] Run 67 Phase 4 slice 6: interplanetary trade and customs (see Phase 4 item above; tests/test_customs.gd, 7 tests; 4 check screens).
+- [x] Run 67 graphics: customs booth with a lifting barrier arm and CLEARED/SEIZED stamps (tools/gen_customs.py, subagent) and a touchdown dust ring on the flight screens (soft puffs on Earth, flat far-flying grit on the Moon). [ ] next: dust ring on the real pad when you land, booth beacon lamp glow at night
+- [x] Run 67 physics/feel: landing legs squat and rebound at touchdown, floatier on the Moon (LandingMath.settle damped spring, FlightMath.SETTLE phase; tested). [ ] next: camera shake on touchdown, rover wheels settling after a hop
+- [ ] Moon-side price board with Earth export orders (needs a second market tagged world moon and a prop in MoonView); black-market fence that buys ilmenite with no questions; customs for the next planet.
 
 ## Run 64 queue
 - [x] Run 64 Phase 4 slice 3: Moon trading post at Crater Marius: six glass greenhouse beds (plant any seed, water with lunar ice, 25% quicker, +1 harvest), a counter paying +50% for crops/eggs/milk/wool/cheese/jam (glut -6% per unit after 6/day) and base for moon rock, an oxygen-tank rack ($240, 2 max, +50 suit air each); saved (MoonPost/MoonPostView, tested). [ ] next: buildable extra domes, buggy racing, a second Moon site, second planet
@@ -388,6 +394,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 44 physics/feel: footfalls splash in puddles; cars throw spray, drag in water and aquaplane above 130 px/s (PuddleMath, tested). [ ] next: hands-on check of the aquaplane strength
 
 ## Backlog (ideas found by research; promote into phases)
+
+## Backlog additions (2026-12-02 run 67, research; search returned titles/links only)
+- Smuggling and customs in space games: https://fractalsoftworks.com/2014/08/25/trade-smuggling (Starsector: contraband is legal somewhere and scanned elsewhere), https://www.gosunoob.com/starfield/smuggling-cargo-system/ , https://charlieintel.com/starfield/starfield-players-call-for-changes-to-terrible-smuggling-mechanic-273424 (players call a scan-or-nothing smuggling system dull: give the player a real choice and cost). Applied: declare-or-gamble customs with odds shown. Ideas (ours): shielded crates that cut the search odds, a bribe row, inspectors who remember you.
 
 ## Backlog additions (2026-12-01 run 61, research)
 - Regional supply and demand: prices that differ by town and move with what you sell make hauling a choice. Titles/links only: https://gamerant.com/stardew-valley-economy-cost-goods-market-supply-demand/ , https://www.moddb.com/features/price-elasticity , https://wiki.hoodedhorse.com/Manor_Lords/Trade . Weakest vs Starbound/Stardew for our interplanetary hook: every place paid the same (fixed first slice: price boards). Next: a glut that follows each board, off-world markets.

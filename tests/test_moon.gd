@@ -205,7 +205,8 @@ func test_a_days_haul_pays_for_the_fuel_without_breaking_the_economy() -> void:
 func test_flight_timing() -> void:
 	check_eq(FlightMath.phase(0.0), "lift")
 	check_eq(FlightMath.phase(FlightMath.LIFT + 0.1), "coast")
-	check_eq(FlightMath.phase(FlightMath.LENGTH - 0.1), "descent")
+	check_eq(FlightMath.phase(FlightMath.LENGTH - FlightMath.SETTLE - 0.1), "descent")
+	check_eq(FlightMath.phase(FlightMath.LENGTH - 0.1), "settle")
 	check_eq(FlightMath.phase(FlightMath.LENGTH), "done")
 	check_eq(FlightMath.climb(1.0), 1.0)
 	check_eq(FlightMath.descent_height(1.0), 0.0)
@@ -213,3 +214,22 @@ func test_flight_timing() -> void:
 	check(rate < 0.2, "touches down softly")
 	check(FlightMath.radius_behind(1.0) < FlightMath.radius_behind(0.0))
 	check(FlightMath.radius_ahead(1.0) > FlightMath.radius_ahead(0.0))
+
+
+func test_landing_legs_squat_then_rebound_and_settle() -> void:
+	for moon in [false, true]:
+		check_eq(LandingMath.settle(0.0, moon), 0.0)
+		var peak := 0.0
+		var low := 0.0
+		for i in 120:
+			var y := LandingMath.settle(i * 0.01, moon)
+			peak = maxf(peak, y)
+			low = minf(low, y)
+		check(peak > 2.0 and peak < 9.0, "squats a few px (moon=%s, %.1f)" % [moon, peak])
+		check(low < 0.0, "rebounds above rest")
+		check(absf(LandingMath.settle(FlightMath.SETTLE * 3.0, moon)) < 0.4, "at rest after a few seconds")
+	var e := LandingMath.dust_ring(0.5, false)
+	var m := LandingMath.dust_ring(0.5, true)
+	check(LandingMath.dust_ring(1.0, true)["alpha"] > LandingMath.dust_ring(1.0, false)["alpha"], "dust hangs longer in vacuum")
+	check(LandingMath.dust_ring(2.0, true)["radius"] > LandingMath.dust_ring(2.0, false)["radius"], "and reaches further")
+	check(LandingMath.dust_ring(0.0, false)["radius"] == 0.0)

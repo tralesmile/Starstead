@@ -38,6 +38,10 @@ var _cable: Node2D
 var _bodies: Array[CollisionShape2D] = []
 var _ui: Control
 var _lamps: Array[PointLight2D] = []
+var _booth: Sprite2D
+var _barrier := 0.0   # seconds the customs arm stays up after you are waved through
+var _booth_body: CollisionShape2D
+const BOOTH_FOOT := Vector2(1436.0, 632.0)
 
 func setup(p: Player) -> ShipSite:
 	player = p
@@ -91,6 +95,19 @@ func setup(p: Player) -> ShipSite:
 		body.add_child(cs)
 		_root.add_child(body)
 		_bodies.append(cs)
+	_booth = _sprite("customs_booth", BOOTH_FOOT - Vector2(32, 60))   # the Vance customs checkpoint: built once you have flown
+	_booth.region_enabled = true
+	_booth.region_rect = Rect2(0, 0, 64, 64)
+	_booth.z_index = 0
+	add_child(_booth)
+	var bb := StaticBody2D.new()
+	bb.position = BOOTH_FOOT + Vector2(-8, -8)
+	_booth_body = CollisionShape2D.new()
+	var brs := RectangleShape2D.new()
+	brs.size = Vector2(34, 14)
+	_booth_body.shape = brs
+	bb.add_child(_booth_body)
+	add_child(bb)
 	var layer := CanvasLayer.new()
 	layer.layer = 12
 	_ui = Control.new()
@@ -138,6 +155,10 @@ func refresh() -> void:
 			cs.set_deferred("disabled", not on)
 	if not on:
 		return
+	var flown: bool = GameState.moon.trips > 0
+	_booth.visible = flown
+	_booth_body.set_deferred("disabled", not flown)
+	_booth.region_rect.position.x = 64.0 if _barrier > 0.0 else 0.0
 	var s: ShipModel = GameState.ship
 	_lamps[1].enabled = s.complete()
 	_rocket.region_rect = Rect2(64.0 * s.installed, 0, 64, 160)
@@ -242,6 +263,7 @@ func _draw_cable() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_barrier = maxf(0.0, _barrier - delta)
 	refresh()
 	if not running:
 		return
@@ -274,3 +296,7 @@ func _draw_ui() -> void:
 	var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	_ui.draw_rect(Rect2((size.x - w) * 0.5 - 8, size.y - 30, w + 16, 19), Color(0.16, 0.1, 0.05, 0.85))
 	_ui.draw_string(font, Vector2((size.x - w) * 0.5, size.y - 17), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.92, 0.7))
+
+## The customs arm swings up for a few seconds once you are through.
+func raise_barrier() -> void:
+	_barrier = 6.0

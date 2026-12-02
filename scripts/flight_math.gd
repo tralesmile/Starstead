@@ -6,7 +6,8 @@ extends RefCounted
 const LIFT := 3.4
 const COAST := 3.6
 const DESCENT := 3.6
-const LENGTH := LIFT + COAST + DESCENT
+const SETTLE := 1.1         # the legs take the weight, the dust ring rolls out
+const LENGTH := LIFT + COAST + DESCENT + SETTLE
 const TOUCH := 1.5          # px/s at touchdown
 
 static func phase(t: float) -> String:
@@ -14,7 +15,9 @@ static func phase(t: float) -> String:
 		return "lift"
 	if t < LIFT + COAST:
 		return "coast"
-	return "descent" if t < LENGTH else "done"
+	if t < LIFT + COAST + DESCENT:
+		return "descent"
+	return "settle" if t < LENGTH else "done"
 
 ## 0..1 through the current part.
 static func part(t: float) -> float:
@@ -25,6 +28,8 @@ static func part(t: float) -> float:
 			return (t - LIFT) / COAST
 		"descent":
 			return (t - LIFT - COAST) / DESCENT
+		"settle":
+			return (t - LIFT - COAST - DESCENT) / SETTLE
 	return 1.0
 
 ## Height gained in the lift-off, 0..1: slow off the pad, then away.
