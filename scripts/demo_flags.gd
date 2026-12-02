@@ -1819,6 +1819,14 @@ func _moon_setup(mode: String) -> void:
 			GameState.bag.add("turnip", 8)
 			GameState.bag.add("egg", 4)
 			at = MoonPost.COUNTER.x * 32.0 * Vector2.RIGHT + MoonModel.cell_px(MoonPost.COUNTER) * Vector2.DOWN + Vector2(0, 40) if mode == "counter" else MoonModel.cell_px(MoonPost.BEDS[1]) + Vector2(0, 38)
+		"board", "boardview":
+			GameState.bag.add("grilled_fish", 6)
+			GameState.bag.add("hunters_stew", 3)
+			at = MoonModel.cell_px(MoonPost.BOARD) + Vector2(0, 40)
+		"fence":
+			GameState.bag.add("ilmenite", 5)
+			GameState.bag.add("lunar_ice", 2)
+			at = MoonModel.cell_px(MoonFence.CELL) + Vector2(0, 40)
 		"leap", "rift":
 			at = Vector2(MoonModel.cell_px(MoonModel.LANDER).x, (MoonModel.RIFT_Y + 1) * 32.0 + (34.0 if mode == "leap" else 20.0))
 	if mode == "mine":
@@ -1843,6 +1851,9 @@ func _moon_setup(mode: String) -> void:
 		at = Vector2(MoonTrial.BUGGY_PAD) * 32.0 + Vector2(16, 30) + Vector2(34, 8)
 	m.player.position = MoonView.ORIGIN + at
 	m.player.cam_focus = m.player.position
+	if mode == "boardview":
+		await m.get_tree().create_timer(0.3).timeout
+		m.moon.interact()
 	if mode in ["buggy", "trial", "haul"]:
 		await m.get_tree().create_timer(0.3).timeout
 		m.moon.interact()

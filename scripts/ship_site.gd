@@ -100,6 +100,17 @@ func setup(p: Player) -> ShipSite:
 	_booth.region_rect = Rect2(0, 0, 64, 64)
 	_booth.z_index = 0
 	add_child(_booth)
+	for spec in [[Vector2(12, 11), Color(1.0, 0.7, 0.28), 1.8, 1.0], [Vector2(25, 39), Color(1.0, 0.8, 0.45), 1.0, 0.7]]:
+		var bl := PointLight2D.new()   # the beacon lamp and the desk lamp glow after dark (hidden with the booth until you have flown)
+		bl.texture = Lantern.light_texture()
+		bl.position = spec[0]
+		bl.color = spec[1]
+		bl.texture_scale = spec[2]
+		bl.energy = 0.0
+		bl.visible = false
+		bl.set_meta("dim", spec[3])
+		bl.add_to_group("night_lights")
+		_booth.add_child(bl)
 	var bb := StaticBody2D.new()
 	bb.position = BOOTH_FOOT + Vector2(-8, -8)
 	_booth_body = CollisionShape2D.new()

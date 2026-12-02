@@ -42,6 +42,7 @@ var trips := 0
 var air := AIR_MAX
 var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AIR to the suit)
 var post := MoonPost.new()     # greenhouse beds and the trading counter
+var fence := MoonFence.new()   # the no-questions buyer of moon goods
 var rover := MoonRover.new()   # rover bolt-ons and ore hold
 var trial := MoonTrial.new()   # the buggy time trial: best lap and the day's purse
 
@@ -96,6 +97,7 @@ func _init() -> void:
 ## Lays out today's ore. A new day forgets what was mined.
 func set_day(d: int) -> void:
 	post.new_day(d)
+	fence.new_day(d)
 	if d != day:
 		mined = {}
 		day = d
@@ -110,7 +112,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, W - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or DOME.grow(2).has_point(c) or c == CLAIM or MoonPost.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or DOME.grow(2).has_point(c) or c == CLAIM or MoonPost.solid_cell(c) or MoonFence.solid_cell(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(LANDER - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -127,7 +129,7 @@ func _has_open_side(c: Vector2i) -> bool:
 	return false
 
 func solid(c: Vector2i) -> bool:
-	return not in_bounds(c) or rocks.has(c) or ores.has(c) or DOME.has_point(c) or c == LANDER or MoonPost.solid_cell(c)
+	return not in_bounds(c) or rocks.has(c) or ores.has(c) or DOME.has_point(c) or c == LANDER or MoonPost.solid_cell(c) or MoonFence.solid_cell(c)
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:
@@ -174,7 +176,7 @@ func to_dict() -> Dictionary:
 	var cells := []
 	for c in mined:
 		cells.append([c.x, c.y])
-	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict(), "rover": rover.to_dict()}
+	return {"day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict(), "rover": rover.to_dict(), "fence": fence.to_dict()}
 
 func from_dict(d: Dictionary) -> void:
 	day = int(d.get("day", -1))
@@ -190,5 +192,7 @@ func from_dict(d: Dictionary) -> void:
 	trial.from_dict(d.get("trial", {}))
 	rover = MoonRover.new()
 	rover.from_dict(d.get("rover", {}))
+	fence = MoonFence.new()
+	fence.from_dict(d.get("fence", {}))
 	ores = {}
 	air = air_cap()

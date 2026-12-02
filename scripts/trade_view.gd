@@ -156,6 +156,8 @@ func _draw_all() -> void:
 		_draw_goods()
 		_line(212, "Elsewhere", 10, WoodUI.INK_SOFT)
 		canvas.draw_line(box.position + Vector2(70, 209), box.position + Vector2(box.size.x - 14, 209), Color(WoodUI.INK_SOFT, 0.5), 1.0)
+		if TradeModel.elsewhere(market_id).is_empty() and String(m["world"]) != "earth":
+			_line(225, "Back on Earth: Port Halden pays %s" % TradeModel.pays_line("halden"), 10)
 		_draw_elsewhere(225, 25)
 	_line(278, msg, 11, WoodUI.BAD if bad else WoodUI.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
 	var foot := "Click or {interact}: hand over    {move_up}/{move_down}: move    Esc: leave" if actionable() else "{interact} or Esc: leave"

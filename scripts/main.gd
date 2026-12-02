@@ -444,6 +444,11 @@ func _ready() -> void:
 	moon.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon.story_event.connect(story_view.event)
 	moon.ore_broken.connect(_on_moon_ore)
+	moon.trade_wanted.connect(func(id: String):
+		player.velocity = Vector2.ZERO
+		player.move_v = Vector2.ZERO
+		player.set_physics_process(false)
+		trade_view.open(id))
 	moon.rescued.connect(func(a: float): GameState.energy.value = maxf(0.0, GameState.energy.value - a))
 	moon.home_wanted.connect(func():
 		player.set_physics_process(false)
@@ -771,7 +776,7 @@ func _moon_arrived(home: bool) -> void:
 		moon.leave_site()
 		GameState.moon.trips += 1
 		story_view.event("moon_home")
-		if customs.begin(GameState.bag, GameState.clock.day):
+		if customs.begin(GameState.bag, GameState.clock.day, moon.model.fence.suspicion()):
 			player.set_physics_process(false)
 	else:
 		moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))

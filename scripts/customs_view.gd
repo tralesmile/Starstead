@@ -41,7 +41,10 @@ static func carried(bag: Inventory) -> Dictionary:
 	return out
 
 ## True when the inspector has something to say (the desk then opens).
-func begin(bag: Inventory, day: int) -> bool:
+var suspicion := 0.0   # extra search chance from fenced goods
+
+func begin(bag: Inventory, day: int, extra: float = 0.0) -> bool:
+	suspicion = extra
 	carry = carried(bag)
 	goods = CustomsModel.taxable(carry)
 	prices = {}
@@ -61,7 +64,7 @@ func begin(bag: Inventory, day: int) -> bool:
 
 func options() -> Array:
 	var duty := CustomsModel.duty(prices, goods)
-	var risk := roundi(CustomsModel.catch_chance(prices, goods, GameState.rep_street) * 100.0)
+	var risk := roundi(CustomsModel.catch_chance(prices, goods, GameState.rep_street, suspicion) * 100.0)
 	return [
 		{"declare": true, "text": "Declare it and pay the duty", "right": "$%d" % mini(duty, GameState.money)},
 		{"declare": false, "text": "Slip it through", "right": "%d%% risk of a search" % risk},
@@ -69,7 +72,7 @@ func options() -> Array:
 
 func choose(i: int) -> void:
 	var o: Dictionary = options()[clampi(i, 0, 1)]
-	result = CustomsModel.settle(prices, carry, bool(o["declare"]), GameState.money, GameState.rep_street, GameState.clock.day, seed_n)
+	result = CustomsModel.settle(prices, carry, bool(o["declare"]), GameState.money, GameState.rep_street, GameState.clock.day, seed_n, suspicion)
 	phase = "done"
 	t = 0.0
 	settled.emit(result)

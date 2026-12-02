@@ -9,6 +9,8 @@ var view: MoonView
 var model: MoonModel
 var bed_sprites: Array = []
 var locker: Sprite2D
+var fence_sprite: Sprite2D
+var _t := 0.0
 
 func _init(v: MoonView, m: MoonModel) -> void:
 	view = v
@@ -31,6 +33,14 @@ func build() -> void:
 	var lb := MoonView.px(MoonPost.LOCKER) + Vector2(16, 30)
 	locker = view._prop(view._t("moon_locker"), lb, Vector2(32, 48), model.tanks)
 	view._body(Rect2(Vector2(MoonPost.LOCKER) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
+	var xb := MoonView.px(MoonPost.BOARD) + Vector2(16, 30)
+	view._shadow(xb, 20.0)
+	view._prop(view._t("moon_board"), xb, Vector2(32, 48), 0)
+	view._body(Rect2(Vector2(MoonPost.BOARD) * 32.0 + Vector2(6, 14), Vector2(20, 16)))
+	var fb := MoonView.px(MoonFence.CELL) + Vector2(16, 30)
+	view._shadow(fb, 24.0)
+	fence_sprite = view._prop(view._t("moon_fence"), fb, Vector2(32, 48), 0)
+	view._body(Rect2(Vector2(MoonFence.CELL) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
 	var bb := MoonView.px(MoonPost.BAY) + Vector2(16, 30)
 	view._shadow(bb, 26.0)
 	view._prop(view._t("moon_bay"), bb, Vector2(32, 48), 0)
@@ -71,6 +81,12 @@ func near_counter() -> bool:
 func near_locker() -> bool:
 	return _near_cell(MoonPost.LOCKER, Vector2(0, 14))
 
+func near_board() -> bool:
+	return _near_cell(MoonPost.BOARD, Vector2(0, 14))
+
+func near_fence() -> bool:
+	return _near_cell(MoonFence.CELL, Vector2(0, 14))
+
 func near_bay() -> bool:
 	return _near_cell(MoonPost.BAY, Vector2(0, 14))
 
@@ -98,6 +114,10 @@ func prompt() -> String:
 		return "{interact}: Sell farm goods here (+50%)"
 	if near_locker():
 		return "Both tanks fitted" if model.tanks >= MoonPost.TANK_MAX else "{interact}: Buy oxygen tank $%d" % MoonPost.TANK_COST
+	if near_board():
+		return "{interact}: Export board (Earth goods pay well here)"
+	if near_fence():
+		return "{interact}: Fence moon goods, no questions (customs will notice)"
 	if near_bay():
 		var nx: Dictionary = model.rover.next_upgrade()
 		return "Rover bay: all upgrades fitted" if nx.is_empty() else "{interact}: Fit %s $%d (%s)" % [nx["name"], int(nx["cost"]), nx["note"]]
@@ -148,6 +168,22 @@ func interact() -> bool:
 			GameState.money += int(r["money"])
 			view.sound.emit("coin", 0.9, 1.0)
 			view.message.emit("Sold %d goods for $%d" % [r["units"], r["money"]])
+		return true
+	if near_board():
+		view.trade_wanted.emit("crater_marius")
+		return true
+	if near_fence():
+		var fitems: Dictionary = DataDB.load_json("items")
+		var fprices := {}
+		for fid in MoonFence.PREMIUM:
+			fprices[fid] = int(fitems.get(fid, {}).get("price", 0))
+		var fr := model.fence.sell_all(bag, fprices)
+		if int(fr["units"]) == 0:
+			view.message.emit("The fence wants ilmenite, lunar ice or moon rock")
+		else:
+			GameState.money += int(fr["money"])
+			view.sound.emit("coin", 0.9, 0.7)
+			view.message.emit("Fenced %d goods for $%d. Customs will remember" % [fr["units"], fr["money"]])
 		return true
 	if near_bay():
 		var nx: Dictionary = model.rover.next_upgrade()

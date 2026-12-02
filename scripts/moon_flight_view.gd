@@ -169,6 +169,8 @@ func _draw_all() -> void:
 		var height := 0.0 if settling else FlightMath.descent_height(f)
 		var to_earth := homeward
 		var dt := f * FlightMath.SETTLE if settling else 0.0
+		if settling:
+			_canvas.draw_set_transform(LandingMath.jolt(dt, not to_earth))   # the touchdown thump shakes the whole view
 		if to_earth:
 			_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.33, 0.58, 1.0 - height))
 		_stars(size, Vector2(0, -height * 90.0))
@@ -182,6 +184,7 @@ func _draw_all() -> void:
 			_touch_dust(Vector2(mid, ground + 6.0), dt, to_earth)
 		_rocket(foot, 1.0, 0.0, clampf(0.45 + height, 0.0, 1.0) if f < 0.96 and not settling else 0.0)
 		caption = ("Down. She holds." if to_earth else "Contact. Nobody has stood here before.") if f > 0.8 or settling else "Easy... easy..."
+	_canvas.draw_set_transform(Vector2.ZERO)
 	_canvas.draw_rect(Rect2(0, 0, size.x, 24), Color(0.02, 0.02, 0.04))
 	_canvas.draw_rect(Rect2(0, size.y - 26, size.x, 26), Color(0.02, 0.02, 0.04))
 	var font := ThemeDB.fallback_font

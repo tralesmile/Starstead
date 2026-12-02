@@ -10,6 +10,7 @@ signal story_event(name: String)
 signal ore_broken(id: String, n: int, pos: Vector2)
 signal rescued(energy: float)
 signal home_wanted
+signal trade_wanted(market: String)
 
 const ORIGIN := Vector2(40000, 40000)
 const CELL_OFFSET := Vector2i(1250, 1250)   # ORIGIN / 32

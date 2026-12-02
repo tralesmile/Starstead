@@ -13,6 +13,15 @@ static func settle(dt: float, moon: bool) -> float:
 	var c := 2.1 if moon else 4.6        # damping, lighter on the Moon so it bobs longer
 	return AMPLITUDE * exp(-c * dt) * sin(w * dt) * (1.25 if moon else 1.0)
 
+## Whole-pixel camera/screen jolt when the legs take the weight: a short hard thump on Earth, a soft slow one on the Moon.
+static func jolt(dt: float, moon: bool) -> Vector2:
+	if dt <= 0.0 or dt > 0.9:
+		return Vector2.ZERO
+	var amp := 1.6 if moon else 4.0
+	var k := exp(-(3.0 if moon else 9.0) * dt)
+	var ph := dt * (22.0 if moon else 55.0)
+	return Vector2(roundf(sin(ph * 1.7) * amp * k * 0.5), roundf(absf(sin(ph)) * amp * k))
+
 ## {radius, alpha} of the dust ring: Earth air holds it close and soft; vacuum throws it far and it hangs.
 static func dust_ring(dt: float, moon: bool) -> Dictionary:
 	var d := maxf(dt, 0.0)
