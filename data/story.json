@@ -317,7 +317,7 @@
      "trigger": {
       "event": "moon_land"
      },
-     "say": "Crater Marius. Grandmother's claim lies north, past the rift. Press Space to leap, and watch your air.",
+     "say": "Grandmother's claim lies north, past the rift. Press Space to leap, and watch your air.",
      "reward": {}
     },
     {

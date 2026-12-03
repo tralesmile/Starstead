@@ -33,10 +33,7 @@ func build() -> void:
 	var lb := MoonView.px(MoonPost.LOCKER) + Vector2(16, 30)
 	locker = view._prop(view._t("moon_locker"), lb, Vector2(32, 48), model.tanks)
 	view._body(Rect2(Vector2(MoonPost.LOCKER) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
-	var xb := MoonView.px(MoonPost.BOARD) + Vector2(16, 30)
-	view._shadow(xb, 20.0)
-	view._prop(view._t("moon_board"), xb, Vector2(32, 48), 0)
-	view._body(Rect2(Vector2(MoonPost.BOARD) * 32.0 + Vector2(6, 14), Vector2(20, 16)))
+	build_board()
 	build_fence()
 	var bb := MoonView.px(MoonPost.BAY) + Vector2(16, 30)
 	view._shadow(bb, 26.0)
@@ -75,6 +72,13 @@ func nearest_bed() -> int:
 func near_counter() -> bool:
 	return _near_cell(MoonPost.COUNTER, Vector2(16, 14))
 
+## The site's export board (every site has one; its cell and market come from data/moon_sites.json).
+func build_board() -> void:
+	var xb := MoonView.px(model.board_cell) + Vector2(16, 30)
+	view._shadow(xb, 20.0)
+	view._prop(view._t("moon_board"), xb, Vector2(32, 48), 0)
+	view._body(Rect2(Vector2(model.board_cell) * 32.0 + Vector2(6, 14), Vector2(20, 16)))
+
 ## The site's fence dealer (Crater Marius builds it with the post, other sites on their own).
 func build_fence() -> void:
 	var fc: Vector2i = model.fence_cell
@@ -87,7 +91,7 @@ func near_locker() -> bool:
 	return _near_cell(MoonPost.LOCKER, Vector2(0, 14))
 
 func near_board() -> bool:
-	return _near_cell(MoonPost.BOARD, Vector2(0, 14))
+	return _near_cell(model.board_cell, Vector2(0, 14))
 
 func near_fence() -> bool:
 	return _near_cell(model.fence_cell, Vector2(0, 14))
@@ -175,7 +179,7 @@ func interact() -> bool:
 			view.message.emit("Sold %d goods for $%d" % [r["units"], r["money"]])
 		return true
 	if near_board():
-		view.trade_wanted.emit("crater_marius")
+		view.trade_wanted.emit(model.board_market)
 		return true
 	if near_fence():
 		return sell_to_fence()
@@ -211,9 +215,14 @@ func fence_prompt() -> String:
 
 ## Other sites only have the fence: the rest of the post stays at Crater Marius.
 func site_prompt() -> String:
+	if near_board():
+		return "{interact}: Export board (%s prices)" % model.site_name
 	return fence_prompt() if near_fence() else ""
 
 func site_interact() -> bool:
+	if near_board():
+		view.trade_wanted.emit(model.board_market)
+		return true
 	return near_fence() and sell_to_fence()
 
 func sell_to_fence() -> bool:

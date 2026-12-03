@@ -36,9 +36,20 @@ func leap(ground_v: Vector2, input: Vector2) -> Vector2:
 		return Vector2.ZERO
 	return dir.normalized() * maxf(HOP_PUSH, ground_v.length())
 
+## Wheels dig into a crater's loose dust: grip falls to GRIP_CRATER of normal in the middle, and the
+## top speed eases off a little (ground_mult 1.0 = firm ground, MoonWalk.DUST_MIN = crater centre).
+const GRIP_CRATER := 0.6
+static func crater_grip(ground_mult: float) -> float:
+	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
+	return lerpf(1.0, GRIP_CRATER, k)
+
+static func crater_top(ground_mult: float) -> float:
+	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
+	return lerpf(1.0, 0.88, k)
+
 func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 	landed = false
-	var top := speed * top_mult
+	var top := speed * top_mult * crater_top(ground_mult)
 	if airborne:
 		h += vz * delta - 0.5 * GRAVITY * delta * delta
 		var vz_before := vz
@@ -58,7 +69,7 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 	rest = maxf(0.0, rest - delta)
 	land_t += delta
 	var braking := input.length() > 0.1 and v.length() > 20.0 and v.normalized().dot(input.normalized()) < -0.3
-	var ground := PlayerMath.accelerate(v, input, delta, top, BRAKE_GRIP if braking else grip)
+	var ground := PlayerMath.accelerate(v, input, delta, top, (BRAKE_GRIP if braking else grip) * crater_grip(ground_mult))
 	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
 	bob_t = fposmod(bob_t + delta * 3.0 * pace, 1.0) if pace > 0.3 else 0.0
 	return ground

@@ -43,6 +43,7 @@ var _print_layer: Node2D
 var _fx: Node2D
 var _flag: Sprite2D
 var _mast: Sprite2D
+var _beacon: PointLight2D
 var _hud: Control
 var post_view: MoonPostView
 var buggy: MoonBuggyView
@@ -216,11 +217,19 @@ func _build() -> void:
 		buggy.build()
 	else:
 		post_view.build_fence()
+		post_view.build_board()
 	if model.mast_cell.x >= 0:   # Tycho Ridge: radio mast with a slow red beacon
 		var mb := px(model.mast_cell) + Vector2(16, 30)
 		_shadow(mb, 20.0)
 		_mast = _prop(_t("tycho_mast"), mb, Vector2(32, 96), 0)
 		_body(Rect2(Vector2(model.mast_cell) * 32.0 + Vector2(6, 12), Vector2(20, 16)))
+		_beacon = PointLight2D.new()   # red pool that pulses with the beacon lamp
+		_beacon.texture = Lantern.light_texture()
+		_beacon.position = mb + Vector2(0, -84)
+		_beacon.color = Color(1.0, 0.25, 0.2)
+		_beacon.texture_scale = 1.15
+		_beacon.energy = 0.0
+		_add(_beacon)
 	_span = _layer(-16, buggy.draw_span if model.is_home_site() else (func(): pass))
 	_flag = _prop(_t("moon_flag"), px(model.claim) + Vector2(16, 28), Vector2(32, 48), 0)
 	_flag.visible = model.flag_planted and model.is_home_site()
@@ -349,7 +358,10 @@ func _touchdown() -> void:
 
 func _process(delta: float) -> void:
 	if _mast != null and is_instance_valid(_mast):
-		_mast.region_rect.position.x = 32.0 if fmod(Time.get_ticks_msec() / 1000.0, 2.4) < 0.5 else 0.0
+		var on := fmod(Time.get_ticks_msec() / 1000.0, 2.4) < 0.5
+		_mast.region_rect.position.x = 32.0 if on else 0.0
+		if _beacon != null and is_instance_valid(_beacon):
+			_beacon.energy = lerpf(_beacon.energy, 0.7 if on else 0.0, 0.35)
 	if not active:
 		return
 	t += delta

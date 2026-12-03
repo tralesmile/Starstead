@@ -375,3 +375,34 @@ func test_walk_top_speed_follows_ground_mult() -> void:
 		a = fast.step(a, Vector2.RIGHT, DT, 90.0)
 		b = slow.step(b, Vector2.RIGHT, DT, 90.0)
 	check(b.length() < a.length() * 0.85, "%f vs %f" % [b.length(), a.length()])
+
+func test_buggy_loses_grip_in_craters() -> void:
+	check_eq(MoonBuggy.crater_grip(1.0), 1.0)
+	check_eq(MoonBuggy.crater_grip(MoonWalk.DUST_MIN), MoonBuggy.GRIP_CRATER)
+	check(MoonBuggy.crater_grip(0.9) < 1.0 and MoonBuggy.crater_grip(0.9) > MoonBuggy.GRIP_CRATER, "eases in")
+	check(MoonBuggy.crater_top(MoonWalk.DUST_MIN) < 1.0, "top speed drops a little")
+	var firm := MoonBuggy.new()
+	var dust := MoonBuggy.new()
+	dust.ground_mult = MoonWalk.DUST_MIN
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	for i in 120:
+		a = firm.step(a, Vector2.RIGHT, DT, 90.0)
+		b = dust.step(b, Vector2.RIGHT, DT, 90.0)
+	check(b.length() < a.length() * 0.9, "slower to get going in the dust: %f vs %f" % [b.length(), a.length()])
+	var fa := a
+	var fb := a   # same entry speed
+	for i in 60:
+		fa = firm.step(fa, Vector2.ZERO, DT, 90.0)
+		fb = dust.step(fb, Vector2.ZERO, DT, 90.0)
+	check(fb.length() > fa.length(), "slides on in the dust: %f vs %f" % [fb.length(), fa.length()])
+
+func test_tycho_has_its_own_board() -> void:
+	var t := MoonModel.new("tycho")
+	check_eq(t.board_market, "tycho_ridge")
+	check(t.board_cell != MoonPost.BOARD)
+	check(t.solid(t.board_cell), "board is solid")
+	check(not t.rocks.has(t.board_cell) and not t.ores.has(t.board_cell), "nothing generated on the board")
+	check_eq(MoonModel.new("marius").board_market, "crater_marius")
+	check(TradeModel.market_ids("moon").has("tycho_ridge"))
+	check(TradeModel.pct("tycho_ridge", "milk") > 0 and TradeModel.pct("crater_marius", "milk") == 0)

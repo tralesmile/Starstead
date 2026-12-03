@@ -1815,7 +1815,7 @@ func _moon_setup(mode: String) -> void:
 		"tychonorth":
 			at = MoonModel.cell_px(m.moon.model.claim) + Vector2(-44, 34)
 		"tychomast":
-			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 60)
+			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 10)
 		"tychofence":
 			GameState.bag.add("ilmenite", 6)
 			at = MoonModel.cell_px(m.moon.model.fence_cell) + Vector2(20, 44)

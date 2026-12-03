@@ -102,7 +102,14 @@
    "mast": [
     34,
     26
-   ]
+   ],
+   "board": {
+    "cell": [
+     22,
+     31
+    ],
+    "market": "tycho_ridge"
+   }
   }
  }
 }

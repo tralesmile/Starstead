@@ -260,7 +260,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 74 queue
-- [ ] Run 74 (CLAIMED 2026-12-03): Tycho Moon-side export board + story text, rover grip in craters (physics), Tycho beacon glow + ridge cliffs (graphics)
+- [x] Run 74 Phase 4: Tycho Ridge export board (data/trade.json tycho_ridge wants dairy/crops/preserves, 3-day order; moon_sites.json board cell+market; MoonModel.board_cell, MoonPostView.build_board; moon story line no longer says Crater Marius). [ ] next: rover bay at Tycho, a Tycho story beat.
+- [x] Run 74 graphics: Tycho beacon throws a pulsing red light pool (before: lamp only; closer to ART_TARGET: lit, lived-in places). [ ] next: ridge cliffs.
+- [x] Run 74 physics/feel: rover loses grip and 12% top speed in crater dust (MoonBuggy.crater_grip/crater_top, tested). [ ] next: wheel plume bigger in craters.
 
 ## Run 73 queue
 - [x] Run 73 Phase 4 slice (d): Tycho Ridge fence dealer with its own rates (see Phase 4 item). [ ] next: Moon-side export board at Tycho, a Tycho story beat, rover bay at Tycho, story text still says Crater Marius at Tycho.
