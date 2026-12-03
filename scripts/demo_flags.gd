@@ -1820,6 +1820,8 @@ func _moon_setup(mode: String) -> void:
 			at = MoonModel.cell_px(m.moon.model.cliffs[1]) + Vector2(-90, 40)
 		"tychorover":
 			at = MoonModel.cell_px(m.moon.model.rover_pad) + Vector2(36, 8)
+		"tychotrial":
+			at = MoonModel.cell_px(m.moon.model.rover_pad) + Vector2(36, 8)
 		"tychofence":
 			GameState.bag.add("ilmenite", 6)
 			at = MoonModel.cell_px(m.moon.model.fence_cell) + Vector2(20, 44)
@@ -1884,18 +1886,18 @@ func _moon_setup(mode: String) -> void:
 	if mode == "boardview":
 		await m.get_tree().create_timer(0.3).timeout
 		m.moon.interact()
-	if mode in ["buggy", "trial", "haul"]:
+	if mode in ["buggy", "trial", "haul", "tychotrial"]:
 		await m.get_tree().create_timer(0.3).timeout
 		m.moon.interact()
-		if mode == "trial":
-			m.player.position = MoonView.ORIGIN + MoonTrial.gate_px(2) + Vector2(-60, 20)
+		if mode in ["trial", "tychotrial"]:
+			m.player.position = MoonView.ORIGIN + m.moon.model.trial.gpx(2) + (Vector2(-70, 40) if mode == "tychotrial" else Vector2(-60, 20))
 			m.player.cam_focus = m.player.position
 			var tr: MoonTrial = m.moon.model.trial
 			tr.running = true
-			tr.next = 3
+			tr.next = 2 if mode == "tychotrial" else 3
 			tr.time = 14.2
 			m.moon.buggy._tint_gates()
-		m.player.auto_input = Vector2(1, 0.15) if mode in ["buggy", "haul"] else Vector2(-1, -0.5)
+		m.player.auto_input = Vector2.ZERO if mode == "tychotrial" else (Vector2(1, 0.15) if mode in ["buggy", "haul"] else Vector2(-1, -0.5))
 		await m.get_tree().create_timer(1.2).timeout
 		if mode == "buggy":
 			m.moon.leap()

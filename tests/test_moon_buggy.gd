@@ -206,3 +206,70 @@ func test_crater_plume_grows_toward_the_middle() -> void:
 	check(absf(float(mid["n"]) - 2.5) < 0.001 and absf(float(mid["strength"]) - 1.6) < 0.001, "full plume at the centre")
 	var half := MoonBuggy.crater_plume((1.0 + MoonWalk.DUST_MIN) * 0.5)
 	check(float(half["n"]) > 1.0 and float(half["n"]) < 2.5, "in between at half depth")
+
+func test_tycho_trial_course_reachable_and_scaled() -> void:
+	var m := MoonModel.new("tycho")
+	check(m.trial.gates.size() == 7 and m.trial.gates != MoonTrial.GATES, "tycho has its own gates from data")
+	check(m.trial.speed_scale < 1.0 and m.trial.purse_scale > 1.0)
+	for d in [1, 2, 7, 40]:
+		m.set_day(d)
+		for g in m.trial.gates:
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					check(not m.solid(g + Vector2i(dx, dy)), "tycho gate %s blocked day %d" % [g, d])
+		check(not m.rocks.has(m.rover_pad) and not m.solid(m.rover_pad), "pad")
+	var seen := {m.rover_pad: true}
+	var q: Array = [m.rover_pad]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		for dir in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + dir
+			if not seen.has(n) and not m.solid(n) and not m.rift(n):
+				seen[n] = true
+				q.append(n)
+	for g in m.trial.gates:
+		check(seen.has(g), "tycho gate %s unreachable" % g)
+	# the gold lap is possible inside the time limit at the rover's top speed, bronze takes real driving
+	check(m.trial.medal_t("gold") < MoonTrial.LIMIT - 10.0, "gold time %s" % m.trial.medal_t("gold"))
+	check(m.trial.medal_t("bronze") < MoonTrial.LIMIT, "bronze fits the limit")
+	check(m.trial.length() > MoonTrial.lap_length() * 0.8, "a real lap")
+
+func test_tycho_trial_flow_purse_and_save_per_site() -> void:
+	var m := MoonModel.new()
+	m.switch_site("tycho")
+	var tr := m.trial
+	check_eq(tr.update(tr.gpx(0), 0.1), "start")
+	for i in range(1, tr.gates.size()):
+		check_eq(tr.update(tr.gpx(i), 1.0), "gate")
+	tr.time = tr.medal_t("gold") - 1.0
+	check_eq(tr.update(tr.gpx(0), 0.0), "finish")
+	var res := tr.settle(5)
+	check_eq(res["medal"], "gold")
+	check_eq(res["purse"], int(round(float(MoonTrial.PURSE["gold"]) * 1.5)))
+	check(tr.best > 0.0)
+	var best_t := tr.best
+	# Marius keeps its own best lap and purse day
+	m.switch_site("marius")
+	check_eq(m.trial.best, 0.0)
+	check_eq(m.trial.paid_day, -1)
+	m.switch_site("tycho")
+	check_eq(m.trial.best, best_t)
+	var d := m.to_dict()
+	var m2 := MoonModel.new()
+	m2.from_dict(d)
+	check_eq(m2.site_id, "tycho")
+	check_eq(m2.trial.best, best_t)
+	check_eq(m2.trial.paid_day, 5)
+	m2.switch_site("marius")
+	check_eq(m2.trial.best, 0.0)
+	check_eq(m2.trial.gates.size(), MoonTrial.GATES.size())
+
+func test_launch_wheel_spin() -> void:
+	var top := PlayerMath.SPEED * MoonBuggy.TOP_MULT
+	check_eq(MoonBuggy.spin_rate(0.0, top, 0.0, MoonBuggy.GRIP_BUGGY), 0.0)   # no throttle, no spin
+	check_eq(MoonBuggy.spin_rate(top, top, 1.0, MoonBuggy.GRIP_BUGGY), 0.0)   # at speed the tyres bite
+	var from_rest := MoonBuggy.spin_rate(0.0, top, 1.0, MoonBuggy.GRIP_BUGGY)
+	check(from_rest > 20.0, "standing start spins: %s" % from_rest)
+	check(MoonBuggy.spin_rate(top * 0.2, top, 1.0, MoonBuggy.GRIP_BUGGY) < from_rest, "fades as it gains speed")
+	check(MoonBuggy.spin_rate(0.0, top, 1.0, MoonBuggy.GRIP_BUGGY * 1.45) < from_rest, "wide tyres spin less")
+	check(MoonBuggy.spin_rate(0.0, top, 1.0, MoonBuggy.GRIP_BUGGY, 0.78) > from_rest, "loose crater dust spins more")

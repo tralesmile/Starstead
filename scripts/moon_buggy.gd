@@ -117,6 +117,15 @@ static func coast_distance(v: float) -> float:
 static func dust_rate(speed: float, top: float) -> float:
 	return clampf((speed - 30.0) / maxf(top - 30.0, 1.0), 0.0, 1.0) * 26.0
 
+## Wheel-spin at a standing start: grains per second thrown back while the driver is on the throttle below a
+## third of top speed. Better grip (wide tyres) and loose crater dust (`ground_mult` < 1) change how much spins.
+static func spin_rate(speed: float, top: float, throttle: float, grip: float, ground_mult: float = 1.0) -> float:
+	if throttle < 0.5 or top <= 0.0:
+		return 0.0
+	var slow := clampf(1.0 - speed / (top * 0.33), 0.0, 1.0)
+	var loose := clampf(1.0 + (1.0 - ground_mult) * 1.5 - (grip - GRIP_BUGGY) * 2.0, 0.4, 1.8)
+	return 34.0 * slow * loose
+
 ## Body height offset (px, whole pixels) t seconds after touching down at `impact` px/s: the springs squat then
 ## rebound a little and die out. Zero for a feather touch or after about a second.
 static func settle(t: float, impact: float) -> float:

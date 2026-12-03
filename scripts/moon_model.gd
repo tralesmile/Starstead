@@ -93,6 +93,11 @@ func _apply_site(id: String) -> void:
 	rays = int(d.get("rays", 0))
 	mast_cell = _v(d.get("mast"), Vector2i(-1, -1))
 	rover_pad = _v(d.get("rover_pad"), MoonTrial.BUGGY_PAD)
+	if not _trials.has(id):
+		var nt := MoonTrial.new()
+		nt.configure(d.get("trial", {}))
+		_trials[id] = nt
+	trial = _trials[id]
 	cliffs.clear()
 	for cl in d.get("cliffs", []):
 		cliffs.append(_v(cl, Vector2i(-1, -1)))
@@ -132,7 +137,8 @@ var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AI
 var post := MoonPost.new()     # greenhouse beds and the trading counter
 var fence := MoonFence.new()   # the no-questions buyer of moon goods
 var rover := MoonRover.new()   # rover bolt-ons and ore hold
-var trial := MoonTrial.new()   # the buggy time trial: best lap and the day's purse
+var trial := MoonTrial.new()   # the active site's buggy time trial: best lap and the day's purse
+var _trials: Dictionary = {}   # site id -> MoonTrial (each site keeps its own best lap and purse day)
 
 func air_cap() -> float:
 	return AIR_MAX + MoonPost.TANK_AIR * tanks
@@ -170,7 +176,7 @@ func _kept_clear(c: Vector2i) -> bool:
 		return true
 	if Rect2i(3, 25, 18, 4).has_point(c):   # greenhouse beds and the counter
 		return true
-	if dome.grow(2).has_point(c) or MoonTrial.near_gate_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c) or (not is_home_site() and (c == rover_pad or c == rover_pad + Vector2i(1, 0))):
+	if dome.grow(2).has_point(c) or near_trial_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c) or (not is_home_site() and (c == rover_pad or c == rover_pad + Vector2i(1, 0))):
 		return true
 	if absi(c.y - rift_y) <= 2:
 		return true
@@ -217,6 +223,12 @@ static func sites_open(trips: int) -> Array:
 			out.append(id)
 	return out
 
+## Gate posts and the start pad of this site's time trial stay clear of rocks, ore and the like.
+func near_trial_cell(c: Vector2i) -> bool:
+	if is_home_site():
+		return MoonTrial.near_gate_cell(c)
+	return trial.near_gate(c)
+
 func is_home_site() -> bool:
 	return site_id == "marius"
 
@@ -238,7 +250,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or dome.grow(2).has_point(c) or c == claim or MoonPost.solid_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or near_trial_cell(c) or dome.grow(2).has_point(c) or c == claim or MoonPost.solid_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -310,7 +322,16 @@ func to_dict() -> Dictionary:
 		for c in _stash[id]["mined"]:
 			cs.append([c.x, c.y])
 		other[id] = {"day": _stash[id]["day"], "mined": cs}
-	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": trial.to_dict(), "rover": rover.to_dict(), "fence": fence.to_dict()}
+	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict()}
+
+## Best laps and purse days of every site but Crater Marius (that one keeps its old "trial" key).
+func trial_others() -> Dictionary:
+	var o := {}
+	for id in _trials:
+		var t: MoonTrial = _trials[id]
+		if id != "marius" and (t.best > 0.0 or t.paid_day != -1):
+			o[id] = t.to_dict()
+	return o
 
 func from_dict(d: Dictionary) -> void:
 	_stash = {}
@@ -332,8 +353,13 @@ func from_dict(d: Dictionary) -> void:
 	tanks = int(d.get("tanks", 0))
 	post = MoonPost.new()
 	post.from_dict(d.get("post", {}))
-	trial = MoonTrial.new()
-	trial.from_dict(d.get("trial", {}))
+	_trials = {}
+	for id in site_ids():
+		var nt := MoonTrial.new()
+		nt.configure(site_data(id).get("trial", {}))
+		nt.from_dict(d.get("trial", {}) if id == "marius" else d.get("trials", {}).get(id, {}))
+		_trials[id] = nt
+	trial = _trials[site_id]
 	rover = MoonRover.new()
 	rover.from_dict(d.get("rover", {}))
 	fence = MoonFence.new()

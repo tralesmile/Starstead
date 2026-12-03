@@ -55,8 +55,8 @@ func build() -> void:
 	_front.visible = false
 	_spr.add_child(_front)
 	_gates.clear()
-	for i in (MoonTrial.GATES.size() if mv.model.is_home_site() else 0):   # the timed lap is Crater Marius only
-		var s := mv._prop(_tex_gate, MoonView.ORIGIN + MoonTrial.gate_px(i) + Vector2(0, 14), Vector2(32, 48), 0)
+	for i in trial().gates.size():   # every site has its own timed lap (data "trial")
+		var s := mv._prop(_tex_gate, MoonView.ORIGIN + trial().gpx(i) + Vector2(0, 14), Vector2(32, 48), 0)
 		_gates.append(s)
 	trial().cancel()
 	_tint_gates()
@@ -75,7 +75,7 @@ func _tint_gates() -> void:
 	for i in _gates.size():
 		var passed := tr.running and (i < tr.next and i > 0)
 		(_gates[i] as Sprite2D).region_rect = Rect2(32 if passed else 0, 0, 32, 48)
-		var live := not tr.running or i == tr.next % MoonTrial.GATES.size() or passed
+		var live := not tr.running or i == tr.next % trial().gates.size() or passed
 		(_gates[i] as Sprite2D).modulate = Color(1, 1, 1, 1.0 if live else 0.55)
 
 func near_park() -> bool:
@@ -94,7 +94,7 @@ func board() -> void:
 	_spr.position = park
 	_front.visible = true
 	_shadow.visible = false
-	mv.message.emit("Rover: Space hops. Roll through the amber gate for a timed lap" if mv.model.is_home_site() else "Rover: Space hops. Roll over ore to scoop it")
+	mv.message.emit("Rover: Space hops. Roll through the amber gate for a timed lap")
 	mv.sound.emit("coin", 0.8, 0.5)
 
 func dismount() -> void:
@@ -173,9 +173,7 @@ func prompt() -> String:
 	if driving:
 		var tr := trial()
 		if tr.running:
-			return "Gate %d of %d    Space: Hop    {interact}: Step out" % [mini(tr.next, MoonTrial.GATES.size()), MoonTrial.GATES.size()]
-		if not mv.model.is_home_site():
-			return "Space: Hop    {interact}: Step out    Roll over ore to scoop it (rack)"
+			return "Gate %d of %d    Space: Hop    {interact}: Step out" % [mini(tr.next, trial().gates.size()), trial().gates.size()]
 		return "Space: Hop    {interact}: Step out    Amber gate: start a timed lap"
 	if near_park():
 		return "{interact}: Drive the rover"
@@ -223,14 +221,16 @@ func process(delta: float) -> void:
 		if rate > 0.0 and randf() < rate * delta * 0.9:
 			var pl := MoonBuggy.crater_plume(mv.walk.ground_mult)
 			mv.kick(p.position + Vector2(0, 14) - dir * 14.0, int(round(2.0 * float(pl["n"]))), v * -0.3, 18.0 * float(pl["strength"]))
+		var thr := (p.auto_input if p.auto_input != Vector2.ZERO else Input.get_vector("move_left", "move_right", "move_up", "move_down")).length()
+		var spin := MoonBuggy.spin_rate(spd, top, thr, (mv.walk as MoonBuggy).grip, mv.walk.ground_mult)
+		if spin > 0.0 and randf() < spin * delta * 0.9:
+			mv.kick(p.position + Vector2(0, 14) - dir * 16.0, 3, dir * -60.0, 26.0)
 	_last = p.position
-	if not mv.model.is_home_site():
-		return
 	var tr := trial()
 	var ev := tr.update(mv.local(), delta)
 	match ev:
 		"start":
-			_say("GO! Seven gates, back through the start", 1.6)
+			_say("GO! %s gates, back through the start" % ["Seven", "Eight", "Nine"][clampi(tr.gates.size() - 7, 0, 2)], 1.6)
 			mv.sound.emit("coin", 0.9, 0.8)
 			_tint_gates()
 		"gate":
@@ -268,14 +268,14 @@ func draw_hud(hud: Control) -> void:
 	var font := ThemeDB.fallback_font
 	var size := hud.size
 	var tr := trial()
-	if driving and tr.running and mv.model.is_home_site():
+	if driving and tr.running:
 		var box := Rect2(size.x - 172, 30, 164, 18)
 		hud.draw_rect(box, TextPlate.BG)
 		hud.draw_rect(box, TextPlate.RIM, false, 1.0)
 		hud.draw_string(font, box.position + Vector2(7, 13), "LAP %.1f" % tr.time, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
-		var best := "best %.1f" % tr.best if tr.best > 0.0 else "gold %.0f" % MoonTrial.medal_time("gold")
+		var best := "best %.1f" % tr.best if tr.best > 0.0 else "gold %.0f" % trial().medal_t("gold")
 		hud.draw_string(font, box.position + Vector2(78, 13), best, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.8, 0.9, 1.0))
-		var tgt: Vector2 = MoonView.ORIGIN + MoonTrial.gate_px(tr.next)
+		var tgt: Vector2 = MoonView.ORIGIN + trial().gpx(tr.next)
 		var on: Vector2 = mv.player.get_viewport().get_canvas_transform() * tgt
 		if not Rect2(Vector2(24, 60), size - Vector2(48, 150)).has_point(on):
 			var dir := (on - size * 0.5).normalized()
@@ -292,8 +292,22 @@ func draw_hud(hud: Control) -> void:
 
 ## The gate span between two posts, drawn in code under the sprites' lamps.
 func draw_span(n: CanvasItem) -> void:
-	for i in MoonTrial.GATES.size():
-		var at: Vector2 = MoonView.ORIGIN + MoonTrial.gate_px(i)
+	for i in trial().gates.size():
+		var at: Vector2 = MoonView.ORIGIN + trial().gpx(i)
 		var tr := trial()
 		var col := Color(0.4, 1.0, 0.5, 0.5) if tr.running and i > 0 and i < tr.next else Color(1.0, 0.8, 0.3, 0.45 + 0.2 * sin(_t * 4.0))
 		n.draw_line(at + Vector2(-10, -20), at + Vector2(10, -20), col, 1.0)
+		# the gate you are heading for throws an amber pool on the dust
+		var target := tr.running and i == tr.next % tr.gates.size() or (not tr.running and i == 0)
+		if target:
+			var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+			var pool := PackedVector2Array()
+			for k in 20:
+				var a := TAU * float(k) / 20.0
+				pool.append(at + Vector2(0, 14) + Vector2(cos(a) * 30.0, sin(a) * 11.0))
+			n.draw_colored_polygon(pool, Color(1.0, 0.78, 0.3, 0.10 + 0.07 * pulse))
+			var core := PackedVector2Array()
+			for k in 20:
+				var a2 := TAU * float(k) / 20.0
+				core.append(at + Vector2(0, 14) + Vector2(cos(a2) * 17.0, sin(a2) * 6.0))
+			n.draw_colored_polygon(core, Color(1.0, 0.86, 0.45, 0.12 + 0.08 * pulse))

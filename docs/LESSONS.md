@@ -75,3 +75,4 @@
 - Run 72: when moving constants to instance fields, run a demo that loads the view (unit tests do not compile views): a static func that read model.* only failed at game start.
 
 - 2026-12-03: `cat >> tests/x.gd` silently created a new file without `extends BaseTest` and the parse error only showed in the import log; always `ls` the target before appending and check `tools/run_tests.sh` counts rise by the number of tests added.
+- A method taking an argument cannot be connected straight to a node's `draw` signal (it passes none): wrap it as `func(): obj.draw_span(node)`. The Moon gate span silently never drew for 11 runs because of this; look at screenshots for what you expect to see, not only for errors.

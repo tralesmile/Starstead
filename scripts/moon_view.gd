@@ -237,7 +237,7 @@ func _build() -> void:
 		_beacon.texture_scale = 1.15
 		_beacon.energy = 0.0
 		_add(_beacon)
-	_span = _layer(-16, buggy.draw_span if model.is_home_site() else (func(): pass))
+	_span = _layer(-16, func(): buggy.draw_span(_span))
 	_flag = _prop(_t("moon_flag"), px(model.claim) + Vector2(16, 28), Vector2(32, 48), 0)
 	_flag.visible = model.flag_planted and model.is_home_site()
 	for spec in [[dome_base + Vector2(0, -30), Color(1.0, 0.76, 0.42), 2.2, 0.55], [ship_base + Vector2(0, -50), Color(0.5, 0.72, 1.0), 1.5, 0.45]]:
