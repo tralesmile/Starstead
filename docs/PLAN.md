@@ -259,6 +259,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 74 queue
+- [ ] Run 74 (CLAIMED 2026-12-03): Tycho Moon-side export board + story text, rover grip in craters (physics), Tycho beacon glow + ridge cliffs (graphics)
+
 ## Run 73 queue
 - [x] Run 73 Phase 4 slice (d): Tycho Ridge fence dealer with its own rates (see Phase 4 item). [ ] next: Moon-side export board at Tycho, a Tycho story beat, rover bay at Tycho, story text still says Crater Marius at Tycho.
 - [x] Run 73 graphics: Tycho radio mast with a blinking red beacon (tools/gen_tycho.py, data "mast"; before: tychosite had only rocks and rays; closer to ART_TARGET: places with their own character). [ ] next: ridge cliffs, a beacon glow light at night.
