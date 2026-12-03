@@ -273,3 +273,21 @@ func test_launch_wheel_spin() -> void:
 	check(MoonBuggy.spin_rate(top * 0.2, top, 1.0, MoonBuggy.GRIP_BUGGY) < from_rest, "fades as it gains speed")
 	check(MoonBuggy.spin_rate(0.0, top, 1.0, MoonBuggy.GRIP_BUGGY * 1.45) < from_rest, "wide tyres spin less")
 	check(MoonBuggy.spin_rate(0.0, top, 1.0, MoonBuggy.GRIP_BUGGY, 0.78) > from_rest, "loose crater dust spins more")
+
+func test_wall_impact_severity() -> void:
+	var top := 200.0
+	check_eq(MoonBuggy.wall_impact(180.0, 170.0, top), 0.0, "a scrape is nothing")
+	check_eq(MoonBuggy.wall_impact(40.0, 0.0, top), 0.0, "a nudge at crawl speed is nothing")
+	var mid := MoonBuggy.wall_impact(150.0, 80.0, top)
+	var hard := MoonBuggy.wall_impact(200.0, 0.0, top)
+	check(mid > 0.0 and hard > mid and hard <= 1.0, "harder hit, bigger severity")
+	check_eq(MoonBuggy.wall_impact(100.0, 0.0, 0.0), 0.0)
+
+func test_impact_effects_scale() -> void:
+	var none := MoonBuggy.impact_effects(0.0)
+	check_eq(none["grains"], 0)
+	check_eq(none["keep"], 1.0)
+	var lo := MoonBuggy.impact_effects(0.3)
+	var hi := MoonBuggy.impact_effects(1.0)
+	check(hi["shake"] > lo["shake"] and hi["grains"] > lo["grains"] and hi["strength"] > lo["strength"])
+	check(hi["keep"] < lo["keep"] and hi["keep"] > 0.0, "a hard hit keeps less speed but never stops dead")

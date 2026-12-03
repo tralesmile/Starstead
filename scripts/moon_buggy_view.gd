@@ -225,6 +225,14 @@ func process(delta: float) -> void:
 		var spin := MoonBuggy.spin_rate(spd, top, thr, (mv.walk as MoonBuggy).grip, mv.walk.ground_mult)
 		if spin > 0.0 and randf() < spin * delta * 0.9:
 			mv.kick(p.position + Vector2(0, 14) - dir * 16.0, 3, dir * -60.0, 26.0)
+	if not mv.walk.airborne:
+		var sev := MoonBuggy.wall_impact(p.slide_pre_v.length(), p.slide_real_v.length(), top)
+		if sev > 0.0:
+			var fx_i := MoonBuggy.impact_effects(sev)
+			p.shake(float(fx_i["shake"]), 0.25)
+			mv.kick(p.position + Vector2(0, 12) + dir * 16.0, int(fx_i["grains"]), -dir * 30.0, float(fx_i["strength"]))
+			mv.sound.emit("hit", 0.5 + 0.4 * sev, 0.7)
+			p.move_v *= float(fx_i["keep"])
 	_last = p.position
 	var tr := trial()
 	var ev := tr.update(mv.local(), delta)

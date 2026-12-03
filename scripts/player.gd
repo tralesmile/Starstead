@@ -21,6 +21,8 @@ var camera: Camera2D
 var _t := 0.0
 var tool_t := 0.0
 var gen: WorldGen = null      # set by main: terrain speed lookup
+var slide_pre_v := Vector2.ZERO    # velocity asked of move_and_slide this frame
+var slide_real_v := Vector2.ZERO   # what it actually moved at (less after hitting something)
 var move_v := Vector2.ZERO    # input-driven velocity (knockback is added on top)
 var knock := Vector2.ZERO
 var _stagger_left := 0.0
@@ -162,6 +164,8 @@ func _physics_process(delta: float) -> void:
 	facing = PlayerMath.facing_for(input, facing)  # face where the stick points, even while braking
 	var pre_v := velocity
 	move_and_slide()
+	slide_pre_v = pre_v
+	slide_real_v = get_real_velocity()
 	_stagger_left = maxf(_stagger_left - delta, 0.0)
 	if _stagger_left <= 0.0 and speed_mult <= 1.0 and lunar == null:
 		var imp := PlayerMath.bump_impact(pre_v - knock, get_real_velocity() - knock)

@@ -107,6 +107,46 @@ func _apply_site(id: String) -> void:
 	var bd: Dictionary = d.get("board", {})
 	board_cell = _v(bd.get("cell"), MoonPost.BOARD)
 	board_market = str(bd.get("market", "crater_marius"))
+	_apply_post(id, d)
+
+## Greenhouse beds, counter and tank rack of this site (data "post"); Crater Marius keeps the MoonPost constants.
+func _apply_post(id: String, d: Dictionary) -> void:
+	var pd: Dictionary = d.get("post", {})
+	has_post = is_home_site() or not pd.is_empty()
+	post_beds.clear()
+	if pd.is_empty():
+		post_beds.assign(MoonPost.BEDS)
+		counter_cell = MoonPost.COUNTER
+		locker_cell = MoonPost.LOCKER
+		post_area = Rect2i(3, 25, 18, 4)
+	else:
+		for b in pd.get("beds", []):
+			post_beds.append(_v(b, Vector2i(-1, -1)))
+		counter_cell = _v(pd.get("counter"), Vector2i(-1, -1))
+		locker_cell = _v(pd.get("locker"), Vector2i(-1, -1))
+		var lo := counter_cell
+		var hi := counter_cell + Vector2i(1, 0)
+		var all: Array = post_beds.duplicate()
+		all.append(locker_cell)
+		all.append(board_cell)
+		for c in all:
+			lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+			hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+		post_area = Rect2i(lo, hi - lo + Vector2i(1, 1))
+	farm_mult = float(pd.get("farm_mult", MoonPost.FARM_MULT))
+	if not _posts.has(id):
+		var np := MoonPost.new(post_beds.size())
+		np.farm_mult = farm_mult
+		_posts[id] = np
+	post = _posts[id]
+
+## True for the cells of this site's greenhouse, counter and tank rack (plus Marius's rover bay).
+func post_solid(c: Vector2i) -> bool:
+	if not has_post:
+		return false
+	if is_home_site():
+		return MoonPost.solid_cell(c)
+	return c in post_beds or c == counter_cell or c == counter_cell + Vector2i(1, 0) or c == locker_cell
 
 ## A cliff face covers its cell and the one to its right.
 func is_cliff(c: Vector2i) -> bool:
@@ -118,6 +158,13 @@ func is_cliff(c: Vector2i) -> bool:
 static func _v(a, fallback: Vector2i) -> Vector2i:
 	return Vector2i(int(a[0]), int(a[1])) if a is Array and a.size() == 2 else fallback
 
+var has_post := true                   # greenhouse, counter and tank rack stand here (data "post"; always at Marius)
+var post_beds: Array[Vector2i] = []
+var counter_cell := MoonPost.COUNTER
+var locker_cell := MoonPost.LOCKER
+var post_area := Rect2i(3, 25, 18, 4)  # kept clear of rocks and ore
+var farm_mult := MoonPost.FARM_MULT
+var _posts: Dictionary = {}            # site id -> MoonPost (each greenhouse and counter has its own state)
 var board_cell := MoonPost.BOARD       # this site's export board (data "board")
 var board_market := "crater_marius"    # its market id in data/trade.json
 var rover_pad := MoonTrial.BUGGY_PAD   # where this site's rover bay waits (data "rover_pad")
@@ -134,7 +181,7 @@ var flag_planted := false
 var trips := 0
 var air := AIR_MAX
 var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AIR to the suit)
-var post := MoonPost.new()     # greenhouse beds and the trading counter
+var post := MoonPost.new()     # the active site's greenhouse beds and trading counter
 var fence := MoonFence.new()   # the no-questions buyer of moon goods
 var rover := MoonRover.new()   # rover bolt-ons and ore hold
 var trial := MoonTrial.new()   # the active site's buggy time trial: best lap and the day's purse
@@ -174,7 +221,7 @@ func _kept_clear(c: Vector2i) -> bool:
 	## The landing ground, the dome apron, both lips of the rift and the claim spot stay open.
 	if Rect2i(lander - Vector2i(3, 4), Vector2i(7, 8)).has_point(c):
 		return true
-	if Rect2i(3, 25, 18, 4).has_point(c):   # greenhouse beds and the counter
+	if post_area.has_point(c):   # greenhouse beds and the counter
 		return true
 	if dome.grow(2).has_point(c) or near_trial_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c) or (not is_home_site() and (c == rover_pad or c == rover_pad + Vector2i(1, 0))):
 		return true
@@ -234,7 +281,8 @@ func is_home_site() -> bool:
 
 ## Lays out today's ore. A new day forgets what was mined.
 func set_day(d: int) -> void:
-	post.new_day(d)
+	for id in _posts:
+		_posts[id].new_day(d)
 	fence.new_day(d)
 	if d != day:
 		mined = {}
@@ -250,7 +298,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or near_trial_cell(c) or dome.grow(2).has_point(c) or c == claim or MoonPost.solid_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or near_trial_cell(c) or dome.grow(2).has_point(c) or c == claim or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or post_area.has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -267,7 +315,7 @@ func _has_open_side(c: Vector2i) -> bool:
 	return false
 
 func solid(c: Vector2i) -> bool:
-	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or (is_home_site() and MoonPost.solid_cell(c)) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
+	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:
@@ -322,7 +370,15 @@ func to_dict() -> Dictionary:
 		for c in _stash[id]["mined"]:
 			cs.append([c.x, c.y])
 		other[id] = {"day": _stash[id]["day"], "mined": cs}
-	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": post.to_dict(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict()}
+	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": _posts["marius"].to_dict() if _posts.has("marius") else {}, "posts": post_others(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict()}
+
+## Greenhouse and counter state of every site but Crater Marius (that one keeps its old "post" key).
+func post_others() -> Dictionary:
+	var o := {}
+	for id in _posts:
+		if id != "marius" and not _posts[id].is_blank():
+			o[id] = _posts[id].to_dict()
+	return o
 
 ## Best laps and purse days of every site but Crater Marius (that one keeps its old "trial" key).
 func trial_others() -> Dictionary:
@@ -351,8 +407,14 @@ func from_dict(d: Dictionary) -> void:
 	flag_planted = bool(d.get("flag", false))
 	trips = int(d.get("trips", 0))
 	tanks = int(d.get("tanks", 0))
-	post = MoonPost.new()
-	post.from_dict(d.get("post", {}))
+	_posts = {}
+	for id in site_ids():
+		var pd: Dictionary = site_data(id).get("post", {})
+		var np := MoonPost.new(pd.get("beds", MoonPost.BEDS).size())
+		np.farm_mult = float(pd.get("farm_mult", MoonPost.FARM_MULT))
+		np.from_dict(d.get("post", {}) if id == "marius" else d.get("posts", {}).get(id, {}))
+		_posts[id] = np
+	post = _posts[site_id]
 	_trials = {}
 	for id in site_ids():
 		var nt := MoonTrial.new()

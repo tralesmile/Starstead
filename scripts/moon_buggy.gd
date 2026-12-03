@@ -133,3 +133,19 @@ static func settle(t: float, impact: float) -> float:
 	if t < 0.0 or t > 1.0 or amp < 0.4:
 		return 0.0
 	return roundf(-amp * exp(-SETTLE_DECAY * t) * cos(SETTLE_FREQ * t))
+
+## Ramming a rock, cliff or dome wall: the walker's speed collapses within one frame. Severity 0 (a scrape or
+## ordinary braking) to 1 (flat out into stone) from the speed lost in that frame against top speed.
+static func wall_impact(before: float, after: float, top: float) -> float:
+	if top <= 0.0 or before < top * 0.3:
+		return 0.0
+	var lost := before - after
+	if lost < top * 0.22:
+		return 0.0
+	return clampf((lost - top * 0.22) / (top * 0.5), 0.0, 1.0) * 0.7 + 0.3
+
+## What an impact of `severity` does: camera shake (px), grains of dust and how hard they fly, rover speed kept.
+static func impact_effects(severity: float) -> Dictionary:
+	if severity <= 0.0:
+		return {"shake": 0.0, "grains": 0, "strength": 0.0, "keep": 1.0}
+	return {"shake": lerpf(1.5, 5.0, severity), "grains": int(round(lerpf(5.0, 16.0, severity))), "strength": lerpf(20.0, 46.0, severity), "keep": lerpf(0.8, 0.45, severity)}

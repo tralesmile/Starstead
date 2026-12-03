@@ -66,3 +66,4 @@
 2026-12-02 | Run 70: claimed 'second Moon site' but MoonModel/MoonView/MoonPost/MoonTrial hardcode Crater Marius | split into 4 checkboxes in PLAN and did the lap-split HUD and rover settle instead.
 2026-12-02 | Run 72: demo_flags and tests compile without MoonView, so a static func reading the new model field only failed in the game | made over_rift an instance func; ran the moon demos (not only tests) before check.sh
 2026-12-03 | tools/check.sh now takes ~45 min and times out in a foreground call | ran it with nohup in the background and polled; the rover is one shared object, so it parks at each site's bay (not one rover per site)
+2026-12-03 | Run 77: check.sh saveload screen failed (moon differing) because posts for unvisited sites were saved only after a load | saved only non-blank posts, added test_save_roundtrip_is_stable, re-ran the screen and check.sh quick (PASS 1541 tests); full screens had all passed otherwise.

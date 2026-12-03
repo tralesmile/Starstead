@@ -22,8 +22,10 @@ var beds: Array = []     # [{crop, days, need, wet}]; crop "" = empty
 var sold: Dictionary = {}
 var sold_day := -1
 
-func _init() -> void:
-	for i in BEDS.size():
+var farm_mult := FARM_MULT   # this counter's premium for farm goods (data "post" farm_mult)
+
+func _init(bed_count: int = BEDS.size()) -> void:
+	for i in bed_count:
 		beds.append({"crop": "", "days": 0, "need": 0, "wet": false})
 
 static func bed_at(c: Vector2i) -> int:
@@ -62,6 +64,16 @@ func frame(i: int) -> int:
 		return 3
 	return 1 if int(b["days"]) == 0 else 2
 
+## Soft light a bed's glass throws on the dust (energy 0..0.6): nothing for an empty or dry bed, a faint green
+## for a watered sprout, a warm bright pool when ripe. `frame` is MoonPost.frame().
+static func bed_glow(frame: int) -> float:
+	match frame:
+		3:
+			return 0.28
+		4:
+			return 0.6
+	return 0.0
+
 ## Harvests a ripe bed: {id, n} or {}. `crop_yield` is the crop's normal yield.
 func harvest(i: int, crop_yield: int) -> Dictionary:
 	if i < 0 or i >= beds.size() or not ripe(i):
@@ -85,15 +97,15 @@ func new_day(day: int) -> void:
 static func sells(id: String, crops: Dictionary) -> bool:
 	return crops.has(id) or id in FARM_GOODS or id in MOON_GOODS
 
-static func multiplier(id: String) -> float:
-	return 1.0 if id in MOON_GOODS else FARM_MULT
+static func multiplier(id: String, farm: float = FARM_MULT) -> float:
+	return 1.0 if id in MOON_GOODS else farm
 
 static func pressure(units: int) -> float:
 	return maxf(0.5, 1.0 - 0.06 * maxi(0, units - FREE_UNITS))
 
 ## Price of the next unit of `id` given a base price and how many went across the counter today.
-static func unit_price(base: int, id: String, units_sold: int) -> int:
-	return maxi(1, int(round(base * multiplier(id) * pressure(units_sold))))
+static func unit_price(base: int, id: String, units_sold: int, farm: float = FARM_MULT) -> int:
+	return maxi(1, int(round(base * multiplier(id, farm) * pressure(units_sold))))
 
 ## Sells every sellable item in the bag. `prices` maps id -> Earth price. Returns {money, units, lines}.
 func sell_all(bag: Inventory, prices: Dictionary, crops: Dictionary) -> Dictionary:
@@ -106,7 +118,7 @@ func sell_all(bag: Inventory, prices: Dictionary, crops: Dictionary) -> Dictiona
 		var n := bag.count(id)
 		var got := 0
 		for k in n:
-			got += unit_price(int(prices[id]), id, int(sold.get(id, 0)))
+			got += unit_price(int(prices[id]), id, int(sold.get(id, 0)), farm_mult)
 			sold[id] = int(sold.get(id, 0)) + 1
 		if n > 0:
 			bag.remove(id, n)
@@ -121,6 +133,13 @@ static func tank_why_not(tanks: int, money: int) -> String:
 	if money < TANK_COST:
 		return "A tank costs $%d" % TANK_COST
 	return ""
+
+## Nothing planted and no sales ever counted: nothing worth saving.
+func is_blank() -> bool:
+	for b in beds:
+		if b["crop"] != "":
+			return false
+	return sold.is_empty() and sold_day == -1
 
 func to_dict() -> Dictionary:
 	return {"beds": beds.duplicate(true), "sold": sold, "sold_day": sold_day}

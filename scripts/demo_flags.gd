@@ -1822,6 +1822,19 @@ func _moon_setup(mode: String) -> void:
 			at = MoonModel.cell_px(m.moon.model.rover_pad) + Vector2(36, 8)
 		"tychotrial":
 			at = MoonModel.cell_px(m.moon.model.rover_pad) + Vector2(36, 8)
+		"tychopost":   # Tycho's own greenhouse: beds in stages, goods in the bag
+			var tp: MoonPost = m.moon.model.post
+			tp.plant(0, "pumpkin", 8)
+			tp.plant(1, "turnip", 4)
+			tp.plant(2, "radish", 3)
+			tp.water(1)
+			tp.water(2)
+			tp.beds[2]["days"] = 3
+			m.moon.post_view.refresh()
+			GameState.bag.add("turnip", 8)
+			GameState.bag.add("egg", 4)
+			var pc: Vector2i = m.moon.model.post_beds[1]
+			at = MoonModel.cell_px(pc) + Vector2(40, 38)
 		"tychofence":
 			GameState.bag.add("ilmenite", 6)
 			at = MoonModel.cell_px(m.moon.model.fence_cell) + Vector2(20, 44)

@@ -8,6 +8,7 @@ const NEAR := 40.0
 var view: MoonView
 var model: MoonModel
 var bed_sprites: Array = []
+var bed_lights: Array = []
 var locker: Sprite2D
 var fence_sprite: Sprite2D
 var _t := 0.0
@@ -18,23 +19,34 @@ func _init(v: MoonView, m: MoonModel) -> void:
 
 func build() -> void:
 	bed_sprites.clear()
+	bed_lights.clear()
 	var post: MoonPost = model.post
-	for i in MoonPost.BEDS.size():
-		var c: Vector2i = MoonPost.BEDS[i]
+	for i in model.post_beds.size():
+		var c: Vector2i = model.post_beds[i]
 		var base := MoonView.px(c) + Vector2(16, 30)
 		var s := view._prop(view._t("moon_beds"), base, Vector2(32, 48), post.frame(i))
 		_tint(s, i)
 		bed_sprites.append(s)
+		var lt := PointLight2D.new()   # the glass glows once a bed is watered, brighter when ripe
+		lt.texture = Lantern.light_texture()
+		lt.position = base + Vector2(0, -8)
+		lt.texture_scale = 0.8
+		lt.energy = MoonPost.bed_glow(post.frame(i))
+		lt.color = Color(0.7, 1.0, 0.65)
+		view._add(lt)
+		bed_lights.append(lt)
 		view._body(Rect2(Vector2(c) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
-	var cb := MoonView.px(MoonPost.COUNTER) + Vector2(32, 30)
+	var cb := MoonView.px(model.counter_cell) + Vector2(32, 30)
 	view._shadow(cb, 30.0)
 	view._prop(view._t("moon_counter"), cb, Vector2(64, 48), 0)
-	view._body(Rect2(Vector2(MoonPost.COUNTER) * 32.0 + Vector2(0, 8), Vector2(64, 22)))
-	var lb := MoonView.px(MoonPost.LOCKER) + Vector2(16, 30)
+	view._body(Rect2(Vector2(model.counter_cell) * 32.0 + Vector2(0, 8), Vector2(64, 22)))
+	var lb := MoonView.px(model.locker_cell) + Vector2(16, 30)
 	locker = view._prop(view._t("moon_locker"), lb, Vector2(32, 48), model.tanks)
-	view._body(Rect2(Vector2(MoonPost.LOCKER) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
+	view._body(Rect2(Vector2(model.locker_cell) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
 	build_board()
 	build_fence()
+	if not model.is_home_site():
+		return
 	var bb := MoonView.px(MoonPost.BAY) + Vector2(16, 30)
 	view._shadow(bb, 26.0)
 	view._prop(view._t("moon_bay"), bb, Vector2(32, 48), 0)
@@ -53,6 +65,10 @@ func refresh() -> void:
 	for i in bed_sprites.size():
 		bed_sprites[i].frame = model.post.frame(i)
 		_tint(bed_sprites[i], i)
+		if i < bed_lights.size():
+			var f: int = model.post.frame(i)
+			bed_lights[i].energy = MoonPost.bed_glow(f)
+			bed_lights[i].color = Color(1.0, 0.9, 0.55) if f == 4 else Color(0.7, 1.0, 0.65)
 	if locker:
 		locker.frame = model.tanks
 
@@ -62,15 +78,15 @@ func _near_cell(c: Vector2i, extra: Vector2 = Vector2.ZERO) -> bool:
 func nearest_bed() -> int:
 	var best := -1
 	var d := NEAR
-	for i in MoonPost.BEDS.size():
-		var k := view.local().distance_to(MoonModel.cell_px(MoonPost.BEDS[i]) + Vector2(0, 14))
+	for i in model.post_beds.size():
+		var k := view.local().distance_to(MoonModel.cell_px(model.post_beds[i]) + Vector2(0, 14))
 		if k < d:
 			d = k
 			best = i
 	return best
 
 func near_counter() -> bool:
-	return _near_cell(MoonPost.COUNTER, Vector2(16, 14))
+	return _near_cell(model.counter_cell, Vector2(16, 14))
 
 ## The site's export board (every site has one; its cell and market come from data/moon_sites.json).
 func build_board() -> void:
@@ -88,7 +104,7 @@ func build_fence() -> void:
 	view._body(Rect2(Vector2(fc) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
 
 func near_locker() -> bool:
-	return _near_cell(MoonPost.LOCKER, Vector2(0, 14))
+	return _near_cell(model.locker_cell, Vector2(0, 14))
 
 func near_board() -> bool:
 	return _near_cell(model.board_cell, Vector2(0, 14))
@@ -97,7 +113,7 @@ func near_fence() -> bool:
 	return _near_cell(model.fence_cell, Vector2(0, 14))
 
 func near_bay() -> bool:
-	return _near_cell(MoonPost.BAY, Vector2(0, 14))
+	return model.is_home_site() and _near_cell(MoonPost.BAY, Vector2(0, 14))
 
 static func seed_in_bag(bag: Inventory, crops: Dictionary) -> String:
 	for crop in crops:
@@ -120,7 +136,7 @@ func prompt() -> String:
 			return "{interact}: Water with lunar ice" if bag.count(MoonPost.ICE) > 0 else "Needs lunar ice (mine it north of the rift)"
 		return "Growing: %d/%d days (watered)" % [post.beds[i]["days"], post.beds[i]["need"]]
 	if near_counter():
-		return "{interact}: Sell farm goods here (+50%)"
+		return "{interact}: Sell farm goods here (+%d%%)" % int(round((model.farm_mult - 1.0) * 100.0))
 	if near_locker():
 		return "Both tanks fitted" if model.tanks >= MoonPost.TANK_MAX else "{interact}: Buy oxygen tank $%d" % MoonPost.TANK_COST
 	if near_board():
@@ -141,7 +157,7 @@ func interact() -> bool:
 	if i >= 0:
 		if post.ripe(i):
 			var res := post.harvest(i, int(crops[post.beds[i]["crop"]].get("yield", 1)))
-			view.ore_broken.emit(res["id"], res["n"], MoonView.px(MoonPost.BEDS[i]) + Vector2(16, 20))
+			view.ore_broken.emit(res["id"], res["n"], MoonView.px(model.post_beds[i]) + Vector2(16, 20))
 			view.message.emit("Harvested %d %s" % [res["n"], res["id"]])
 			view.sound.emit("coin", 0.6, 1.2)
 		elif post.beds[i]["crop"] == "":

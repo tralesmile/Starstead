@@ -213,7 +213,7 @@ func _build() -> void:
 	var ship := _prop(_t("moonship_flight"), ship_base, Vector2(64, 160), 0)
 	ship.offset = Vector2(0, -76)
 	_body(Rect2(Vector2(model.lander) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
-	if model.is_home_site():   # the trading post, rover bay and trial track exist at Crater Marius only
+	if model.has_post:   # the greenhouse and counter (Marius also has the rover bay and its timed lap)
 		post_view.build()
 	else:
 		post_view.build_fence()
@@ -472,7 +472,7 @@ func interact() -> bool:
 	if near_lander() and not buggy.driving:
 		home_wanted.emit()
 		return true
-	if (post_view.interact() if model.is_home_site() else post_view.site_interact()):
+	if (post_view.interact() if model.has_post else post_view.site_interact()):
 		return true
 	if model.is_home_site() and near_claim() and not model.flag_planted:
 		model.flag_planted = true
@@ -492,7 +492,7 @@ func prompt() -> String:
 		return "{interact}: Fly home"
 	if model.is_home_site() and near_claim() and not model.flag_planted:
 		return "{interact}: Plant grandmother's claim flag"
-	var pp := post_view.prompt() if model.is_home_site() else post_view.site_prompt()
+	var pp := post_view.prompt() if model.has_post else post_view.site_prompt()
 	if pp != "":
 		return pp
 	if model.near_air(local()):
