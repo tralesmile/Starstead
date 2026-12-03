@@ -37,10 +37,7 @@ func build() -> void:
 	view._shadow(xb, 20.0)
 	view._prop(view._t("moon_board"), xb, Vector2(32, 48), 0)
 	view._body(Rect2(Vector2(MoonPost.BOARD) * 32.0 + Vector2(6, 14), Vector2(20, 16)))
-	var fb := MoonView.px(MoonFence.CELL) + Vector2(16, 30)
-	view._shadow(fb, 24.0)
-	fence_sprite = view._prop(view._t("moon_fence"), fb, Vector2(32, 48), 0)
-	view._body(Rect2(Vector2(MoonFence.CELL) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
+	build_fence()
 	var bb := MoonView.px(MoonPost.BAY) + Vector2(16, 30)
 	view._shadow(bb, 26.0)
 	view._prop(view._t("moon_bay"), bb, Vector2(32, 48), 0)
@@ -78,6 +75,14 @@ func nearest_bed() -> int:
 func near_counter() -> bool:
 	return _near_cell(MoonPost.COUNTER, Vector2(16, 14))
 
+## The site's fence dealer (Crater Marius builds it with the post, other sites on their own).
+func build_fence() -> void:
+	var fc: Vector2i = model.fence_cell
+	var fb := MoonView.px(fc) + Vector2(16, 30)
+	view._shadow(fb, 24.0)
+	fence_sprite = view._prop(view._t("moon_fence"), fb, Vector2(32, 48), 0)
+	view._body(Rect2(Vector2(fc) * 32.0 + Vector2(2, 8), Vector2(28, 22)))
+
 func near_locker() -> bool:
 	return _near_cell(MoonPost.LOCKER, Vector2(0, 14))
 
@@ -85,7 +90,7 @@ func near_board() -> bool:
 	return _near_cell(MoonPost.BOARD, Vector2(0, 14))
 
 func near_fence() -> bool:
-	return _near_cell(MoonFence.CELL, Vector2(0, 14))
+	return _near_cell(model.fence_cell, Vector2(0, 14))
 
 func near_bay() -> bool:
 	return _near_cell(MoonPost.BAY, Vector2(0, 14))
@@ -117,7 +122,7 @@ func prompt() -> String:
 	if near_board():
 		return "{interact}: Export board (Earth goods pay well here)"
 	if near_fence():
-		return "{interact}: Fence moon goods, no questions (customs will notice)"
+		return fence_prompt()
 	if near_bay():
 		var nx: Dictionary = model.rover.next_upgrade()
 		return "Rover bay: all upgrades fitted" if nx.is_empty() else "{interact}: Fit %s $%d (%s)" % [nx["name"], int(nx["cost"]), nx["note"]]
@@ -173,18 +178,7 @@ func interact() -> bool:
 		view.trade_wanted.emit("crater_marius")
 		return true
 	if near_fence():
-		var fitems: Dictionary = DataDB.load_json("items")
-		var fprices := {}
-		for fid in MoonFence.PREMIUM:
-			fprices[fid] = int(fitems.get(fid, {}).get("price", 0))
-		var fr := model.fence.sell_all(bag, fprices)
-		if int(fr["units"]) == 0:
-			view.message.emit("The fence wants ilmenite, lunar ice or moon rock")
-		else:
-			GameState.money += int(fr["money"])
-			view.sound.emit("coin", 0.9, 0.7)
-			view.message.emit("Fenced %d goods for $%d. Customs will remember" % [fr["units"], fr["money"]])
-		return true
+		return sell_to_fence()
 	if near_bay():
 		var nx: Dictionary = model.rover.next_upgrade()
 		var bwhy := MoonRover.why_not(nx, GameState.money)
@@ -210,3 +204,28 @@ func interact() -> bool:
 			view.message.emit("Tank fitted: suit air %d" % int(model.air_cap()))
 		return true
 	return false
+
+func fence_prompt() -> String:
+	var tail := "" if model.is_home_site() else " (%s rates)" % model.site_name
+	return "{interact}: Fence moon goods, no questions (customs will notice)%s" % tail
+
+## Other sites only have the fence: the rest of the post stays at Crater Marius.
+func site_prompt() -> String:
+	return fence_prompt() if near_fence() else ""
+
+func site_interact() -> bool:
+	return near_fence() and sell_to_fence()
+
+func sell_to_fence() -> bool:
+	var fitems: Dictionary = DataDB.load_json("items")
+	var fprices := {}
+	for fid in model.fence_premium:
+		fprices[fid] = int(fitems.get(fid, {}).get("price", 0))
+	var fr := model.fence.sell_all(GameState.bag, fprices, model.site_id, model.fence_premium)
+	if int(fr["units"]) == 0:
+		view.message.emit("The fence wants ilmenite, lunar ice or moon rock")
+	else:
+		GameState.money += int(fr["money"])
+		view.sound.emit("coin", 0.9, 0.7)
+		view.message.emit("Fenced %d goods for $%d. Customs will remember" % [fr["units"], fr["money"]])
+	return true

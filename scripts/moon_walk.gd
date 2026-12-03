@@ -37,6 +37,12 @@ static func crater_mult(craters: Array, at: Vector2) -> float:
 			best = minf(best, lerpf(1.0, DUST_MIN, k))
 	return best
 
+## Take-off dust: a leap off loose crater dust throws a bigger plume. ground_mult 1.0 = firm ground.
+## Returns {n: particle count, strength: throw}. Pure so it can be tested.
+static func leap_dust(ground_mult: float) -> Dictionary:
+	var k := clampf((1.0 - ground_mult) / (1.0 - DUST_MIN), 0.0, 1.0)
+	return {"n": 12 + roundi(10.0 * k), "strength": 26.0 * (1.0 + 0.7 * k)}
+
 static func air_time(v0: float = LEAP_V, g: float = GRAVITY) -> float:
 	return 2.0 * v0 / g
 

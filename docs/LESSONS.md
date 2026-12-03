@@ -73,3 +73,5 @@
 - Run 65: tools/check.sh takes over 25 min now: start it with `setsid nohup ... &` and poll with sleeps under 10 min; a foreground call is killed at 10 min. New class_name scripts need `godot --headless --import` before the first run. A region-sprite offset must be -frame_height/2 for a bottom-origin base; a wrong offset floated the rover 18 px.
 - Run 65: key letters in prompts must be {interact} etc., or test_hint_keys fails.
 - Run 72: when moving constants to instance fields, run a demo that loads the view (unit tests do not compile views): a static func that read model.* only failed at game start.
+
+- 2026-12-03: `cat >> tests/x.gd` silently created a new file without `extends BaseTest` and the parse error only showed in the import log; always `ls` the target before appending and check `tools/run_tests.sh` counts rise by the number of tests added.

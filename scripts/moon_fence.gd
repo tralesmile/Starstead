@@ -22,9 +22,15 @@ static func solid_cell(c: Vector2i) -> bool:
 static func buys(id: String) -> bool:
 	return PREMIUM.has(id)
 
-static func unit_price(base: int, id: String, units_sold: int) -> int:
+## `premium` is the site's table (MoonModel.fence_premium); Crater Marius' own is the default.
+static func unit_price(base: int, id: String, units_sold: int, premium: Dictionary = PREMIUM) -> int:
 	var p := maxf(0.5, 1.0 - DROP * maxi(0, units_sold - FREE_UNITS))
-	return maxi(1, roundi(base * float(PREMIUM.get(id, 1.0)) * p))
+	return maxi(1, roundi(base * float(premium.get(id, 1.0)) * p))
+
+## Glut counters are per site so selling at one dealer does not sink the other's price.
+## Crater Marius keeps the plain id (old saves), every other site prefixes it.
+static func glut_key(id: String, site: String) -> String:
+	return id if site == "marius" else "%s/%s" % [site, id]
 
 ## Extra customs search chance from what you fenced lately.
 func suspicion() -> float:
@@ -39,17 +45,18 @@ func new_day(day: int) -> void:
 	sold = {}
 
 ## Sells every moon good in the bag. prices: id -> stall price. Returns {money, units}.
-func sell_all(bag: Inventory, prices: Dictionary) -> Dictionary:
+func sell_all(bag: Inventory, prices: Dictionary, site: String = "marius", premium: Dictionary = PREMIUM) -> Dictionary:
 	var total := 0
 	var units := 0
-	for id in PREMIUM:
+	for id in premium:
 		var n := bag.count(id)
 		if n <= 0:
 			continue
 		bag.remove(id, n)
 		for k in n:
-			total += unit_price(int(prices.get(id, 0)), id, int(sold.get(id, 0)))
-			sold[id] = int(sold.get(id, 0)) + 1
+			var key := glut_key(id, site)
+			total += unit_price(int(prices.get(id, 0)), id, int(sold.get(key, 0)), premium)
+			sold[key] = int(sold.get(key, 0)) + 1
 		units += n
 	heat += units
 	return {"money": total, "units": units}

@@ -42,6 +42,7 @@ var _ground: Node2D
 var _print_layer: Node2D
 var _fx: Node2D
 var _flag: Sprite2D
+var _mast: Sprite2D
 var _hud: Control
 var post_view: MoonPostView
 var buggy: MoonBuggyView
@@ -213,6 +214,13 @@ func _build() -> void:
 	if model.is_home_site():   # the trading post, rover bay and trial track exist at Crater Marius only
 		post_view.build()
 		buggy.build()
+	else:
+		post_view.build_fence()
+	if model.mast_cell.x >= 0:   # Tycho Ridge: radio mast with a slow red beacon
+		var mb := px(model.mast_cell) + Vector2(16, 30)
+		_shadow(mb, 20.0)
+		_mast = _prop(_t("tycho_mast"), mb, Vector2(32, 96), 0)
+		_body(Rect2(Vector2(model.mast_cell) * 32.0 + Vector2(6, 12), Vector2(20, 16)))
 	_span = _layer(-16, buggy.draw_span if model.is_home_site() else (func(): pass))
 	_flag = _prop(_t("moon_flag"), px(model.claim) + Vector2(16, 28), Vector2(32, 48), 0)
 	_flag.visible = model.flag_planted and model.is_home_site()
@@ -315,7 +323,8 @@ func leap() -> bool:
 	takeoff = player.position
 	player.move_v = walk.leap(player.move_v, Input.get_vector("move_left", "move_right", "move_up", "move_down") if player.auto_input == Vector2.ZERO else player.auto_input)
 	player.collision_mask = 1
-	kick(player.position, 12, Vector2.ZERO, 26.0)
+	var puff := MoonWalk.leap_dust(walk.ground_mult)
+	kick(player.position, int(puff["n"]), Vector2.ZERO, float(puff["strength"]))
 	sound.emit("step_wood", 0.7, 0.55)
 	return true
 
@@ -339,6 +348,8 @@ func _touchdown() -> void:
 	sound.emit("step_wood", 0.9, 0.45)
 
 func _process(delta: float) -> void:
+	if _mast != null and is_instance_valid(_mast):
+		_mast.region_rect.position.x = 32.0 if fmod(Time.get_ticks_msec() / 1000.0, 2.4) < 0.5 else 0.0
 	if not active:
 		return
 	t += delta
@@ -439,7 +450,7 @@ func interact() -> bool:
 	if near_lander() and not buggy.driving:
 		home_wanted.emit()
 		return true
-	if model.is_home_site() and post_view.interact():
+	if (post_view.interact() if model.is_home_site() else post_view.site_interact()):
 		return true
 	if model.is_home_site() and near_claim() and not model.flag_planted:
 		model.flag_planted = true
@@ -459,7 +470,7 @@ func prompt() -> String:
 		return "{interact}: Fly home"
 	if model.is_home_site() and near_claim() and not model.flag_planted:
 		return "{interact}: Plant grandmother's claim flag"
-	var pp := post_view.prompt() if model.is_home_site() else ""
+	var pp := post_view.prompt() if model.is_home_site() else post_view.site_prompt()
 	if pp != "":
 		return pp
 	if model.near_air(local()):

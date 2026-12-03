@@ -68,3 +68,30 @@ func test_touchdown_jolt_is_short_whole_pixels_and_softer_on_the_moon() -> void:
 	check(peak_e > 0.0)
 	check(peak_m < peak_e, "the Moon thump is softer")
 	check(peak_e <= 6.0, "never a violent shake")
+
+func test_tycho_has_its_own_dealer_and_rates() -> void:
+	var m := MoonModel.new()
+	m.switch_site("tycho")
+	check_eq(m.site_id, "tycho")
+	check(m.fence_cell != MoonFence.CELL, "Tycho's dealer stands by its own lander")
+	check(m.solid(m.fence_cell), "the dealer is solid")
+	check(not m.rocks.has(m.fence_cell) and not m.ores.has(m.fence_cell), "kept clear of rocks and ore")
+	check(float(m.fence_premium["lunar_ice"]) > float(MoonFence.PREMIUM["lunar_ice"]), "ice is scarce on the ridge")
+	check(float(m.fence_premium["ilmenite"]) < float(MoonFence.PREMIUM["ilmenite"]), "ilmenite is plentiful on the ridge")
+	check_eq(MoonFence.unit_price(100, "ilmenite", 0, m.fence_premium), 130)
+	m.switch_site("marius")
+	check_eq(m.fence_cell, MoonFence.CELL)
+	check_eq(MoonFence.unit_price(100, "ilmenite", 0, m.fence_premium), 160)
+
+func test_glut_is_counted_per_site() -> void:
+	var f := MoonFence.new()
+	f.new_day(1)
+	var bag := Inventory.new(30, {})
+	bag.add("ilmenite", 8)
+	var tycho := {"ilmenite": 1.3}
+	f.sell_all(bag, {"ilmenite": 100}, "tycho", tycho)
+	check_eq(int(f.sold.get("tycho/ilmenite", 0)), 8)
+	check_eq(int(f.sold.get("ilmenite", 0)), 0, "Marius counter untouched")
+	bag.add("ilmenite", 1)
+	var r := f.sell_all(bag, {"ilmenite": 100}, "marius")
+	check_eq(r["money"], 160, "Marius still pays full price")
