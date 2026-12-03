@@ -260,7 +260,7 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 78 queue
-- [x] Run 78 Phase 4: third Moon site Shackleton Rim (ice-rich polar rim, opens after 3 trips via data "trips", 56x36, fuel $300; data-driven fence, board market shackleton_rim, rover pad, 7-gate trial x1.8 purse, post farm x1.8, six cliffs; 2 tests). [ ] next: its story beat, ice planet teaser (Phase 4 Act 4)
+- [x] Run 78 Phase 4: third Moon site Shackleton Rim (ice-rich polar rim, opens after 3 trips via data "trips", 56x36, fuel $300; data-driven fence, board market shackleton_rim, rover pad, 7-gate trial x1.8 purse, post farm x1.8, six cliffs; 2 tests). [ ] next: its story beat, ice planet teaser (Phase 4 Act 4) (CLAIMED 2026-12-03 run 79: story beat + ice glints + ice skid marks)
 - [x] Run 78 graphics: cold blue ground, long cliff shadows (data "shadow" 1.7) and dust grains tinted by the site ground (MoonWalk.grain_color, tested; Tycho warm, Shackleton cool). [ ] next: ice glints on the sheet
 - [x] Run 78 physics/feel: Shackleton's ice sheet makes the rover slick (data "slick" 0.82 scales wheel grip; MoonBuggy.slick/slick_grip, tested coasts further). [ ] next: rover skid marks on ice
 
