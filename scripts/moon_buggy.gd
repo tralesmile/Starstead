@@ -47,6 +47,11 @@ static func crater_top(ground_mult: float) -> float:
 	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
 	return lerpf(1.0, 0.88, k)
 
+## Wheels dig crater dust up into a bigger plume: up to 2.5x the grains thrown 1.6x as hard at a crater's middle.
+static func crater_plume(ground_mult: float) -> Dictionary:
+	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
+	return {"n": lerpf(1.0, 2.5, k), "strength": lerpf(1.0, 1.6, k)}
+
 func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 	landed = false
 	var top := speed * top_mult * crater_top(ground_mult)

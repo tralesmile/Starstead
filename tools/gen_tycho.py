@@ -55,3 +55,87 @@ sheet.paste(frame(False), (0, 0))
 sheet.paste(frame(True), (32, 0))
 sheet.save(os.path.join(SP, "tycho_mast.png"))
 print("wrote tycho_mast.png")
+
+
+# ---- tycho_cliff.png: 2 frames of 64x64, jagged basalt ridge outcrop, base y~60, light from the top-left ----
+BASE_Y = 60
+STRATA = [(176, 160, 138), (150, 134, 116), (128, 114, 100), (162, 146, 124), (118, 104, 92), (140, 124, 108)]
+
+
+def _profile(points):
+    """Piecewise-linear top-edge heights for x=3..60 from (x, y) control points, plus small deterministic jitter."""
+    top = {}
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        for x in range(x0, x1 + 1):
+            t = (x - x0) / max(1, x1 - x0)
+            top[x] = round(y0 + (y1 - y0) * t)
+    for x in top:
+        top[x] += ((x * 7 + x // 3 * 5) % 3) - 1 if x not in (3, 60) else 0
+        top[x] = min(top[x], BASE_Y - 6)
+    return top
+
+
+def _shade(c, f):
+    return tuple(max(0, min(255, int(v * f))) for v in c) + (255,)
+
+
+def cliff_frame(variant):
+    if variant == 0:
+        pts = [(3, 52), (8, 40), (12, 44), (17, 28), (21, 33), (26, 20), (30, 14), (34, 24), (38, 22),
+               (43, 34), (47, 30), (52, 42), (56, 48), (60, 55)]
+        cracks = [[(26, 26), (28, 33), (27, 40), (29, 48)], [(40, 36), (38, 43), (41, 50)],
+                  [(14, 46), (16, 52), (15, 57)], [(51, 46), (49, 52)]]
+    else:
+        pts = [(3, 54), (7, 36), (10, 16), (13, 15), (16, 30), (20, 38), (25, 32), (29, 36), (34, 28),
+               (39, 33), (44, 40), (49, 36), (54, 46), (60, 56)]
+        cracks = [[(11, 24), (12, 32), (11, 40), (13, 48)], [(31, 40), (33, 46), (32, 54)],
+                  [(45, 44), (43, 50), (46, 56)], [(22, 44), (20, 50)]]
+    top = _profile(pts)
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    px = im.load()
+    for x in range(3, 61):
+        for y in range(top[x], BASE_Y + 1):
+            # tilted strata bands, thickness varies by band
+            v = y + (x - 3) // 5 + (3 if x > 30 else 0)
+            band = (v // 5) % len(STRATA)
+            f = 1.12 - 0.5 * (x - 3) / 57  # lit left, shadow right
+            slope = top[x] - top[x - 1] if x > 3 else 0
+            if slope < 0:
+                f += 0.10  # facing up-left
+            elif slope > 0 and y - top[x] < 7:
+                f -= 0.12  # facing right/down
+            if y - top[x] < 2:
+                f += 0.20  # sunlit top edge
+            if v % 5 == 0:
+                f -= 0.22  # dark bedding line between strata
+            if y > BASE_Y - 3:
+                f -= 0.15  # contact shadow with the ground
+            px[x, y] = _shade(STRATA[band], f)
+    # lit left rim on steep west faces
+    for x in range(4, 61):
+        if top[x - 1] - top[x] >= 2:
+            for y in range(top[x], top[x - 1]):
+                px[x, y] = _shade((214, 198, 170), 1.0)
+    # dark cracks
+    d = ImageDraw.Draw(im)
+    for c in cracks:
+        d.line(c, fill=(44, 38, 40, 255))
+    # 1px outline around the silhouette
+    base = im.copy()
+    bp = base.load()
+    for y in range(64):
+        for x in range(64):
+            if bp[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 64 and 0 <= ny < 64 and bp[nx, ny][3] and bp[nx, ny] != OUT:
+                        px[x, y] = OUT
+                        break
+    return im
+
+
+cliff = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
+cliff.paste(cliff_frame(0), (0, 0))
+cliff.paste(cliff_frame(1), (64, 0))
+cliff.save(os.path.join(SP, "tycho_cliff.png"))
+print("wrote tycho_cliff.png")

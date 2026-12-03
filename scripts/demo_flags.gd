@@ -1816,6 +1816,10 @@ func _moon_setup(mode: String) -> void:
 			at = MoonModel.cell_px(m.moon.model.claim) + Vector2(-44, 34)
 		"tychomast":
 			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 10)
+		"tychocliff":
+			at = MoonModel.cell_px(m.moon.model.cliffs[1]) + Vector2(-90, 40)
+		"tychorover":
+			at = MoonModel.cell_px(m.moon.model.rover_pad) + Vector2(36, 8)
 		"tychofence":
 			GameState.bag.add("ilmenite", 6)
 			at = MoonModel.cell_px(m.moon.model.fence_cell) + Vector2(20, 44)
@@ -1871,6 +1875,12 @@ func _moon_setup(mode: String) -> void:
 		at = Vector2(MoonTrial.BUGGY_PAD) * 32.0 + Vector2(16, 30) + Vector2(34, 8)
 	m.player.position = MoonView.ORIGIN + at
 	m.player.cam_focus = m.player.position
+	if mode == "tychorover":
+		await m.get_tree().create_timer(0.3).timeout
+		m.moon.interact()
+		m.player.auto_input = Vector2(-1, 0)
+		await m.get_tree().create_timer(0.8).timeout
+		print("MOONDEMO tychorover driving=", m.moon.buggy.driving)
 	if mode == "boardview":
 		await m.get_tree().create_timer(0.3).timeout
 		m.moon.interact()

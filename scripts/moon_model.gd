@@ -92,6 +92,10 @@ func _apply_site(id: String) -> void:
 	tint = Color(float(t[0]), float(t[1]), float(t[2])) if t is Array and t.size() == 3 else Color.WHITE
 	rays = int(d.get("rays", 0))
 	mast_cell = _v(d.get("mast"), Vector2i(-1, -1))
+	rover_pad = _v(d.get("rover_pad"), MoonTrial.BUGGY_PAD)
+	cliffs.clear()
+	for cl in d.get("cliffs", []):
+		cliffs.append(_v(cl, Vector2i(-1, -1)))
 	var fd: Dictionary = d.get("fence", {})
 	fence_cell = _v(fd.get("cell"), MoonFence.CELL)
 	fence_premium = fd.get("premium", MoonFence.PREMIUM)
@@ -99,11 +103,20 @@ func _apply_site(id: String) -> void:
 	board_cell = _v(bd.get("cell"), MoonPost.BOARD)
 	board_market = str(bd.get("market", "crater_marius"))
 
+## A cliff face covers its cell and the one to its right.
+func is_cliff(c: Vector2i) -> bool:
+	for cl in cliffs:
+		if c == cl or c == cl + Vector2i(1, 0):
+			return true
+	return false
+
 static func _v(a, fallback: Vector2i) -> Vector2i:
 	return Vector2i(int(a[0]), int(a[1])) if a is Array and a.size() == 2 else fallback
 
 var board_cell := MoonPost.BOARD       # this site's export board (data "board")
 var board_market := "crater_marius"    # its market id in data/trade.json
+var rover_pad := MoonTrial.BUGGY_PAD   # where this site's rover bay waits (data "rover_pad")
+var cliffs: Array[Vector2i] = []        # Tycho ridge outcrops: left cell of a 2-cell-wide solid rock face (data "cliffs")
 var mast_cell := Vector2i(-1, -1)      # Tycho Ridge radio mast (data "mast"), (-1,-1) = none
 var fence_cell := MoonFence.CELL       # where this site's fence dealer stands (data/moon_sites.json "fence")
 var fence_premium: Dictionary = MoonFence.PREMIUM   # id -> price multiplier at this site
@@ -157,7 +170,7 @@ func _kept_clear(c: Vector2i) -> bool:
 		return true
 	if Rect2i(3, 25, 18, 4).has_point(c):   # greenhouse beds and the counter
 		return true
-	if dome.grow(2).has_point(c) or MoonTrial.near_gate_cell(c) or c == fence_cell or c == mast_cell or c == board_cell:
+	if dome.grow(2).has_point(c) or MoonTrial.near_gate_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c) or (not is_home_site() and (c == rover_pad or c == rover_pad + Vector2i(1, 0))):
 		return true
 	if absi(c.y - rift_y) <= 2:
 		return true
@@ -225,7 +238,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or dome.grow(2).has_point(c) or c == claim or MoonPost.solid_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or MoonTrial.near_gate_cell(c) or dome.grow(2).has_point(c) or c == claim or MoonPost.solid_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or Rect2i(3, 25, 18, 4).has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -242,7 +255,7 @@ func _has_open_side(c: Vector2i) -> bool:
 	return false
 
 func solid(c: Vector2i) -> bool:
-	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or (is_home_site() and MoonPost.solid_cell(c)) or c == fence_cell or c == mast_cell or c == board_cell
+	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or (is_home_site() and MoonPost.solid_cell(c)) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:

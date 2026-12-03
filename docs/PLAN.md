@@ -260,7 +260,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 75 queue
-- [ ] Run 75 Phase 4: Tycho rover bay + Tycho story beat (CLAIMED 2026-12-03). [ ] graphics: Tycho ridge cliffs. [ ] physics: wheel plume bigger in craters. [ ] PLAYTEST checklist.
+- [x] Run 75 Phase 4: Tycho Ridge rover bay (data "rover_pad"; the rover, rack and ore scooping work at every site, the timed lap stays at Marius) and a three-step story quest "Tycho Ridge" (land, walk to grandmother's mast, fly home; events tycho_land/tycho_mast/tycho_home; StoryModel test extended). [ ] next: a Tycho-only rover trial, a Moon-side Tycho greenhouse, third site (ice planet teaser).
+- [x] Run 75 graphics: five solid ridge cliffs along Tycho's north (tools/gen_tycho.py tycho_cliff.png, data "cliffs"; before: open flat ground with only the mast; closer to ART_TARGET: places with their own character). [ ] next: cliff shadows lengthen with the sun, rim glints.
+- [x] Run 75 physics/feel: rover wheels throw up to 2.5x grains 1.6x harder in crater dust (MoonBuggy.crater_plume, tested). [ ] next: plume tinted by site ground.
+- [x] Run 75 PLAYTEST checklist done (see PLAYTEST.md).
 
 ## Run 74 queue
 - [x] Run 74 Phase 4: Tycho Ridge export board (data/trade.json tycho_ridge wants dairy/crops/preserves, 3-day order; moon_sites.json board cell+market; MoonModel.board_cell, MoonPostView.build_board; moon story line no longer says Crater Marius). [ ] next: rover bay at Tycho, a Tycho story beat.

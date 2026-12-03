@@ -343,6 +343,43 @@
      }
     }
    ]
+  },
+  {
+   "id": "tycho_ridge",
+   "title": "Act 3: Tycho Ridge",
+   "steps": [
+    {
+     "id": "tycho_land",
+     "text": "Take the launch board to Tycho Ridge",
+     "trigger": {
+      "event": "tycho_land"
+     },
+     "say": "A second crater, warmer ground, and a radio mast blinking red. Someone left it running. Go and look.",
+     "reward": {}
+    },
+    {
+     "id": "tycho_mast",
+     "text": "Walk to the radio mast on Tycho Ridge",
+     "trigger": {
+      "event": "tycho_mast"
+     },
+     "say": "The mast still repeats one slow ping, in grandmother's hand-keyed rhythm. She was here before Vance had a rocket.",
+     "reward": {
+      "money": 400
+     }
+    },
+    {
+     "id": "tycho_home",
+     "text": "Fly home from Tycho Ridge",
+     "trigger": {
+      "event": "tycho_home"
+     },
+     "say": "Home again. The rover bay at the ridge is yours to use, and the ridge ilmenite is the richest anyone has found.",
+     "reward": {
+      "money": 300
+     }
+    }
+   ]
   }
  ],
  "debt_due_day": 28,

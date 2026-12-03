@@ -33,7 +33,7 @@ func build() -> void:
 	driving = false
 	_tex_buggy = mv._t("moon_buggy")
 	_tex_gate = mv._t("moon_gate")
-	park = MoonView.px(MoonTrial.BUGGY_PAD) + Vector2(16, 30)
+	park = MoonView.px(mv.model.rover_pad) + Vector2(16, 30)
 	mv._shadow(park, 30.0)
 	_shadow = mv.world.get_child(mv.world.get_child_count() - 1)
 	mv.nodes.append(_shadow)
@@ -55,7 +55,7 @@ func build() -> void:
 	_front.visible = false
 	_spr.add_child(_front)
 	_gates.clear()
-	for i in MoonTrial.GATES.size():
+	for i in (MoonTrial.GATES.size() if mv.model.is_home_site() else 0):   # the timed lap is Crater Marius only
 		var s := mv._prop(_tex_gate, MoonView.ORIGIN + MoonTrial.gate_px(i) + Vector2(0, 14), Vector2(32, 48), 0)
 		_gates.append(s)
 	trial().cancel()
@@ -94,7 +94,7 @@ func board() -> void:
 	_spr.position = park
 	_front.visible = true
 	_shadow.visible = false
-	mv.message.emit("Rover: Space hops. Roll through the amber gate for a timed lap")
+	mv.message.emit("Rover: Space hops. Roll through the amber gate for a timed lap" if mv.model.is_home_site() else "Rover: Space hops. Roll over ore to scoop it")
 	mv.sound.emit("coin", 0.8, 0.5)
 
 func dismount() -> void:
@@ -174,6 +174,8 @@ func prompt() -> String:
 		var tr := trial()
 		if tr.running:
 			return "Gate %d of %d    Space: Hop    {interact}: Step out" % [mini(tr.next, MoonTrial.GATES.size()), MoonTrial.GATES.size()]
+		if not mv.model.is_home_site():
+			return "Space: Hop    {interact}: Step out    Roll over ore to scoop it (rack)"
 		return "Space: Hop    {interact}: Step out    Amber gate: start a timed lap"
 	if near_park():
 		return "{interact}: Drive the rover"
@@ -219,8 +221,11 @@ func process(delta: float) -> void:
 			mv._print_layer.queue_redraw()
 		var rate := MoonBuggy.dust_rate(spd, top)
 		if rate > 0.0 and randf() < rate * delta * 0.9:
-			mv.kick(p.position + Vector2(0, 14) - dir * 14.0, 2, v * -0.3, 18.0)
+			var pl := MoonBuggy.crater_plume(mv.walk.ground_mult)
+			mv.kick(p.position + Vector2(0, 14) - dir * 14.0, int(round(2.0 * float(pl["n"]))), v * -0.3, 18.0 * float(pl["strength"]))
 	_last = p.position
+	if not mv.model.is_home_site():
+		return
 	var tr := trial()
 	var ev := tr.update(mv.local(), delta)
 	match ev:
@@ -263,7 +268,7 @@ func draw_hud(hud: Control) -> void:
 	var font := ThemeDB.fallback_font
 	var size := hud.size
 	var tr := trial()
-	if driving and tr.running:
+	if driving and tr.running and mv.model.is_home_site():
 		var box := Rect2(size.x - 172, 30, 164, 18)
 		hud.draw_rect(box, TextPlate.BG)
 		hud.draw_rect(box, TextPlate.RIM, false, 1.0)

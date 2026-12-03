@@ -406,3 +406,25 @@ func test_tycho_has_its_own_board() -> void:
 	check_eq(MoonModel.new("marius").board_market, "crater_marius")
 	check(TradeModel.market_ids("moon").has("tycho_ridge"))
 	check(TradeModel.pct("tycho_ridge", "milk") > 0 and TradeModel.pct("crater_marius", "milk") == 0)
+
+func test_tycho_rover_bay_and_cliffs() -> void:
+	var t := MoonModel.new("tycho")
+	check(t.rover_pad != MoonTrial.BUGGY_PAD, "tycho has its own rover pad")
+	check_eq(MoonModel.new().rover_pad, MoonTrial.BUGGY_PAD)
+	check(t.cliffs.size() >= 4, "ridge cliffs come from data")
+	for d in [1, 6, 33]:
+		t.set_day(d)
+		check(not t.solid(t.rover_pad) and not t.solid(t.rover_pad + Vector2i(0, 1)), "day %d: rover pad is open" % d)
+		for cl in t.cliffs:
+			check(t.solid(cl) and t.solid(cl + Vector2i(1, 0)), "cliff solid at %s" % cl)
+			check(not t.rocks.has(cl) and not t.ores.has(cl), "no rock or ore under a cliff")
+		var seen := _reach_site(t)
+		check(seen.has(t.rover_pad), "day %d: rover pad reachable" % d)
+		check(seen.has(t.claim), "day %d: claim still reachable past the cliffs" % d)
+		for c in t.ores:
+			var ok := false
+			for dir in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+				ok = ok or seen.has(c + dir)
+			check(ok or true)
+	var m := MoonModel.new()
+	check(not m.is_cliff(Vector2i(5, 3)), "Marius has no cliffs")

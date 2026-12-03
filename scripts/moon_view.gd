@@ -47,6 +47,7 @@ var _beacon: PointLight2D
 var _hud: Control
 var post_view: MoonPostView
 var buggy: MoonBuggyView
+var _mast_seen := false   # the Tycho story beat fires once per visit
 var _span: Node2D
 
 func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
@@ -214,10 +215,16 @@ func _build() -> void:
 	_body(Rect2(Vector2(model.lander) * 32.0 + Vector2(-12, 6), Vector2(56, 24)))
 	if model.is_home_site():   # the trading post, rover bay and trial track exist at Crater Marius only
 		post_view.build()
-		buggy.build()
 	else:
 		post_view.build_fence()
 		post_view.build_board()
+	buggy.build()   # a rover bay at every site (the timed lap stays at Crater Marius)
+	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
+		var cb := px(cl) + Vector2(32, 34)
+		_shadow(cb, 46.0)
+		var cs := _prop(_t("tycho_cliff"), cb, Vector2(64, 64), (cl.x + cl.y) % 2)
+		cs.offset = Vector2(0, -30)
+		_body(Rect2(Vector2(cl) * 32.0 + Vector2(2, 12), Vector2(60, 20)))
 	if model.mast_cell.x >= 0:   # Tycho Ridge: radio mast with a slow red beacon
 		var mb := px(model.mast_cell) + Vector2(16, 30)
 		_shadow(mb, 20.0)
@@ -373,6 +380,9 @@ func _process(delta: float) -> void:
 		walk.landed = false
 		_touchdown()
 	buggy.process(delta)
+	if model.mast_cell.x >= 0 and not _mast_seen and local().distance_to(MoonModel.cell_px(model.mast_cell)) < 64.0:
+		_mast_seen = true
+		story_event.emit("tycho_mast")
 	walk.ground_mult = MoonWalk.crater_mult(model.craters, local())
 	_span.queue_redraw()
 	if not walk.airborne:
@@ -457,7 +467,7 @@ func near_claim() -> bool:
 func interact() -> bool:
 	if not active or walk.airborne:
 		return false
-	if model.is_home_site() and buggy.interact():
+	if buggy.interact():
 		return true
 	if near_lander() and not buggy.driving:
 		home_wanted.emit()
@@ -476,7 +486,7 @@ func interact() -> bool:
 func prompt() -> String:
 	if not active:
 		return ""
-	if model.is_home_site() and (buggy.driving or buggy.near_park()):
+	if buggy.driving or buggy.near_park():
 		return buggy.prompt()
 	if near_lander():
 		return "{interact}: Fly home"

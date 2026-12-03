@@ -197,3 +197,12 @@ func test_hop_landing_sets_settle_clock() -> void:
 	check(b.landed, "hop lands")
 	check(b.land_v > 30.0, "impact speed recorded %s" % b.land_v)
 	check(b.height() < 0.0, "body squats right after landing")
+
+func test_crater_plume_grows_toward_the_middle() -> void:
+	var edge := MoonBuggy.crater_plume(1.0)
+	var mid := MoonBuggy.crater_plume(MoonWalk.DUST_MIN)
+	check_eq(edge["n"], 1.0)
+	check_eq(edge["strength"], 1.0)
+	check(absf(float(mid["n"]) - 2.5) < 0.001 and absf(float(mid["strength"]) - 1.6) < 0.001, "full plume at the centre")
+	var half := MoonBuggy.crater_plume((1.0 + MoonWalk.DUST_MIN) * 0.5)
+	check(float(half["n"]) > 1.0 and float(half["n"]) < 2.5, "in between at half depth")

@@ -65,3 +65,4 @@
 2026-12-02 | Run 65 check.sh exceeds the 10 min tool limit and was killed once | ran it in the background with setsid and polled; fixed the 2 hint-key failures and re-ran tools/check.sh quick (PASS); screens had all printed ok except the aggregate from the same 2 test failures.
 2026-12-02 | Run 70: claimed 'second Moon site' but MoonModel/MoonView/MoonPost/MoonTrial hardcode Crater Marius | split into 4 checkboxes in PLAN and did the lap-split HUD and rover settle instead.
 2026-12-02 | Run 72: demo_flags and tests compile without MoonView, so a static func reading the new model field only failed in the game | made over_rift an instance func; ran the moon demos (not only tests) before check.sh
+2026-12-03 | tools/check.sh now takes ~45 min and times out in a foreground call | ran it with nohup in the background and polled; the rover is one shared object, so it parks at each site's bay (not one rover per site)
