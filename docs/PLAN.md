@@ -259,6 +259,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 80 queue (PLAYTEST run)
+- [ ] Run 80 Phase 4: Act 4 teaser 'The Signal' (night radio after Shackleton, fired on sleep) (CLAIMED 2026-12-03)
+- [ ] Run 80 graphics: Shackleton rim glints follow the sun (CLAIMED 2026-12-03)
+- [ ] Run 80 physics/feel: rover ice skid sound (CLAIMED 2026-12-03)
+
 ## Run 79 queue
 - [x] Run 79 Phase 4: Shackleton Rim story beat (data-driven landmark and story prefix per site; new sprite tools/gen_shackleton.py; test_site_story_hooks_come_from_data, test_story). [ ] next: ice planet teaser (Act 4), Moon-wide finale
 - [x] Run 79 graphics: ice glints sparkle on Shackleton's sheet (MoonWalk.glint_points/glint_alpha tested; before /tmp/b79, after /tmp/a79_shackcliff, --moon-demo=shackrig). [ ] next: rim glints that follow the sun
