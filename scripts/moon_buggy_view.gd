@@ -86,6 +86,7 @@ func board() -> void:
 	var mb := MoonBuggy.new()
 	mb.top_mult = rover().top_mult()
 	mb.grip = rover().grip()
+	mb.slick = mv.model.slick
 	mv.walk = mb
 	mv.player.lunar = mv.walk
 	mv.player.move_v = Vector2.ZERO

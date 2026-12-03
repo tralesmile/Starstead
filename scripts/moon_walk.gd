@@ -37,6 +37,11 @@ static func crater_mult(craters: Array, at: Vector2) -> float:
 			best = minf(best, lerpf(1.0, DUST_MIN, k))
 	return best
 
+## Dust grains take the site's ground tint (cool at Shackleton, warm at Tycho), lightened a little.
+static func grain_color(tint: Color) -> Color:
+	var base := Color(0.82, 0.83, 0.87, 0.95)
+	return Color(clampf(base.r * tint.r, 0, 1), clampf(base.g * tint.g, 0, 1), clampf(base.b * tint.b, 0, 1), base.a)
+
 ## Take-off dust: a leap off loose crater dust throws a bigger plume. ground_mult 1.0 = firm ground.
 ## Returns {n: particle count, strength: throw}. Pure so it can be tested.
 static func leap_dust(ground_mult: float) -> Dictionary:

@@ -22,6 +22,7 @@ var land_v := 0.0           # downward speed of that touch-down
 
 var top_mult := TOP_MULT   # set from MoonRover (upgrades, load)
 var grip := GRIP_BUGGY
+var slick := 1.0            # site ground grip (MoonModel.slick)
 
 func leap(ground_v: Vector2, input: Vector2) -> Vector2:
 	if not can_leap():
@@ -48,6 +49,9 @@ static func crater_top(ground_mult: float) -> float:
 	return lerpf(1.0, 0.88, k)
 
 ## Wheels dig crater dust up into a bigger plume: up to 2.5x the grains thrown 1.6x as hard at a crater's middle.
+static func slick_grip(base: float, slick_: float) -> float:
+	return base * clampf(slick_, 0.5, 1.0)
+
 static func crater_plume(ground_mult: float) -> Dictionary:
 	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
 	return {"n": lerpf(1.0, 2.5, k), "strength": lerpf(1.0, 1.6, k)}
@@ -74,7 +78,7 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 	rest = maxf(0.0, rest - delta)
 	land_t += delta
 	var braking := input.length() > 0.1 and v.length() > 20.0 and v.normalized().dot(input.normalized()) < -0.3
-	var ground := PlayerMath.accelerate(v, input, delta, top, (BRAKE_GRIP if braking else grip) * crater_grip(ground_mult))
+	var ground := PlayerMath.accelerate(v, input, delta, top, (BRAKE_GRIP if braking else grip) * slick * crater_grip(ground_mult))
 	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
 	bob_t = fposmod(bob_t + delta * 3.0 * pace, 1.0) if pace > 0.3 else 0.0
 	return ground

@@ -428,3 +428,25 @@ func test_tycho_rover_bay_and_cliffs() -> void:
 			check(ok or true)
 	var m := MoonModel.new()
 	check(not m.is_cliff(Vector2i(5, 3)), "Marius has no cliffs")
+
+func test_shackleton_opens_after_three_trips_and_is_playable() -> void:
+	check_eq(MoonModel.sites_open(2).size(), 2)
+	check_eq(MoonModel.sites_open(3).size(), 3)
+	var t := MoonModel.new("shackleton")
+	check_eq(t.site_name, "Shackleton Rim")
+	check(t.fuel_cost > MoonModel.new("tycho").fuel_cost, "dearest fuel")
+	check(t.slick < 1.0 and t.shadow_len > 1.0, "ice sheet and low sun")
+	check_eq(MoonModel.new("tycho").slick, 1.0)
+	check_eq(t.board_market, "shackleton_rim")
+	check(TradeModel.market_ids("moon").has("shackleton_rim"))
+	for d in [1, 6, 33]:
+		t.set_day(d)
+		var seen := _reach_site(t)
+		check(seen.has(t.claim), "day %d: claim reachable" % d)
+		check(seen.has(t.rover_pad), "day %d: rover pad reachable" % d)
+		check(seen.has(t.fence_cell + Vector2i(0, 1)) or seen.has(t.fence_cell + Vector2i(1, 0)) or seen.has(t.fence_cell + Vector2i(-1, 0)), "day %d: fence reachable" % d)
+		check(seen.has(t.board_cell + Vector2i(0, 1)), "day %d: board reachable" % d)
+		for g in t.trial.gates:
+			check(seen.has(g), "day %d: gate %s reachable" % [d, g])
+		for cl in t.cliffs:
+			check(not t.rocks.has(cl) and not t.ores.has(cl), "no rock or ore under a cliff")

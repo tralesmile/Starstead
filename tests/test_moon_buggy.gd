@@ -291,3 +291,18 @@ func test_impact_effects_scale() -> void:
 	var hi := MoonBuggy.impact_effects(1.0)
 	check(hi["shake"] > lo["shake"] and hi["grains"] > lo["grains"] and hi["strength"] > lo["strength"])
 	check(hi["keep"] < lo["keep"] and hi["keep"] > 0.0, "a hard hit keeps less speed but never stops dead")
+
+func test_slick_ice_cuts_rover_grip_and_slides_further() -> void:
+	check_eq(MoonBuggy.slick_grip(0.11, 1.0), 0.11)
+	check(MoonBuggy.slick_grip(0.11, 0.82) < 0.11)
+	check_eq(MoonBuggy.slick_grip(0.11, 0.1), MoonBuggy.slick_grip(0.11, 0.5), "clamped")
+	var firm := MoonBuggy.new()
+	var ice := MoonBuggy.new()
+	ice.slick = 0.7
+	var v := Vector2(120, 0)
+	for i in 30:
+		v = firm.step(v, Vector2.ZERO, 1.0 / 60.0, 100.0)
+	var w := Vector2(120, 0)
+	for i in 30:
+		w = ice.step(w, Vector2.ZERO, 1.0 / 60.0, 100.0)
+	check(w.length() > v.length(), "ice keeps more speed when coasting")

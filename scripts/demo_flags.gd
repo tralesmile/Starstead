@@ -1808,6 +1808,9 @@ func _moon_setup(mode: String) -> void:
 		return
 	if mode.begins_with("tycho"):
 		m.moon.model.switch_site("tycho")
+	elif mode.begins_with("shack"):
+		GameState.moon.trips = 3
+		m.moon.model.switch_site("shackleton")
 	m.moon.enter(GameState.clock.day, m.player.position)
 	m.story_view.event("moon_land")
 	var at := MoonModel.cell_px(m.moon.model.arrive)
@@ -1835,6 +1838,10 @@ func _moon_setup(mode: String) -> void:
 			GameState.bag.add("egg", 4)
 			var pc: Vector2i = m.moon.model.post_beds[1]
 			at = MoonModel.cell_px(pc) + Vector2(40, 38)
+		"shackcliff":
+			at = MoonModel.cell_px(m.moon.model.cliffs[2]) + Vector2(-90, 50)
+		"shackrover":   # the slick ice sheet: drive and look at the cool dust
+			at = MoonModel.cell_px(m.moon.model.rover_pad) + Vector2(36, 8)
 		"tychofence":
 			GameState.bag.add("ilmenite", 6)
 			at = MoonModel.cell_px(m.moon.model.fence_cell) + Vector2(20, 44)
@@ -1890,7 +1897,7 @@ func _moon_setup(mode: String) -> void:
 		at = Vector2(MoonTrial.BUGGY_PAD) * 32.0 + Vector2(16, 30) + Vector2(34, 8)
 	m.player.position = MoonView.ORIGIN + at
 	m.player.cam_focus = m.player.position
-	if mode == "tychorover":
+	if mode in ["tychorover", "shackrover"]:
 		await m.get_tree().create_timer(0.3).timeout
 		m.moon.interact()
 		m.player.auto_input = Vector2(-1, 0)

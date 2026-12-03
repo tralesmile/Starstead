@@ -221,7 +221,7 @@ func _build() -> void:
 	buggy.build()   # a rover bay at every site (the timed lap stays at Crater Marius)
 	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
 		var cb := px(cl) + Vector2(32, 34)
-		_shadow(cb, 46.0)
+		_shadow(cb, 46.0 * model.shadow_len)
 		var cs := _prop(_t("tycho_cliff"), cb, Vector2(64, 64), (cl.x + cl.y) % 2)
 		cs.offset = Vector2(0, -30)
 		_body(Rect2(Vector2(cl) * 32.0 + Vector2(2, 12), Vector2(60, 20)))
@@ -324,7 +324,7 @@ func _draw_prints() -> void:
 func _draw_grains() -> void:
 	for g in grains:
 		var at := MoonWalk.dust_pos(g["from"], g["v"], g["t"]).round()
-		_fx.draw_rect(Rect2(at, Vector2(2, 2)), Color(0.82, 0.83, 0.87, 0.95))
+		_fx.draw_rect(Rect2(at, Vector2(2, 2)), MoonWalk.grain_color(model.tint))
 
 ## Throws n grains of regolith from the boots.
 func kick(at: Vector2, n: int, motion: Vector2, strength: float) -> void:
