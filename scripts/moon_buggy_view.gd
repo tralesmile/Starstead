@@ -17,6 +17,7 @@ var _front: Sprite2D                   # the rover's lower body drawn over the d
 var _gates: Array = []                 # Sprite2D per gate
 var _t := 0.0
 var _trk := 0.0
+var _skid_cd := 0.0
 var _last := Vector2.ZERO
 var _flash := 0.0
 var _flash_text := ""
@@ -212,6 +213,10 @@ func process(delta: float) -> void:
 		_trk += p.position.distance_to(_last) if p.position.distance_to(_last) < 20.0 else 0.0
 		var steer := p.auto_input if p.auto_input != Vector2.ZERO else Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		var skid := MoonBuggy.ice_skid(v, steer, (mv.walk as MoonBuggy).slick, top)
+		_skid_cd -= delta
+		if skid > 0.15 and _skid_cd <= 0.0:
+			_skid_cd = 0.32
+			mv.sound.emit("ice_skid", MoonBuggy.skid_gain(skid), 1.0 - 0.15 * skid)
 		if _trk >= TRACK_STRIDE * (0.5 if skid > 0.15 else 1.0) and spd > 25.0:
 			_trk = 0.0
 			var mk := {"skid": skid} if skid > 0.15 else {}

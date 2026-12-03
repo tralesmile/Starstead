@@ -31,3 +31,17 @@ func test_ice_glints_are_deterministic_short_flashes() -> void:
 	check(lit > 20 and lit < 45, "flash is about 12 percent of the cycle, got %d of 260" % lit)
 	check(MoonWalk.glint_alpha(0.06 * 2.6, 0.0) > 0.99, "peaks mid flash")
 	check_eq(MoonWalk.glint_alpha(1.5, 0.0), 0.0)
+
+func test_glints_follow_the_sun() -> void:
+	var sun := MoonWalk.sun_angle(6.0)
+	check(absf(MoonWalk.sun_angle(30.0) - sun) < 0.0001, "a day wraps")
+	check(MoonWalk.sun_gain(sun, sun) > 0.999, "facing the sun burns brightest")
+	check(absf(MoonWalk.sun_gain(sun + PI, sun) - 0.3) < 0.0001, "turned away keeps a dim 30 percent")
+	var best := 0.0
+	var worst := 1.0
+	for i in 40:
+		var g := MoonWalk.sun_gain(MoonWalk.glint_face(i), sun)
+		best = maxf(best, g)
+		worst = minf(worst, g)
+	check(best > 0.9 and worst < 0.5, "facets are spread around the circle")
+	check_eq(MoonWalk.glint_face(5), MoonWalk.glint_face(5))

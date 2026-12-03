@@ -53,6 +53,18 @@ static func glint_alpha(t: float, phase: float) -> float:
 		return 0.0
 	return sin(k / 0.12 * PI)
 
+## Which way the i-th glint's ice facet faces (radians, golden-angle spread so neighbours differ).
+static func glint_face(i: int) -> float:
+	return fposmod(float(i) * 2.399963, 1.0) * TAU
+
+## Direction of the sun (radians) at a clock hour 0..24: one slow turn per day.
+static func sun_angle(hour: float) -> float:
+	return fposmod(hour, 24.0) / 24.0 * TAU
+
+## Flash strength 0.3..1 of a facet for the sun's direction: facets turned towards the sun burn brightest.
+static func sun_gain(face: float, sun: float) -> float:
+	return 0.3 + 0.7 * maxf(0.0, cos(face - sun))
+
 ## Dust grains take the site's ground tint (cool at Shackleton, warm at Tycho), lightened a little.
 static func grain_color(tint: Color) -> Color:
 	var base := Color(0.82, 0.83, 0.87, 0.95)

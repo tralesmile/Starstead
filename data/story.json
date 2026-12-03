@@ -417,6 +417,23 @@
      }
     }
    ]
+  },
+  {
+   "id": "the_signal",
+   "title": "Act 4: The Signal",
+   "steps": [
+    {
+     "id": "signal_heard",
+     "text": "Sleep on it: the ice core hums at night",
+     "trigger": {
+      "event": "signal_heard"
+     },
+     "say": "At 3 a.m. the core on your shelf hums and the radio wakes by itself: one slow ping, then three fast, over and over, from a world farther out than any Moon. Grandmother's rhythm again. Act 4 will need a rocket built for deep space.",
+     "reward": {
+      "money": 600
+     }
+    }
+   ]
   }
  ],
  "debt_due_day": 28,
@@ -446,6 +463,10 @@
   {
    "after": "night_launch",
    "name": "Act 3: The Moon"
+  },
+  {
+   "after": "shackle_home",
+   "name": "Act 4: The Signal"
   }
  ]
 }

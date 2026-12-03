@@ -2382,6 +2382,8 @@ func _hangar_done(r: Dictionary) -> void:
 func _sleep() -> void:
 	GameState.clock.new_day()
 	_end_day()
+	if GameState.story.done.has("shackle_home"):
+		story_view.event("signal_heard")   # Act 4 teaser: the core hums once, the first night after Shackleton
 	_say("Slept well. A new day begins (saved)")
 
 func _arg_prefix(prefix: String) -> bool:

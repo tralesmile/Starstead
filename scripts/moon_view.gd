@@ -334,8 +334,11 @@ func _draw_prints() -> void:
 
 func _draw_glints() -> void:
 	var tt := Time.get_ticks_msec() / 1000.0
+	var sun := MoonWalk.sun_angle(fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0))
+	var gi := -1
 	for g in _glints:
-		var a := MoonWalk.glint_alpha(tt, float(g["phase"]))
+		gi += 1
+		var a := MoonWalk.glint_alpha(tt, float(g["phase"])) * MoonWalk.sun_gain(MoonWalk.glint_face(gi), sun)
 		if a <= 0.02:
 			continue
 		var at := ORIGIN + (g["pos"] as Vector2).round()

@@ -260,9 +260,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 80 queue (PLAYTEST run)
-- [ ] Run 80 Phase 4: Act 4 teaser 'The Signal' (night radio after Shackleton, fired on sleep) (CLAIMED 2026-12-03)
-- [ ] Run 80 graphics: Shackleton rim glints follow the sun (CLAIMED 2026-12-03)
-- [ ] Run 80 physics/feel: rover ice skid sound (CLAIMED 2026-12-03)
+- [x] Run 80 Phase 4: Act 4 teaser 'The Signal' (quest the_signal in data/story.json, fired by the first sleep after shackle_home, $600; acts list gets Act 4; test_story). [ ] next: deep-space booster + first ice/jungle planet site, Moon-wide finale
+- [x] Run 80 graphics: ice glints burn brightest on facets facing the sun, which turns once a day (MoonWalk.sun_angle/sun_gain/glint_face tested; before /tmp/a80/b, after /tmp/a80/a). [ ] next: long rim shadows that swing with the sun
+- [x] Run 80 physics/feel: rover ice-skid scrape sound (sfx ice_skid, MoonBuggy.skid_gain tested, 0.32 s cooldown, pitch drops with slide). [ ] next: tyre squeal pitch by speed
 
 ## Run 79 queue
 - [x] Run 79 Phase 4: Shackleton Rim story beat (data-driven landmark and story prefix per site; new sprite tools/gen_shackleton.py; test_site_story_hooks_come_from_data, test_story). [ ] next: ice planet teaser (Act 4), Moon-wide finale

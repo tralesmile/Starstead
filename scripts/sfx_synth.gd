@@ -10,7 +10,7 @@ const NAMES: Array[String] = [
 	"step_grass", "step_path", "step_wood", "step_snow", "step_wet", "chop", "tree_fall", "mine", "hoe",
 	"water_pour", "splash", "pickup", "coin", "bow_draw", "bow_twang", "bow_perfect", "arrow_hit", "swing",
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
-	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack"]
+	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack", "ice_skid"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -244,6 +244,11 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 				_noise(b, rng, t, 0.015, 0.3 - 0.055 * i, 0.5, 0.12, 0.001, 3.0)
 				_tone(b, t, 0.035, 480.0 * k - 40.0 * i, 400.0 * k - 40.0 * i, 0.22 - 0.04 * i, 0.001, 3.0)
 			peak = 0.7
+		"ice_skid":
+			b = _buf(0.3)
+			_noise(b, rng, 0.0, 0.26, 0.55, 0.85 * k, 0.3, 0.02, 1.5)      # hard scrape of tyre on ice
+			_tone(b, 0.0, 0.26, 1250.0 * k, 780.0 * k, 0.16, 0.03, 1.5)     # thin squeal
+			peak = 0.4
 		"reel_click":
 			b = _buf(0.04)
 			_noise(b, rng, 0.0, 0.012, 0.8, 0.6, 0.2, 0.001, 2.0)

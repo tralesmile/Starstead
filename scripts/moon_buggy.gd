@@ -63,6 +63,10 @@ static func ice_skid(v: Vector2, input: Vector2, slick_: float, top: float) -> f
 	var turn := (1.0 - v.normalized().dot(input.normalized())) * 0.5   # 0 straight on .. 1 reversing
 	return clampf(turn * 2.0 * minf(s, 1.0) * (1.0 - slick_) / 0.18, 0.0, 1.0)
 
+## Loudness of the scrape sound for a given skid (0..1): silent below 0.15, then grows with the slide.
+static func skid_gain(skid: float) -> float:
+	return 0.0 if skid < 0.15 else clampf(0.25 + 0.55 * skid, 0.0, 0.8)
+
 static func crater_plume(ground_mult: float) -> Dictionary:
 	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
 	return {"n": lerpf(1.0, 2.5, k), "strength": lerpf(1.0, 1.6, k)}

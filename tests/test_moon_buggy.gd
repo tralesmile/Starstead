@@ -317,3 +317,8 @@ func test_ice_skid_needs_ice_speed_and_a_turn() -> void:
 	var rev := MoonBuggy.ice_skid(v, Vector2(-1, 0), 0.82, 160.0)
 	check(quarter > 0.2 and rev >= quarter and rev <= 1.0, "harder turns slide more")
 	check(MoonBuggy.ice_skid(v, Vector2(0, 1), 0.7, 160.0) > quarter, "slicker ice slides more")
+
+func test_skid_gain_is_silent_then_grows() -> void:
+	check_eq(MoonBuggy.skid_gain(0.1), 0.0)
+	check(MoonBuggy.skid_gain(0.2) > 0.3 and MoonBuggy.skid_gain(1.0) <= 0.8, "grows, capped")
+	check(MoonBuggy.skid_gain(0.9) > MoonBuggy.skid_gain(0.3))
