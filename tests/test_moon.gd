@@ -450,3 +450,16 @@ func test_shackleton_opens_after_three_trips_and_is_playable() -> void:
 			check(seen.has(g), "day %d: gate %s reachable" % [d, g])
 		for cl in t.cliffs:
 			check(not t.rocks.has(cl) and not t.ores.has(cl), "no rock or ore under a cliff")
+
+func test_site_story_hooks_come_from_data() -> void:
+	check_eq(MoonModel.new("marius").story_prefix_or_moon(), "moon")
+	check_eq(MoonModel.new("tycho").story_prefix_or_moon(), "tycho")
+	var s := MoonModel.new("shackleton")
+	check_eq(s.story_prefix_or_moon(), "shackle")
+	check_eq(s.mast_event, "shackle_mast")
+	check_eq(s.mast_art, "shack_rig")
+	check(s.mast_cell.x >= 0 and s.glint_n > 0)
+	for d in [1, 6, 33]:
+		s.set_day(d)
+		check(_reach_site(s).has(s.mast_cell + Vector2i(0, 1)) or _reach_site(s).has(s.mast_cell + Vector2i(0, 2)), "day %d: rig reachable" % d)
+	check_eq(MoonModel.new("tycho").mast_event, "tycho_mast")

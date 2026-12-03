@@ -795,12 +795,12 @@ func _moon_arrived(home: bool) -> void:
 		var from_site := moon.model.site_id
 		moon.leave_site()
 		GameState.moon.trips += 1
-		story_view.event("tycho_home" if from_site == "tycho" else "moon_home")
+		story_view.event(MoonModel.site_data(from_site).get("story", "moon") + "_home")
 		if customs.begin(GameState.bag, GameState.clock.day, moon.model.fence.suspicion()):
 			player.set_physics_process(false)
 	else:
 		moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))
-		story_view.event("tycho_land" if moon.model.site_id == "tycho" else "moon_land")
+		story_view.event(moon.model.story_prefix_or_moon() + "_land")
 		var ring := LandingMath.ring_points(14, 40.0)
 		for p in ring:
 			moon.kick(player.position + p, 2, p.normalized(), 34.0)   # vacuum throws the dust far and low

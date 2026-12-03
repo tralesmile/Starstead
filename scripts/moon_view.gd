@@ -41,6 +41,8 @@ var _sky: Node2D
 var _ground: Node2D
 var _print_layer: Node2D
 var _fx: Node2D
+var _glint_layer: Node2D
+var _glints: Array = []   # polar ice sheet sparkles (data "glints")
 var _flag: Sprite2D
 var _mast: Sprite2D
 var _beacon: PointLight2D
@@ -86,6 +88,7 @@ func enter(day: int, return_to: Vector2) -> void:
 	model.set_day(day)
 	model.air = model.air_cap()
 	prints.clear()
+	_glints = MoonWalk.glint_points(hash(model.site_id), model.glint_n, model.w, model.h) if model.glint_n > 0 else []
 	grains.clear()
 	_build()
 	active = true
@@ -178,6 +181,7 @@ func _build() -> void:
 	_ground = _layer(-20, _draw_ground.bind())
 	_ground.modulate = model.tint
 	_print_layer = _layer(-17, _draw_prints.bind())
+	_glint_layer = _layer(-15, _draw_glints.bind())
 	_fx = _layer(30, _draw_grains.bind())
 	var w := model.w * 32.0
 	var h := model.h * 32.0
@@ -228,12 +232,12 @@ func _build() -> void:
 	if model.mast_cell.x >= 0:   # Tycho Ridge: radio mast with a slow red beacon
 		var mb := px(model.mast_cell) + Vector2(16, 30)
 		_shadow(mb, 20.0)
-		_mast = _prop(_t("tycho_mast"), mb, Vector2(32, 96), 0)
+		_mast = _prop(_t(model.mast_art), mb, Vector2(32, 96), 0)
 		_body(Rect2(Vector2(model.mast_cell) * 32.0 + Vector2(6, 12), Vector2(20, 16)))
 		_beacon = PointLight2D.new()   # red pool that pulses with the beacon lamp
 		_beacon.texture = Lantern.light_texture()
 		_beacon.position = mb + Vector2(0, -84)
-		_beacon.color = Color(1.0, 0.25, 0.2)
+		_beacon.color = model.mast_light
 		_beacon.texture_scale = 1.15
 		_beacon.energy = 0.0
 		_add(_beacon)
@@ -317,9 +321,28 @@ func _draw_prints() -> void:
 		var dir: Vector2 = p["dir"]
 		var at: Vector2 = (p["pos"] as Vector2) + dir.orthogonal() * 3.5 * float(p["side"])
 		var along := Vector2(3, 5) if absf(dir.y) > absf(dir.x) else Vector2(5, 3)
+		var sk := float(p.get("skid", 0.0))
+		if sk > 0.0:   # a scored scratch on the ice: longer along the slide, pale with a dark edge
+			var ln := 6.0 + 10.0 * sk
+			var a0 := at - dir * ln * 0.5
+			_print_layer.draw_line(a0 + Vector2(1, 1), at + dir * ln * 0.5 + Vector2(1, 1), Color(0.15, 0.2, 0.3, 0.5), 1.0)
+			_print_layer.draw_line(a0, at + dir * ln * 0.5, Color(0.9, 0.97, 1.0, 0.35 + 0.4 * sk), 1.0)
+			continue
 		var r := Rect2((at - along * 0.5).round(), along)
 		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0.86, 0.88, 0.92, 0.4))   # the lit far edge
 		_print_layer.draw_rect(r, Color(0.2, 0.2, 0.25, 0.55))
+
+func _draw_glints() -> void:
+	var tt := Time.get_ticks_msec() / 1000.0
+	for g in _glints:
+		var a := MoonWalk.glint_alpha(tt, float(g["phase"]))
+		if a <= 0.02:
+			continue
+		var at := ORIGIN + (g["pos"] as Vector2).round()
+		var c := Color(0.85, 0.97, 1.0, a)
+		_glint_layer.draw_rect(Rect2(at - Vector2(0, 1), Vector2(1, 3)), c)
+		_glint_layer.draw_rect(Rect2(at - Vector2(1, 0), Vector2(3, 1)), c)
+		_glint_layer.draw_rect(Rect2(at, Vector2(1, 1)), Color(1, 1, 1, a))
 
 func _draw_grains() -> void:
 	for g in grains:
@@ -364,6 +387,8 @@ func _touchdown() -> void:
 	sound.emit("step_wood", 0.9, 0.45)
 
 func _process(delta: float) -> void:
+	if not _glints.is_empty() and active:
+		_glint_layer.queue_redraw()
 	if _mast != null and is_instance_valid(_mast):
 		var on := fmod(Time.get_ticks_msec() / 1000.0, 2.4) < 0.5
 		_mast.region_rect.position.x = 32.0 if on else 0.0
@@ -382,7 +407,7 @@ func _process(delta: float) -> void:
 	buggy.process(delta)
 	if model.mast_cell.x >= 0 and not _mast_seen and local().distance_to(MoonModel.cell_px(model.mast_cell)) < 64.0:
 		_mast_seen = true
-		story_event.emit("tycho_mast")
+		story_event.emit(model.mast_event)
 	walk.ground_mult = MoonWalk.crater_mult(model.craters, local())
 	_span.queue_redraw()
 	if not walk.airborne:

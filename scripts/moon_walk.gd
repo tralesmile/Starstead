@@ -37,6 +37,22 @@ static func crater_mult(craters: Array, at: Vector2) -> float:
 			best = minf(best, lerpf(1.0, DUST_MIN, k))
 	return best
 
+## Ice glints: n deterministic sparkle spots {pos (px inside w x h cells), phase 0..1} for a polar ice sheet.
+static func glint_points(seed_: int, n: int, w: int, h: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var out := []
+	for i in n:
+		out.append({"pos": Vector2(rng.randf_range(8.0, w * 32.0 - 8.0), rng.randf_range(10.0, h * 32.0 - 8.0)), "phase": rng.randf()})
+	return out
+
+## Brightness 0..1 of one glint at time t (s): dark most of the cycle, a short sharp flash (about 12%), period 2.6 s.
+static func glint_alpha(t: float, phase: float) -> float:
+	var k := fposmod(t / 2.6 + phase, 1.0)
+	if k > 0.12:
+		return 0.0
+	return sin(k / 0.12 * PI)
+
 ## Dust grains take the site's ground tint (cool at Shackleton, warm at Tycho), lightened a little.
 static func grain_color(tint: Color) -> Color:
 	var base := Color(0.82, 0.83, 0.87, 0.95)

@@ -210,10 +210,13 @@ func process(delta: float) -> void:
 	if not mv.walk.airborne:
 		var spd := v.length()
 		_trk += p.position.distance_to(_last) if p.position.distance_to(_last) < 20.0 else 0.0
-		if _trk >= TRACK_STRIDE and spd > 25.0:
+		var steer := p.auto_input if p.auto_input != Vector2.ZERO else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		var skid := MoonBuggy.ice_skid(v, steer, (mv.walk as MoonBuggy).slick, top)
+		if _trk >= TRACK_STRIDE * (0.5 if skid > 0.15 else 1.0) and spd > 25.0:
 			_trk = 0.0
-			mv.prints.append({"pos": p.position + Vector2(0, 12), "dir": dir, "side": 2.0})
-			mv.prints.append({"pos": p.position + Vector2(0, 12), "dir": dir, "side": -2.0})
+			var mk := {"skid": skid} if skid > 0.15 else {}
+			mv.prints.append({"pos": p.position + Vector2(0, 12), "dir": v.normalized() if skid > 0.15 else dir, "side": 2.0}.merged(mk))
+			mv.prints.append({"pos": p.position + Vector2(0, 12), "dir": v.normalized() if skid > 0.15 else dir, "side": -2.0}.merged(mk))
 			if mv.prints.size() > MoonView.MAX_PRINTS:
 				mv.prints.pop_front()
 				mv.prints.pop_front()

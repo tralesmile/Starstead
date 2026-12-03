@@ -380,6 +380,43 @@
      }
     }
    ]
+  },
+  {
+   "id": "shackleton_rim",
+   "title": "Act 3: Shackleton Rim",
+   "steps": [
+    {
+     "id": "shackle_land",
+     "text": "Take the launch board to Shackleton Rim",
+     "trigger": {
+      "event": "shackle_land"
+     },
+     "say": "A polar rim, blue-white and silent. Grandmother's notes mention a bore hole here. Look for her drill rig on the ice shelf.",
+     "reward": {}
+    },
+    {
+     "id": "shackle_mast",
+     "text": "Walk to grandmother's ice-core rig on Shackleton Rim",
+     "trigger": {
+      "event": "shackle_mast"
+     },
+     "say": "The rig still holds a core in its pipe, labelled in her hand: 'Older than the sea. Do not sell to V.' Something frozen here is older than anything on Earth.",
+     "reward": {
+      "money": 500
+     }
+    },
+    {
+     "id": "shackle_home",
+     "text": "Fly home from Shackleton Rim",
+     "trigger": {
+      "event": "shackle_home"
+     },
+     "say": "Home. You keep the core's label in your pocket. Whatever she found, other worlds will have more of it.",
+     "reward": {
+      "money": 350
+     }
+    }
+   ]
   }
  ],
  "debt_due_day": 28,

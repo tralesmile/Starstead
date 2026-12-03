@@ -52,6 +52,17 @@ static func crater_top(ground_mult: float) -> float:
 static func slick_grip(base: float, slick_: float) -> float:
 	return base * clampf(slick_, 0.5, 1.0)
 
+## How hard the wheels slide on ice (0..1): 0 on firm ground, none below a third of top speed or with no steering,
+## growing with the angle between the heading you steer and the way you actually travel, and with how slick the ground is.
+static func ice_skid(v: Vector2, input: Vector2, slick_: float, top: float) -> float:
+	if slick_ >= 1.0 or input.length() < 0.2 or top <= 0.0:
+		return 0.0
+	var s := v.length() / top
+	if s < 0.33:
+		return 0.0
+	var turn := (1.0 - v.normalized().dot(input.normalized())) * 0.5   # 0 straight on .. 1 reversing
+	return clampf(turn * 2.0 * minf(s, 1.0) * (1.0 - slick_) / 0.18, 0.0, 1.0)
+
 static func crater_plume(ground_mult: float) -> Dictionary:
 	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
 	return {"n": lerpf(1.0, 2.5, k), "strength": lerpf(1.0, 1.6, k)}

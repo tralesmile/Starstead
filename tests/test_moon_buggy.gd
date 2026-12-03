@@ -306,3 +306,14 @@ func test_slick_ice_cuts_rover_grip_and_slides_further() -> void:
 	for i in 30:
 		w = ice.step(w, Vector2.ZERO, 1.0 / 60.0, 100.0)
 	check(w.length() > v.length(), "ice keeps more speed when coasting")
+
+func test_ice_skid_needs_ice_speed_and_a_turn() -> void:
+	var v := Vector2(150, 0)
+	check_eq(MoonBuggy.ice_skid(v, Vector2(0, 1), 1.0, 160.0), 0.0, "firm ground never skids")
+	check_eq(MoonBuggy.ice_skid(v, Vector2(1, 0), 0.82, 160.0), 0.0, "straight on is clean")
+	check_eq(MoonBuggy.ice_skid(Vector2(30, 0), Vector2(0, 1), 0.82, 160.0), 0.0, "too slow")
+	check_eq(MoonBuggy.ice_skid(v, Vector2.ZERO, 0.82, 160.0), 0.0, "no steering")
+	var quarter := MoonBuggy.ice_skid(v, Vector2(0, 1), 0.82, 160.0)
+	var rev := MoonBuggy.ice_skid(v, Vector2(-1, 0), 0.82, 160.0)
+	check(quarter > 0.2 and rev >= quarter and rev <= 1.0, "harder turns slide more")
+	check(MoonBuggy.ice_skid(v, Vector2(0, 1), 0.7, 160.0) > quarter, "slicker ice slides more")

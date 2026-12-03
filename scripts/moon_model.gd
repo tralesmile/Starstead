@@ -50,6 +50,7 @@ var site_name := "Crater Marius"
 var tint := Color.WHITE        # ground tint (Tycho's ridge is a little warmer)
 var slick := 1.0               # rover grip on this site's ground (Shackleton's ice sheet is slicker)
 var shadow_len := 1.0          # cliff shadow length scale (low polar sun)
+var glint_n := 0                # ice sparkles on the ground (data "glints")
 var rays := 0                  # bright ejecta streaks across the ground
 var south_ores: Dictionary = SOUTH
 var north_ores: Dictionary = NORTH
@@ -93,9 +94,15 @@ func _apply_site(id: String) -> void:
 	var t = d.get("tint", [1, 1, 1])
 	tint = Color(float(t[0]), float(t[1]), float(t[2])) if t is Array and t.size() == 3 else Color.WHITE
 	rays = int(d.get("rays", 0))
+	glint_n = int(d.get("glints", 0))
 	slick = clampf(float(d.get("slick", 1.0)), 0.5, 1.0)
 	shadow_len = clampf(float(d.get("shadow", 1.0)), 1.0, 3.0)
 	mast_cell = _v(d.get("mast"), Vector2i(-1, -1))
+	mast_art = str(d.get("mast_art", "tycho_mast"))
+	mast_event = str(d.get("mast_event", "tycho_mast"))
+	story_prefix = str(d.get("story", ""))
+	var ml = d.get("mast_light", [1.0, 0.25, 0.2])
+	mast_light = Color(float(ml[0]), float(ml[1]), float(ml[2]))
 	rover_pad = _v(d.get("rover_pad"), MoonTrial.BUGGY_PAD)
 	if not _trials.has(id):
 		var nt := MoonTrial.new()
@@ -173,6 +180,13 @@ var board_cell := MoonPost.BOARD       # this site's export board (data "board")
 var board_market := "crater_marius"    # its market id in data/trade.json
 var rover_pad := MoonTrial.BUGGY_PAD   # where this site's rover bay waits (data "rover_pad")
 var cliffs: Array[Vector2i] = []        # Tycho ridge outcrops: left cell of a 2-cell-wide solid rock face (data "cliffs")
+var mast_art := "tycho_mast"          # landmark sprite (2 frames, beacon dark/lit)
+var mast_event := "tycho_mast"        # story event fired when you walk up to it
+var story_prefix := ""                # "tycho", "shackle": land/home story events are <prefix>_land / <prefix>_home
+var mast_light := Color(1.0, 0.25, 0.2)
+func story_prefix_or_moon() -> String:
+	return story_prefix if story_prefix != "" else "moon"
+
 var mast_cell := Vector2i(-1, -1)      # Tycho Ridge radio mast (data "mast"), (-1,-1) = none
 var fence_cell := MoonFence.CELL       # where this site's fence dealer stands (data/moon_sites.json "fence")
 var fence_premium: Dictionary = MoonFence.PREMIUM   # id -> price multiplier at this site

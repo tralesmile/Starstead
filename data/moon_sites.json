@@ -206,7 +206,8 @@
      31
     ],
     "farm_mult": 1.65
-   }
+   },
+   "story": "tycho"
   },
   "shackleton": {
    "name": "Shackleton Rim",
@@ -375,7 +376,20 @@
      33
     ],
     "farm_mult": 1.8
-   }
+   },
+   "mast": [
+    28,
+    9
+   ],
+   "mast_art": "shack_rig",
+   "mast_event": "shackle_mast",
+   "story": "shackle",
+   "mast_light": [
+    0.35,
+    0.85,
+    1.0
+   ],
+   "glints": 140
   }
  }
 }
