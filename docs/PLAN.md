@@ -259,6 +259,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 75 queue
+- [ ] Run 75 Phase 4: Tycho rover bay + Tycho story beat (CLAIMED 2026-12-03). [ ] graphics: Tycho ridge cliffs. [ ] physics: wheel plume bigger in craters. [ ] PLAYTEST checklist.
+
 ## Run 74 queue
 - [x] Run 74 Phase 4: Tycho Ridge export board (data/trade.json tycho_ridge wants dairy/crops/preserves, 3-day order; moon_sites.json board cell+market; MoonModel.board_cell, MoonPostView.build_board; moon story line no longer says Crater Marius). [ ] next: rover bay at Tycho, a Tycho story beat.
 - [x] Run 74 graphics: Tycho beacon throws a pulsing red light pool (before: lamp only; closer to ART_TARGET: lit, lived-in places). [ ] next: ridge cliffs.
