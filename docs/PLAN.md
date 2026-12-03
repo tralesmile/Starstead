@@ -259,6 +259,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 78 queue
+- [ ] Run 78 Phase 4: third Moon site Shackleton Rim (ice-rich cold polar rim, opens after 3 trips; all data-driven: fence, board market, rover pad, trial, post) (CLAIMED 2026-12-03)
+- [ ] Run 78 graphics: cold blue ground tint + long cliff shadows at Shackleton (before/after screenshot). Run 78 physics: rover plume tinted by site ground (MoonBuggy pure math + test)
+
 ## Run 77 queue
 - [x] Run 77 Phase 4: Tycho Ridge greenhouse and trading post: MoonModel reads data "post" (beds, counter, locker, farm_mult 1.65 vs Marius 1.5), one MoonPost per site (own beds, glut, saved under "posts", old saves load), solid/keep-clear/ore rules use the site's post area, view builds beds + counter + tank rack at any site with a post (rover bay stays Marius; Tycho has its own pad). Tests in test_moon_post (3 new). Screen tychopost. [ ] next: third site (ice planet teaser), second planet's customs.
 - [x] Run 77 graphics: greenhouse glass glows once a bed is watered (faint green) and ripe (warm), PointLight2D per bed (MoonPost.bed_glow, tested; before /tmp/ss_post dark beds, after /tmp/ss_post2; closer to ART_TARGET lit lived-in places). [ ] next: cliff shadows lengthen with the sun, rim glints.
