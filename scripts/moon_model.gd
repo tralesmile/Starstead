@@ -50,6 +50,8 @@ var site_name := "Crater Marius"
 var tint := Color.WHITE        # ground tint (Tycho's ridge is a little warmer)
 var slick := 1.0               # rover grip on this site's ground (Shackleton's ice sheet is slicker)
 var shadow_len := 1.0          # cliff shadow length scale (low polar sun)
+var flight_minutes := FLIGHT_MINUTES   # game minutes each way (the ice planet is farther)
+var aurora := 0                # sky glow bands over the ground (data "aurora")
 var glint_n := 0                # ice sparkles on the ground (data "glints")
 var rays := 0                  # bright ejecta streaks across the ground
 var south_ores: Dictionary = SOUTH
@@ -95,6 +97,8 @@ func _apply_site(id: String) -> void:
 	tint = Color(float(t[0]), float(t[1]), float(t[2])) if t is Array and t.size() == 3 else Color.WHITE
 	rays = int(d.get("rays", 0))
 	glint_n = int(d.get("glints", 0))
+	aurora = int(d.get("aurora", 0))
+	flight_minutes = float(d.get("flight", FLIGHT_MINUTES))
 	slick = clampf(float(d.get("slick", 1.0)), 0.5, 1.0)
 	shadow_len = clampf(float(d.get("shadow", 1.0)), 1.0, 3.0)
 	mast_cell = _v(d.get("mast"), Vector2i(-1, -1))
@@ -281,12 +285,20 @@ func switch_site(id: String) -> void:
 	mined = back.get("mined", {})
 
 ## Sites you can choose from the pad: Tycho Ridge opens after the first trip home.
-static func sites_open(trips: int) -> Array:
+static func sites_open(trips: int, bag = null) -> Array:
 	var out := []
 	for id in site_ids():
-		if id == "marius" or trips >= int(site_data(id).get("trips", 1)):
+		if id == "marius" or site_unlocked(id, trips, bag):
 			out.append(id)
 	return out
+
+## A site opens after its trip count and, when data "needs_item" names one, only while that item is in the bag.
+static func site_unlocked(id: String, trips: int, bag = null) -> bool:
+	var d := site_data(id)
+	if trips < int(d.get("trips", 1)):
+		return false
+	var need := String(d.get("needs_item", ""))
+	return need == "" or (bag != null and bag.count(need) > 0)
 
 ## Gate posts and the start pad of this site's time trial stay clear of rocks, ore and the like.
 func near_trial_cell(c: Vector2i) -> bool:

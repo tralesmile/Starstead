@@ -322,3 +322,8 @@ func test_skid_gain_is_silent_then_grows() -> void:
 	check_eq(MoonBuggy.skid_gain(0.1), 0.0)
 	check(MoonBuggy.skid_gain(0.2) > 0.3 and MoonBuggy.skid_gain(1.0) <= 0.8, "grows, capped")
 	check(MoonBuggy.skid_gain(0.9) > MoonBuggy.skid_gain(0.3))
+
+func test_skid_pitch_rises_with_speed_and_falls_with_slide() -> void:
+	check(MoonBuggy.skid_pitch(0.3, 100.0, 100.0) > MoonBuggy.skid_pitch(0.3, 40.0, 100.0), "faster = higher")
+	check(MoonBuggy.skid_pitch(1.0, 80.0, 100.0) < MoonBuggy.skid_pitch(0.2, 80.0, 100.0), "harder slide = lower")
+	check(MoonBuggy.skid_pitch(1.0, 0.0, 100.0) >= 0.6 and MoonBuggy.skid_pitch(0.0, 999.0, 100.0) <= 1.3, "clamped")

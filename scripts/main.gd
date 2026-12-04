@@ -762,7 +762,7 @@ func _finale_scene(on: bool) -> void:
 
 ## The pad's fly button: check the rules, pay the fuel and play the flight out.
 func _moon_depart() -> void:
-	var opts := MoonDestView.options(GameState.moon.trips, GameState.money, moon.model.site_id)
+	var opts := MoonDestView.options(GameState.moon.trips, GameState.money, moon.model.site_id, GameState.bag)
 	if opts.size() > 1 and not moon_dest.visible:
 		player.velocity = Vector2.ZERO
 		player.move_v = Vector2.ZERO
@@ -790,7 +790,7 @@ func _moon_fly(site: String) -> void:
 
 func _moon_arrived(home: bool) -> void:
 	_finale_scene(false)
-	GameState.clock.minutes += MoonModel.FLIGHT_MINUTES
+	GameState.clock.minutes += moon.model.flight_minutes
 	if home:
 		var from_site := moon.model.site_id
 		moon.leave_site()

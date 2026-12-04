@@ -216,7 +216,7 @@ func process(delta: float) -> void:
 		_skid_cd -= delta
 		if skid > 0.15 and _skid_cd <= 0.0:
 			_skid_cd = 0.32
-			mv.sound.emit("ice_skid", MoonBuggy.skid_gain(skid), 1.0 - 0.15 * skid)
+			mv.sound.emit("ice_skid", MoonBuggy.skid_gain(skid), MoonBuggy.skid_pitch(skid, spd, top))
 		if _trk >= TRACK_STRIDE * (0.5 if skid > 0.15 else 1.0) and spd > 25.0:
 			_trk = 0.0
 			var mk := {"skid": skid} if skid > 0.15 else {}

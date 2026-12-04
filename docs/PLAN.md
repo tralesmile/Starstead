@@ -260,9 +260,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 81 queue
-- [ ] Run 81 Phase 4: deep-space booster (forge) + fourth site Kryos Flats (ice planet, data-driven, 5 trips + booster, longer flight, own market) (CLAIMED 2026-12-04)
-- [ ] Run 81 graphics: Kryos aurora/ice sky glow + tinted frost ground
-- [ ] Run 81 physics/feel: rover tyre squeal pitch by speed (MoonBuggy)
+- [x] Run 81 Phase 4: deep-space booster (forge) + fourth site Kryos Flats (ice planet, data-driven, 5 trips + booster, longer flight, own market) (CLAIMED 2026-12-04; done: data/moon_sites.json kryos, forge deep_booster, MoonModel.site_unlocked/flight_minutes; [ ] next: Kryos story beat, ice-planet sky without Earth)
+- [x] Run 81 graphics: Kryos aurora/ice sky glow + tinted frost ground
+- [x] Run 81 physics/feel: rover tyre squeal pitch by speed (MoonBuggy)
 
 ## Run 80 queue (PLAYTEST run)
 - [x] Run 80 Phase 4: Act 4 teaser 'The Signal' (quest the_signal in data/story.json, fired by the first sleep after shackle_home, $600; acts list gets Act 4; test_story). [ ] next: deep-space booster + first ice/jungle planet site, Moon-wide finale

@@ -463,3 +463,27 @@ func test_site_story_hooks_come_from_data() -> void:
 		s.set_day(d)
 		check(_reach_site(s).has(s.mast_cell + Vector2i(0, 1)) or _reach_site(s).has(s.mast_cell + Vector2i(0, 2)), "day %d: rig reachable" % d)
 	check_eq(MoonModel.new("tycho").mast_event, "tycho_mast")
+
+func test_kryos_needs_five_trips_and_the_booster() -> void:
+	var bag := Inventory.new()
+	check(not MoonModel.sites_open(9, bag).has("kryos"), "no booster, no ice planet")
+	bag.add("deep_booster", 1)
+	check(not MoonModel.sites_open(4, bag).has("kryos"), "four trips are not enough")
+	check(MoonModel.sites_open(5, bag).has("kryos"))
+	check(not MoonModel.sites_open(5).has("kryos"), "no bag given counts as none")
+	var k := MoonModel.new("kryos")
+	check(k.flight_minutes > MoonModel.new("shackleton").flight_minutes, "farther flight")
+	check(k.fuel_cost > MoonModel.new("shackleton").fuel_cost and k.aurora > 0 and k.slick < 0.82)
+	check(TradeModel.market_ids("moon").has("kryos_flats"))
+	check_eq(MoonModel.new("marius").flight_minutes, MoonModel.FLIGHT_MINUTES)
+	var forge: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/forge.json"))
+	check(forge.has("deep_booster") and forge["deep_booster"]["makes"] == "deep_booster")
+	for d in [1, 6, 33]:
+		k.set_day(d)
+		var seen := _reach_site(k)
+		check(seen.has(k.claim) and seen.has(k.rover_pad) and seen.has(k.board_cell + Vector2i(0, 1)), "day %d: claim, pad, board reachable" % d)
+		check(seen.has(k.mast_cell + Vector2i(0, 1)) or seen.has(k.mast_cell + Vector2i(0, 2)), "day %d: mast reachable" % d)
+		for g in k.trial.gates:
+			check(seen.has(g), "day %d: gate %s reachable" % [d, g])
+		for cl in k.cliffs:
+			check(not k.rocks.has(cl) and not k.ores.has(cl))

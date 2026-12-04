@@ -42,6 +42,7 @@ var _ground: Node2D
 var _print_layer: Node2D
 var _fx: Node2D
 var _glint_layer: Node2D
+var _aurora_layer: Node2D
 var _glints: Array = []   # polar ice sheet sparkles (data "glints")
 var _flag: Sprite2D
 var _mast: Sprite2D
@@ -182,6 +183,7 @@ func _build() -> void:
 	_ground.modulate = model.tint
 	_print_layer = _layer(-17, _draw_prints.bind())
 	_glint_layer = _layer(-15, _draw_glints.bind())
+	_aurora_layer = _layer(-21, _draw_aurora.bind())
 	_fx = _layer(30, _draw_grains.bind())
 	var w := model.w * 32.0
 	var h := model.h * 32.0
@@ -332,6 +334,27 @@ func _draw_prints() -> void:
 		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0.86, 0.88, 0.92, 0.4))   # the lit far edge
 		_print_layer.draw_rect(r, Color(0.2, 0.2, 0.25, 0.55))
 
+## Green and violet curtains over the north rim (data \"aurora\" bands); only the strip the camera can see is drawn.
+func _draw_aurora() -> void:
+	if model.aurora <= 0:
+		return
+	var tt := Time.get_ticks_msec() / 1000.0
+	var span := model.w * 32.0 + 400.0
+	var cols := [Color(0.25, 1.0, 0.7), Color(0.55, 0.5, 1.0), Color(0.3, 0.9, 1.0)]
+	var step := 10.0
+	for band in model.aurora + 1:
+		var c: Color = cols[band % cols.size()]
+		var x := -200.0
+		while x < span - 200.0:
+			var k := MoonWalk.aurora_column(band, (x + 200.0) / span, tt)
+			var base := float(k["base"])
+			var top := base - float(k["height"])
+			var a := float(k["alpha"])
+			var x0 := ORIGIN.x + x
+			var pts := PackedVector2Array([Vector2(x0, ORIGIN.y + top), Vector2(x0 + step, ORIGIN.y + top), Vector2(x0 + step, ORIGIN.y + base), Vector2(x0, ORIGIN.y + base)])
+			_aurora_layer.draw_polygon(pts, PackedColorArray([Color(c, 0.0), Color(c, 0.0), Color(c, a), Color(c, a)]))
+			x += step
+
 func _draw_glints() -> void:
 	var tt := Time.get_ticks_msec() / 1000.0
 	var sun := MoonWalk.sun_angle(fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0))
@@ -392,6 +415,8 @@ func _touchdown() -> void:
 func _process(delta: float) -> void:
 	if not _glints.is_empty() and active:
 		_glint_layer.queue_redraw()
+	if _aurora_layer != null and active and model.aurora > 0:
+		_aurora_layer.queue_redraw()
 	if _mast != null and is_instance_valid(_mast):
 		var on := fmod(Time.get_ticks_msec() / 1000.0, 2.4) < 0.5
 		_mast.region_rect.position.x = 32.0 if on else 0.0

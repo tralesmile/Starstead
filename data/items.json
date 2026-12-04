@@ -835,5 +835,11 @@
   "price": 120,
   "stack": 99,
   "rarity": "gold"
+ },
+ "deep_booster": {
+  "name": "Deep-Space Booster",
+  "price": 900,
+  "stack": 1,
+  "rarity": "gold"
  }
 }

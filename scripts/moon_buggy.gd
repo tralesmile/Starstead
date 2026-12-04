@@ -67,6 +67,11 @@ static func ice_skid(v: Vector2, input: Vector2, slick_: float, top: float) -> f
 static func skid_gain(skid: float) -> float:
 	return 0.0 if skid < 0.15 else clampf(0.25 + 0.55 * skid, 0.0, 0.8)
 
+## Pitch of the scrape sound: higher the faster the rover goes, lower the harder it slides.
+static func skid_pitch(skid: float, speed: float, top: float) -> float:
+	var f := clampf(speed / maxf(top, 1.0), 0.0, 1.2)
+	return clampf(0.85 + 0.3 * f - 0.15 * skid, 0.6, 1.3)
+
 static func crater_plume(ground_mult: float) -> Dictionary:
 	var k := clampf((1.0 - ground_mult) / (1.0 - MoonWalk.DUST_MIN), 0.0, 1.0)
 	return {"n": lerpf(1.0, 2.5, k), "strength": lerpf(1.0, 1.6, k)}

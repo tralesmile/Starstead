@@ -46,6 +46,15 @@ static func glint_points(seed_: int, n: int, w: int, h: int) -> Array:
 		out.append({"pos": Vector2(rng.randf_range(8.0, w * 32.0 - 8.0), rng.randf_range(10.0, h * 32.0 - 8.0)), "phase": rng.randf()})
 	return out
 
+## One column of an aurora curtain (px, sky space: 0 = the north rim, negative = up). x01 = 0..1 across the sky, t in s.
+## Returns {"base": lower edge, "height": curtain length, "alpha": peak brightness}: the folds drift slowly sideways and the glow breathes.
+static func aurora_column(band: int, x01: float, t: float) -> Dictionary:
+	var ph := float(band) * 2.1
+	var fold := sin(x01 * 9.0 + t * 0.21 + ph) * 0.5 + sin(x01 * 23.0 - t * 0.37 + ph * 1.7) * 0.25   # -0.75..0.75
+	var breathe := 0.65 + 0.35 * sin(t * 0.5 + ph)
+	var shape := clampf(0.5 + fold, 0.0, 1.0)
+	return {"base": -22.0 - 30.0 * band - 14.0 * fold, "height": 34.0 + 40.0 * shape, "alpha": clampf(0.85 * shape * breathe, 0.0, 0.8)}
+
 ## Brightness 0..1 of one glint at time t (s): dark most of the cycle, a short sharp flash (about 12%), period 2.6 s.
 static func glint_alpha(t: float, phase: float) -> float:
 	var k := fposmod(t / 2.6 + phase, 1.0)

@@ -45,3 +45,15 @@ func test_glints_follow_the_sun() -> void:
 		worst = minf(worst, g)
 	check(best > 0.9 and worst < 0.5, "facets are spread around the circle")
 	check_eq(MoonWalk.glint_face(5), MoonWalk.glint_face(5))
+
+func test_aurora_columns_drift_and_stay_in_range() -> void:
+	var lo := 9.0
+	var hi := 0.0
+	for i in 200:
+		var k := MoonWalk.aurora_column(i % 3, i / 200.0, float(i) * 0.7)
+		check(float(k["alpha"]) >= 0.0 and float(k["alpha"]) <= 0.8, "alpha in range")
+		check(float(k["height"]) > 20.0 and float(k["base"]) < 0.0, "hangs above the rim")
+		lo = minf(lo, float(k["alpha"]))
+		hi = maxf(hi, float(k["alpha"]))
+	check(hi - lo > 0.2, "bright folds and dim gaps")
+	check(MoonWalk.aurora_column(0, 0.3, 0.0)["alpha"] != MoonWalk.aurora_column(0, 0.3, 12.0)["alpha"], "moves with time")

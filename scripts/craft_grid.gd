@@ -14,11 +14,16 @@ const LIST_ROW := 34.0
 const LIST_MAX := 8   # more rows than this would leave the 360px screen: switch to the two-column grid
 const TIGHT_MAX := 16   # past this the two columns need slightly shorter rows to stay on screen
 const TIGHT_ROW := 29.0
+const TIGHTER_MAX := 18   # past this (19+ recipes) rows shrink once more
+const TIGHTER_ROW := 26.0
+
+static func tight_row(count: int) -> float:
+	return TIGHT_ROW if count <= TIGHTER_MAX else TIGHTER_ROW
 
 static func list_rect(i: int, count: int) -> Rect2:
 	## Row i of a stove/anvil style menu: a single column, or the craft grid when the list is long.
 	if count > TIGHT_MAX:
-		var step := Vector2(CELL.x, TIGHT_ROW)
+		var step := Vector2(CELL.x, tight_row(count))
 		return Rect2(GRID + Vector2(i % COLS, i / COLS) * step, step - Vector2(4, 2))
 	if count > LIST_MAX:
 		return cell_rect(i)
@@ -27,7 +32,7 @@ static func list_rect(i: int, count: int) -> Rect2:
 static func list_panel(count: int) -> Rect2:
 	if count > TIGHT_MAX:
 		var tight := panel_rect(count)
-		tight.size.y = 52.0 + ((count + COLS - 1) / COLS) * TIGHT_ROW
+		tight.size.y = 52.0 + ((count + COLS - 1) / COLS) * tight_row(count)
 		return tight
 	if count > LIST_MAX:
 		return panel_rect(count)

@@ -16,5 +16,6 @@
 	"spear": {"name": "Spear (long reach, tip hits hardest)", "needs": {"wood": 3, "iron_bar": 2}, "makes": "spear"},
 	"sword_iron": {"name": "Iron Sword Blade (sword +40%)", "needs": {"iron_bar": 4}, "makes": "sword_iron", "item": true, "count": 1, "limit": 1},
 	"spear_iron": {"name": "Iron Spearhead (spear +35%)", "needs": {"iron_bar": 3, "silver_bar": 1}, "makes": "spear_iron", "item": true, "count": 1, "limit": 1},
-	"deep_lamp": {"name": "Deepglow Lamp (wide mine light)", "needs": {"silver_bar": 2, "gold_bar": 1, "warden_core": 1}, "makes": "deep_lamp", "item": true, "count": 1, "limit": 1}
+	"deep_lamp": {"name": "Deepglow Lamp (wide mine light)", "needs": {"silver_bar": 2, "gold_bar": 1, "warden_core": 1}, "makes": "deep_lamp", "item": true, "count": 1, "limit": 1},
+	"deep_booster": {"name": "Deep-Space Booster (flights beyond the Moon)", "needs": {"gold_bar": 3, "ilmenite": 4, "lunar_ice": 3}, "makes": "deep_booster", "item": true, "count": 1, "limit": 1}
 }

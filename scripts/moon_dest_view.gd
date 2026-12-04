@@ -18,9 +18,9 @@ func _init() -> void:
 	visible = false
 
 ## Rows for the sites the pilot may choose: why = "" when affordable.
-static func options(trips: int, money: int, current: String) -> Array:
+static func options(trips: int, money: int, current: String, bag = null) -> Array:
 	var out := []
-	for id in MoonModel.sites_open(trips):
+	for id in MoonModel.sites_open(trips, bag):
 		var d := MoonModel.site_data(id)
 		var fuel := int(d.get("fuel", MoonModel.FUEL_COST))
 		out.append({"id": id, "name": String(d.get("name", id)), "fuel": fuel, "ok": money >= fuel, "why": "need $%d" % fuel, "here": id == current})

@@ -1808,6 +1808,9 @@ func _moon_setup(mode: String) -> void:
 		return
 	if mode.begins_with("tycho"):
 		m.moon.model.switch_site("tycho")
+	elif mode.begins_with("kryos"):
+		GameState.moon.trips = 5
+		m.moon.model.switch_site("kryos")
 	elif mode.begins_with("shack"):
 		GameState.moon.trips = 3
 		m.moon.model.switch_site("shackleton")
@@ -1840,6 +1843,8 @@ func _moon_setup(mode: String) -> void:
 			at = MoonModel.cell_px(pc) + Vector2(40, 38)
 		"shackrig":
 			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 10)
+		"kryosaurora":   # the ice planet's northern sky: look at the rim with the glow above
+			at = Vector2(m.moon.model.mast_cell.x * 32.0, 40.0)
 		"shackcliff":
 			at = MoonModel.cell_px(m.moon.model.cliffs[2]) + Vector2(-90, 50)
 		"shackrover":   # the slick ice sheet: drive and look at the cool dust
