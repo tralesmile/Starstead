@@ -260,6 +260,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 88 queue
+- [ ] Run 88 Act 5 first slice: grandmother's lantern hung at the farmhouse and the carried-house ship module (CLAIMED 2026-12-07)
+- [ ] Run 88 jungle predator at Verdance Basin (CLAIMED 2026-12-07)
+- [ ] Run 88 graphics + physics/feel (CLAIMED 2026-12-07)
+
 ## Run 87 queue
 - [x] Run 87 Phase 4: desert planet Sirocco Reach (7 trips + booster; water instead of air, noon heat, shade and 3 wells; rose salt, sun glass, star iron; export board, fence, greenhouse, buggy lap; sand maws that hunt footfalls; quest "Act 4: Sirocco Reach", the end of grandmother's trail) (CLAIMED 2026-12-07)
 - [x] Run 87 graphics: front and back riding frames for striders; Sirocco art (tools/gen_sirocco.py), twin-sun sky, mesa rim, wells, airborne sand (CLAIMED 2026-12-07)
