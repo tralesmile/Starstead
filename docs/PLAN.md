@@ -260,6 +260,12 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 87 queue
+- [ ] Run 87 Phase 4: desert planet (Act 4 finale site) with its own creature/hazard, ore, board, story quest (CLAIMED 2026-12-07)
+- [ ] Run 87 graphics: back/front strider frames when riding up or down, desert art (CLAIMED 2026-12-07)
+- [ ] Run 87 physics/feel: dune sand and desert wind (CLAIMED 2026-12-07)
+- [ ] Run 87 Verdance: strider paddock/trough and call whistle (CLAIMED 2026-12-07)
+
 ## Run 86 queue
 - [x] Run 86 Phase 4: jungle planet Verdance Basin (6 trips + booster, breathable air, 3 new ores, export board, fence, greenhouse, story quest) with crested striders: tame with meat while creeping, ride with E, daily plume (CLAIMED 2026-12-07)
 - [x] Run 86 graphics: jungle ground, pools, giant trees, obelisk, strider art (tools/gen_verdance.py), ringed-world sky, glow spores, jungle landing scene; creatures now depth-sorted; story text no longer repeats off both screen edges
