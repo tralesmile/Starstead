@@ -1,0 +1,172 @@
+class_name MoonFauna
+extends RefCounted
+## Pure rules of a site's wildlife (data/moon_sites.json "fauna", Kryos Flats frost hoppers): shy fluffy ice
+## creatures that bound away from a walking suit, but a bite of cooked food tames one for good. A tamed hopper
+## trots after you, and each Earth day it grows a tuft of fleece you can collect. Positions are site-local px.
+
+const FLEE_R := 120.0          # px: an untamed hopper bolts when you come this close
+const CREEP_R := 40.0          # ...but only this close when you creep (Ctrl), so you can get a bite to it
+const FLEE_SPEED := 150.0
+const WANDER_SPEED := 22.0
+const FOLLOW_SPEED := 120.0
+const FOLLOW_MIN := 46.0       # a tamed hopper stops this close behind you
+const REACH := 54.0            # px: feeding and fleece collection range
+const HOP_PERIOD := 0.55       # seconds per bound
+const HOP_HEIGHT := 9.0
+const FOODS := ["jerky", "grilled_fish", "grilled_meat", "fried_egg", "baked_potato"]
+const FLEECE := "frost_fleece"
+
+var seed := 1
+var creatures: Array = []      # {pos, home, tamed, fleece_day, phase, face}
+
+## Deterministic spawn spots: free cells away from the lander, one hopper per cell.
+func setup(count: int, rng_seed: int, w: int, h: int, blocked: Callable) -> void:
+	seed = rng_seed
+	creatures.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var tries := 0
+	while creatures.size() < count and tries < 400:
+		tries += 1
+		var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(2, h - 3))
+		if blocked.call(c):
+			continue
+		var p := Vector2(c) * 32.0 + Vector2(16, 16)
+		var near := false
+		for o in creatures:
+			if (o["pos"] as Vector2).distance_to(p) < 96.0:
+				near = true
+		if near:
+			continue
+		creatures.append({"pos": p, "home": p, "tamed": false, "fleece_day": -1, "phase": rng.randf() * 3.0, "face": 1})
+
+static func is_food(id: String) -> bool:
+	return FOODS.has(id)
+
+## Direction an untamed creature runs from the player (zero when far or tamed); stronger when closer.
+static func flee_radius(creeping: bool) -> float:
+	return CREEP_R if creeping else FLEE_R
+
+static func flee_vec(pos: Vector2, player: Vector2, tamed: bool, radius: float = FLEE_R) -> Vector2:
+	if tamed:
+		return Vector2.ZERO
+	var away := pos - player
+	var d := away.length()
+	if d >= radius or d < 0.001:
+		return Vector2.ZERO if d >= radius else Vector2.RIGHT
+	return away / d * (1.0 - d / radius)
+
+## Velocity of a tamed creature: trots to the player, eases off inside FOLLOW_MIN, sprints when far behind.
+static func follow_vel(pos: Vector2, player: Vector2) -> Vector2:
+	var to := player - pos
+	var d := to.length()
+	if d <= FOLLOW_MIN:
+		return Vector2.ZERO
+	var boost := clampf((d - 160.0) / 200.0, 0.0, 1.0)
+	return to / d * FOLLOW_SPEED * (1.0 + boost) * clampf((d - FOLLOW_MIN) / 40.0, 0.25, 1.0)
+
+## Slow idle drift around home (a lazy circle), different per creature.
+static func idle_vel(home: Vector2, pos: Vector2, t: float, idx: int) -> Vector2:
+	var goal := home + Vector2(cos(t * 0.3 + idx), sin(t * 0.27 + idx * 1.7)) * 40.0
+	var to := goal - pos
+	return to.limit_length(1.0) * WANDER_SPEED
+
+## 0..1..0 bound arc for a phase in seconds.
+static func hop_arc(phase: float) -> float:
+	var f := fposmod(phase, HOP_PERIOD) / HOP_PERIOD
+	return 4.0 * f * (1.0 - f)
+
+## True when a hop finished between two phases (the bound wrapped past its period): a landing puff.
+static func landed(before: float, after: float) -> bool:
+	return floorf(after / HOP_PERIOD) > floorf(before / HOP_PERIOD)
+
+## Moves everything one frame; `free` tells whether a px point is walkable. Returns indices that landed a hop.
+func step(delta: float, player: Vector2, free: Callable, creeping: bool = false) -> Array:
+	var puffs: Array = []
+	for i in creatures.size():
+		var c: Dictionary = creatures[i]
+		var pos: Vector2 = c["pos"]
+		var v := Vector2.ZERO
+		var fl := flee_vec(pos, player, bool(c["tamed"]), flee_radius(creeping))
+		if bool(c["tamed"]):
+			v = follow_vel(pos, player)
+		elif fl != Vector2.ZERO:
+			v = fl * FLEE_SPEED
+		else:
+			v = idle_vel(c["home"], pos, float(c["phase"]), i)
+		if v.length() > 1.0:
+			var before := float(c["phase"])
+			c["phase"] = before + delta * clampf(v.length() / 60.0, 0.4, 2.0)
+			if landed(before, float(c["phase"])):
+				puffs.append(pos)
+			c["face"] = 1 if v.x >= 0.0 else -1
+		var nx := pos + Vector2(v.x, 0) * delta
+		if free.call(nx):
+			pos = nx
+		var ny := pos + Vector2(0, v.y) * delta
+		if free.call(ny):
+			pos = ny
+		c["pos"] = pos
+	return puffs
+
+func nearest(player: Vector2, tamed_only := false, untamed_only := false) -> int:
+	var best := -1
+	var bd := REACH
+	for i in creatures.size():
+		var c: Dictionary = creatures[i]
+		if tamed_only and not c["tamed"]:
+			continue
+		if untamed_only and c["tamed"]:
+			continue
+		var d := (c["pos"] as Vector2).distance_to(player)
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+## Feeding tames the nearest wild hopper. A shy one must be cornered: it only lets you close when its flee
+## push is tiny, so feeding works when you creep (not sprint) up; the view passes `creeping`.
+func feed(player: Vector2, food: String, creeping: bool) -> String:
+	if not is_food(food):
+		return "bad_food"
+	var i := nearest(player, false, true)
+	if i < 0:
+		return "none"
+	if not creeping:
+		return "spooked"
+	creatures[i]["tamed"] = true
+	return "tamed"
+
+func fleece_ready(i: int, day: int) -> bool:
+	var c: Dictionary = creatures[i]
+	return bool(c["tamed"]) and int(c["fleece_day"]) < day
+
+## Collects fleece from the nearest tamed hopper that has grown some. Returns count (0 when none).
+func collect(player: Vector2, day: int) -> int:
+	var n := 0
+	for i in creatures.size():
+		if fleece_ready(i, day) and (creatures[i]["pos"] as Vector2).distance_to(player) < REACH:
+			creatures[i]["fleece_day"] = day
+			n += 1
+	return n
+
+func tamed_count() -> int:
+	var n := 0
+	for c in creatures:
+		if c["tamed"]:
+			n += 1
+	return n
+
+func to_dict() -> Dictionary:
+	var t := []
+	for i in creatures.size():
+		if creatures[i]["tamed"]:
+			t.append([i, int(creatures[i]["fleece_day"])])
+	return {"tamed": t}
+
+func from_dict(d: Dictionary) -> void:
+	for e in d.get("tamed", []):
+		var i := int(e[0])
+		if i >= 0 and i < creatures.size():
+			creatures[i]["tamed"] = true
+			creatures[i]["fleece_day"] = int(e[1])

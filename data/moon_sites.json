@@ -575,7 +575,11 @@
     1.0,
     0.8
    ],
-   "no_earth": 1
+   "no_earth": 1,
+   "fauna": {
+    "count": 7,
+    "seed": 4417
+   }
   }
  }
 }

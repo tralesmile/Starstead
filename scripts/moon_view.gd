@@ -50,6 +50,7 @@ var _beacon: PointLight2D
 var _hud: Control
 var post_view: MoonPostView
 var buggy: MoonBuggyView
+var fauna_view: MoonFaunaView
 var _mast_seen := false   # the Tycho story beat fires once per visit
 var _span: Node2D
 
@@ -59,6 +60,7 @@ func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
 	model = m
 	post_view = MoonPostView.new(self, m)
 	buggy = MoonBuggyView.new(self)
+	fauna_view = MoonFaunaView.new(self, m)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	_hud = Control.new()
@@ -224,6 +226,7 @@ func _build() -> void:
 	else:
 		post_view.build_fence()
 		post_view.build_board()
+	fauna_view.build()
 	buggy.build()   # a rover bay at every site (the timed lap stays at Crater Marius)
 	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
 		var cb := px(cl) + Vector2(32, 34)
@@ -443,6 +446,7 @@ func _process(delta: float) -> void:
 		walk.landed = false
 		_touchdown()
 	buggy.process(delta)
+	fauna_view.process(delta)
 	if model.mast_cell.x >= 0 and not _mast_seen and local().distance_to(MoonModel.cell_px(model.mast_cell)) < 64.0:
 		_mast_seen = true
 		story_event.emit(model.mast_event)
@@ -533,6 +537,8 @@ func interact() -> bool:
 		return false
 	if buggy.interact():
 		return true
+	if fauna_view.interact():
+		return true
 	if near_lander() and not buggy.driving:
 		home_wanted.emit()
 		return true
@@ -556,6 +562,9 @@ func prompt() -> String:
 		return "{interact}: Fly home"
 	if model.is_home_site() and near_claim() and not model.flag_planted:
 		return "{interact}: Plant grandmother's claim flag"
+	var fp := fauna_view.prompt()
+	if fp != "":
+		return fp
 	var pp := post_view.prompt() if model.has_post else post_view.site_prompt()
 	if pp != "":
 		return pp

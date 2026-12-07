@@ -260,9 +260,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 83 queue
-- [ ] Run 83 Phase 4: Kryos Flats fauna (tameable ice creatures, data-driven per site) (CLAIMED 2026-12-07)
-- [ ] Run 83 graphics: one item from Ongoing Graphics list (before/after screenshot)
-- [ ] Run 83 physics/feel: one item from Ongoing list (tested pure math)
+- [x] Run 83 Phase 4: Kryos Flats fauna: frost hoppers (MoonFauna pure model, MoonFaunaView, data "fauna" per site, new item frost_fleece, saved under "fauna"; creep with Ctrl and feed cooked food to tame, tamed ones follow and give one fleece a day) (CLAIMED 2026-12-07; [ ] next: sell fleece at the Kryos board, hopper pens at the greenhouse, jungle/desert planet fauna)
+- [x] Run 83 graphics: frost hopper sprite (tools/gen_hopper.py, 4 frames, shadow and bound arc) so Kryos is no longer empty ice (before /tmp/ctl2 no life, after --moon-demo=kryoshoppers)
+- [x] Run 83 physics/feel: wild hoppers flee by distance (MoonFauna.flee_vec, creep radius), tamed follow with eased stop and catch-up (follow_vel), landing puffs of ice grains (MoonFauna.landed); all tested
 
 ## Run 82 queue
 - [x] Run 82 Phase 4: Kryos Flats story beat (quest kryos_flats after The Signal: land, find the relay spire, fly home; data "no_earth" sky with a small hard sun) (CLAIMED 2026-12-07; [ ] next: Act 5 teaser, desert/jungle planet sites)

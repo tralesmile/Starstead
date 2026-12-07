@@ -117,6 +117,9 @@ func _apply_site(id: String) -> void:
 	cliffs.clear()
 	for cl in d.get("cliffs", []):
 		cliffs.append(_v(cl, Vector2i(-1, -1)))
+	var fa: Dictionary = d.get("fauna", {})
+	fauna_n = int(fa.get("count", 0))
+	fauna_seed = int(fa.get("seed", 1))
 	var fd: Dictionary = d.get("fence", {})
 	fence_cell = _v(fd.get("cell"), MoonFence.CELL)
 	fence_premium = fd.get("premium", MoonFence.PREMIUM)
@@ -206,6 +209,10 @@ var trips := 0
 var air := AIR_MAX
 var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AIR to the suit)
 var post := MoonPost.new()     # the active site's greenhouse beds and trading counter
+var fauna_n := 0                # wild hoppers at this site (data "fauna")
+var fauna_seed := 1
+var _faunas: Dictionary = {}    # site id -> MoonFauna, built on first visit
+var _fauna_saved: Dictionary = {}   # site id -> saved tamed list, applied when built
 var fence := MoonFence.new()   # the no-questions buyer of moon goods
 var rover := MoonRover.new()   # rover bolt-ons and ore hold
 var trial := MoonTrial.new()   # the active site's buggy time trial: best lap and the day's purse
@@ -346,6 +353,23 @@ func _has_open_side(c: Vector2i) -> bool:
 			return true
 	return false
 
+## This site's wildlife (null when it has none); built on demand with the saved tamed ones restored.
+func fauna_here() -> MoonFauna:
+	if fauna_n <= 0:
+		return null
+	if not _faunas.has(site_id):
+		var f := MoonFauna.new()
+		f.setup(fauna_n, fauna_seed, w, h, func(c: Vector2i): return solid(c) or rift(c) or _kept_clear(c) or c.y < 3)
+		f.from_dict(_fauna_saved.get(site_id, {}))
+		_faunas[site_id] = f
+	return _faunas[site_id]
+
+func fauna_save() -> Dictionary:
+	var o := _fauna_saved.duplicate(true)
+	for id in _faunas:
+		o[id] = _faunas[id].to_dict()
+	return o
+
 func solid(c: Vector2i) -> bool:
 	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
 
@@ -402,7 +426,7 @@ func to_dict() -> Dictionary:
 		for c in _stash[id]["mined"]:
 			cs.append([c.x, c.y])
 		other[id] = {"day": _stash[id]["day"], "mined": cs}
-	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": _posts["marius"].to_dict() if _posts.has("marius") else {}, "posts": post_others(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict()}
+	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": _posts["marius"].to_dict() if _posts.has("marius") else {}, "posts": post_others(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict(), "fauna": fauna_save()}
 
 ## Greenhouse and counter state of every site but Crater Marius (that one keeps its old "post" key).
 func post_others() -> Dictionary:
@@ -458,5 +482,7 @@ func from_dict(d: Dictionary) -> void:
 	rover.from_dict(d.get("rover", {}))
 	fence = MoonFence.new()
 	fence.from_dict(d.get("fence", {}))
+	_faunas = {}
+	_fauna_saved = d.get("fauna", {}).duplicate(true)
 	ores = {}
 	air = air_cap()

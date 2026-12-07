@@ -1843,6 +1843,17 @@ func _moon_setup(mode: String) -> void:
 			at = MoonModel.cell_px(pc) + Vector2(40, 38)
 		"shackrig", "kryosrig":
 			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 10)
+		"kryoshoppers":   # Kryos Flats frost hoppers: two tamed ones beside you, a wild one nearby, jerky in the bag
+			var hf: MoonFauna = m.moon.model.fauna_here()
+			if hf != null:
+				hf.creatures[0]["pos"] = MoonModel.cell_px(m.moon.model.arrive) + Vector2(-50, -40)
+				hf.creatures[0]["tamed"] = true
+				hf.creatures[1]["pos"] = MoonModel.cell_px(m.moon.model.arrive) + Vector2(60, -30)
+				hf.creatures[1]["tamed"] = true
+				hf.creatures[2]["pos"] = MoonModel.cell_px(m.moon.model.arrive) + Vector2(90, -80)
+				hf.creatures[2]["home"] = hf.creatures[2]["pos"]
+			GameState.bag.add("jerky", 3)
+			at = MoonModel.cell_px(m.moon.model.arrive) + Vector2(0, -20)
 		"kryosaurora":   # the ice planet's northern sky: look at the rim with the glow above
 			at = Vector2(m.moon.model.mast_cell.x * 32.0, 40.0)
 		"shackcliff":
