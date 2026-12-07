@@ -1382,7 +1382,62 @@ def strider_plume():
     return i
 icons['strider_plume'] = strider_plume
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite']  # appended after the last old icon, in this order
+def rose_salt():
+    i = Ic()                                          # two blocky pink salt crystals
+    for x0, y0, w, h in ((6, 4, 5, 9), (2, 9, 4, 5)):
+        i.rect(x0, y0, x0 + w - 1, y0 + h - 1, "#de6498")
+        for k in (1, 2):
+            i.rect(x0 + k, y0 - k, x0 + w - 1 + k, y0 - k, "#f89ab4")
+            i.rect(x0 + w - 1 + k, y0 - k, x0 + w - 1 + k, y0 + h - 1 - k, "#a83e7c")
+        i.rect(x0, y0, x0 + w - 1, y0, "#ffd8de")
+        i.rect(x0 + 1, y0 + 2, x0 + 1, y0 + h - 2, "#f89ab4")
+        i.px(x0 + 1, y0 + 2, "#ffffff")
+        if w == 4:                                    # dark seam so the small block stands in front
+            i.line(x0 + 2, y0 - 3, x0 + w + 2, y0 - 3, OUT)
+            i.line(x0 + w + 2, y0 - 2, x0 + w + 2, y0 + h - 2, OUT)
+    return i
+icons['rose_salt'] = rose_salt
+
+def sun_glass():
+    i = Ic()                                          # a long slanted blade of pale-gold glass and a chip
+    for y in range(1, 15):
+        left = round(9 - (y - 1) * 0.45) if y < 12 else 4 + (y - 11)
+        right = round(11 + (y - 1) * 0.12) if y < 11 else 12 - (y - 10)
+        for x in range(left, right + 1):
+            i.px(x, y, "#fce690" if x < (left + right) // 2 else "#ecc454" if x < right else "#c49236")
+    i.line(9, 4, 6, 11, "#fffadc"); i.px(10, 2, "#ffffff")
+    i.rect(12, 12, 13, 14, "#ecc454"); i.px(13, 11, "#fce690"); i.px(12, 12, "#fffadc")
+    i.px(3, 3, "#fffadc"); i.px(3, 4, "#fce690")
+    return i
+icons['sun_glass'] = sun_glass
+
+def star_iron():
+    i = Ic()                                          # a dark pitted meteorite with bare-metal glints
+    i.ell(8, 9, 6, 5, "#35324e")
+    i.ell(7, 7, 4.2, 3.2, "#55546e")
+    i.rect(5, 3, 8, 4, "#55546e"); i.rect(5, 4, 7, 4, "#8a8ea8")
+    for x, y in ((5, 8), (9, 6), (9, 11)):
+        i.rect(x, y, x + 1, y, "#211e34"); i.rect(x, y + 1, x + 1, y + 1, "#8a8ea8")
+    i.rect(5, 13, 11, 13, "#211e34")
+    i.px(5, 5, "#ffffff"); i.px(4, 6, "#ccd6ea"); i.px(6, 5, "#ccd6ea"); i.px(12, 8, "#ccd6ea")
+    return i
+icons['star_iron'] = star_iron
+
+def maw_fang():
+    i = Ic()                                          # a hooked ivory fang with a plum-dark root
+    pts = ((3, 3, 7), (4, 4, 9), (5, 5, 10), (6, 6, 11), (7, 7, 12), (8, 8, 12), (9, 8, 12), (10, 7, 11),
+           (11, 6, 10), (12, 5, 8), (13, 3, 6), (14, 2, 3))
+    for y, x0, x1 in pts:
+        for x in range(x0, x1 + 1):
+            if y <= 5:
+                i.px(x, y, "#c25a68" if x == x0 else "#682a60" if x < x1 else "#421c50")
+            else:
+                i.px(x, y, "#fff6d8" if x < x0 + 2 else "#ecd4a8" if x < x1 else "#c49c88")
+    i.rect(5, 2, 8, 2, "#943c64")
+    return i
+icons['maw_fang'] = maw_fang
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""

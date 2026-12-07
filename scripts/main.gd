@@ -788,6 +788,7 @@ func _moon_fly(site: String) -> void:
 	moon.model.switch_site(site)
 	moon_flight.place = moon.model.site_name
 	moon_flight.verdant = moon.model.theme == "jungle"
+	moon_flight.arid = moon.model.theme == "desert"
 	GameState.money -= fuel
 	player.set_physics_process(false)
 	player.velocity = Vector2.ZERO
@@ -836,6 +837,12 @@ func _on_moon_ore(id: String, n: int, pos: Vector2) -> void:
 		_say("Mining level %d!" % SkillModel.level(int(GameState.skill_xp["mining"])))
 
 func _moon_tool() -> void:
+	if moon.desert() and hotbar.current() in HAND_WEAPONS:   # maws can be struck while they are out of the sand
+		if not swing_hit.busy() and not moon.walk.airborne:
+			player.held_tool = hotbar.current()
+			player.swing()
+			swing_hit.queue(PoseMath.strike_delay(hotbar.current()), _moon_maw_blow)
+		return
 	if hotbar.current() != "pickaxe":
 		_say("Use the pickaxe on moon rock" if moon.model.theme == "moon" else "Cut and dig with the pickaxe")
 		return
@@ -848,8 +855,11 @@ func _moon_tool() -> void:
 	player.swing()
 	swing_hit.queue(PoseMath.strike_delay("pickaxe"), _moon_strike)
 
+func _moon_maw_blow() -> bool:
+	return moon.active and moon.desert_view.strike(moon.local() + CombatModel.facing_vec(player.facing) * 20.0)
+
 func _moon_strike() -> void:
-	if not moon.active:
+	if not moon.active or _moon_maw_blow():
 		return
 	var msg := moon.use_pickaxe(ToolUse.axe_power(GameState.bag, axe_table, "pickaxe"))
 	if msg != "":

@@ -23,6 +23,12 @@ var stride := 0.0           # 0..1 through the current pair of steps
 var skidding := false
 var footfall := false       # true for the one step on which a foot lands
 
+## Which saddled view the heading shows: 0 side, 1 coming towards you (down), 2 going away (up).
+static func ride_view(head: Vector2) -> int:
+	if absf(head.y) <= absf(head.x) * 1.4:
+		return 0
+	return 1 if head.y > 0.0 else 2
+
 ## Radians per second the animal can swing round at this speed.
 static func turn_rate(speed: float) -> float:
 	return lerpf(TURN_SLOW, TURN_FAST, clampf(speed / TOP, 0.0, 1.0))

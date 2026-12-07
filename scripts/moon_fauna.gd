@@ -49,6 +49,25 @@ func dismount(at: Vector2) -> bool:
 	ridden = -1
 	return true
 
+const WHISTLE_SPEED := 290.0   # a whistled mount comes at a flat run and clears the gorge
+
+## Whistles for the nearest tamed free animal of a riding species that is not already at your side.
+## Returns its index or -1.
+func whistle(player: Vector2) -> int:
+	if ridden >= 0 or not bool(spec()["ride"]):
+		return -1
+	var best := -1
+	var bd := INF
+	for i in creatures.size():
+		var c: Dictionary = creatures[i]
+		var d := (c["pos"] as Vector2).distance_to(player)
+		if c["tamed"] and not c["penned"] and d > FOLLOW_MIN * 1.5 and d < bd:
+			bd = d
+			best = i
+	if best >= 0:
+		creatures[best]["called"] = true
+	return best
+
 var seed := 1
 var creatures: Array = []      # {pos, home, tamed, penned, fleece_day, phase, face}
 
@@ -122,6 +141,19 @@ func step(delta: float, player: Vector2, free: Callable, creeping: bool = false,
 			c["pos"] = player
 			continue
 		var pos: Vector2 = c["pos"]
+		if c.get("called", false):   # whistled: straight to you, over anything
+			var to := player - pos
+			if to.length() <= FOLLOW_MIN or bool(c["penned"]):
+				c["called"] = false
+			else:
+				c["pos"] = pos + to.limit_length(WHISTLE_SPEED * delta)
+				c["moving"] = true
+				c["face"] = 1 if to.x >= 0.0 else -1
+				var was := float(c["phase"])
+				c["phase"] = was + delta * 2.0
+				if landed(was, float(c["phase"])):
+					puffs.append(c["pos"])
+				continue
 		var v := Vector2.ZERO
 		var sp := spec()
 		var fl := flee_vec(pos, player, bool(c["tamed"]), flee_radius(creeping) * float(sp["flee_r"]) / FLEE_R)
@@ -196,7 +228,7 @@ func toggle_pen(player: Vector2, pen: Rect2, day: int) -> String:
 		return "none"
 	var n := 0
 	for c in creatures:
-		if bool(c["tamed"]) and not bool(c["penned"]) and (c["pos"] as Vector2).distance_to(player) <= PEN_CALL:
+		if bool(c["tamed"]) and not bool(c["penned"]) and creatures.find(c) != ridden and (c["pos"] as Vector2).distance_to(player) <= PEN_CALL:
 			c["penned"] = true
 			c["fleece_day"] = maxi(int(c["fleece_day"]), day - 1)
 			n += 1

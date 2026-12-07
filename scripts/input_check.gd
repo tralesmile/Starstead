@@ -561,8 +561,37 @@ func _moon_steps() -> void:
 	await _tap(KEY_E)
 	await _frames(3)
 	_expect(not m.moon.fauna_view.riding() and not m.player.lunar is StriderRide and m.player.hop_h < 5.0, "E climbs down")
+	# across the gorge it cannot follow on foot: only the whistle brings it
+	m.player.position = MoonView.ORIGIN + MoonModel.cell_px(Vector2i(26, 26))
+	herd.creatures[0]["pos"] = MoonModel.cell_px(Vector2i(26, 13))
+	await _frames(2)
+	await _tap(KEY_E)
+	await _frames(25)
+	_expect((herd.creatures[0]["pos"] as Vector2).distance_to(m.moon.local()) < 90.0, "E whistles a strider back")
 	m.moon.leave_site()
 	await _frames(4)
+	# the desert planet: a gust carries you, a maw that is up can be struck with the pickaxe
+	GameState.moon.switch_site("sirocco")
+	m.moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))
+	await _frames(6)
+	m.moon.desert_view.t = DesertMath.BLOW_AT + 0.5
+	var gust_x: float = m.player.position.x
+	await _frames(6)
+	_expect(m.moon.desert_view.lee or absf(m.player.position.x - gust_x) > 6.0, "a gust carries the walker")
+	m.moon.desert_view.t = 0.0
+	var maw: Dictionary = GameState.moon.maws_here().list[0]
+	maw["pos"] = m.moon.local() + CombatModel.facing_vec(m.player.facing) * 24.0
+	maw["state"] = "up"
+	maw["t"] = 0.0
+	m.hotbar.selected = ToolUse.TOOLS.find("pickaxe")
+	var fangs: int = GameState.bag.count(SandMaw.FANG)
+	await _tap(KEY_F)
+	await _frames(30)
+	_expect(maw["state"] == "gone", "F strikes a sand maw that is out of the sand")
+	m.moon.leave_site()
+	GameState.bag.remove(SandMaw.FANG, GameState.bag.count(SandMaw.FANG) - fangs)
+	await _frames(4)
+	_expect(m.player.drift == Vector2.ZERO, "no wind follows you home")
 	GameState.clock.minutes = minutes
 	GameState.story.from_array(done_before)
 	GameState.ship.from_dict(ship_before)

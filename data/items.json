@@ -848,7 +848,11 @@
   "stack": 99,
   "rarity": "silver"
  },
- "vine_fiber": {"name": "Vine Fibre", "price": 40, "stack": 99},
+ "rose_salt": {"name": "Rose Salt", "price": 55, "stack": 99},
+  "sun_glass": {"name": "Sun Glass", "price": 135, "stack": 99, "rarity": "silver"},
+  "star_iron": {"name": "Star Iron", "price": 200, "stack": 99, "rarity": "gold"},
+  "maw_fang": {"name": "Maw Fang", "price": 160, "stack": 99, "rarity": "silver"},
+  "vine_fiber": {"name": "Vine Fibre", "price": 40, "stack": 99},
  "sun_amber": {"name": "Sun Amber", "price": 110, "stack": 99, "rarity": "silver"},
  "verdant_crystal": {"name": "Verdant Crystal", "price": 170, "stack": 99, "rarity": "gold"},
  "strider_plume": {"name": "Strider Plume", "price": 130, "stack": 99, "rarity": "silver"}

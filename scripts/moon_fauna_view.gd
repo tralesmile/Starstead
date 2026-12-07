@@ -158,10 +158,13 @@ func _sync() -> void:
 		var p := view.player
 		if absf(_ride.heading.x) > 0.25:
 			f.creatures[f.ridden]["face"] = 1 if _ride.heading.x > 0.0 else -1
-		var left := int(f.creatures[f.ridden]["face"]) < 0
-		var fr := strider_frame(true, p.move_v.length() > 10.0 or _ride.airborne, _ride.stride)
+		var view_dir := StriderRide.ride_view(_ride.heading)
+		var left := view_dir == 0 and int(f.creatures[f.ridden]["face"]) < 0
+		var fr := strider_frame(true, p.move_v.length() > 10.0 or _ride.airborne, _ride.stride) + 3 * view_dir
 		var lift := _ride.height() - StriderRide.SEAT
-		var x := -2.0 if left else 2.0   # the saddle dip sits over the rider
+		var x := 0.0
+		if view_dir == 0:
+			x = -2.0 if left else 2.0   # the saddle dip sits over the rider
 		_back.region_rect.position.x = 48.0 * fr
 		_front.region_rect.position.x = 48.0 * fr
 		_back.position = Vector2(x, -18.0 - lift).round()
@@ -169,6 +172,8 @@ func _sync() -> void:
 		_back.flip_h = left
 		_front.flip_h = left
 		if p.tool_t <= 0.0:   # sitting still in the saddle, not walking
+			if view_dir != 0:   # sit facing the way the animal does
+				p.facing = PlayerMath.Facing.DOWN if view_dir == 1 else PlayerMath.Facing.UP
 			p.sprite.frame = p.facing * PlayerMath.SHEET_COLS
 			p.held.visible = false
 
@@ -244,6 +249,31 @@ func _saddle_near() -> bool:
 	var w := f.nearest(p, false, true)
 	return w < 0 or _food() == "" or (f.creatures[i]["pos"] as Vector2).distance_to(p) <= (f.creatures[w]["pos"] as Vector2).distance_to(p)
 
+## Pen gate in reach. A riding animal beside you takes the E key unless you stand at the gate itself.
+func _at_pen(p: Vector2) -> bool:
+	if not model.pen_rect.has_area():
+		return false
+	if not bool(fauna().spec()["ride"]) or fauna().nearest(p, true) < 0:
+		return true
+	var gate := Vector2(_pen_center().x, model.pen_px().end.y)
+	return p.distance_to(gate) < 40.0
+
+## Last resort for E: call a mount that has been left behind.
+func whistle() -> bool:
+	var f := fauna()
+	if f == null or f.whistle(view.local()) < 0:
+		return false
+	view.sound.emit("reel_click", 0.9, 2.2)
+	view.message.emit("You whistle: a strider comes at a run")
+	return true
+
+func can_whistle() -> bool:
+	var f := fauna()
+	if f == null or f.ridden >= 0 or not bool(f.spec()["ride"]):
+		return false
+	var p := view.local()
+	return f.creatures.any(func(c): return c["tamed"] and not c["penned"] and (c["pos"] as Vector2).distance_to(p) > 200.0)
+
 func prompt() -> String:
 	var f := fauna()
 	if f == null:
@@ -255,11 +285,11 @@ func prompt() -> String:
 	var i := f.nearest(p, true)
 	if i >= 0 and f.fleece_ready(i, model.day):
 		return "{interact}: Collect %s" % ("a strider plume" if f.species == "strider" else "frost fleece")
-	if model.pen_rect.has_area() and p.distance_to(_pen_center()) <= MoonFauna.PEN_REACH + 80.0:
+	if _at_pen(p) and p.distance_to(_pen_center()) <= MoonFauna.PEN_REACH + 80.0:
 		if f.tamed_count() > f.penned_count():
-			return "{interact}: Call tamed hoppers into the pen"
+			return "{interact}: Call tamed %ss into the pen" % sp["name"]
 		if f.penned_count() > 0:
-			return "{interact}: Let the hoppers out of the pen"
+			return "{interact}: Let the %ss out of the pen" % sp["name"]
 	if _saddle_near():
 		return "{interact}: Ride the strider"
 	if f.nearest(p, false, true) >= 0:
@@ -282,14 +312,14 @@ func interact() -> bool:
 		view.sound.emit("coin", 0.8, 1.2)
 		view.message.emit("%s x%d" % [product.replace("_", " ").capitalize(), n])
 		return true
-	if model.pen_rect.has_area():
+	if _at_pen(p):
 		match f.toggle_pen(p, model.pen_px(), model.day):
 			"penned":
 				view.sound.emit("coin", 0.9, 0.9)
-				view.message.emit("%d hopper%s settle in the warm straw: fleece keeps growing up to %d days" % [f.penned_count(), "" if f.penned_count() == 1 else "s", MoonFauna.PEN_STOCK])
+				view.message.emit("%d %s%s settle in the warm straw: %ss keep growing up to %d days" % [f.penned_count(), f.spec()["name"], "" if f.penned_count() == 1 else "s", "plume" if f.species == "strider" else "fleece", MoonFauna.PEN_STOCK])
 				return true
 			"released":
-				view.message.emit("The hoppers hop out after you")
+				view.message.emit("The %ss file out after you" % f.spec()["name"])
 				return true
 	if _saddle_near():
 		return mount()

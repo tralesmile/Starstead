@@ -788,8 +788,236 @@
    "fauna": {
     "species": "strider",
     "count": 6,
-    "seed": 9021
+    "seed": 9021,
+    "pen": [
+     3,
+     31,
+     7,
+     3
+    ]
    }
+  },
+  "sirocco": {
+   "name": "Sirocco Reach (desert planet)",
+   "trips": 7,
+   "needs_item": "deep_booster",
+   "flight": 360,
+   "theme": "desert",
+   "gauge": "WATER",
+   "grip": 1.7,
+   "w": 62,
+   "h": 40,
+   "rift_y": 19,
+   "lander": [
+    30,
+    34
+   ],
+   "arrive": [
+    30,
+    36
+   ],
+   "dome": [
+    15,
+    31,
+    6,
+    3
+   ],
+   "dome_door": [
+    18,
+    34
+   ],
+   "claim": [
+    50,
+    5
+   ],
+   "seed": 2077,
+   "ore_seed": 4813,
+   "rocks": 70,
+   "fuel": 750,
+   "south": {
+    "salt": 9,
+    "glass": 3
+   },
+   "north": {
+    "salt": 3,
+    "glass": 7,
+    "stariron": 6
+   },
+   "rays": 0,
+   "no_earth": 1,
+   "wells": [
+    [
+     46,
+     28
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     44,
+     11
+    ]
+   ],
+   "maws": {
+    "count": 4,
+    "seed": 6173
+   },
+   "fence": {
+    "cell": [
+     35,
+     34
+    ],
+    "premium": {
+     "star_iron": 1.5,
+     "sun_glass": 1.4,
+     "rose_salt": 1.25
+    }
+   },
+   "board": {
+    "cell": [
+     26,
+     36
+    ],
+    "market": "sirocco_reach"
+   },
+   "rover_pad": [
+    33,
+    35
+   ],
+   "cliffs": [
+    [
+     6,
+     4
+    ],
+    [
+     17,
+     3
+    ],
+    [
+     26,
+     5
+    ],
+    [
+     38,
+     3
+    ],
+    [
+     53,
+     5
+    ],
+    [
+     8,
+     14
+    ],
+    [
+     33,
+     13
+    ],
+    [
+     48,
+     15
+    ],
+    [
+     4,
+     25
+    ],
+    [
+     40,
+     26
+    ],
+    [
+     54,
+     27
+    ],
+    [
+     22,
+     25
+    ]
+   ],
+   "trial": {
+    "gates": [
+     [
+      42,
+      36
+     ],
+     [
+      51,
+      32
+     ],
+     [
+      52,
+      24
+     ],
+     [
+      43,
+      23
+     ],
+     [
+      31,
+      24
+     ],
+     [
+      16,
+      23
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    "speed": 1.05,
+    "purse": 3.0
+   },
+   "post": {
+    "beds": [
+     [
+      9,
+      37
+     ],
+     [
+      10,
+      37
+     ],
+     [
+      11,
+      37
+     ],
+     [
+      12,
+      37
+     ],
+     [
+      13,
+      37
+     ],
+     [
+      14,
+      37
+     ]
+    ],
+    "counter": [
+     19,
+     37
+    ],
+    "locker": [
+     22,
+     37
+    ],
+    "farm_mult": 2.4
+   },
+   "mast": [
+    30,
+    8
+   ],
+   "mast_art": "sirocco_camp",
+   "mast_event": "sirocco_mast",
+   "story": "sirocco",
+   "mast_light": [
+    1.0,
+    0.65,
+    0.3
+   ]
   }
  }
 }

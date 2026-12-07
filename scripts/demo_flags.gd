@@ -1804,6 +1804,9 @@ func _moon_setup(mode: String) -> void:
 	GameState.money = 5000
 	GameState.bag.add("pickaxe_iron", 1)
 	m.player.position = ShipModel.base_px() + Vector2(0, 52)
+	if mode.begins_with("desert"):
+		_desert_setup(mode)
+		return
 	if mode in ["go", "coast", "descent", "back", "touch", "touchhome"]:
 		m._finale_scene(true)
 		m.moon_flight.start(mode in ["back", "touchhome"])
@@ -1811,7 +1814,7 @@ func _moon_setup(mode: String) -> void:
 		print("MOONDEMO flight ", mode)
 		return
 	if mode == "destall":   # every world open: the longest launch board
-		GameState.moon.trips = 6
+		GameState.moon.trips = 7
 		GameState.bag.add("deep_booster", 1)
 		m._moon_depart()
 		print("MOONDEMO destall rows=", m.moon_dest.rows.size())
@@ -1872,7 +1875,7 @@ func _moon_setup(mode: String) -> void:
 			GameState.bag.add("egg", 4)
 			var pc: Vector2i = m.moon.model.post_beds[1]
 			at = MoonModel.cell_px(pc) + Vector2(40, 38)
-		"jungle", "junglewild", "jungleride", "junglegallop":   # Verdance Basin: striders by the landing ground
+		"jungle", "junglewild", "jungleride", "junglegallop", "junglerideup", "junglerideaway", "junglepen":   # Verdance Basin: striders by the landing ground
 			var sf: MoonFauna = m.moon.model.fauna_here()
 			var base := MoonModel.cell_px(m.moon.model.arrive)
 			if mode != "junglewild":
@@ -1883,11 +1886,23 @@ func _moon_setup(mode: String) -> void:
 			sf.creatures[1]["home"] = base + Vector2(92, -52)
 			sf.creatures[1]["face"] = -1
 			GameState.bag.add("jerky", 3)
-			if mode in ["jungleride", "junglegallop"]:
+			if mode == "junglepen":   # the paddock with two penned striders
+				for i in 3:
+					sf.creatures[i]["tamed"] = true
+					sf.creatures[i]["penned"] = i > 0
+					if i > 0:
+						sf.creatures[i]["pos"] = m.moon.model.pen_px().get_center() + Vector2(i * 50 - 80, 0)
+				sf.creatures[0]["tamed"] = false
+				at = Vector2(m.moon.model.pen_px().get_center().x, m.moon.model.pen_px().end.y + 20.0)
+			if mode in ["jungleride", "junglegallop", "junglerideup", "junglerideaway"]:
 				m.moon.player.position = MoonView.ORIGIN + base + Vector2(-34, -6)
 				m.moon.fauna_view.mount()
 				if mode == "junglegallop":
 					m.player.auto_input = Vector2(-1.0, -0.12)
+				elif mode == "junglerideup":
+					m.player.auto_input = Vector2(0.05, -1.0)
+				elif mode == "junglerideaway":   # sitting facing the camera
+					m.moon.fauna_view._ride.heading = Vector2.DOWN
 				at = base + Vector2(-34, -6)
 		"junglesky":   # the north rim: tree wall, ringed neighbour world and canopy ridges
 			at = Vector2(MoonModel.cell_px(m.moon.model.arrive).x + 110.0, 70.0)
@@ -2020,6 +2035,49 @@ func _moon_setup(mode: String) -> void:
 		await m.get_tree().create_timer(1.0).timeout
 		print("MOONDEMO mine stands ", m.moon.local(), " target ", m.moon.target_cell(), " is ore ", m.moon.model.ores.has(m.moon.target_cell()))
 	print("MOONDEMO ", mode, " ores=", m.moon.model.ores.size(), " air=", m.moon.model.air)
+
+## Desert QA: --moon-demo=desert (arrival)|desertwell|desertwind (mid-gust)|desertmaw (a maw bursting)|desertcamp|desertfly.
+func _desert_setup(mode: String) -> void:
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			if q["id"] == "sirocco":
+				GameState.story.done.erase(str(st["id"]))
+			else:
+				GameState.story.done[str(st["id"])] = true
+	GameState.moon.trips = 7
+	GameState.bag.add("deep_booster", 1)
+	m.moon.model.switch_site("sirocco")
+	GameState.clock.minutes = 360.0   # noon, the heat at its worst
+	if mode == "desertfly":
+		m._finale_scene(true)
+		m.moon_flight.arid = true
+		m.moon_flight.start(false)
+		m.moon_flight.t = FlightMath.LIFT + FlightMath.COAST + 2.4
+		return
+	m.moon.enter(GameState.clock.day, m.player.position)
+	m.story_view.event("sirocco_land")
+	var model: MoonModel = m.moon.model
+	var at := MoonModel.cell_px(model.arrive)
+	match mode:
+		"desertwell":
+			at = MoonModel.cell_px(model.wells[0]) + Vector2(-44, 18)
+		"desertwind", "desertmaw":
+			at = MoonModel.cell_px(Vector2i(25, 27))
+		"desertcamp":
+			at = MoonModel.cell_px(model.mast_cell) + Vector2(-40, 14)
+		"desertsky":
+			at = Vector2(MoonModel.cell_px(model.arrive).x + 90.0, 70.0)
+	m.player.position = MoonView.ORIGIN + at
+	m.player.cam_focus = m.player.position
+	if mode == "desertwind":
+		m.moon.desert_view.t = 7.0
+	elif mode == "desertmaw":
+		var maws := model.maws_here()
+		maws.list[0]["pos"] = at + Vector2(34, 6)
+		maws.list[0]["home"] = at + Vector2(34, 6)
+		maws.list[0]["state"] = "boil"
+		maws.list[0]["t"] = 0.0
+	print("MOONDEMO ", mode, " ores=", model.ores.size(), " water=", model.air)
 
 ## Act 2 finale QA: =tin stands you by grandmother's tin at the lighthouse; =launch puts you at the yard gate at night.
 func _finale_setup(mode: String) -> void:

@@ -30,6 +30,9 @@ const ORES := {
 	"vine": {"item": "vine_fiber", "hp": 2, "frame": 1, "n": 2},
 	"amber": {"item": "sun_amber", "hp": 3, "frame": 2, "n": 1},
 	"crystal": {"item": "verdant_crystal", "hp": 4, "frame": 3, "n": 1},
+	"salt": {"item": "rose_salt", "hp": 2, "frame": 1, "n": 2},
+	"glass": {"item": "sun_glass", "hp": 3, "frame": 2, "n": 1},
+	"stariron": {"item": "star_iron", "hp": 5, "frame": 3, "n": 1},
 }
 ## how many of each lie south (landing side) and north (beyond the rift) each day
 const SOUTH := {"regolith": 9, "ice": 1}
@@ -59,6 +62,13 @@ var shadow_len := 1.0          # cliff shadow length scale (low polar sun)
 var flight_minutes := FLIGHT_MINUTES   # game minutes each way (the ice planet is farther)
 var aurora := 0                # sky glow bands over the ground (data "aurora")
 var glint_n := 0                # ice sparkles on the ground (data "glints")
+var gauge := "AIR"             # what the suit gauge counts here: AIR in vacuum, WATER in the desert
+var wells: Array[Vector2i] = []  # desert wells: stand by one to refill (data "wells")
+var maw_n := 0                 # sand maws under this site (data "maws")
+var maw_seed := 1
+var maws_beaten: Dictionary = {}   # {day, ids}: maws driven off today
+var _maws: SandMaw
+var _maws_key := ""
 var rays := 0                  # bright ejecta streaks across the ground
 var south_ores: Dictionary = SOUTH
 var north_ores: Dictionary = NORTH
@@ -105,6 +115,13 @@ func _apply_site(id: String) -> void:
 	theme = String(d.get("theme", "moon"))
 	air_free = int(d.get("air_free", 0)) > 0
 	boot_grip = clampf(float(d.get("grip", 1.0)), 0.5, 3.0)
+	gauge = String(d.get("gauge", "AIR"))
+	wells.clear()
+	for wl in d.get("wells", []):
+		wells.append(_v(wl, Vector2i(-1, -1)))
+	var mw: Dictionary = d.get("maws", {})
+	maw_n = int(mw.get("count", 0))
+	maw_seed = int(mw.get("seed", 1))
 	glint_n = int(d.get("glints", 0))
 	aurora = int(d.get("aurora", 0))
 	no_earth = int(d.get("no_earth", 0)) > 0
@@ -232,6 +249,35 @@ var rover := MoonRover.new()   # rover bolt-ons and ore hold
 var trial := MoonTrial.new()   # the active site's buggy time trial: best lap and the day's purse
 var _trials: Dictionary = {}   # site id -> MoonTrial (each site keeps its own best lap and purse day)
 
+func thirsty() -> bool:
+	return gauge == "WATER"
+
+## Tonight's maws (null where there are none): rebuilt on a new day or another site.
+func maws_here() -> SandMaw:
+	if maw_n <= 0:
+		return null
+	var key := "%s:%d" % [site_id, day]
+	if _maws == null or _maws_key != key:
+		_maws = SandMaw.new()
+		_maws_key = key
+		_maws.setup(maw_n, maw_seed, w, h, func(c: Vector2i): return solid(c) or rift(c) or _kept_clear(c) or absi(c.y - lander.y) < 7 and absi(c.x - lander.x) < 12)
+		if int(maws_beaten.get("day", -9)) == day:
+			_maws.banish(maws_beaten.get("ids", []))
+	return _maws
+
+## A blow at the site-local px spot. True when a maw was driven off (it drops a fang).
+func strike_maw(at: Vector2) -> bool:
+	var m := maws_here()
+	if m == null:
+		return false
+	var id := m.strike(at)
+	if id < 0:
+		return false
+	if int(maws_beaten.get("day", -9)) != day:
+		maws_beaten = {"day": day, "ids": []}
+	maws_beaten["ids"].append(id)
+	return true
+
 func air_cap() -> float:
 	return AIR_MAX + MoonPost.TANK_AIR * tanks
 
@@ -266,6 +312,9 @@ func _kept_clear(c: Vector2i) -> bool:
 	## The landing ground, the dome apron, both lips of the rift and the claim spot stay open.
 	if Rect2i(lander - Vector2i(3, 4), Vector2i(7, 8)).has_point(c):
 		return true
+	for wl in wells:
+		if Rect2i(wl - Vector2i(1, 1), Vector2i(3, 3)).has_point(c):
+			return true
 	if post_area.has_point(c) or pen_rect.has_point(c):   # greenhouse beds and the counter, hopper pen
 		return true
 	if dome.grow(2).has_point(c) or near_trial_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c) or (not is_home_site() and (c == rover_pad or c == rover_pad + Vector2i(1, 0))):
@@ -353,7 +402,7 @@ func set_day(d: int) -> void:
 				var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(band[1], band[2]))
 				if ores.has(c) or rocks.has(c) or near_trial_cell(c) or dome.grow(2).has_point(c) or c == claim or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or post_area.has_point(c) or pen_rect.has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
-				if not _has_open_side(c):
+				if not _has_open_side(c) or wells.any(func(wl): return Rect2i(wl - Vector2i(1, 1), Vector2i(3, 3)).has_point(c)):
 					continue
 				ores[c] = {"kind": kind, "hp": int(ORES[kind]["hp"])}
 				placed += 1
@@ -419,10 +468,13 @@ func hit_ore(c: Vector2i, power: int) -> Dictionary:
 
 func near_air(at: Vector2) -> bool:
 	## `at` is relative to the site's top-left corner.
+	for wl in wells:
+		if at.distance_to(cell_px(wl)) <= REFILL_R * 0.75:
+			return true
 	return at.distance_to(cell_px(lander) + Vector2(0, 24)) <= REFILL_R or at.distance_to(cell_px(dome_door)) <= REFILL_R
 
 ## Suit air for one frame. Returns "" , "low" (just crossed the warning line) or "out".
-func breathe(delta: float, at: Vector2, sprinting: bool) -> String:
+func breathe(delta: float, at: Vector2, sprinting: bool, heat: float = 1.0) -> String:
 	if air_free:
 		air = air_cap()
 		return ""
@@ -430,10 +482,25 @@ func breathe(delta: float, at: Vector2, sprinting: bool) -> String:
 		air = minf(air_cap(), air + AIR_REFILL * delta)
 		return ""
 	var before := air
-	air = maxf(0.0, air - delta * (AIR_SPRINT if sprinting else AIR_USE))
+	var use := AIR_SPRINT if sprinting else AIR_USE
+	if thirsty():
+		use *= heat * (DesertMath.SHADE if shaded(at) else 1.0)
+	air = maxf(0.0, air - delta * use)
 	if air <= 0.0:
 		return "out"
 	return "low" if before > AIR_LOW and air <= AIR_LOW else ""
+
+## In the desert, the ground just north of a mesa or beside a boulder is shade.
+func shaded(at: Vector2) -> bool:
+	var c := Vector2i(floori(at.x / 32.0), floori(at.y / 32.0))
+	for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(1, 1)]:
+		if is_cliff(c + d) or rocks.has(c + d):
+			return true
+	return false
+
+## Lose water to a bite.
+func drain(amount: float) -> void:
+	air = maxf(1.0, air - amount)
 
 ## Moves the day's mined cells and the claim into a save.
 func to_dict() -> Dictionary:
@@ -448,7 +515,10 @@ func to_dict() -> Dictionary:
 		for c in _stash[id]["mined"]:
 			cs.append([c.x, c.y])
 		other[id] = {"day": _stash[id]["day"], "mined": cs}
-	return {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": _posts["marius"].to_dict() if _posts.has("marius") else {}, "posts": post_others(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict(), "fauna": fauna_save()}
+	var out := {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": _posts["marius"].to_dict() if _posts.has("marius") else {}, "posts": post_others(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict(), "fauna": fauna_save()}
+	if not maws_beaten.is_empty():
+		out["maws"] = {"day": maws_beaten["day"], "ids": maws_beaten["ids"].duplicate()}
+	return out
 
 ## Greenhouse and counter state of every site but Crater Marius (that one keeps its old "post" key).
 func post_others() -> Dictionary:
@@ -504,6 +574,11 @@ func from_dict(d: Dictionary) -> void:
 	rover.from_dict(d.get("rover", {}))
 	fence = MoonFence.new()
 	fence.from_dict(d.get("fence", {}))
+	maws_beaten = {}
+	var mb: Dictionary = d.get("maws", {})
+	if not mb.is_empty():
+		maws_beaten = {"day": int(mb.get("day", -1)), "ids": mb.get("ids", []).map(func(i): return int(i))}
+	_maws = null
 	_faunas = {}
 	_fauna_saved = d.get("fauna", {}).duplicate(true)
 	ores = {}

@@ -7,7 +7,8 @@ Writes into assets/sprites/:
   jungle_props.png 160x48 (boulder, vines, amber rock, crystals, fern; base y=44)
   jungle_tree.png 128x96 (blossom, hanging vines; base y=92)
   jungle_ruin.png 64x96 (crystal dark, glowing)     jungle_rift.png 32x32 (tiles horizontally)
-  strider.png 288x40 (wild stand/run A/run B, tamed stand/run A/run B; faces right, feet y=38, seat ~22,16)
+  strider.png 576x40 (wild stand/run A/run B, tamed stand/run A/run B; faces right, feet y=38, seat ~22,16;
+                      then saddled facing down stand/A/B and facing up stand/A/B, centred on x=24)
 """
 import math
 import os
@@ -686,10 +687,153 @@ def strider_frame(pose, tamed):
     return im
 
 
+# Front and back views (saddled only: used while riding down / up). Drawn symmetric about x=23.5. In game, rows
+# 20-39 are redrawn over the rider's legs, so the head (down) and saddle rear (up) start there.
+# per pose: body bob, left foot lift, right foot lift, sway
+FB_POSES = [(0, 0, 0, 0), (-1, 4, 0, -1), (-1, 0, 4, 1)]
+
+
+def mx(pts):
+    """Mirror points left <-> right."""
+    return [(47 - x, y) for x, y in pts]
+
+
+def mbox(e):
+    return (47 - e[2], e[1], 47 - e[0], e[3])
+
+
+def front_leg(im, rng, right, b, up, ramp, toes):
+    """A leg seen end-on: round thigh, narrow shin and a splayed three-toed foot (toes=False: seen from the heel)."""
+    f = mx if right else (lambda pts: pts)
+    thigh = (9, 22 + b, 18, 32 + b - up // 2)
+    fy = 37 - up
+    m = mask(48, 40, ellipses=[mbox(thigh) if right else thigh],
+             lines=[(f([(13, 29 + b), (14, fy - 3), (14, fy)]), 4)])
+    m |= mask(48, 40, polys=[f([(12, fy - 1), (17, fy - 1), (19, fy + 1), (10, fy + 1)])])
+    paint(im, m, ramp, rng, grain=0.08, outline=SOUT)
+    for x, y in f([(11, fy + 1), (14, fy + 1), (18, fy + 1)]):
+        put(im, x, y, CLAW if toes else ramp[0])
+
+
+def feather(im, rng, pts, ramp):
+    paint(im, mask(48, 40, polys=[pts]), ramp, rng, grain=0.05, outline=SOUT)
+
+
+def strider_down(pose):
+    rng = random.Random(702)
+    im = canvas(48, 40)
+    b, lup, rup, sway = FB_POSES[pose]
+
+    def s(pts):
+        return [(x, y + b) for x, y in pts]
+
+    # haunches and back behind the rider, then the saddle
+    paint(im, mask(48, 40, ellipses=[(11, 13 + b, 36, 31 + b)]), TEAL[0:4], rng, grain=0.1, outline=SOUT, form=0.7)
+    blanket = mask(48, 40, polys=[s([(13, 15), (34, 15), (37, 22), (10, 22)])])
+    paint(im, blanket, CREAM[0:3], rng, grain=0.05, outline=SOUT)
+    seat = mask(48, 40, polys=[s([(15, 12), (18, 13), (29, 13), (32, 12), (34, 18), (13, 18)])])
+    paint(im, seat, LEATHER, rng, grain=0.05, outline=SOUT, bias=0.05)
+    front_leg(im, rng, False, b, lup, TEAL[1:4], True)
+    front_leg(im, rng, True, b, rup, TEAL[1:4], True)
+    # chest
+    chest = mask(48, 40, ellipses=[(16, 24 + b, 31, 35 + b)])
+    paint(im, chest, TEAL[1:4], rng, grain=0.08, outline=SOUT)
+    paint(im, mask(48, 40, ellipses=[(18, 27 + b, 29, 35 + b)]), CREAM, rng, grain=0.08, outline=None)
+    # crest: two broad feathers a side, swept up and out, clear of the rider
+    for tip, lo, hi in (((6, 18), (17, 27), (16, 22)), ((11, 12), (17, 23), (20, 21))):
+        tip = (tip[0], tip[1] + b)
+        feather(im, rng, [tip] + s([lo, hi]), CORAL[1:])
+        feather(im, rng, mx([tip] + s([lo, hi])), CORAL[0:3])
+    # head, low and toward the camera: brow, then a long muzzle
+    hx = sway
+
+    def h(pts):
+        return [(x + hx, y + b) for x, y in pts]
+
+    head = mask(48, 40, polys=[h([(19, 21), (28, 21), (31, 23), (31, 27), (28, 29), (27, 35), (25, 36), (22, 36),
+                                  (20, 35), (19, 29), (16, 27), (16, 23)])])
+    paint(im, head, TEAL[1:], rng, grain=0.08, outline=SOUT, form=0.7)
+    blaze = mask(48, 40, polys=[h([(23, 24), (24, 24), (26, 31), (26, 36), (21, 36), (21, 31)])]) & head
+    paint(im, blaze, CREAM[1:], rng, grain=0.06, outline=None)
+    for x, y in ((23, 21), (24, 21), (22, 22), (23, 22), (24, 22), (25, 22), (23, 23), (24, 23)):   # crest root
+        put(im, x + hx, y + b, CORAL[3] if y == 21 else CORAL[2])
+    for ex, flip in ((17, False), (28, True)):    # eyes set on the sides of the skull, under a brow
+        for y, row in enumerate(["oo.", "wwo", "wko", ".ko"]):
+            for x, c in enumerate(row[::-1] if flip else row):
+                if c != ".":
+                    put(im, ex + x + hx, 23 + y + b, {"o": SOUT, "w": (255, 255, 255, 255), "k": (24, 20, 40, 255)}[c])
+    for x in (21, 26):                        # nostrils
+        put(im, x + hx, 32 + b, SOUT)
+    for x in range(21, 27):                   # mouth
+        put(im, x + hx, 34 + b, SOUT)
+    d = ImageDraw.Draw(im)
+    d.line(h([(20, 30), (27, 30)]), fill=LEATHER[2])           # noseband
+    d.line(h([(17, 27), (20, 30)]), fill=LEATHER[2])           # cheek straps
+    d.line(h([(30, 27), (27, 30)]), fill=LEATHER[2])
+    for hand, mid, bit in (((18, 17), (14, 25), (20, 31)), ((29, 17), (33, 25), (27, 31))):   # reins up to the hands
+        d.line(s([hand, mid]) + h([bit]), fill=LEATHER[1])
+        put(im, bit[0] + hx, bit[1] + b, (255, 214, 90, 255))
+    return im
+
+
+def strider_up(pose):
+    rng = random.Random(703)
+    im = canvas(48, 40)
+    b, lup, rup, sway = FB_POSES[pose]
+
+    def s(pts):
+        return [(x, y + b) for x, y in pts]
+
+    # crest fan and the back of the head, far side of the rider (wide enough to show round them)
+    for tip, lo, hi in (((3, 10), (16, 15), (15, 10)), ((4, 3), (15, 11), (17, 6)), ((10, 0), (15, 8), (21, 4))):
+        tip = (tip[0], tip[1] + 1)
+        feather(im, rng, [tip] + s([lo, hi]), CORAL[1:])
+        feather(im, rng, mx([tip] + s([lo, hi])), CORAL[0:3])
+    skull = mask(48, 40, ellipses=[(14, 3 + b, 33, 14 + b)], polys=[s([(18, 11), (29, 11), (31, 20), (16, 20)])])
+    paint(im, skull, TEAL[1:], rng, grain=0.08, outline=SOUT, form=0.7)
+    # shoulders
+    paint(im, mask(48, 40, ellipses=[(12, 13 + b, 35, 28 + b)]), TEAL[1:4], rng, grain=0.1, outline=SOUT, form=0.7)
+    d = ImageDraw.Draw(im)
+    d.line(s([(14, 10), (15, 17)]), fill=LEATHER[1])          # reins down to the hands
+    d.line(s([(33, 10), (32, 17)]), fill=LEATHER[1])
+    # rump
+    rump = mask(48, 40, ellipses=[(13, 20 + b, 34, 33 + b)])
+    paint(im, rump, TEAL[1:], rng, grain=0.1, outline=SOUT, form=0.7)
+    front_leg(im, rng, False, b, lup, TEAL[0:4], False)
+    front_leg(im, rng, True, b, rup, TEAL[0:4], False)
+    # saddle cloth, then the raised back of the saddle
+    blanket = mask(48, 40, polys=[s([(15, 22), (32, 22), (34, 28), (28, 27), (19, 27), (13, 28)])])
+    paint(im, blanket, CREAM[0:3], rng, grain=0.05, outline=SOUT)
+    seat = mask(48, 40, polys=[s([(15, 21), (19, 22), (28, 22), (32, 21), (33, 23), (30, 26), (17, 26), (14, 23)])])
+    paint(im, seat, LEATHER, rng, grain=0.05, outline=SOUT, bias=0.05)
+    for x in (17, 30):                        # brass studs
+        put(im, x, 23 + b, (255, 214, 90, 255))
+    for sx in (14, 33):                       # girth straps and stirrups
+        for y in range(27, 31):
+            put(im, sx, y + b, LEATHER[1])
+        for x, y in ((-1, 31), (0, 31), (1, 31), (-1, 32), (1, 32)):
+            put(im, sx + x, y + b, (238, 196, 76, 255))
+    # tail toward the camera, ending in the coral plume; it swings with the stride
+    t = sway * 2
+    for dx, ramp in ((-1, CORAL[1:]), (1, CORAL[0:3])):
+        x = 23.5 + t + dx * 0.5
+        feather(im, rng, [(int(x), 33 + b), (int(x + dx * 8), 31 + b), (int(x + dx * 4), 35), (int(x + dx * 5), 38),
+                          (int(x), 36)], ramp)
+    tail = mask(48, 40, polys=[s([(20, 25), (27, 25), (26 + t // 2, 30), (24 + t, 35), (23 + t, 35), (21 + t // 2, 30)])])
+    paint(im, tail, TEAL[1:], rng, grain=0.08, outline=SOUT)
+    for y, off in ((28, 0), (31, t // 2)):    # tail bands
+        for x in range(22, 26):
+            put(im, x + off, y + b, TEAL[0])
+    return im
+
+
 def strider():
-    sheet = canvas(288, 40)
+    sheet = canvas(576, 40)
     for i in range(6):
         sheet.paste(strider_frame(i % 3, i >= 3), (i * 48, 0))
+    for i in range(3):
+        sheet.paste(strider_down(i), ((6 + i) * 48, 0))
+        sheet.paste(strider_up(i), ((9 + i) * 48, 0))
     return sheet
 
 

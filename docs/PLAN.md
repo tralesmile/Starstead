@@ -257,20 +257,21 @@ Houses, buildings, graphics (5, 10)
 ## Phase 4: Beyond Earth (month 16+)
 - [ ] Rocket building (run 62: built on the home pad; the flight is next); Moon (low gravity, domes/oxygen, greenhouse farming, lunar mining, buggy racing, Act 3)
 - [ ] Interplanetary trade and smuggling [x] run 67: Vance customs desk at the home pad after every Moon flight (CustomsModel/CustomsView: 3 common moon goods pass free, the rest and licensed ilmenite are taxed 10/15/40%; declare and pay, or slip through at a risk that rises with the goods' value and falls with street rep; a search seizes the goods, fines half their value and adds 30 heat), a customs booth with a barrier arm on the pad, and Port Halden's board pays +30% for moon goods (orders include lunar ice and ilmenite). [ ] SPLIT run 70: second Moon site is too big for one slice (MoonModel/MoonView/MoonPost/MoonTrial hold Crater Marius constants): (a) [x] run 71: MoonModel(site id) reads data/moon_sites.json (size, rift, lander, dome, claim, seeds, fuel; instance bounds()/rift()/near_air(); Marius constants kept as defaults; tests), (b) [x] run 71 data+model half: Tycho Ridge (52x34, own rocks and ore tables, richer ilmenite, fuel $220) is playable in the model, tested reachable; [x] run 72: MoonView builds from the model (size, rift, lander, dome, claim; trading post, rover bay, trial and claim flag stay at Marius) so Tycho Ridge can be entered, (c) [x] run 72: launch board (MoonDestView) at the rocket when 2+ sites are open (Tycho opens after the first trip home), fuel price by site, flight caption names the site, mined cells kept per site and saved, (d) [x] run 73: site-specific fence dealer and rates (data/moon_sites.json "fence": Tycho dealer by its lander, ice x1.7 / regolith x1.4 / ilmenite x1.3; glut counted per site; MoonFence.glut_key, tested) [ ] site-specific export board prices. Also [ ] next: a Moon-side board with Earth export orders, a black-market fence for ilmenite, a second planet's own customs
-- [ ] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet (Act 4)
+- [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 87 queue
-- [ ] Run 87 Phase 4: desert planet (Act 4 finale site) with its own creature/hazard, ore, board, story quest (CLAIMED 2026-12-07)
-- [ ] Run 87 graphics: back/front strider frames when riding up or down, desert art (CLAIMED 2026-12-07)
-- [ ] Run 87 physics/feel: dune sand and desert wind (CLAIMED 2026-12-07)
-- [ ] Run 87 Verdance: strider paddock/trough and call whistle (CLAIMED 2026-12-07)
+- [x] Run 87 Phase 4: desert planet Sirocco Reach (7 trips + booster; water instead of air, noon heat, shade and 3 wells; rose salt, sun glass, star iron; export board, fence, greenhouse, buggy lap; sand maws that hunt footfalls; quest "Act 4: Sirocco Reach", the end of grandmother's trail) (CLAIMED 2026-12-07)
+- [x] Run 87 graphics: front and back riding frames for striders; Sirocco art (tools/gen_sirocco.py), twin-sun sky, mesa rim, wells, airborne sand (CLAIMED 2026-12-07)
+- [x] Run 87 physics/feel: desert gusts (warning, shove, lee of rocks, crouch braces, leaps catch the wind), heavy sand boots, maw bite knockback (DesertMath/SandMaw, tested) (CLAIMED 2026-12-07)
+- [x] Run 87 Verdance: strider paddock (plumes bank while penned) and whistle that brings a strider over the gorge (CLAIMED 2026-12-07)
+- [ ] Run 87 next: Act 5 first slice (hang grandmother's lantern at the farmhouse, carry-house ship module), a sound for the wind and maws, rover raising maw noise tuning by hand, wild jungle predator
 
 ## Run 86 queue
 - [x] Run 86 Phase 4: jungle planet Verdance Basin (6 trips + booster, breathable air, 3 new ores, export board, fence, greenhouse, story quest) with crested striders: tame with meat while creeping, ride with E, daily plume (CLAIMED 2026-12-07)
 - [x] Run 86 graphics: jungle ground, pools, giant trees, obelisk, strider art (tools/gen_verdance.py), ringed-world sky, glow spores, jungle landing scene; creatures now depth-sorted; story text no longer repeats off both screen edges
 - [x] Run 86 physics/feel: StriderRide momentum (builds speed, wide turns at a gallop, dig-in skid, longer spring, footfall dust), tested
-- [ ] Run 86 next: strider paddock/trough at Verdance, strider call whistle, back/front frames when riding up or down, a wild jungle predator, desert planet (Act 4 finale)
+- [ ] Run 86 next: [x run 87] strider paddock at Verdance, strider call whistle, back/front frames, desert planet; [ ] a wild jungle predator
 
 ## Run 85 queue (PLAYTEST run)
 - [x] Run 85 Phase 3: cafe franchise staff + menu choices (BusinessModel staff slots/wages, menu specials by weather/weekday, CafeView manager screen) (CLAIMED 2026-12-07)
@@ -654,3 +655,7 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-12-02 run 65, research; search returned titles/links only)
 - Low-gravity motorsport and rover racing references: https://80.lv/articles/unreal-engine-generalist-reimagines-motorsport-across-alien-worlds-where-gravity-shifts , https://www.pcgamer.com/exo-rally-championship-game-reveal-pcgs-2023 (meteor-storm rally hazards: falling rocks across a Moon time trial), https://pcgamer.com/i-put-my-car-into-space-sandbox-planetoid-pioneers-so-i-could-drive-it-on-the-moon (drive-your-car-on-the-Moon appeal), https://mellowarpeggiation.itch.io/drift-king/devlog/576431/drift-mechanics-deep-dive (drift tuning). Weakest vs Core Keeper/Terraria: the Moon had nothing to do with a vehicle and little reason to explore; rover plus lap purse is the first step, cargo and rival racers next.
+
+## Backlog additions (2026-12-07 run 87, research; search returned titles/links only)
+- Desert survival as a pressure system (water, heat, shade) and noise-hunting burrowers: https://pcgamer.com/spice-worms-and-water-first-details-on-the-upcoming-dune-mmos-survival-systems (built: water gauge, sand maws)
+- Core Keeper's desert pairs harsh enemies with a fun vehicle (go-karts): https://pcgamer.com/core-keepers-desert-biome-is-brutal-but-the-new-go-karts-keep-things-cool (idea: sand sail or dune-jumps for the rover at Sirocco)

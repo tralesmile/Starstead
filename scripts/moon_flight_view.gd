@@ -7,6 +7,7 @@ signal arrived(home: bool)
 signal sound(name: String, gain: float, pitch: float)
 
 var place := "Crater Marius"   # the site named in the caption
+var arid := false              # the far end is the desert planet: rust dunes and a dusty sky
 var verdant := false           # the far end is the jungle planet: green ground, air to billow in
 var running := false
 var homeward := false
@@ -127,8 +128,25 @@ func _verdant_disc(c: Vector2, r: float) -> void:
 		_canvas.draw_circle(c + Vector2(spot[0], spot[1]) * r, spot[2] * r, Color(0.36, 0.66, 0.3))
 	_canvas.draw_arc(c, r + 1.5, 0.0, TAU, 40, Color(0.6, 0.95, 0.9, 0.5), 2.0)
 
+func _arid_disc(c: Vector2, r: float) -> void:
+	_canvas.draw_circle(c, r, Color(0.55, 0.24, 0.18))
+	_canvas.draw_circle(c + Vector2(-0.14, -0.14) * r, r * 0.8, Color(0.85, 0.48, 0.26))
+	for band in [-0.35, 0.05, 0.42]:
+		_canvas.draw_line(c + Vector2(-0.7, band) * r, c + Vector2(0.6, band - 0.12) * r, Color(0.98, 0.74, 0.45), maxf(1.0, r * 0.1))
+	_canvas.draw_arc(c, r + 1.5, 0.0, TAU, 40, Color(1.0, 0.72, 0.5, 0.45), 2.0)
+
+func _arid_surface(size: Vector2, top: float) -> void:
+	_canvas.draw_rect(Rect2(0, top, size.x, size.y - top + 200.0), Color(0.78, 0.45, 0.25))
+	for i in 12:
+		var x := fposmod(i * 131.0, size.x + 120.0) - 60.0
+		var h := 14.0 + (i % 4) * 8.0
+		_canvas.draw_colored_polygon(PackedVector2Array([Vector2(x - 70, top + 2), Vector2(x + 8, top - h), Vector2(x + 62, top + 2)]), Color(0.9, 0.58, 0.31))
+		_canvas.draw_colored_polygon(PackedVector2Array([Vector2(x + 8, top - h), Vector2(x + 62, top + 2), Vector2(x + 14, top + 2)]), Color(0.58, 0.29, 0.24))
+
 func _far_disc(c: Vector2, r: float) -> void:
-	if verdant:
+	if arid:
+		_arid_disc(c, r)
+	elif verdant:
 		_verdant_disc(c, r)
 	else:
 		_moon_disc(c, r)
@@ -147,6 +165,9 @@ func _surface(size: Vector2, top: float, earth: bool) -> void:
 		return
 	if verdant and not earth:
 		_jungle_surface(size, top)
+		return
+	if arid and not earth:
+		_arid_surface(size, top)
 		return
 	var base := Color(0.13, 0.24, 0.17) if earth else Color(0.5, 0.51, 0.55)
 	_canvas.draw_rect(Rect2(0, top, size.x, size.y - top + 200.0), base)
@@ -203,14 +224,16 @@ func _draw_all() -> void:
 		_stars(size, Vector2(0, -height * 90.0))
 		if verdant and not to_earth:
 			_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.48, 0.46, 1.0 - height))
-		if not to_earth and not verdant:
+		if arid and not to_earth:
+			_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.8, 0.42, 0.3, 1.0 - height))
+		if not to_earth and not verdant and not arid:
 			MoonView.draw_earth(_canvas, Vector2(size.x * 0.8, 62.0), 30.0)
 		_surface(size, ground + height * 260.0, to_earth)
 		var foot := Vector2(mid, ground + 4.0 - height * ground * 0.45)
-		_blast(Vector2(mid, ground + height * 260.0), clampf((0.45 - height) * 4.0, 0.0, 1.0), to_earth or verdant)
+		_blast(Vector2(mid, ground + height * 260.0), clampf((0.45 - height) * 4.0, 0.0, 1.0), to_earth or verdant or arid)
 		if settling:   # engines cut: the legs squat under the weight and the dust ring rolls out
 			foot.y += LandingMath.settle(dt, not to_earth)
-			_touch_dust(Vector2(mid, ground + 6.0), dt, to_earth or verdant)
+			_touch_dust(Vector2(mid, ground + 6.0), dt, to_earth or verdant or arid)
 		_rocket(foot, 1.0, 0.0, clampf(0.45 + height, 0.0, 1.0) if f < 0.96 and not settling else 0.0)
 		caption = ("Down. She holds." if to_earth else "Contact. Nobody has stood here before.") if f > 0.8 or settling else "Easy... easy..."
 	_canvas.draw_set_transform(Vector2.ZERO)

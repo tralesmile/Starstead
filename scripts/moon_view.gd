@@ -51,6 +51,7 @@ var _hud: Control
 var post_view: MoonPostView
 var buggy: MoonBuggyView
 var fauna_view: MoonFaunaView
+var desert_view: DesertView
 var _mast_seen := false   # the Tycho story beat fires once per visit
 var _span: Node2D
 
@@ -61,6 +62,7 @@ func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
 	post_view = MoonPostView.new(self, m)
 	buggy = MoonBuggyView.new(self)
 	fauna_view = MoonFaunaView.new(self, m)
+	desert_view = DesertView.new(self, m)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	_hud = Control.new()
@@ -82,11 +84,18 @@ func jungle() -> bool:
 
 ## Colour of the daylight on this site (main tints the frame with it).
 func light() -> Color:
+	if desert():
+		return DesertView.LIGHT
 	return JUNGLE_LIGHT if jungle() else LIGHT
+
+func desert() -> bool:
+	return model.theme == "desert"
 
 func _t(name_: String) -> Texture2D:
 	if model.theme == "jungle":
 		name_ = String(JUNGLE_ART.get(name_, name_))
+	elif model.theme == "desert":
+		name_ = String(DesertView.ART.get(name_, name_))
 	if not _tex.has(name_):
 		_tex[name_] = load("res://assets/sprites/%s.png" % name_)
 	return _tex[name_]
@@ -131,6 +140,7 @@ func leave_site() -> void:
 	active = false
 	fauna_view.leave()
 	buggy.leave()
+	desert_view.leave()
 	for n in nodes:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -193,6 +203,8 @@ func _build() -> void:
 	space.position = ORIGIN - Vector2(900, 700)
 	space.size = Vector2(1800 + model.w * 32, 1400 + model.h * 32)
 	space.color = Color(0.03, 0.09, 0.07) if jungle() else Color(0.015, 0.018, 0.045)
+	if desert():
+		space.color = DesertView.SPACE
 	space.z_index = -22
 	_add(space)
 	_sky = _layer(-21, _draw_sky.bind())
@@ -218,11 +230,14 @@ func _build() -> void:
 	rng.seed = 11
 	if jungle():
 		_jungle_rim(rng)
-	for x in (0 if jungle() else model.w):
+	if desert():
+		desert_view.rim(rng)
+	var plain := not jungle() and not desert()
+	for x in (model.w if plain else 0):
 		for y in [0, model.h - 1]:
 			if x % 2 == 0 or y > 0:
 				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-5, 5), 30), Vector2(32, 48), 4 if rng.randf() < 0.3 and y > 0 else 0)
-	for y in range(1, 1 if jungle() else model.h - 1):
+	for y in range(1, model.h - 1 if plain else 1):
 		for x in [0, model.w - 1]:
 			if y != model.rift_y:
 				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-4, 4), 30), Vector2(32, 48), 4 if rng.randf() < 0.4 else 0)
@@ -250,6 +265,7 @@ func _build() -> void:
 		post_view.build_fence()
 		post_view.build_board()
 	fauna_view.build()
+	desert_view.build()
 	buggy.build()   # a rover bay at every site (the timed lap stays at Crater Marius)
 	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
 		var cb := px(cl) + Vector2(32, 34)
@@ -351,6 +367,9 @@ func _draw_sky() -> void:
 	if jungle():
 		_draw_jungle_sky()
 		return
+	if desert():
+		desert_view.draw_sky(_sky)
+		return
 	var n := _sky
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
@@ -404,6 +423,8 @@ func _draw_ground() -> void:
 	# the lit lip of the north rim against the black
 	if jungle():
 		_draw_undergrowth()
+	elif desert():
+		desert_view.draw_scrub(_ground)
 	else:
 		_ground.draw_rect(Rect2(ORIGIN, Vector2(model.w * 32, 3)), Color(0.78, 0.8, 0.84))
 	var cr := _t("moon_craters")
@@ -461,8 +482,13 @@ func _draw_prints() -> void:
 			_print_layer.draw_line(a0, at + dir * ln * 0.5, Color(0.9, 0.97, 1.0, 0.35 + 0.4 * sk), 1.0)
 			continue
 		var r := Rect2((at - along * 0.5).round(), along)
-		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0.55, 0.7, 0.35, 0.25) if jungle() else Color(0.86, 0.88, 0.92, 0.4))   # the lit far edge
-		_print_layer.draw_rect(r, Color(0.12, 0.1, 0.04, 0.4) if jungle() else Color(0.2, 0.2, 0.25, 0.55))
+		var lip := Color(0.55, 0.7, 0.35, 0.25) if jungle() else Color(0.86, 0.88, 0.92, 0.4)
+		var dent := Color(0.12, 0.1, 0.04, 0.4) if jungle() else Color(0.2, 0.2, 0.25, 0.55)
+		if desert():
+			lip = Color(1.0, 0.86, 0.6, 0.45)
+			dent = Color(0.45, 0.2, 0.18, 0.4)
+		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), lip)   # the lit far edge
+		_print_layer.draw_rect(r, dent)
 
 ## Green and violet curtains over the north rim (data \"aurora\" bands); only the strip the camera can see is drawn.
 func _draw_aurora() -> void:
@@ -503,7 +529,8 @@ func _draw_glints() -> void:
 func _draw_grains() -> void:
 	for g in grains:
 		var at := MoonWalk.dust_pos(g["from"], g["v"], g["t"]).round()
-		_fx.draw_rect(Rect2(at, Vector2(2, 2)), Color(0.5, 0.4, 0.24, 0.95) if jungle() else MoonWalk.grain_color(model.tint))
+		var gc := Color(0.5, 0.4, 0.24, 0.95) if jungle() else MoonWalk.grain_color(model.tint)
+		_fx.draw_rect(Rect2(at, Vector2(2, 2)), DesertView.GRAIN if desert() else gc)
 
 ## Throws n grains of regolith from the boots.
 func kick(at: Vector2, n: int, motion: Vector2, strength: float) -> void:
@@ -564,6 +591,7 @@ func _process(delta: float) -> void:
 		_touchdown()
 	buggy.process(delta)
 	fauna_view.process(delta)
+	desert_view.process(delta)
 	if model.mast_cell.x >= 0 and not _mast_seen and local().distance_to(MoonModel.cell_px(model.mast_cell)) < 64.0:
 		_mast_seen = true
 		story_event.emit(model.mast_event)
@@ -588,9 +616,9 @@ func _process(delta: float) -> void:
 			kick(player.position, 3, player.move_v, 12.0)
 	_last = player.position
 	if player.is_physics_processing():
-		match model.breathe(delta * (0.2 if buggy.driving else 1.0), local(), player.sprinting and not buggy.driving):
+		match model.breathe(delta * (0.2 if buggy.driving else 1.0), local(), player.sprinting and not buggy.driving, desert_view.heat() if desert() else 1.0):
 			"low":
-				message.emit("Suit air low: get to the dome or the lander")
+				message.emit("Water low: find a well, the dome or the lander" if model.thirsty() else "Suit air low: get to the dome or the lander")
 			"out":
 				_rescue()
 		if model.air <= MoonModel.AIR_LOW and not model.near_air(local()):
@@ -612,7 +640,7 @@ func _rescue() -> void:
 	walk.h = 0.0
 	model.air = model.air_cap()
 	rescued.emit(MoonModel.RESCUE_ENERGY)
-	message.emit("Your air ran out. The lander's tether hauled you home, dizzy (-%d energy)" % int(MoonModel.RESCUE_ENERGY))
+	message.emit(("You ran dry and fainted. The lander drone dragged you back (-%d energy)" if model.thirsty() else "Your air ran out. The lander's tether hauled you home, dizzy (-%d energy)") % int(MoonModel.RESCUE_ENERGY))
 
 func target_cell() -> Vector2i:
 	return PlayerMath.facing_tile(player.position, player.facing) - CELL_OFFSET
@@ -672,7 +700,7 @@ func interact() -> bool:
 		sound.emit("coin", 0.9, 0.6)
 		story_event.emit("moon_flag")
 		return true
-	return false
+	return fauna_view.whistle()
 
 func prompt() -> String:
 	if not active:
@@ -692,7 +720,16 @@ func prompt() -> String:
 	if pp != "":
 		return pp
 	if model.near_air(local()) and not model.air_free:
-		return "Suit refilling    Space: Leap    {use_tool}: Mine (pickaxe)"
+		return ("Drinking" if model.thirsty() else "Suit refilling") + "    Space: Leap    {use_tool}: Mine (pickaxe)"
+	if fauna_view.can_whistle():
+		return "{interact}: Whistle for your strider    Space: Leap"
+	if desert():
+		var g := desert_view.gust()
+		if g["phase"] != "calm":
+			return "In the lee of a rock" if desert_view.lee else "Sandstorm gust! Get behind a rock or brace (Ctrl)"
+		if model.shaded(local()):
+			return "Shade: water lasts longer    Space: Leap"
+		return "Space: Leap    Ctrl: Creep (maws hunt footfalls)    {use_tool}: Mine / strike"
 	return "Space: Leap    {use_tool}: Mine (pickaxe)"
 
 func _draw_hud() -> void:
@@ -707,12 +744,15 @@ func _draw_air(size: Vector2, font: Font) -> void:
 	var box := Rect2(size.x - 172, 8, 164, 18)
 	_hud.draw_rect(box, TextPlate.BG)
 	_hud.draw_rect(box, TextPlate.RIM, false, 1.0)
-	_hud.draw_string(font, box.position + Vector2(7, 13), "AIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
+	_hud.draw_string(font, box.position + Vector2(7, 13), model.gauge, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
 	var f := HudBars.frac(model.air, model.air_cap())
 	var col := HudBars.bar_color(f)
 	if model.air <= MoonModel.AIR_LOW and fmod(t, 0.6) < 0.3:
 		col = col.lightened(0.45)
-	var bar := Rect2(box.position + Vector2(31, 5), Vector2(100, 8))
+	var left := 48.0 if model.thirsty() else 31.0
+	if model.thirsty() and f > 0.3:
+		col = Color(0.35, 0.72, 0.95)
+	var bar := Rect2(box.position + Vector2(left, 5), Vector2(131.0 - left, 8))
 	_hud.draw_rect(bar, Color(0.07, 0.05, 0.04))
 	_hud.draw_rect(Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2) * f, 6)), col)
 	_hud.draw_string(font, box.position + Vector2(135, 13), "%d" % int(ceil(model.air)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
