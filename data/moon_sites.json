@@ -777,6 +777,7 @@
     30,
     9
    ],
+   "stalkers": {"count": 3, "seed": 5150},
    "mast_art": "jungle_ruin",
    "mast_event": "verdance_mast",
    "story": "verdance",

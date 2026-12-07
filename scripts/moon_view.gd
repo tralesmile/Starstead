@@ -11,6 +11,7 @@ signal ore_broken(id: String, n: int, pos: Vector2)
 signal rescued(energy: float)
 signal home_wanted
 signal trade_wanted(market: String)
+signal house_wanted
 
 const ORIGIN := Vector2(40000, 40000)
 const CELL_OFFSET := Vector2i(1250, 1250)   # ORIGIN / 32
@@ -52,6 +53,7 @@ var post_view: MoonPostView
 var buggy: MoonBuggyView
 var fauna_view: MoonFaunaView
 var desert_view: DesertView
+var stalker_view: StalkerView
 var _mast_seen := false   # the Tycho story beat fires once per visit
 var _span: Node2D
 
@@ -63,6 +65,7 @@ func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
 	buggy = MoonBuggyView.new(self)
 	fauna_view = MoonFaunaView.new(self, m)
 	desert_view = DesertView.new(self, m)
+	stalker_view = StalkerView.new(self, m)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	_hud = Control.new()
@@ -111,6 +114,7 @@ func enter(day: int, return_to: Vector2) -> void:
 	if active:
 		return
 	outside_pos = return_to
+	model.carried = GameState.module.fitted
 	model.set_day(day)
 	model.air = model.air_cap()
 	prints.clear()
@@ -141,6 +145,7 @@ func leave_site() -> void:
 	fauna_view.leave()
 	buggy.leave()
 	desert_view.leave()
+	stalker_view.leave()
 	for n in nodes:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -266,6 +271,8 @@ func _build() -> void:
 		post_view.build_board()
 	fauna_view.build()
 	desert_view.build()
+	stalker_view.build()
+	_build_module()
 	buggy.build()   # a rover bay at every site (the timed lap stays at Crater Marius)
 	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
 		var cb := px(cl) + Vector2(32, 34)
@@ -297,6 +304,26 @@ func _build() -> void:
 		lamp.texture_scale = spec[2]
 		lamp.energy = spec[3]
 		_add(lamp)
+
+## The farmhouse module beside the lander, porthole lit (Act 5).
+func _build_module() -> void:
+	if not model.module_rect.has_area():
+		return
+	var r := model.module_rect
+	var base := ORIGIN + Vector2((r.position.x + r.size.x * 0.5) * 32.0, r.end.y * 32.0)
+	_shadow(base, 84.0)
+	_prop(load("res://assets/sprites/home_module.png"), base, Vector2(96, 80), 0)
+	_body(Rect2(Vector2(r.position) * 32.0 + Vector2(2, 8), Vector2(r.size) * 32.0 - Vector2(4, 10)))
+	var lamp := PointLight2D.new()
+	lamp.texture = Lantern.light_texture()
+	lamp.position = base + Vector2(0, -26)
+	lamp.color = Color(1.0, 0.74, 0.4)
+	lamp.texture_scale = 1.3
+	lamp.energy = 0.6
+	_add(lamp)
+
+func near_module() -> bool:
+	return model.module_rect.has_area() and local().distance_to(model.module_door_px()) < 34.0
 
 ## Two staggered rows of giant trees and ferns around the basin.
 func _jungle_rim(rng: RandomNumberGenerator) -> void:
@@ -592,6 +619,7 @@ func _process(delta: float) -> void:
 	buggy.process(delta)
 	fauna_view.process(delta)
 	desert_view.process(delta)
+	stalker_view.process(delta)
 	if model.mast_cell.x >= 0 and not _mast_seen and local().distance_to(MoonModel.cell_px(model.mast_cell)) < 64.0:
 		_mast_seen = true
 		story_event.emit(model.mast_event)
@@ -686,6 +714,9 @@ func interact() -> bool:
 		return fauna_view.interact()
 	if buggy.interact():
 		return true
+	if near_module() and not buggy.driving:
+		house_wanted.emit()
+		return true
 	if fauna_view.interact():
 		return true
 	if near_lander() and not buggy.driving:
@@ -711,6 +742,8 @@ func prompt() -> String:
 		return buggy.prompt()
 	if near_lander():
 		return "{interact}: Fly home"
+	if near_module():
+		return "{interact}: Go into your house"
 	if model.is_home_site() and near_claim() and not model.flag_planted:
 		return "{interact}: Plant grandmother's claim flag"
 	var fp := fauna_view.prompt()

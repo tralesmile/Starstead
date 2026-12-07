@@ -64,6 +64,7 @@ var ship_site: ShipSite
 var ship_view: ShipView
 var moon: MoonView
 var moon_dest: MoonDestView
+var house_view: HomeModuleView
 var moon_flight: MoonFlightView
 var customs: CustomsView
 var gift_view: GiftView
@@ -461,6 +462,19 @@ func _ready() -> void:
 	moon_dest.chosen.connect(_moon_fly)
 	moon_dest.closed.connect(func(): player.set_physics_process(true))
 	add_child(moon_dest)
+	house_view = HomeModuleView.new()
+	house_view.hang(world, _home_door())
+	house_view.story_event.connect(func(n: String): story_view.event(n))
+	house_view.said.connect(func(t: String):
+		_say(t)
+		toast_t = 5.0)
+	house_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	house_view.closed.connect(func(): player.set_physics_process(true))
+	house_view.slept.connect(func(): moon.model.air = moon.model.air_cap())
+	house_view.chest_wanted.connect(func(): chest_view.open())
+	house_view.cook_wanted.connect(func(): cook_view.open())
+	moon.house_wanted.connect(func(): _open_house("camp"))
+	add_child(house_view)
 	moon_flight = MoonFlightView.new()
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)
@@ -737,15 +751,21 @@ func _ready() -> void:
 	demos.on_ready()
 	$HUD.queue_free()
 
+func _open_house(mode: String) -> void:
+	player.velocity = Vector2.ZERO
+	player.move_v = Vector2.ZERO
+	player.set_physics_process(false)
+	house_view.open(mode)
+
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, upgrade_view, auction, trade_view, ship_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, upgrade_view, auction, trade_view, ship_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -837,7 +857,7 @@ func _on_moon_ore(id: String, n: int, pos: Vector2) -> void:
 		_say("Mining level %d!" % SkillModel.level(int(GameState.skill_xp["mining"])))
 
 func _moon_tool() -> void:
-	if moon.desert() and hotbar.current() in HAND_WEAPONS:   # maws can be struck while they are out of the sand
+	if (moon.desert() or moon.model.stalker_n > 0) and hotbar.current() in HAND_WEAPONS:   # maws can be struck while they are out of the sand
 		if not swing_hit.busy() and not moon.walk.airborne:
 			player.held_tool = hotbar.current()
 			player.swing()
@@ -856,7 +876,8 @@ func _moon_tool() -> void:
 	swing_hit.queue(PoseMath.strike_delay("pickaxe"), _moon_strike)
 
 func _moon_maw_blow() -> bool:
-	return moon.active and moon.desert_view.strike(moon.local() + CombatModel.facing_vec(player.facing) * 20.0)
+	var at := moon.local() + CombatModel.facing_vec(player.facing) * 20.0
+	return moon.active and (moon.stalker_view.strike(at) if moon.model.stalker_n > 0 else moon.desert_view.strike(at))
 
 func _moon_strike() -> void:
 	if not moon.active or _moon_maw_blow():
@@ -1115,6 +1136,8 @@ func _process(delta: float) -> void:
 		prompt.text = finale.prompt()
 	if not _indoors() and not car.driving and animals.riding == null and not ship_view.visible and ship_site.prompt() != "":
 		prompt.text = ship_site.prompt()
+	if not _indoors() and not car.driving and animals.riding == null and house_view.prompt(player.position) != "":
+		prompt.text = house_view.prompt(player.position)
 	prompt.text = KeyBinds.fill(prompt.text)
 	prompt.text = rooms.prompt_or(prompt.text, _target_cell())
 	player.indoors = _indoors()
@@ -1309,6 +1332,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		upgrade_view.handle(e)
 		get_viewport().set_input_as_handled()
 		return
+	if house_view.visible:
+		house_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if cook_view.visible:
 		cook_view.handle(e)
 		get_viewport().set_input_as_handled()
@@ -1388,6 +1415,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		_open_bus(bus_stops.near())
 		return
 	if e.is_action_pressed("interact") and not _indoors() and finale.try_interact():
+		return
+	if e.is_action_pressed("interact") and not _indoors() and not GameState.module.fitted and house_view.at_lantern(player.position):
+		_open_house("fit")
 		return
 	if e.is_action_pressed("interact") and not _indoors() and ship_site.prompt() != "":
 		player.set_physics_process(false)

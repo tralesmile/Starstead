@@ -122,6 +122,9 @@ func _apply_site(id: String) -> void:
 	var mw: Dictionary = d.get("maws", {})
 	maw_n = int(mw.get("count", 0))
 	maw_seed = int(mw.get("seed", 1))
+	var sk: Dictionary = d.get("stalkers", {})
+	stalker_n = int(sk.get("count", 0))
+	stalker_seed = int(sk.get("seed", 1))
 	glint_n = int(d.get("glints", 0))
 	aurora = int(d.get("aurora", 0))
 	no_earth = int(d.get("no_earth", 0)) > 0
@@ -248,6 +251,66 @@ var fence := MoonFence.new()   # the no-questions buyer of moon goods
 var rover := MoonRover.new()   # rover bolt-ons and ore hold
 var trial := MoonTrial.new()   # the active site's buggy time trial: best lap and the day's purse
 var _trials: Dictionary = {}   # site id -> MoonTrial (each site keeps its own best lap and purse day)
+
+var stalker_n := 0              # fern stalkers at this site (data "stalkers")
+var stalker_seed := 1
+var stalkers_beaten: Dictionary = {}   # {day, ids}: driven off today
+var _stalkers: FernStalker
+var _stalkers_key := ""
+var carried := false            # the farmhouse module rides along (HomeModule)
+var module_rect := Rect2i()     # where it stands on this site (empty = not carried)
+
+## Sets the carried house down by the lander and sweeps rocks and ore from under it.
+func place_module() -> void:
+	module_rect = Rect2i()
+	if not carried:
+		return
+	var at := HomeModule.spot(self)
+	if at.x < 0:
+		return
+	module_rect = Rect2i(at, HomeModule.SIZE)
+	var sweep := Rect2i(at, HomeModule.SIZE + Vector2i(0, 1)).grow(1)
+	for c in rocks.keys():
+		if sweep.has_point(c):
+			rocks.erase(c)
+	for c in ores.keys():
+		if sweep.has_point(c):
+			ores.erase(c)
+
+## The doorstep of the module, site-local px.
+func module_door_px() -> Vector2:
+	return Vector2(module_rect.position.x + 1.5, module_rect.end.y) * 32.0 + Vector2(0, 8)
+
+## Camp ground no hunter comes into: the air points and the module's doorstep.
+func near_camp(at: Vector2) -> bool:
+	if module_rect.has_area() and at.distance_to(module_door_px()) <= REFILL_R:
+		return true
+	return near_air(at)
+
+## Today's stalkers (null where there are none).
+func stalkers_here() -> FernStalker:
+	if stalker_n <= 0:
+		return null
+	var key := "%s:%d" % [site_id, day]
+	if _stalkers == null or _stalkers_key != key:
+		_stalkers = FernStalker.new()
+		_stalkers_key = key
+		_stalkers.setup(stalker_n, stalker_seed, w, h, func(c: Vector2i): return solid(c) or rift(c) or _kept_clear(c) or absi(c.y - lander.y) < 8 and absi(c.x - lander.x) < 18)
+		if int(stalkers_beaten.get("day", -9)) == day:
+			_stalkers.banish(stalkers_beaten.get("ids", []))
+	return _stalkers
+
+func strike_stalker(at: Vector2) -> bool:
+	var st := stalkers_here()
+	if st == null:
+		return false
+	var id := st.strike(at)
+	if id < 0:
+		return false
+	if int(stalkers_beaten.get("day", -9)) != day:
+		stalkers_beaten = {"day": day, "ids": []}
+	stalkers_beaten["ids"].append(id)
+	return true
 
 func thirsty() -> bool:
 	return gauge == "WATER"
@@ -408,6 +471,7 @@ func set_day(d: int) -> void:
 				placed += 1
 	for c in mined:
 		ores.erase(c)
+	place_module()
 
 func _has_open_side(c: Vector2i) -> bool:
 	for dir in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
@@ -439,7 +503,7 @@ func fauna_save() -> Dictionary:
 	return o
 
 func solid(c: Vector2i) -> bool:
-	return not bounds(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
+	return not bounds(c) or module_rect.has_point(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:
@@ -518,6 +582,8 @@ func to_dict() -> Dictionary:
 	var out := {"site": site_id, "other": other, "day": day, "mined": cells, "flag": flag_planted, "trips": trips, "tanks": tanks, "post": _posts["marius"].to_dict() if _posts.has("marius") else {}, "posts": post_others(), "trial": _trials["marius"].to_dict() if _trials.has("marius") else {}, "trials": trial_others(), "rover": rover.to_dict(), "fence": fence.to_dict(), "fauna": fauna_save()}
 	if not maws_beaten.is_empty():
 		out["maws"] = {"day": maws_beaten["day"], "ids": maws_beaten["ids"].duplicate()}
+	if not stalkers_beaten.is_empty():
+		out["stalkers"] = {"day": stalkers_beaten["day"], "ids": stalkers_beaten["ids"].duplicate()}
 	return out
 
 ## Greenhouse and counter state of every site but Crater Marius (that one keeps its old "post" key).
@@ -579,6 +645,11 @@ func from_dict(d: Dictionary) -> void:
 	if not mb.is_empty():
 		maws_beaten = {"day": int(mb.get("day", -1)), "ids": mb.get("ids", []).map(func(i): return int(i))}
 	_maws = null
+	stalkers_beaten = {}
+	var sb: Dictionary = d.get("stalkers", {})
+	if not sb.is_empty():
+		stalkers_beaten = {"day": int(sb.get("day", -1)), "ids": sb.get("ids", []).map(func(i): return int(i))}
+	_stalkers = null
 	_faunas = {}
 	_fauna_saved = d.get("fauna", {}).duplicate(true)
 	ores = {}

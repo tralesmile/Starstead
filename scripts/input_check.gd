@@ -592,6 +592,52 @@ func _moon_steps() -> void:
 	GameState.bag.remove(SandMaw.FANG, GameState.bag.count(SandMaw.FANG) - fangs)
 	await _frames(4)
 	_expect(m.player.drift == Vector2.ZERO, "no wind follows you home")
+	# Act 5: fit the house at grandmother's lantern, find it by the lander, sleep, open the chest; strike a stalker
+	var story_now: Array = GameState.story.to_array()
+	for sid in ["sirocco_land", "sirocco_mast", "sirocco_home"]:
+		GameState.story.done[sid] = true
+	for id in HomeModule.COST:
+		GameState.bag.add(id, int(HomeModule.COST[id]))
+	GameState.money = HomeModule.MONEY + 100
+	m.player.position = HomeModuleView.lantern_base(m._home_door()) + Vector2(8, 16)
+	await _frames(6)
+	await _tap(KEY_E)
+	_expect(m.house_view.visible, "E at grandmother's lantern offers to carry the house")
+	await _tap(KEY_1)
+	_expect(GameState.module.fitted and not m.house_view.visible, "1 fits the house into the rocket")
+	GameState.moon.switch_site("verdance")
+	m.moon.enter(GameState.clock.day, back)
+	m.player.position = MoonView.ORIGIN + GameState.moon.module_door_px()
+	await _frames(6)
+	await _tap(KEY_E)
+	_expect(m.house_view.visible and m.house_view.mode == "camp", "E at the module door goes in")
+	GameState.energy.value = 20.0
+	await _tap(KEY_1)
+	_expect(GameState.energy.value > 70.0, "1 sleeps in your own bed")
+	await _frames(4)
+	await _tap(KEY_E)
+	await _tap(KEY_2)
+	_expect(m.chest_view.visible, "2 opens the home chest off-world")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.chest_view.visible and m.player.is_physics_processing(), "Esc closes it and you can walk")
+	var prowler: Dictionary = GameState.moon.stalkers_here().list[0]
+	m.player.position = MoonView.ORIGIN + MoonModel.cell_px(GameState.moon.arrive)
+	m.player.facing = PlayerMath.Facing.RIGHT
+	prowler["pos"] = m.moon.local() + Vector2(24, 0)
+	prowler["vel"] = Vector2.ZERO
+	prowler["state"] = "winded"
+	prowler["t"] = 0.0
+	m.hotbar.selected = ToolUse.TOOLS.find("pickaxe")
+	var meat: int = GameState.bag.count(FernStalker.LOOT)
+	await _tap(KEY_F)
+	await _frames(30)
+	_expect(prowler["state"] == "gone", "F strikes a winded fern stalker")
+	m.moon.leave_site()
+	GameState.bag.remove(FernStalker.LOOT, GameState.bag.count(FernStalker.LOOT) - meat)
+	for id in HomeModule.COST:
+		GameState.bag.remove(id, GameState.bag.count(id))
+	GameState.module.from_dict({})
+	GameState.story.from_array(story_now)
 	GameState.clock.minutes = minutes
 	GameState.story.from_array(done_before)
 	GameState.ship.from_dict(ship_before)

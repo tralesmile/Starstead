@@ -1807,6 +1807,9 @@ func _moon_setup(mode: String) -> void:
 	if mode.begins_with("desert"):
 		_desert_setup(mode)
 		return
+	if mode.begins_with("home") or mode == "stalker" or mode == "stalkerwinded":
+		_act5_setup(mode)
+		return
 	if mode in ["go", "coast", "descent", "back", "touch", "touchhome"]:
 		m._finale_scene(true)
 		m.moon_flight.start(mode in ["back", "touchhome"])
@@ -2078,6 +2081,51 @@ func _desert_setup(mode: String) -> void:
 		maws.list[0]["state"] = "boil"
 		maws.list[0]["t"] = 0.0
 	print("MOONDEMO ", mode, " ores=", model.ores.size(), " water=", model.air)
+
+## Act 5 QA: --moon-demo=homelantern|homefit (at the farmhouse)|homejungle|homedesert|homemoon (module by the lander)|
+## homemenu (its menu)|stalker (one coiled)|stalkerwinded.
+func _act5_setup(mode: String) -> void:
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			if q["id"] != "carry_home":
+				GameState.story.done[str(st["id"])] = true
+	GameState.moon.trips = 7
+	GameState.bag.add("deep_booster", 1)
+	if mode == "homelantern" or mode == "homefit":
+		m.player.position = HomeModuleView.lantern_base(m._home_door()) + Vector2(8, 16)
+		m.player.cam_focus = m.player.position
+		for id in HomeModule.COST:
+			GameState.bag.add(id, int(HomeModule.COST[id]) - (2 if id == "iron_bar" else 0))
+		if mode == "homefit":
+			m._open_house("fit")
+		return
+	GameState.module.fitted = not mode.begins_with("stalker")
+	var site := "verdance"
+	if mode == "homedesert":
+		site = "sirocco"
+	elif mode == "homemoon":
+		site = "marius"
+	m.moon.model.switch_site(site)
+	m.moon.enter(GameState.clock.day, m.player.position)
+	var model: MoonModel = m.moon.model
+	var at := model.module_door_px() + Vector2(-54, 20)
+	if mode.begins_with("stalker"):
+		at = MoonModel.cell_px(model.arrive) + Vector2(-190, -40)
+	m.player.position = MoonView.ORIGIN + at
+	m.player.cam_focus = m.player.position
+	if mode == "homemenu":
+		m._open_house("camp")
+	elif mode.begins_with("stalker"):
+		var st := model.stalkers_here()
+		st.list[0]["pos"] = at + Vector2(76, 4)
+		st.list[0]["home"] = at + Vector2(76, 4)
+		st.list[0]["face"] = -1
+		st.list[0]["state"] = "coil" if mode == "stalker" else "winded"
+		st.list[0]["t"] = -3.0 if mode == "stalker" else -30.0
+		st.list[1]["pos"] = at + Vector2(-120, -50)
+		st.list[1]["home"] = at + Vector2(-120, -50)
+		m.player.facing = PlayerMath.Facing.RIGHT
+	print("MOONDEMO ", mode, " site=", site, " module=", model.module_rect)
 
 ## Act 2 finale QA: =tin stands you by grandmother's tin at the lighthouse; =launch puts you at the yard gate at night.
 func _finale_setup(mode: String) -> void:

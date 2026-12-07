@@ -258,12 +258,13 @@ Houses, buildings, graphics (5, 10)
 - [ ] Rocket building (run 62: built on the home pad; the flight is next); Moon (low gravity, domes/oxygen, greenhouse farming, lunar mining, buggy racing, Act 3)
 - [ ] Interplanetary trade and smuggling [x] run 67: Vance customs desk at the home pad after every Moon flight (CustomsModel/CustomsView: 3 common moon goods pass free, the rest and licensed ilmenite are taxed 10/15/40%; declare and pay, or slip through at a risk that rises with the goods' value and falls with street rep; a search seizes the goods, fines half their value and adds 30 heat), a customs booth with a barrier arm on the pad, and Port Halden's board pays +30% for moon goods (orders include lunar ice and ilmenite). [ ] SPLIT run 70: second Moon site is too big for one slice (MoonModel/MoonView/MoonPost/MoonTrial hold Crater Marius constants): (a) [x] run 71: MoonModel(site id) reads data/moon_sites.json (size, rift, lander, dome, claim, seeds, fuel; instance bounds()/rift()/near_air(); Marius constants kept as defaults; tests), (b) [x] run 71 data+model half: Tycho Ridge (52x34, own rocks and ore tables, richer ilmenite, fuel $220) is playable in the model, tested reachable; [x] run 72: MoonView builds from the model (size, rift, lander, dome, claim; trading post, rover bay, trial and claim flag stay at Marius) so Tycho Ridge can be entered, (c) [x] run 72: launch board (MoonDestView) at the rocket when 2+ sites are open (Tycho opens after the first trip home), fuel price by site, flight caption names the site, mined cells kept per site and saved, (d) [x] run 73: site-specific fence dealer and rates (data/moon_sites.json "fence": Tycho dealer by its lander, ice x1.7 / regolith x1.4 / ilmenite x1.3; glut counted per site; MoonFence.glut_key, tested) [ ] site-specific export board prices. Also [ ] next: a Moon-side board with Earth export orders, a black-market fence for ilmenite, a second planet's own customs
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
-- [ ] Endgame (Act 5), carry house to ship module
+- [ ] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [ ] trade routes, businesses on every planet, story ending
 
 ## Run 88 queue
-- [ ] Run 88 Act 5 first slice: grandmother's lantern hung at the farmhouse and the carried-house ship module (CLAIMED 2026-12-07)
-- [ ] Run 88 jungle predator at Verdance Basin (CLAIMED 2026-12-07)
-- [ ] Run 88 graphics + physics/feel (CLAIMED 2026-12-07)
+- [x] Run 88 Act 5 first slice: grandmother's lantern lit beside the farmhouse door; E there refits the house as a rocket module (HomeModule: wood, stone, bars, $2500) that stands by the lander on every other world with your bed (once a day), home chest and kitchen; quest "Act 5: Home Goes With You" (CLAIMED 2026-12-07)
+- [x] Run 88 jungle predator: fern stalkers at Verdance Basin creep only while unwatched, coil, pounce in a straight line, skid and lie winded; a strider at your side keeps them off (CLAIMED 2026-12-07)
+- [x] Run 88 graphics (tools/gen_act5.py: stalker, house module, lantern) + physics/feel (pounce arc and frame-rate independent landing skid, maul knockback; tested) (CLAIMED 2026-12-07)
+- [ ] Run 88 next: Act 5 second slice (trade routes: standing orders between worlds that pay while you are away; businesses on other worlds), stalker and wind sounds, hands-on balance of module cost and stalker speed, decorate the module inside
 
 ## Run 87 queue
 - [x] Run 87 Phase 4: desert planet Sirocco Reach (7 trips + booster; water instead of air, noon heat, shade and 3 wells; rose salt, sun glass, star iron; export board, fence, greenhouse, buggy lap; sand maws that hunt footfalls; quest "Act 4: Sirocco Reach", the end of grandmother's trail) (CLAIMED 2026-12-07)
@@ -664,3 +665,7 @@ Houses, buildings, graphics (5, 10)
 ## Backlog additions (2026-12-07 run 87, research; search returned titles/links only)
 - Desert survival as a pressure system (water, heat, shade) and noise-hunting burrowers: https://pcgamer.com/spice-worms-and-water-first-details-on-the-upcoming-dune-mmos-survival-systems (built: water gauge, sand maws)
 - Core Keeper's desert pairs harsh enemies with a fun vehicle (go-karts): https://pcgamer.com/core-keepers-desert-biome-is-brutal-but-the-new-go-karts-keep-things-cool (idea: sand sail or dune-jumps for the rover at Sirocco)
+
+## Backlog additions (2026-12-07 run 88, research; titles/links only)
+- Stalking AI with awareness, stalking and retreat states (used for the fern stalker; next: a wounded stalker that retreats and returns): https://github.com/eliasstepanik/ai-jam-5/issues/113 , https://medium.com/@armoury_ale_0s/how-to-build-a-stalker-system-for-your-game-77ad2babb127
+- A-Life style world: creatures that hunt each other, not only the player (stalkers after wild striders): https://www.gamedeveloper.com/design/a-life-an-insight-into-ambitious-ai

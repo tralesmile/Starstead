@@ -106,3 +106,4 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 
 
 2026-12-07 | Run 87 screenshots + real-input check: Sirocco Reach arrival, well, gust, maw burst, last camp, strider front/back, paddock | The desert reads as its own world and the maw is unmistakable; the gust streaks are faint in a still frame | Needs hands-on: gust strength and rhythm (every 9 s may annoy), whether creeping past maws feels fair, water budget at noon, riding up (the animal is mostly hidden behind the rider).
+2026-12-07 | Run 88 screenshots + real keys: lantern at night, fit panel, house module on Moon/jungle/desert, its menu, stalker coil and winded | Playable. By hand still to judge: module cost, stalker creep speed (74 px/s) and whether the coil warning (0.5 s) is long enough.
