@@ -43,6 +43,7 @@ var cave: CaveView
 var smelt_view: SmeltView
 var forge_view: ForgeView
 var butcher_view: ButcherView
+var cafe_view: CafeView
 var bus_view: BusView
 var isle_view: IsleView
 var ferry_view: FerryView
@@ -633,6 +634,10 @@ func _ready() -> void:
 	butcher_view.closed.connect(func(): player.set_physics_process(true))
 	butcher_view.cooked.connect(func(n): _say("Made " + n))
 	add_child(butcher_view)
+	cafe_view = CafeView.new()
+	cafe_view.closed.connect(func(): player.set_physics_process(true))
+	cafe_view.message.connect(_say)
+	add_child(cafe_view)
 	smelt_view = SmeltView.new()
 	smelt_view.closed.connect(func(): player.set_physics_process(true))
 	smelt_view.cooked.connect(func(n): _say("Smelted " + n))
@@ -733,7 +738,7 @@ func _ready() -> void:
 	$HUD.queue_free()
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, ferry_view, forge_view, butcher_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
@@ -1257,6 +1262,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if bus_view.visible:
 		bus_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if cafe_view.visible:
+		cafe_view.handle(e)
 		get_viewport().set_input_as_handled()
 		return
 	if butcher_view.visible:

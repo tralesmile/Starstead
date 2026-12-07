@@ -36,15 +36,21 @@ static func licence_prompt() -> String:
 static func business_prompt() -> String:
 	var b: BusinessModel = GameState.business
 	if b.till > 0:
-		return KeyBinds.fill("{interact}: Collect the till ($%d)   Shift+{interact}: %s" % [b.till, "upgrade ($%d)" % b.next_cost() if b.level < BusinessModel.MAX_LEVEL else "fully upgraded"])
+		return KeyBinds.fill("{interact}: Manager's desk (till $%d: collect, staff, menu, upgrade)" % b.till)
 	if b.level == 0:
 		return KeyBinds.fill("{interact}: Buy the cafe franchise ($%d)" % b.next_cost())
-	return KeyBinds.fill("{interact}: %s: till empty%s" % [b.name_for_level(), "   Shift+{interact}: upgrade ($%d)" % b.next_cost() if b.level < BusinessModel.MAX_LEVEL else ""])
+	return KeyBinds.fill("{interact}: %s manager's desk (till empty: staff, menu, upgrade)" % b.name_for_level())
 
 static func run(m, action: String) -> void:
 	match action:
 		"business":
 			var b: BusinessModel = GameState.business
+			if b.level > 0 and m.cafe_view != null:
+				m.player.velocity = Vector2.ZERO
+				m.player.move_v = Vector2.ZERO
+				m.player.set_physics_process(false)
+				m.cafe_view.open()
+				return
 			if b.till > 0 and not Input.is_key_pressed(KEY_SHIFT):
 				var r := b.collect(GameState.money)
 				GameState.money = r["cash"]

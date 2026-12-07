@@ -45,3 +45,59 @@ func test_till_cap_collect_and_save() -> void:
 	c.from_dict(b.to_dict())
 	check_eq(c.level, 1)
 	check_eq(c.total_earned, b.total_earned)
+
+func test_staff_rules_and_wages() -> void:
+	var b := BusinessModel.new()
+	check_eq(b.can_hire("cook"), "level")
+	b.buy(9999, 5)
+	check_eq(b.can_hire("cook"), "")
+	check_eq(b.can_hire("waiter"), "level")
+	check(b.hire("cook"))
+	check_eq(b.can_hire("cook"), "hired")
+	check_eq(b.can_hire("barista"), "level")
+	b.buy(9999, 5)
+	check(b.hire("waiter"))
+	check_eq(b.can_hire("barista"), "level")   # level 3 needed
+	check(b.dismiss("cook") and not b.dismiss("cook"))
+	check_eq(BusinessModel.wages(["cook", "waiter"], 2), int(round(120.0 * 0.08 * 2.0)))
+	check_eq(BusinessModel.wages([], 3), 0)
+
+func test_menu_fits_the_day() -> void:
+	check(BusinessModel.menu_mult("coffee", 1, true) > BusinessModel.menu_mult("coffee", 1, false))
+	check(BusinessModel.menu_mult("pastry", 5, false) > BusinessModel.menu_mult("pastry", 2, false))
+	check(BusinessModel.menu_mult("lunch", 2, false) > BusinessModel.menu_mult("lunch", 6, false))
+	check_eq(BusinessModel.menu_mult("house", 3, true), 1.0)
+	var b := BusinessModel.new()
+	check(b.set_menu("pastry") and not b.set_menu("sushi"))
+	check_eq(b.menu, "pastry")
+
+func test_staff_pay_for_themselves_but_payback_stays_slow() -> void:
+	var total := 0
+	for p in BusinessModel.PRICES:
+		total += p
+	var crew := ["cook", "waiter", "barista"]
+	var plain := 0.0
+	var full := 0.0
+	for d in 28:
+		plain += BusinessModel.net_profit(3, d, false, "house", [])
+		full += BusinessModel.net_profit(3, d, false, "lunch" if d % 7 < 5 else "pastry", crew)
+	check(full > plain * 1.2, "crew adds %.0f vs %.0f" % [full, plain])
+	check(float(total) / (full / 28.0) > 14.0, "payback %.1f" % (float(total) / (full / 28.0)))
+	check(BusinessModel.net_profit(1, 3, false, "house", ["cook"]) >= BusinessModel.net_profit(1, 3, false, "house", []))
+
+func test_staff_menu_save_roundtrip() -> void:
+	var b := BusinessModel.new()
+	b.buy(9999, 5)
+	b.buy(9999, 5)
+	b.hire("cook")
+	b.hire("waiter")
+	b.set_menu("coffee")
+	var c := BusinessModel.new()
+	c.from_dict(b.to_dict())
+	check_eq(c.staff, ["cook", "waiter"])
+	check_eq(c.menu, "coffee")
+	check_eq(c.to_dict(), b.to_dict())
+	var old := BusinessModel.new()
+	old.from_dict({"level": 2, "till": 5, "total": 9})
+	check_eq(old.menu, "house")
+	check(old.staff.is_empty())

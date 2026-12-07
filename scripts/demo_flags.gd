@@ -902,6 +902,15 @@ func on_process() -> void:
 		GameState.bag.add("feather", 2)
 		GameState.bag.add("leather", 3)
 		m.butcher_view.open()
+	if "--cafe-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: the cafe manager's desk, level 2 with a cook
+		GameState.money = 4000
+		GameState.business.buy(9999, 9)
+		GameState.business.buy(9999, 9)
+		GameState.business.hire("cook")
+		GameState.business.set_menu("coffee")
+		GameState.business.till = 240
+		m.cafe_view.open()
+		m.cafe_view.cursor = 2
 	if "--cave-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:  # screenshot helper: stand inside the mine with a pickaxe
 		GameState.energy.value = 100.0
 		m.cave.enter(GameState.clock.day)

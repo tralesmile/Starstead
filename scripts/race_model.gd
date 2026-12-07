@@ -125,6 +125,18 @@ static func ring_checkpoints(center: Vector2, ring_r: float, n: int, ok: Callabl
 static func ai_step(pos: Vector2, target: Vector2, spd: float, dt: float) -> Vector2:
 	return pos.move_toward(target, spd * dt)
 
+## Corner speed multiplier from the turn between the current heading and the direction to the target:
+## 1.0 on a straight, smoothly down to 0.72 on a hairpin (180 degrees).
+static func corner_mult(heading_prev: Vector2, to_target: Vector2) -> float:
+	if heading_prev.length_squared() < 0.0001 or to_target.length_squared() < 0.0001:
+		return 1.0
+	var a := absf(heading_prev.angle_to(to_target))
+	return 1.0 - 0.28 * smoothstep(0.0, 1.0, clampf(a / PI, 0.0, 1.0))
+
+## True when a rival is lifting hard enough to show brake lights.
+static func braking(mult: float) -> bool:
+	return mult < 0.93
+
 ## Index of the start gate within `radius` px of pos (the nearest), or -1.
 static func gate_near(pos: Vector2, gates: Array, radius: float = 110.0) -> int:
 	var best := -1

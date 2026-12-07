@@ -105,6 +105,9 @@ func start() -> void:
 		var rs := CarSprite.new()
 		rs.set_paint(RIVAL_TINT.get(id, Color.WHITE))
 		rn.add_child(rs)
+		rn.add_child(_make_brake_lights(rn))
+		rivals[id].erase("moved")
+		rivals[id]["mult"] = 1.0
 		rn.position = rivals[id]["pos"]
 		world.add_child(rn)
 		rival_nodes[id] = rn
@@ -126,6 +129,35 @@ func start() -> void:
 		world.add_child(m)
 		markers.append(m)
 	message.emit("Race! %d lap%s - hit the checkpoints in order" % [laps, "s" if laps > 1 else ""])
+
+## Two tail-light pixels at the rear of a rival (the node faces +x); they glow with a small additive bloom while braking.
+func _make_brake_lights(rn: Node2D) -> Node2D:
+	var bl := Node2D.new()
+	bl.z_index = 1
+	var glow := {"v": 0.0}
+	bl.draw.connect(func():
+		var g: float = glow["v"]
+		if g <= 0.02:
+			return   # lamps only show while braking
+		for y in [-7.0, 7.0]:
+			bl.draw_rect(Rect2(-27, y - 1.0, 2, 2), Color(0.55, 0.05, 0.05).lerp(Color(1.0, 0.18, 0.12), g))
+			bl.draw_circle(Vector2(-26, y), 3.0, Color(1.0, 0.1, 0.05, 0.35 * g))
+			bl.draw_circle(Vector2(-26, y), 1.5, Color(1.0, 0.35, 0.2, 0.5 * g)))
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	bl.material = mat
+	bl.set_meta("glow", glow)
+	rn.set_meta("lights", bl)
+	return bl
+
+func _update_brake_lights(rn: Node2D, delta: float) -> void:
+	var bl: Node2D = rn.get_meta("lights")
+	var glow: Dictionary = bl.get_meta("glow")
+	var target := 1.0 if rn.get_meta("brake", false) else 0.0
+	var nv := move_toward(float(glow["v"]), target, delta * 8.0)
+	if nv != glow["v"]:
+		glow["v"] = nv
+		bl.queue_redraw()
 
 func _clear_markers() -> void:
 	for id in rival_nodes:
@@ -191,13 +223,20 @@ func _process(delta: float) -> void:
 		if t < RaceStart.rival_delay(rival_nodes.keys().find(id)):
 			continue
 		var rcp: int = model.racers[id]["cp"]
-		rivals[id]["pos"] = RaceModel.ai_step(rivals[id]["pos"], model.checkpoints[rcp], float(rivals[id]["speed"]), delta)
-		model.update(id, rivals[id]["pos"], t)
 		var rn2: Node2D = rival_nodes[id]
+		var to_cp: Vector2 = model.checkpoints[rcp] - rivals[id]["pos"]
+		var want_mult := RaceModel.corner_mult(Vector2.from_angle(rn2.rotation), to_cp) if rivals[id].has("moved") else 1.0
+		var cur_mult: float = lerpf(float(rivals[id].get("mult", 1.0)), want_mult, clampf(6.0 * delta, 0.0, 1.0))   # eased, never snaps
+		rivals[id]["mult"] = cur_mult
+		rivals[id]["moved"] = true
+		rn2.set_meta("brake", RaceModel.braking(cur_mult))
+		rivals[id]["pos"] = RaceModel.ai_step(rivals[id]["pos"], model.checkpoints[rcp], float(rivals[id]["speed"]) * cur_mult, delta)
+		model.update(id, rivals[id]["pos"], t)
 		var dv: Vector2 = rivals[id]["pos"] - rn2.position
 		if dv.length() > 0.1:
 			rn2.rotation = dv.angle()
 		rn2.position = rivals[id]["pos"]
+		_update_brake_lights(rn2, delta)
 	var best_slip := 1.0
 	for id2 in rivals:
 		var rn3: Node2D = rival_nodes[id2]

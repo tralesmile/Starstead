@@ -260,8 +260,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 85 queue (PLAYTEST run)
-- [ ] Run 85 Phase 3: cafe franchise staff + menu choices (BusinessModel staff slots/wages, menu specials by weather/weekday, CafeView manager screen) (CLAIMED 2026-12-07)
-- [ ] Run 85 graphics + physics: pick from Ongoing list (rival brake lights / grid)
+- [x] Run 85 Phase 3: cafe franchise staff + menu choices (BusinessModel staff slots/wages, menu specials by weather/weekday, CafeView manager screen) (CLAIMED 2026-12-07)
+- [x] Run 85 graphics: rival brake lights (additive red lamps + bloom only while braking, race_view; before: no cue a rival was slowing)
+- [x] Run 85 physics/feel: rivals ease through sharp turns (RaceModel.corner_mult/braking, tested in test_race_corners; [ ] next: rival grid slipstream, player brake lights)
+- [ ] Run 85 next: jungle/desert planet site (Act 4), pen feed trough, cafe staff names/portraits
 
 ## Run 84 queue
 - [x] Run 84 Phase 4: frost fleece sells at +35% on the Kryos board (new trade group 'frost', also in its order pool; Port Halden +25%, Crater Marius +30%) and the Kryos hopper pen beside the greenhouse (data fauna.pen; E at the gate calls tamed hoppers in/out; penned ones bank up to 3 days of fleece) (CLAIMED 2026-12-07; [ ] next: jungle/desert planet fauna, pen feed trough)
