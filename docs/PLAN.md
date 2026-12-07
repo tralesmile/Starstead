@@ -259,6 +259,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 85 queue (PLAYTEST run)
+- [ ] Run 85 Phase 3: cafe franchise staff + menu choices (BusinessModel staff slots/wages, menu specials by weather/weekday, CafeView manager screen) (CLAIMED 2026-12-07)
+- [ ] Run 85 graphics + physics: pick from Ongoing list (rival brake lights / grid)
+
 ## Run 84 queue
 - [x] Run 84 Phase 4: frost fleece sells at +35% on the Kryos board (new trade group 'frost', also in its order pool; Port Halden +25%, Crater Marius +30%) and the Kryos hopper pen beside the greenhouse (data fauna.pen; E at the gate calls tamed hoppers in/out; penned ones bank up to 3 days of fleece) (CLAIMED 2026-12-07; [ ] next: jungle/desert planet fauna, pen feed trough)
 - [x] Run 84 graphics: pen art (tools/gen_pen.py: straw floor, frost-wood rails, posts, heat lamp) with a warm pool of light; before: hoppers had nowhere to live (/tmp/b84), after --moon-demo=kryospen
