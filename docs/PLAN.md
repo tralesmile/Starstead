@@ -259,6 +259,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 84 queue
+- [ ] Run 84 Phase 4: sell frost fleece at the Kryos export board + hopper pen/shelter at the Kryos greenhouse (CLAIMED 2026-12-07)
+- [ ] Run 84 graphics: (pick from Ongoing list after viewing screenshot)
+- [ ] Run 84 physics/feel: (pick)
+
 ## Run 83 queue
 - [x] Run 83 Phase 4: Kryos Flats fauna: frost hoppers (MoonFauna pure model, MoonFaunaView, data "fauna" per site, new item frost_fleece, saved under "fauna"; creep with Ctrl and feed cooked food to tame, tamed ones follow and give one fleece a day) (CLAIMED 2026-12-07; [ ] next: sell fleece at the Kryos board, hopper pens at the greenhouse, jungle/desert planet fauna)
 - [x] Run 83 graphics: frost hopper sprite (tools/gen_hopper.py, 4 frames, shadow and bound arc) so Kryos is no longer empty ice (before /tmp/ctl2 no life, after --moon-demo=kryoshoppers)
