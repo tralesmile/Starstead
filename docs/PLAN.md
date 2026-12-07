@@ -259,6 +259,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 86 queue
+- [ ] Run 86 Phase 4: jungle planet site with tameable, rideable dinosaurs (Act 4) (CLAIMED 2026-12-07)
+- [ ] Run 86 graphics: jungle ground, giant ferns and dinosaur art (CLAIMED 2026-12-07)
+- [ ] Run 86 physics/feel: dinosaur mount momentum (CLAIMED 2026-12-07)
+
 ## Run 85 queue (PLAYTEST run)
 - [x] Run 85 Phase 3: cafe franchise staff + menu choices (BusinessModel staff slots/wages, menu specials by weather/weekday, CafeView manager screen) (CLAIMED 2026-12-07)
 - [x] Run 85 graphics: rival brake lights (additive red lamps + bloom only while braking, race_view; before: no cue a rival was slowing)
