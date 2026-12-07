@@ -85,6 +85,14 @@ static func grain_color(tint: Color) -> Color:
 	var base := Color(0.82, 0.83, 0.87, 0.95)
 	return Color(clampf(base.r * tint.r, 0, 1), clampf(base.g * tint.g, 0, 1), clampf(base.b * tint.b, 0, 1), base.a)
 
+## Drifting glow-spore i of the jungle at time t: a slow wandering loop around a fixed home spot inside a
+## w x h cell site. Returns {pos (px), alpha 0..1}.
+static func spore(i: int, t: float, w: int, h: int) -> Dictionary:
+	var home := Vector2(fposmod(i * 0.754877, 1.0) * w * 32.0, fposmod(i * 0.569840, 1.0) * h * 32.0)
+	var ph := fposmod(i * 0.618034, 1.0) * TAU
+	var pos := home + Vector2(sin(t * 0.23 + ph) * 22.0 + sin(t * 0.71 + ph * 3.0) * 6.0, cos(t * 0.19 + ph) * 14.0 + sin(t * 0.53 + ph) * 5.0)
+	return {"pos": pos, "alpha": 0.25 + 0.75 * pow(0.5 + 0.5 * sin(t * 1.3 + ph * 2.0), 2.0)}
+
 ## Take-off dust: a leap off loose crater dust throws a bigger plume. ground_mult 1.0 = firm ground.
 ## Returns {n: particle count, strength: throw}. Pure so it can be tested.
 static func leap_dust(ground_mult: float) -> Dictionary:

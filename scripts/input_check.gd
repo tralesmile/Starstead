@@ -537,6 +537,32 @@ func _moon_steps() -> void:
 	await _tap(KEY_E)
 	await _frames(8)
 	_expect(not m.moon.active and m.player.position.distance_to(ShipModel.base_px()) < 90.0 and m.player.lunar == null and m.player.collision_mask == 1 and not m.pause_view.active, "E flies home to the pad")
+	# the jungle planet: saddle a tamed strider with E, gallop, spring, climb down
+	GameState.moon.switch_site("verdance")
+	m.moon.enter(GameState.clock.day, ShipModel.base_px() + Vector2(0, 52))
+	await _frames(6)
+	var herd: MoonFauna = GameState.moon.fauna_here()
+	herd.creatures[0]["tamed"] = true
+	herd.creatures[0]["fleece_day"] = GameState.moon.day
+	herd.creatures[0]["pos"] = m.moon.local() + Vector2(30, 0)
+	await _frames(2)
+	await _tap(KEY_E)
+	await _frames(3)
+	_expect(m.moon.fauna_view.riding() and m.player.lunar is StriderRide, "E saddles a tamed strider")
+	var from_x: float = m.player.position.x
+	_key(KEY_A, true)
+	await _frames(12)
+	_expect(m.player.position.x < from_x - 60.0 and herd.creatures[0]["pos"].distance_to(m.moon.local()) < 20.0, "A gallops and the strider carries you")
+	_key(KEY_A, false)
+	await _tap(KEY_SPACE)
+	await _frames(3)
+	_expect(m.moon.walk.airborne and m.player.hop_h > StriderRide.SEAT + 4.0, "Space springs from the saddle")
+	await _frames(30)
+	await _tap(KEY_E)
+	await _frames(3)
+	_expect(not m.moon.fauna_view.riding() and not m.player.lunar is StriderRide and m.player.hop_h < 5.0, "E climbs down")
+	m.moon.leave_site()
+	await _frames(4)
 	GameState.clock.minutes = minutes
 	GameState.story.from_array(done_before)
 	GameState.ship.from_dict(ship_before)

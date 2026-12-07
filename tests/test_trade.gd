@@ -26,7 +26,7 @@ func test_data_is_consistent() -> void:
 			check(TradeModel.tradeable(id), "%s pool: %s may be exported" % [m["id"], id])
 			check(TradeModel.pct(m["id"], id) > 0, "%s pool: %s is wanted there" % [m["id"], id])
 	check_eq(TradeModel.market_ids("earth").size(), 4)
-	check_eq(TradeModel.market_ids("moon"), ["crater_marius", "tycho_ridge", "shackleton_rim", "kryos_flats"], "markets are listed per world")
+	check_eq(TradeModel.market_ids("moon"), ["crater_marius", "tycho_ridge", "shackleton_rim", "kryos_flats", "verdance_basin"], "markets are listed per world")
 
 func test_homestead_is_the_stall_price() -> void:
 	check(TradeModel.order("homestead", 5).is_empty())

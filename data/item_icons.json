@@ -136,12 +136,16 @@
  "fake_plates": 121,
  "old_barnacle": 122,
  "tidebell_ray": 123,
- "franchise_deed": 77,
- "sword": 119,
- "spear": 120,
  "moon_regolith": 124,
  "lunar_ice": 125,
  "ilmenite": 126,
  "deep_booster": 82,
- "frost_fleece": 15
+ "frost_fleece": 15,
+ "vine_fiber": 127,
+ "sun_amber": 128,
+ "verdant_crystal": 129,
+ "strider_plume": 130,
+ "franchise_deed": 77,
+ "sword": 119,
+ "spear": 120
 }

@@ -5,8 +5,8 @@ extends RefCounted
 ## the duty, or slip the goods through and risk a search that seizes them and fines you.
 
 const ALLOWANCE := 3                      # units of common moon goods that pass untaxed
-const DUTY := {"moon_regolith": 0.10, "lunar_ice": 0.15, "ilmenite": 0.40}   # share of stall value
-const LICENSED := ["ilmenite"]            # always taxed, never inside the allowance
+const DUTY := {"moon_regolith": 0.10, "lunar_ice": 0.15, "ilmenite": 0.40, "vine_fiber": 0.10, "sun_amber": 0.15, "verdant_crystal": 0.40}   # share of stall value
+const LICENSED := ["ilmenite", "verdant_crystal"]            # always taxed, never inside the allowance
 const BASE_CATCH := 0.10
 const PER_VALUE := 0.00025                 # more search chance per $ of taxable goods
 const MAX_CATCH := 0.85

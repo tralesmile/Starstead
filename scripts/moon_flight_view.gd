@@ -7,6 +7,7 @@ signal arrived(home: bool)
 signal sound(name: String, gain: float, pitch: float)
 
 var place := "Crater Marius"   # the site named in the caption
+var verdant := false           # the far end is the jungle planet: green ground, air to billow in
 var running := false
 var homeward := false
 var t := 0.0
@@ -119,8 +120,33 @@ func _touch_dust(at: Vector2, dt: float, earth: bool) -> void:
 		else:
 			_canvas.draw_rect(Rect2((at + Vector2(x, -2.0 - (i % 4) * 2.0 * (1.0 - a))).round(), Vector2(4, 2)), Color(0.84, 0.85, 0.89, a))
 
+func _verdant_disc(c: Vector2, r: float) -> void:
+	_canvas.draw_circle(c, r, Color(0.1, 0.35, 0.3))
+	_canvas.draw_circle(c + Vector2(-0.14, -0.14) * r, r * 0.8, Color(0.2, 0.55, 0.34))
+	for spot in [[-0.35, -0.25, 0.3], [0.25, 0.15, 0.34], [-0.2, 0.45, 0.16], [0.45, -0.35, 0.14]]:
+		_canvas.draw_circle(c + Vector2(spot[0], spot[1]) * r, spot[2] * r, Color(0.36, 0.66, 0.3))
+	_canvas.draw_arc(c, r + 1.5, 0.0, TAU, 40, Color(0.6, 0.95, 0.9, 0.5), 2.0)
+
+func _far_disc(c: Vector2, r: float) -> void:
+	if verdant:
+		_verdant_disc(c, r)
+	else:
+		_moon_disc(c, r)
+
+## Jungle floor under a crowd of round canopies.
+func _jungle_surface(size: Vector2, top: float) -> void:
+	_canvas.draw_rect(Rect2(0, top, size.x, size.y - top + 200.0), Color(0.1, 0.27, 0.17))
+	for i in 70:
+		var x := fposmod(i * 53.7, size.x + 40.0) - 20.0
+		var r := 10.0 + (i % 5) * 4.0
+		_canvas.draw_circle(Vector2(x, top - 4.0 - (i % 3) * 5.0), r, Color(0.07, 0.2, 0.14))
+		_canvas.draw_circle(Vector2(x - 3.0, top - 7.0 - (i % 3) * 5.0), r * 0.55, Color(0.14, 0.38, 0.22))
+
 func _surface(size: Vector2, top: float, earth: bool) -> void:
 	if top >= size.y:
+		return
+	if verdant and not earth:
+		_jungle_surface(size, top)
 		return
 	var base := Color(0.13, 0.24, 0.17) if earth else Color(0.5, 0.51, 0.55)
 	_canvas.draw_rect(Rect2(0, top, size.x, size.y - top + 200.0), base)
@@ -157,9 +183,9 @@ func _draw_all() -> void:
 		var ahead := Vector2(size.x * 0.82, size.y * 0.3)
 		if from_earth:
 			MoonView.draw_earth(_canvas, behind, FlightMath.radius_behind(f))
-			_moon_disc(ahead, FlightMath.radius_ahead(f))
+			_far_disc(ahead, FlightMath.radius_ahead(f))
 		else:
-			_moon_disc(behind, FlightMath.radius_behind(f))
+			_far_disc(behind, FlightMath.radius_behind(f))
 			MoonView.draw_earth(_canvas, ahead, FlightMath.radius_ahead(f))
 		var along := behind.lerp(ahead, lerpf(0.28, 0.66, f)) + Vector2(0, -sin(f * PI) * 40.0)
 		var lean := (ahead - behind).angle() + PI * 0.5
@@ -175,14 +201,16 @@ func _draw_all() -> void:
 		if to_earth:
 			_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.33, 0.58, 1.0 - height))
 		_stars(size, Vector2(0, -height * 90.0))
-		if not to_earth:
+		if verdant and not to_earth:
+			_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.48, 0.46, 1.0 - height))
+		if not to_earth and not verdant:
 			MoonView.draw_earth(_canvas, Vector2(size.x * 0.8, 62.0), 30.0)
 		_surface(size, ground + height * 260.0, to_earth)
 		var foot := Vector2(mid, ground + 4.0 - height * ground * 0.45)
-		_blast(Vector2(mid, ground + height * 260.0), clampf((0.45 - height) * 4.0, 0.0, 1.0), to_earth)
+		_blast(Vector2(mid, ground + height * 260.0), clampf((0.45 - height) * 4.0, 0.0, 1.0), to_earth or verdant)
 		if settling:   # engines cut: the legs squat under the weight and the dust ring rolls out
 			foot.y += LandingMath.settle(dt, not to_earth)
-			_touch_dust(Vector2(mid, ground + 6.0), dt, to_earth)
+			_touch_dust(Vector2(mid, ground + 6.0), dt, to_earth or verdant)
 		_rocket(foot, 1.0, 0.0, clampf(0.45 + height, 0.0, 1.0) if f < 0.96 and not settling else 0.0)
 		caption = ("Down. She holds." if to_earth else "Contact. Nobody has stood here before.") if f > 0.8 or settling else "Easy... easy..."
 	_canvas.draw_set_transform(Vector2.ZERO)

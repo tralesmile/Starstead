@@ -84,5 +84,5 @@ func _draw_all() -> void:
 			WoodUI.text(canvas, o + Vector2(214, 16), String(r["why"]), 11, WoodUI.BAD, rr.size.x - 222, HORIZONTAL_ALIGNMENT_RIGHT)
 	var fy := WoodUI.BUS_ORIGIN.y + rows.size() * WoodUI.BUS_ROW
 	var w := WoodUI.BUS_W
-	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 13), msg if msg != "" else "Two hours each way. Take off before 21:00.", 10, WoodUI.BAD if msg != "" else WoodUI.INK, w, HORIZONTAL_ALIGNMENT_CENTER)
+	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 13), msg if msg != "" else "Farther worlds take longer to reach. Take off before 21:00.", 10, WoodUI.BAD if msg != "" else WoodUI.INK, w, HORIZONTAL_ALIGNMENT_CENTER)
 	WoodUI.text(canvas, Vector2(WoodUI.BUS_ORIGIN.x, fy + 27), KeyBinds.fill("Click a site or press its number.   {interact} / Esc: back"), 10, WoodUI.INK_SOFT, w, HORIZONTAL_ALIGNMENT_CENTER)

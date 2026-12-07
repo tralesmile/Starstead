@@ -1335,6 +1335,53 @@ def ilmenite():
     return i
 icons['ilmenite'] = ilmenite
 
+def vine_fiber():
+    i = Ic()                                          # a coil of green vine tied with a tan knot
+    for cx, cy, rx, ry in ((8, 9, 6, 5),):
+        i.ell(cx, cy, rx, ry, "#2f7a3c")
+        i.ell(cx, cy, rx - 2, ry - 2, "#4ea64e")
+        i.ell(cx, cy, 2, 1.4, "#1d4a28")
+    i.line(3, 6, 7, 4, "#8ed46a"); i.line(10, 4, 13, 7, "#8ed46a")
+    i.rect(7, 12, 9, 14, "#c89a5a"); i.px(7, 12, "#e6c084")
+    i.line(12, 3, 14, 1, "#4ea64e"); i.px(14, 2, "#8ed46a"); i.px(13, 1, "#8ed46a")
+    return i
+icons['vine_fiber'] = vine_fiber
+
+def sun_amber():
+    i = Ic()                                          # a warm honey drop with a speck caught inside
+    i.ell(8, 10, 5, 4.6, "#c8741c")
+    i.rect(6, 3, 9, 7, "#c8741c"); i.px(7, 2, "#c8741c"); i.px(8, 2, "#c8741c")
+    i.ell(7.5, 9.5, 3.4, 3.2, "#f2a62c")
+    i.rect(6, 6, 7, 8, "#ffd25a"); i.px(6, 5, "#fff0b0")
+    i.px(9, 10, "#5a2c0c"); i.px(10, 11, "#5a2c0c")
+    return i
+icons['sun_amber'] = sun_amber
+
+def verdant_crystal():
+    i = Ic()                                          # a green-cyan shard cluster on dark stone
+    for x0, tip, w, base in ((6, 1, 4, 12), (2, 6, 3, 12), (11, 5, 3, 12)):
+        for y in range(tip, base + 1):
+            half = min(y - tip + 1, w)
+            left = x0 + (w - half) // 2
+            for k in range(half):
+                i.px(left + k, y, "#c8ffe0" if k < half / 2 else "#1e9c7c" if k == half - 1 else "#48d8a4")
+    i.rect(2, 13, 13, 14, "#3a3448"); i.rect(3, 13, 7, 13, "#5a526c")
+    i.line(7, 4, 7, 8, "#ffffff")
+    return i
+icons['verdant_crystal'] = verdant_crystal
+
+def strider_plume():
+    i = Ic()                                          # a coral crest feather with a teal tip
+    i.line(3, 14, 12, 3, "#f4e6c8")
+    for k in range(8):
+        x, y = 4 + k, 12 - k
+        c = "#2fb8a8" if k >= 6 else "#ef6a48" if k % 2 else "#ff9266"
+        i.line(x, y, x - 3, y - 1, c)
+        i.line(x, y, x + 1, y + 3, c)
+    i.line(4, 13, 12, 4, "#f4e6c8")
+    return i
+icons['strider_plume'] = strider_plume
+
 NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):

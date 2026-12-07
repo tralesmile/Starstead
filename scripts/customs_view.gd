@@ -117,7 +117,7 @@ func _draw_all() -> void:
 	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color(0, 0, 0, 0.45))
 	WoodUI.panel(canvas, BOX, "Vance Customs", WoodUI.Trim.HAZARD)
 	if phase == "ask":
-		_line(40, "Welcome home. You carry taxable moon goods:", 11, WoodUI.INK, HORIZONTAL_ALIGNMENT_CENTER)
+		_line(40, "Welcome home. You carry taxable off-world goods:", 11, WoodUI.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		_line(55, _goods_line(), 11, WoodUI.PRICE, HORIZONTAL_ALIGNMENT_CENTER)
 		_line(70, "Ilmenite is licensed ore. The first %d common goods pass free." % CustomsModel.ALLOWANCE, 9, WoodUI.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 		var opts := options()

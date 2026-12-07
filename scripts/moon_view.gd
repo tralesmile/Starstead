@@ -72,7 +72,21 @@ func setup(w: Node2D, p: Player, m: MoonModel) -> MoonView:
 	add_child(layer)
 	return self
 
+## The jungle planet swaps the grey set for its own sheets (same frame layout).
+const JUNGLE_ART := {"moon_rocks": "jungle_props", "moon_ground": "jungle_ground", "moon_craters": "jungle_pools", "tycho_cliff": "jungle_tree", "moon_rift": "jungle_rift"}
+const JUNGLE_LIGHT := Color(0.98, 1.0, 0.92)
+var _spore_layer: Node2D
+
+func jungle() -> bool:
+	return model.theme == "jungle"
+
+## Colour of the daylight on this site (main tints the frame with it).
+func light() -> Color:
+	return JUNGLE_LIGHT if jungle() else LIGHT
+
 func _t(name_: String) -> Texture2D:
+	if model.theme == "jungle":
+		name_ = String(JUNGLE_ART.get(name_, name_))
 	if not _tex.has(name_):
 		_tex[name_] = load("res://assets/sprites/%s.png" % name_)
 	return _tex[name_]
@@ -115,6 +129,7 @@ func leave_site() -> void:
 	if not active:
 		return
 	active = false
+	fauna_view.leave()
 	buggy.leave()
 	for n in nodes:
 		if is_instance_valid(n):
@@ -177,7 +192,7 @@ func _build() -> void:
 	var space := ColorRect.new()
 	space.position = ORIGIN - Vector2(900, 700)
 	space.size = Vector2(1800 + model.w * 32, 1400 + model.h * 32)
-	space.color = Color(0.015, 0.018, 0.045)
+	space.color = Color(0.03, 0.09, 0.07) if jungle() else Color(0.015, 0.018, 0.045)
 	space.z_index = -22
 	_add(space)
 	_sky = _layer(-21, _draw_sky.bind())
@@ -187,19 +202,27 @@ func _build() -> void:
 	_glint_layer = _layer(-15, _draw_glints.bind())
 	_aurora_layer = _layer(-21, _draw_aurora.bind())
 	_fx = _layer(30, _draw_grains.bind())
+	_spore_layer = null
+	if jungle():
+		_spore_layer = _layer(25, _draw_spores.bind())
+		var glow := CanvasItemMaterial.new()
+		glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_spore_layer.material = glow
 	var w := model.w * 32.0
 	var h := model.h * 32.0
 	for r in [Rect2(0, 0, w, 32), Rect2(0, h - 32, w, 32), Rect2(0, 32, 32, h - 64), Rect2(w - 32, 32, 32, h - 64)]:
 		_body(r)
 	_body(Rect2(32, model.rift_y * 32.0 + 4, w - 64, 24), 2)   # layer 2: only boots on the ground hit it
-	# the rim: a ring of boulders and spires round the basin
+	# the rim: a ring of boulders and spires round the basin (a wall of giant trees in the jungle)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for x in model.w:
+	if jungle():
+		_jungle_rim(rng)
+	for x in (0 if jungle() else model.w):
 		for y in [0, model.h - 1]:
 			if x % 2 == 0 or y > 0:
 				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-5, 5), 30), Vector2(32, 48), 4 if rng.randf() < 0.3 and y > 0 else 0)
-	for y in range(1, model.h - 1):
+	for y in range(1, 1 if jungle() else model.h - 1):
 		for x in [0, model.w - 1]:
 			if y != model.rift_y:
 				_prop(_t("moon_rocks"), px(Vector2i(x, y)) + Vector2(16 + rng.randi_range(-4, 4), 30), Vector2(32, 48), 4 if rng.randf() < 0.4 else 0)
@@ -231,8 +254,9 @@ func _build() -> void:
 	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
 		var cb := px(cl) + Vector2(32, 34)
 		_shadow(cb, 46.0 * model.shadow_len)
-		var cs := _prop(_t("tycho_cliff"), cb, Vector2(64, 64), (cl.x + cl.y) % 2)
-		cs.offset = Vector2(0, -30)
+		var tall := 96.0 if jungle() else 64.0
+		var cs := _prop(_t("tycho_cliff"), cb, Vector2(64, tall), (cl.x + cl.y) % 2)
+		cs.offset = Vector2(0, -(tall * 0.5 - 2.0))
 		_body(Rect2(Vector2(cl) * 32.0 + Vector2(2, 12), Vector2(60, 20)))
 	if model.mast_cell.x >= 0:   # Tycho Ridge: radio mast with a slow red beacon
 		var mb := px(model.mast_cell) + Vector2(16, 30)
@@ -258,8 +282,75 @@ func _build() -> void:
 		lamp.energy = spec[3]
 		_add(lamp)
 
+## Two staggered rows of giant trees and ferns around the basin.
+func _jungle_rim(rng: RandomNumberGenerator) -> void:
+	var tree := _t("tycho_cliff")
+	var spots: Array = []
+	for x in range(0, model.w, 2):
+		spots.append(Vector2(x * 32.0 + 32.0, 30.0))
+		spots.append(Vector2(x * 32.0 + 32.0, model.h * 32.0 + 14.0))
+	for y in range(2, model.h - 1, 2):
+		spots.append(Vector2(8.0, y * 32.0 + 28.0))
+		spots.append(Vector2(model.w * 32.0 - 8.0, y * 32.0 + 28.0))
+	for at in spots:
+		if absf(at.y - (model.rift_y * 32.0 + 28.0)) < 48.0:
+			continue   # the river runs out between the trunks
+		var jit := Vector2(rng.randi_range(-8, 8), rng.randi_range(-5, 5))
+		var s := _prop(tree, ORIGIN + at + jit, Vector2(64, 96), rng.randi_range(0, 1))
+		s.offset = Vector2(0, -46)
+		var shade := rng.randf_range(0.7, 0.9)
+		s.modulate = Color(shade, shade, shade)
+		if rng.randf() < 0.45:   # an odd cycad or boulder at the foot, never a picket line
+			_prop(_t("moon_rocks"), ORIGIN + at + Vector2(rng.randi_range(8, 40), rng.randi_range(2, 14)), Vector2(32, 48), 4 if rng.randf() < 0.65 else 0)
+
+## A wet teal-to-gold sky, a ringed neighbour world and two ridges of canopy.
+func _draw_jungle_sky() -> void:
+	var n := _sky
+	var x0 := ORIGIN.x - 200.0
+	var wide := model.w * 32.0 + 400.0
+	var top := ORIGIN.y - SKY - 40.0
+	var cols := [Color(0.1, 0.25, 0.36), Color(0.16, 0.45, 0.5), Color(0.45, 0.68, 0.58), Color(0.93, 0.82, 0.55)]
+	var band := (ORIGIN.y + 30.0 - top) / 3.0
+	for i in 3:
+		var y := top + band * i
+		n.draw_polygon(PackedVector2Array([Vector2(x0, y), Vector2(x0 + wide, y), Vector2(x0 + wide, y + band), Vector2(x0, y + band)]), PackedColorArray([cols[i], cols[i], cols[i + 1], cols[i + 1]]))
+	var c := ORIGIN + Vector2(model.arrive.x * 32.0 + 170.0, -88.0)
+	n.draw_circle(c, 34.0, Color(0.86, 0.9, 0.82, 0.8))
+	n.draw_circle(c + Vector2(-7, -8), 22.0, Color(0.95, 0.96, 0.88, 0.7))
+	var ring := PackedVector2Array()
+	for i in 41:
+		var a := TAU * i / 40.0
+		ring.append(c + Vector2(cos(a) * 60.0, sin(a) * 12.0).rotated(-0.3))
+	n.draw_polyline(ring, Color(0.98, 0.93, 0.75, 0.75), 3.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for layer_i in 2:
+		var col := Color(0.14, 0.38, 0.33) if layer_i == 0 else Color(0.05, 0.2, 0.16)
+		var x := x0
+		while x < x0 + wide:
+			var r := rng.randf_range(16.0, 34.0)
+			n.draw_circle(Vector2(x, ORIGIN.y - 14.0 + 20.0 * layer_i - rng.randf_range(0.0, 22.0)), r, col)
+			x += r * 1.1
+		n.draw_rect(Rect2(x0, ORIGIN.y - 14.0 + 20.0 * layer_i, wide, 40.0), col)
+
+func _draw_spores() -> void:
+	var tt := Time.get_ticks_msec() / 1000.0
+	var seen := Rect2(player.position - Vector2(360, 220), Vector2(720, 440))
+	for i in 220:
+		var s := MoonWalk.spore(i, tt, model.w, model.h)
+		var at: Vector2 = ORIGIN + s["pos"]
+		if not seen.has_point(at):
+			continue
+		var a: float = s["alpha"]
+		var col := Color(0.55, 1.0, 0.6) if i % 3 else Color(1.0, 0.85, 0.4)
+		_spore_layer.draw_circle(at, 3.5, Color(col, 0.12 * a))
+		_spore_layer.draw_rect(Rect2(at.round() - Vector2(1, 1), Vector2(2, 2)), Color(col, 0.85 * a))
+
 ## Stars, and home hanging in the black above the north rim.
 func _draw_sky() -> void:
+	if jungle():
+		_draw_jungle_sky()
+		return
 	var n := _sky
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
@@ -311,7 +402,10 @@ func _draw_ground() -> void:
 			var f := rng.randi_range(0, 5)
 			_ground.draw_texture_rect_region(g, Rect2(px(Vector2i(x, y)), Vector2(32, 32)), Rect2(f * 32, 0, 32, 32))
 	# the lit lip of the north rim against the black
-	_ground.draw_rect(Rect2(ORIGIN, Vector2(model.w * 32, 3)), Color(0.78, 0.8, 0.84))
+	if jungle():
+		_draw_undergrowth()
+	else:
+		_ground.draw_rect(Rect2(ORIGIN, Vector2(model.w * 32, 3)), Color(0.78, 0.8, 0.84))
 	var cr := _t("moon_craters")
 	for c in model.craters:
 		_ground.draw_texture_rect_region(cr, Rect2(ORIGIN + (c["pos"] as Vector2), Vector2(128, 96)), Rect2(int(c["frame"]) * 128, 0, 128, 96))
@@ -331,6 +425,29 @@ func _draw_ground() -> void:
 	for x in range(0, model.w):
 		_ground.draw_texture_rect_region(rift, Rect2(px(Vector2i(x, model.rift_y)), Vector2(32, 32)), Rect2(0, 0, 32, 32))
 
+## Low ferns and flowers you can walk through, thickest away from the river.
+func _draw_undergrowth() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	for i in model.w * model.h / 5:
+		var at := (ORIGIN + Vector2(rng.randf_range(34.0, model.w * 32.0 - 34.0), rng.randf_range(34.0, model.h * 32.0 - 20.0))).round()
+		if absf(at.y - ORIGIN.y - model.rift_y * 32.0 - 16.0) < 34.0:
+			continue
+		var kind := rng.randi_range(0, 5)
+		if kind < 4:   # a fan of fronds
+			var base := Color(0.16, 0.42, 0.22) if kind < 2 else Color(0.22, 0.52, 0.26)
+			for k in 5:
+				var a := -PI * 0.5 + (k - 2) * 0.55
+				var tip := at + Vector2(cos(a) * 9.0, sin(a) * 7.0 + absf(k - 2) * 1.5)
+				_ground.draw_line(at + Vector2(1, 1), tip + Vector2(1, 1), Color(0.04, 0.12, 0.07, 0.5), 2.0)
+				_ground.draw_line(at, tip, base, 2.0)
+				_ground.draw_rect(Rect2(tip, Vector2(1, 1)), base.lightened(0.35))
+		else:   # a bright bloom
+			var bloom := Color(0.95, 0.45, 0.75) if kind == 4 else Color(1.0, 0.72, 0.28)
+			for d in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
+				_ground.draw_rect(Rect2(at + d, Vector2(2, 2)), bloom)
+			_ground.draw_rect(Rect2(at, Vector2(2, 2)), Color(1.0, 0.95, 0.6))
+
 func _draw_prints() -> void:
 	for p in prints:
 		var dir: Vector2 = p["dir"]
@@ -344,8 +461,8 @@ func _draw_prints() -> void:
 			_print_layer.draw_line(a0, at + dir * ln * 0.5, Color(0.9, 0.97, 1.0, 0.35 + 0.4 * sk), 1.0)
 			continue
 		var r := Rect2((at - along * 0.5).round(), along)
-		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0.86, 0.88, 0.92, 0.4))   # the lit far edge
-		_print_layer.draw_rect(r, Color(0.2, 0.2, 0.25, 0.55))
+		_print_layer.draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0.55, 0.7, 0.35, 0.25) if jungle() else Color(0.86, 0.88, 0.92, 0.4))   # the lit far edge
+		_print_layer.draw_rect(r, Color(0.12, 0.1, 0.04, 0.4) if jungle() else Color(0.2, 0.2, 0.25, 0.55))
 
 ## Green and violet curtains over the north rim (data \"aurora\" bands); only the strip the camera can see is drawn.
 func _draw_aurora() -> void:
@@ -386,7 +503,7 @@ func _draw_glints() -> void:
 func _draw_grains() -> void:
 	for g in grains:
 		var at := MoonWalk.dust_pos(g["from"], g["v"], g["t"]).round()
-		_fx.draw_rect(Rect2(at, Vector2(2, 2)), MoonWalk.grain_color(model.tint))
+		_fx.draw_rect(Rect2(at, Vector2(2, 2)), Color(0.5, 0.4, 0.24, 0.95) if jungle() else MoonWalk.grain_color(model.tint))
 
 ## Throws n grains of regolith from the boots.
 func kick(at: Vector2, n: int, motion: Vector2, strength: float) -> void:
@@ -451,7 +568,9 @@ func _process(delta: float) -> void:
 		_mast_seen = true
 		story_event.emit(model.mast_event)
 	walk.ground_mult = MoonWalk.crater_mult(model.craters, local())
-	walk.grip_mult = MoonWalk.ice_grip(model.slick)
+	walk.grip_mult = MoonWalk.ice_grip(model.slick) * model.boot_grip
+	if _spore_layer != null:
+		_spore_layer.queue_redraw()
 	_span.queue_redraw()
 	if not walk.airborne:
 		player.collision_mask = 3
@@ -500,7 +619,7 @@ func target_cell() -> Vector2i:
 
 ## Pickaxe on the faced rock. Returns the toast text ("" = nothing happened).
 func use_pickaxe(power: int) -> String:
-	if not active or walk.airborne or buggy.driving:
+	if not active or walk.airborne or buggy.driving or fauna_view.riding():
 		return ""
 	var c := target_cell()
 	var res := model.hit_ore(c, power)
@@ -535,6 +654,8 @@ func near_claim() -> bool:
 func interact() -> bool:
 	if not active or walk.airborne:
 		return false
+	if fauna_view.riding():   # the saddle comes first: E always gets you down
+		return fauna_view.interact()
 	if buggy.interact():
 		return true
 	if fauna_view.interact():
@@ -556,6 +677,8 @@ func interact() -> bool:
 func prompt() -> String:
 	if not active:
 		return ""
+	if fauna_view.riding():
+		return fauna_view.prompt()
 	if buggy.driving or buggy.near_park():
 		return buggy.prompt()
 	if near_lander():
@@ -568,17 +691,22 @@ func prompt() -> String:
 	var pp := post_view.prompt() if model.has_post else post_view.site_prompt()
 	if pp != "":
 		return pp
-	if model.near_air(local()):
+	if model.near_air(local()) and not model.air_free:
 		return "Suit refilling    Space: Leap    {use_tool}: Mine (pickaxe)"
 	return "Space: Leap    {use_tool}: Mine (pickaxe)"
 
 func _draw_hud() -> void:
 	var size := _hud.size
 	buggy.draw_hud(_hud)
+	var font := ThemeDB.fallback_font
+	if not model.air_free:
+		_draw_air(size, font)
+	_draw_home_arrow(size, font)
+
+func _draw_air(size: Vector2, font: Font) -> void:
 	var box := Rect2(size.x - 172, 8, 164, 18)
 	_hud.draw_rect(box, TextPlate.BG)
 	_hud.draw_rect(box, TextPlate.RIM, false, 1.0)
-	var font := ThemeDB.fallback_font
 	_hud.draw_string(font, box.position + Vector2(7, 13), "AIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
 	var f := HudBars.frac(model.air, model.air_cap())
 	var col := HudBars.bar_color(f)
@@ -588,7 +716,9 @@ func _draw_hud() -> void:
 	_hud.draw_rect(bar, Color(0.07, 0.05, 0.04))
 	_hud.draw_rect(Rect2(bar.position + Vector2(1, 1), Vector2((bar.size.x - 2) * f, 6)), col)
 	_hud.draw_string(font, box.position + Vector2(135, 13), "%d" % int(ceil(model.air)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.92, 0.7))
-	# an arrow back to the lander when it is off screen
+
+## An arrow back to the lander when it is off screen.
+func _draw_home_arrow(size: Vector2, font: Font) -> void:
 	var home := ORIGIN + MoonModel.cell_px(model.lander)
 	var on_screen: Vector2 = player.get_viewport().get_canvas_transform() * home
 	if Rect2(Vector2(24, 60), size - Vector2(48, 150)).has_point(on_screen):

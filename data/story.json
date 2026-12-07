@@ -471,7 +471,7 @@
      }
     }
    ]
-  }
+  }, {"id": "verdance", "title": "Act 4: Verdance Basin", "steps": [{"id": "verdance_land", "text": "Fly the deep-space booster on to Verdance Basin", "trigger": {"event": "verdance_land"}, "say": "Warm wet air, and you can breathe it. Something tall and feathered watches you from the ferns. The ping on your radio comes from deeper in, beyond the river gorge.", "reward": {}}, {"id": "verdance_mast", "text": "Follow the signal across the river gorge", "trigger": {"event": "verdance_mast"}, "say": "An obelisk wrapped in vines, older than any rocket, and her handkerchief tied to it. Cut under the knot: 'The striders carried me. Be kind to them. The last one is waiting.'", "reward": {"money": 1200}}, {"id": "verdance_home", "text": "Fly home from Verdance Basin", "trigger": {"event": "verdance_home"}, "say": "Home, smelling of crushed fern. Grandmother rode through that jungle at seventy. One more world answers the radio now: a dry one.", "reward": {"money": 800}}]}
  ],
  "debt_due_day": 28,
  "late_fee": 100,

@@ -80,3 +80,4 @@
 - Run 78: adding a data market or site breaks list-equality tests (test_trade markets per world); grep tests for the id list before adding data, and run tools/run_tests.sh for the touched data's tests first.
 - Adding a recipe/row to a data list can overflow a fixed menu: run the artisan/deep_mine fit tests (tools/run_tests.sh artisan) right after editing data/forge.json.
 - 2026-12-07: a GDScript parse error in a NEW class shows up as dozens of 'Nil' errors in main.gd; run the headless launch and read the first SCRIPT ERROR (use `var x: bool = ...` when a Dictionary value types the expression).
+- Run 86: demo setups mark every story step done, so a new quest's banner never shows unless the demo erases that quest's steps first. And "show it as a banner" plus "show it as a toast" doubles the text: one message, one place.

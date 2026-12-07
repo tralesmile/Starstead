@@ -27,6 +27,9 @@ const ORES := {
 	"regolith": {"item": "moon_regolith", "hp": 2, "frame": 1, "n": 2},
 	"ice": {"item": "lunar_ice", "hp": 3, "frame": 2, "n": 1},
 	"ilmenite": {"item": "ilmenite", "hp": 4, "frame": 3, "n": 1},
+	"vine": {"item": "vine_fiber", "hp": 2, "frame": 1, "n": 2},
+	"amber": {"item": "sun_amber", "hp": 3, "frame": 2, "n": 1},
+	"crystal": {"item": "verdant_crystal", "hp": 4, "frame": 3, "n": 1},
 }
 ## how many of each lie south (landing side) and north (beyond the rift) each day
 const SOUTH := {"regolith": 9, "ice": 1}
@@ -48,6 +51,9 @@ var ore_seed := 7919
 var fuel_cost := FUEL_COST
 var site_name := "Crater Marius"
 var tint := Color.WHITE        # ground tint (Tycho's ridge is a little warmer)
+var theme := "moon"            # "jungle" = its own ground, props and sky (data "theme")
+var air_free := false          # breathable sky: no suit air drain, no gauge (data "air_free")
+var boot_grip := 1.0           # walking grip multiplier on this site (data "grip")
 var slick := 1.0               # rover grip on this site's ground (Shackleton's ice sheet is slicker)
 var shadow_len := 1.0          # cliff shadow length scale (low polar sun)
 var flight_minutes := FLIGHT_MINUTES   # game minutes each way (the ice planet is farther)
@@ -96,6 +102,9 @@ func _apply_site(id: String) -> void:
 	var t = d.get("tint", [1, 1, 1])
 	tint = Color(float(t[0]), float(t[1]), float(t[2])) if t is Array and t.size() == 3 else Color.WHITE
 	rays = int(d.get("rays", 0))
+	theme = String(d.get("theme", "moon"))
+	air_free = int(d.get("air_free", 0)) > 0
+	boot_grip = clampf(float(d.get("grip", 1.0)), 0.5, 3.0)
 	glint_n = int(d.get("glints", 0))
 	aurora = int(d.get("aurora", 0))
 	no_earth = int(d.get("no_earth", 0)) > 0
@@ -120,6 +129,7 @@ func _apply_site(id: String) -> void:
 	var fa: Dictionary = d.get("fauna", {})
 	fauna_n = int(fa.get("count", 0))
 	fauna_seed = int(fa.get("seed", 1))
+	fauna_species = String(fa.get("species", "hopper"))
 	var pr: Array = fa.get("pen", [])
 	pen_rect = Rect2i(int(pr[0]), int(pr[1]), int(pr[2]), int(pr[3])) if pr.size() == 4 else Rect2i()
 	var fd: Dictionary = d.get("fence", {})
@@ -213,6 +223,7 @@ var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AI
 var post := MoonPost.new()     # the active site's greenhouse beds and trading counter
 var fauna_n := 0                # wild hoppers at this site (data "fauna")
 var fauna_seed := 1
+var fauna_species := "hopper"
 var pen_rect := Rect2i()        # cells of the hopper pen (data fauna.pen); empty at sites without one
 var _faunas: Dictionary = {}    # site id -> MoonFauna, built on first visit
 var _fauna_saved: Dictionary = {}   # site id -> saved tamed list, applied when built
@@ -362,6 +373,7 @@ func fauna_here() -> MoonFauna:
 		return null
 	if not _faunas.has(site_id):
 		var f := MoonFauna.new()
+		f.species = fauna_species
 		f.setup(fauna_n, fauna_seed, w, h, func(c: Vector2i): return solid(c) or rift(c) or _kept_clear(c) or c.y < 3)
 		f.from_dict(_fauna_saved.get(site_id, {}))
 		_faunas[site_id] = f
@@ -411,6 +423,9 @@ func near_air(at: Vector2) -> bool:
 
 ## Suit air for one frame. Returns "" , "low" (just crossed the warning line) or "out".
 func breathe(delta: float, at: Vector2, sprinting: bool) -> String:
+	if air_free:
+		air = air_cap()
+		return ""
 	if near_air(at):
 		air = minf(air_cap(), air + AIR_REFILL * delta)
 		return ""

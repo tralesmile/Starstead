@@ -586,6 +586,210 @@
      3
     ]
    }
+  },
+  "verdance": {
+   "name": "Verdance Basin (jungle planet)",
+   "trips": 6,
+   "needs_item": "deep_booster",
+   "flight": 300,
+   "theme": "jungle",
+   "air_free": 1,
+   "grip": 2.4,
+   "w": 60,
+   "h": 40,
+   "rift_y": 19,
+   "lander": [
+    30,
+    34
+   ],
+   "arrive": [
+    30,
+    36
+   ],
+   "dome": [
+    15,
+    31,
+    6,
+    3
+   ],
+   "dome_door": [
+    18,
+    34
+   ],
+   "claim": [
+    48,
+    5
+   ],
+   "seed": 2044,
+   "ore_seed": 3391,
+   "rocks": 90,
+   "fuel": 600,
+   "south": {
+    "vine": 9,
+    "amber": 3
+   },
+   "north": {
+    "vine": 3,
+    "amber": 7,
+    "crystal": 6
+   },
+   "rays": 0,
+   "fence": {
+    "cell": [
+     35,
+     34
+    ],
+    "premium": {
+     "verdant_crystal": 1.5,
+     "sun_amber": 1.45,
+     "vine_fiber": 1.25
+    }
+   },
+   "board": {
+    "cell": [
+     26,
+     36
+    ],
+    "market": "verdance_basin"
+   },
+   "rover_pad": [
+    33,
+    35
+   ],
+   "cliffs": [
+    [
+     5,
+     4
+    ],
+    [
+     13,
+     3
+    ],
+    [
+     22,
+     6
+    ],
+    [
+     37,
+     3
+    ],
+    [
+     52,
+     4
+    ],
+    [
+     7,
+     13
+    ],
+    [
+     47,
+     13
+    ],
+    [
+     3,
+     25
+    ],
+    [
+     53,
+     26
+    ],
+    [
+     10,
+     24
+    ],
+    [
+     44,
+     25
+    ]
+   ],
+   "trial": {
+    "gates": [
+     [
+      42,
+      36
+     ],
+     [
+      51,
+      32
+     ],
+     [
+      52,
+      24
+     ],
+     [
+      43,
+      23
+     ],
+     [
+      31,
+      24
+     ],
+     [
+      16,
+      23
+     ],
+     [
+      24,
+      28
+     ]
+    ],
+    "speed": 1.0,
+    "purse": 2.6
+   },
+   "post": {
+    "beds": [
+     [
+      9,
+      37
+     ],
+     [
+      10,
+      37
+     ],
+     [
+      11,
+      37
+     ],
+     [
+      12,
+      37
+     ],
+     [
+      13,
+      37
+     ],
+     [
+      14,
+      37
+     ]
+    ],
+    "counter": [
+     19,
+     37
+    ],
+    "locker": [
+     22,
+     37
+    ],
+    "farm_mult": 2.2
+   },
+   "mast": [
+    30,
+    9
+   ],
+   "mast_art": "jungle_ruin",
+   "mast_event": "verdance_mast",
+   "story": "verdance",
+   "mast_light": [
+    1.0,
+    0.7,
+    0.25
+   ],
+   "fauna": {
+    "species": "strider",
+    "count": 6,
+    "seed": 9021
+   }
   }
  }
 }

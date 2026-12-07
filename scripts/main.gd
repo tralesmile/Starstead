@@ -410,7 +410,7 @@ func _ready() -> void:
 	map_view.locked_cb = func() -> Dictionary: return MapModel.locked_regions(gate_keeper.gates if gate_keeper.enabled else {}, GameState.story.done)
 	add_child(map_view)
 	story_view = StoryView.new()
-	story_view.said.connect(func(t): _say(t); toast_t = 5.0)
+	story_view.said.connect(func(_t): toast.text = "")   # the banner shows the words; a toast only repeated them off both edges
 	story_view.closed.connect(func(): player.set_physics_process(true))
 	finale = FinaleView.new().setup(player)
 	finale.busy_cb = func() -> bool: return _indoors() or _overlay_open()
@@ -787,6 +787,7 @@ func _moon_fly(site: String) -> void:
 		return
 	moon.model.switch_site(site)
 	moon_flight.place = moon.model.site_name
+	moon_flight.verdant = moon.model.theme == "jungle"
 	GameState.money -= fuel
 	player.set_physics_process(false)
 	player.velocity = Vector2.ZERO
@@ -836,7 +837,7 @@ func _on_moon_ore(id: String, n: int, pos: Vector2) -> void:
 
 func _moon_tool() -> void:
 	if hotbar.current() != "pickaxe":
-		_say("Use the pickaxe on moon rock")
+		_say("Use the pickaxe on moon rock" if moon.model.theme == "moon" else "Cut and dig with the pickaxe")
 		return
 	if not GameState.energy.can_use("pickaxe"):
 		_say("Too tired to mine")
@@ -1024,7 +1025,7 @@ func _process(delta: float) -> void:
 	if cave.active:
 		modulate_node.color = CaveView.DARK  # torches and the miner's lamp do the lighting
 	if moon.active:
-		modulate_node.color = MoonView.LIGHT   # no air: hard white sun at any hour
+		modulate_node.color = moon.light()   # off-world: the site's own steady daylight
 
 	_update_fishing(delta)
 	_update_bow()
@@ -1121,7 +1122,7 @@ func _process(delta: float) -> void:
 	toast_t -= delta
 	if toast_t <= 0.0:
 		toast.text = ""
-	goal_label.visible = toast.text == ""   # both live at (8,72): a fresh message hides the goal line for 1.5 s
+	goal_label.visible = toast.text == "" and story_view.banner_t <= 0.0   # both live at (8,72): a message or a story banner hides the goal line
 
 func _update_bow() -> void:
 	bow.rain = weather.now
@@ -1913,7 +1914,7 @@ func _hay_fx(cell: Vector2i) -> void:
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
 
 func _say(msg: String) -> void:
-	toast.text = KeyBinds.fill(msg)
+	toast.text = HudText.wrap(KeyBinds.fill(msg), 92)   # long lines wrap instead of leaving the screen
 	toast_t = 1.5
 
 func _hit_feedback(cell: Vector2i, tool: String, broke: bool) -> void:

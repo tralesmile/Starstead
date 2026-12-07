@@ -1810,6 +1810,18 @@ func _moon_setup(mode: String) -> void:
 		m.moon_flight.t = {"go": 1.6, "coast": FlightMath.LIFT + 1.4, "descent": FlightMath.LIFT + FlightMath.COAST + 2.4, "back": FlightMath.LIFT + 1.4, "touch": FlightMath.LIFT + FlightMath.COAST + FlightMath.DESCENT + 0.3, "touchhome": FlightMath.LIFT + FlightMath.COAST + FlightMath.DESCENT + 0.3}[mode]
 		print("MOONDEMO flight ", mode)
 		return
+	if mode == "destall":   # every world open: the longest launch board
+		GameState.moon.trips = 6
+		GameState.bag.add("deep_booster", 1)
+		m._moon_depart()
+		print("MOONDEMO destall rows=", m.moon_dest.rows.size())
+		return
+	if mode == "junglefly":   # landing on the jungle planet
+		m._finale_scene(true)
+		m.moon_flight.verdant = true
+		m.moon_flight.start(false)
+		m.moon_flight.t = FlightMath.LIFT + FlightMath.COAST + 2.4
+		return
 	if mode == "dest":   # the destination board (Tycho opens after one trip home)
 		GameState.moon.trips = 1
 		m._moon_depart()
@@ -1820,11 +1832,21 @@ func _moon_setup(mode: String) -> void:
 	elif mode.begins_with("kryos"):
 		GameState.moon.trips = 5
 		m.moon.model.switch_site("kryos")
+	elif mode.begins_with("jungle"):
+		GameState.moon.trips = 6
+		m.moon.model.switch_site("verdance")
 	elif mode.begins_with("shack"):
 		GameState.moon.trips = 3
 		m.moon.model.switch_site("shackleton")
+	if mode.begins_with("jungle"):   # the story up to the jungle is told, so its own banner shows
+		for q in GameState.story.quests:
+			for st in q["steps"]:
+				if q["id"] == "verdance":
+					GameState.story.done.erase(str(st["id"]))
+				else:
+					GameState.story.done[str(st["id"])] = true
 	m.moon.enter(GameState.clock.day, m.player.position)
-	m.story_view.event("moon_land")
+	m.story_view.event(m.moon.model.story_prefix_or_moon() + "_land" if mode.begins_with("jungle") else "moon_land")
 	var at := MoonModel.cell_px(m.moon.model.arrive)
 	match mode:
 		"tychonorth":
@@ -1850,7 +1872,28 @@ func _moon_setup(mode: String) -> void:
 			GameState.bag.add("egg", 4)
 			var pc: Vector2i = m.moon.model.post_beds[1]
 			at = MoonModel.cell_px(pc) + Vector2(40, 38)
-		"shackrig", "kryosrig":
+		"jungle", "junglewild", "jungleride", "junglegallop":   # Verdance Basin: striders by the landing ground
+			var sf: MoonFauna = m.moon.model.fauna_here()
+			var base := MoonModel.cell_px(m.moon.model.arrive)
+			if mode != "junglewild":
+				sf.creatures[0]["pos"] = base + Vector2(-34, -6)
+				sf.creatures[0]["tamed"] = true
+				sf.creatures[0]["face"] = 1
+			sf.creatures[1]["pos"] = base + Vector2(92, -52)
+			sf.creatures[1]["home"] = base + Vector2(92, -52)
+			sf.creatures[1]["face"] = -1
+			GameState.bag.add("jerky", 3)
+			if mode in ["jungleride", "junglegallop"]:
+				m.moon.player.position = MoonView.ORIGIN + base + Vector2(-34, -6)
+				m.moon.fauna_view.mount()
+				if mode == "junglegallop":
+					m.player.auto_input = Vector2(-1.0, -0.12)
+				at = base + Vector2(-34, -6)
+		"junglesky":   # the north rim: tree wall, ringed neighbour world and canopy ridges
+			at = Vector2(MoonModel.cell_px(m.moon.model.arrive).x + 110.0, 70.0)
+		"junglegorge":
+			at = Vector2(MoonModel.cell_px(m.moon.model.arrive).x, m.moon.model.rift_y * 32.0 + 96.0)
+		"junglerig", "shackrig", "kryosrig":
 			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 10)
 		"kryoshoppers":   # Kryos Flats frost hoppers: two tamed ones beside you, a wild one nearby, jerky in the bag
 			var hf: MoonFauna = m.moon.model.fauna_here()

@@ -19,6 +19,36 @@ const PEN_REACH := 110.0       # px: you must stand this close to the pen's midd
 const PEN_CALL := 240.0        # px: tamed hoppers this close to you go into the pen with you
 const PEN_STOCK := 3           # a penned hopper keeps growing fleece for up to this many days
 
+## Species of a site (data fauna.species). Speeds are px/s; "ride" animals can be saddled once tamed.
+const SPECIES := {
+	"hopper": {"name": "hopper", "full": "frost hopper", "foods": FOODS, "product": FLEECE, "flee_r": FLEE_R, "flee_speed": FLEE_SPEED, "follow": FOLLOW_SPEED, "ride": false},
+	"strider": {"name": "strider", "full": "crested strider", "foods": ["raw_meat", "jerky", "grilled_meat"], "product": "strider_plume", "flee_r": 150.0, "flee_speed": 175.0, "follow": 150.0, "ride": true},
+}
+var species := "hopper"
+var ridden := -1               # index of the creature under the player's saddle, -1 = on foot
+
+func spec() -> Dictionary:
+	return SPECIES.get(species, SPECIES["hopper"])
+
+## Saddles the nearest tamed, free-roaming animal of a riding species. Returns its index or -1.
+func mount(player: Vector2) -> int:
+	if ridden >= 0 or not bool(spec()["ride"]):
+		return -1
+	var i := nearest(player, true)
+	if i < 0 or bool(creatures[i]["penned"]):
+		return -1
+	ridden = i
+	return i
+
+## Climbs down: the animal stays where the saddle was.
+func dismount(at: Vector2) -> bool:
+	if ridden < 0:
+		return false
+	creatures[ridden]["pos"] = at
+	creatures[ridden]["home"] = at
+	ridden = -1
+	return true
+
 var seed := 1
 var creatures: Array = []      # {pos, home, tamed, penned, fleece_day, phase, face}
 
@@ -88,15 +118,19 @@ func step(delta: float, player: Vector2, free: Callable, creeping: bool = false,
 	var puffs: Array = []
 	for i in creatures.size():
 		var c: Dictionary = creatures[i]
+		if i == ridden:   # under the saddle: it goes where you go
+			c["pos"] = player
+			continue
 		var pos: Vector2 = c["pos"]
 		var v := Vector2.ZERO
-		var fl := flee_vec(pos, player, bool(c["tamed"]), flee_radius(creeping))
+		var sp := spec()
+		var fl := flee_vec(pos, player, bool(c["tamed"]), flee_radius(creeping) * float(sp["flee_r"]) / FLEE_R)
 		if bool(c["penned"]) and pen.has_area():
 			v = pen_vel(pos, pen, float(c["phase"]), i)
 		elif bool(c["tamed"]):
-			v = follow_vel(pos, player)
+			v = follow_vel(pos, player) * (float(sp["follow"]) / FOLLOW_SPEED)
 		elif fl != Vector2.ZERO:
-			v = fl * FLEE_SPEED
+			v = fl * float(sp["flee_speed"])
 		else:
 			v = idle_vel(c["home"], pos, float(c["phase"]), i)
 		if bool(c["tamed"]):
@@ -105,6 +139,7 @@ func step(delta: float, player: Vector2, free: Callable, creeping: bool = false,
 				if j != i and bool(creatures[j]["tamed"]):
 					near.append(creatures[j]["pos"])
 			v += crowd_push(pos, near)
+		c["moving"] = v.length() > 6.0
 		if v.length() > 1.0:
 			var before := float(c["phase"])
 			c["phase"] = before + delta * clampf(v.length() / 60.0, 0.4, 2.0)
@@ -198,7 +233,7 @@ func nearest(player: Vector2, tamed_only := false, untamed_only := false) -> int
 ## Feeding tames the nearest wild hopper. A shy one must be cornered: it only lets you close when its flee
 ## push is tiny, so feeding works when you creep (not sprint) up; the view passes `creeping`.
 func feed(player: Vector2, food: String, creeping: bool) -> String:
-	if not is_food(food):
+	if not food in spec()["foods"]:
 		return "bad_food"
 	var i := nearest(player, false, true)
 	if i < 0:
