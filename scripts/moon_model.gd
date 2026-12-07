@@ -98,6 +98,7 @@ func _apply_site(id: String) -> void:
 	rays = int(d.get("rays", 0))
 	glint_n = int(d.get("glints", 0))
 	aurora = int(d.get("aurora", 0))
+	no_earth = int(d.get("no_earth", 0)) > 0
 	flight_minutes = float(d.get("flight", FLIGHT_MINUTES))
 	slick = clampf(float(d.get("slick", 1.0)), 0.5, 1.0)
 	shadow_len = clampf(float(d.get("shadow", 1.0)), 1.0, 3.0)
@@ -188,6 +189,7 @@ var mast_art := "tycho_mast"          # landmark sprite (2 frames, beacon dark/l
 var mast_event := "tycho_mast"        # story event fired when you walk up to it
 var story_prefix := ""                # "tycho", "shackle": land/home story events are <prefix>_land / <prefix>_home
 var mast_light := Color(1.0, 0.25, 0.2)
+var no_earth := false                 # far worlds: no Earth in the sky, a small hard sun instead (data "no_earth")
 func story_prefix_or_moon() -> String:
 	return story_prefix if story_prefix != "" else "moon"
 

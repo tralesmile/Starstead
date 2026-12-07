@@ -22,11 +22,17 @@ var rest := 0.0
 var bob_t := 0.0
 var landed := false          # true for the one step on which the boots touch down
 var took_off := false
+var grip_mult := 1.0         # boot grip on this site's ground (MoonWalk.ice_grip(slick), set once on entering)
 var ground_mult := 1.0       # 1.0 on firm ground; < 1 in a crater's loose dust (set by MoonView each frame)
 
 ## Boots sink into the loose dust on a crater floor: 1.0 on the rim and outside, down to DUST_MIN in the middle.
 ## `craters` are the model's {pos (px top-left), frame} entries (128x96 sprites); `at` is in the same space.
 const DUST_MIN := 0.78
+## Boots on a polar ice sheet: slick 1.0 is plain regolith, down to 0.5 on the slickest ice (grip 0.4x, so
+## you start slowly and slide a long way after letting go).
+static func ice_grip(slick: float) -> float:
+	return lerpf(0.4, 1.0, (clampf(slick, 0.5, 1.0) - 0.5) / 0.5)
+
 static func crater_mult(craters: Array, at: Vector2) -> float:
 	var best := 1.0
 	for c in craters:
@@ -127,7 +133,7 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 		return out
 	rest = maxf(0.0, rest - delta)
 	var top := speed * WALK_MULT * ground_mult
-	var ground := PlayerMath.accelerate(v, input, delta, top, GRIP)
+	var ground := PlayerMath.accelerate(v, input, delta, top, GRIP * grip_mult)
 	var pace := clampf(ground.length() / maxf(top, 1.0), 0.0, 1.0)
 	if pace > 0.2:
 		bob_t = fposmod(bob_t + delta * BOB_RATE * pace, 1.0)

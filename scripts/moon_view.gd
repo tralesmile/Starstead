@@ -264,7 +264,17 @@ func _draw_sky() -> void:
 		var at := ORIGIN + Vector2(rng.randf_range(-200, model.w * 32 + 200), rng.randf_range(-SKY - 40, 20)).round()
 		var a := rng.randf_range(0.35, 0.95)
 		n.draw_rect(Rect2(at, Vector2.ONE * (2.0 if rng.randf() < 0.08 else 1.0)), Color(0.9, 0.93, 1.0, a))
-	draw_earth(n, ORIGIN + Vector2(model.arrive.x * 32.0 + 190, -78), 46.0)
+	if model.no_earth:
+		draw_far_sun(n, ORIGIN + Vector2(model.mast_cell.x * 32.0 + 150, -92), 9.0)
+	else:
+		draw_earth(n, ORIGIN + Vector2(model.arrive.x * 32.0 + 190, -78), 46.0)
+
+## A distant small sun: glare rings, a hard white disc.
+static func draw_far_sun(n: CanvasItem, c: Vector2, r: float) -> void:
+	for i in 4:
+		n.draw_circle(c, r * (4.0 - i), Color(0.8, 0.92, 1.0, 0.035 + 0.03 * i))
+	n.draw_circle(c, r * 1.15, Color(0.85, 0.95, 1.0, 0.5))
+	n.draw_circle(c, r, Color(1.0, 1.0, 0.97))
 
 ## A little home world of our own making: ocean, two land shapes, cloud streaks and a night side.
 static func draw_earth(n: CanvasItem, c: Vector2, r: float) -> void:
@@ -437,6 +447,7 @@ func _process(delta: float) -> void:
 		_mast_seen = true
 		story_event.emit(model.mast_event)
 	walk.ground_mult = MoonWalk.crater_mult(model.craters, local())
+	walk.grip_mult = MoonWalk.ice_grip(model.slick)
 	_span.queue_redraw()
 	if not walk.airborne:
 		player.collision_mask = 3

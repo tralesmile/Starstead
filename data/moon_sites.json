@@ -567,14 +567,15 @@
     30,
     9
    ],
-   "mast_art": "shack_rig",
+   "mast_art": "kryos_spire",
    "mast_event": "kryos_mast",
    "story": "kryos",
    "mast_light": [
     0.3,
     1.0,
     0.8
-   ]
+   ],
+   "no_earth": 1
   }
  }
 }

@@ -57,3 +57,18 @@ func test_aurora_columns_drift_and_stay_in_range() -> void:
 		hi = maxf(hi, float(k["alpha"]))
 	check(hi - lo > 0.2, "bright folds and dim gaps")
 	check(MoonWalk.aurora_column(0, 0.3, 0.0)["alpha"] != MoonWalk.aurora_column(0, 0.3, 12.0)["alpha"], "moves with time")
+
+func test_ice_grip_and_sliding() -> void:
+	check_eq(MoonWalk.ice_grip(1.0), 1.0, "plain regolith keeps full grip")
+	check_eq(MoonWalk.ice_grip(0.5), 0.4, "slickest ice")
+	check(MoonWalk.ice_grip(0.7) < 1.0 and MoonWalk.ice_grip(0.7) > 0.4, "Kryos in between")
+	check_eq(MoonWalk.ice_grip(5.0), 1.0, "clamped")
+	var rego := MoonWalk.new()
+	var ice := MoonWalk.new()
+	ice.grip_mult = MoonWalk.ice_grip(0.5)
+	var v1 := Vector2(80, 0)
+	var v2 := Vector2(80, 0)
+	for i in 30:   # let go of the stick for half a second
+		v1 = rego.step(v1, Vector2.ZERO, 1.0 / 60.0, 100.0)
+		v2 = ice.step(v2, Vector2.ZERO, 1.0 / 60.0, 100.0)
+	check(v2.length() > v1.length(), "you slide further on ice")

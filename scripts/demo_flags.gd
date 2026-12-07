@@ -1841,7 +1841,7 @@ func _moon_setup(mode: String) -> void:
 			GameState.bag.add("egg", 4)
 			var pc: Vector2i = m.moon.model.post_beds[1]
 			at = MoonModel.cell_px(pc) + Vector2(40, 38)
-		"shackrig":
+		"shackrig", "kryosrig":
 			at = MoonModel.cell_px(m.moon.model.mast_cell) + Vector2(-40, 10)
 		"kryosaurora":   # the ice planet's northern sky: look at the rim with the glow above
 			at = Vector2(m.moon.model.mast_cell.x * 32.0, 40.0)

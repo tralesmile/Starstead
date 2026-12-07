@@ -434,6 +434,43 @@
      }
     }
    ]
+  },
+  {
+   "id": "kryos_flats",
+   "title": "Act 4: Kryos Flats",
+   "steps": [
+    {
+     "id": "kryos_land",
+     "text": "Fly the deep-space booster to Kryos Flats",
+     "trigger": {
+      "event": "kryos_land"
+     },
+     "say": "No Earth in this sky, only a small hard sun and green light rippling over the ice. The ping on your radio is louder here. Look for something standing on the flats.",
+     "reward": {}
+    },
+    {
+     "id": "kryos_mast",
+     "text": "Find the source of the signal on Kryos Flats",
+     "trigger": {
+      "event": "kryos_mast"
+     },
+     "say": "A relay spire, half-buried in blue ice, still answering: one slow ping, three fast. A plate at its foot, in her hand: 'I did not find it. It found me. Keep going.'",
+     "reward": {
+      "money": 800
+     }
+    },
+    {
+     "id": "kryos_home",
+     "text": "Fly home from Kryos Flats",
+     "trigger": {
+      "event": "kryos_home"
+     },
+     "say": "Home, with the plate in your bag. She went further than anyone knew, and the ping says there is a world beyond Kryos.",
+     "reward": {
+      "money": 500
+     }
+    }
+   ]
   }
  ],
  "debt_due_day": 28,

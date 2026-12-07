@@ -71,7 +71,7 @@ func test_full_run_and_save() -> void:
 	for e in ["ship_open", "ship_part", "ship_done"]:
 		m.notify(e)
 	check_eq(m.active()["step"]["id"], "moon_land", "then the Moon")
-	for e in ["moon_land", "moon_flag", "moon_home", "tycho_land", "tycho_mast", "tycho_home", "shackle_land", "shackle_mast", "shackle_home", "signal_heard"]:
+	for e in ["moon_land", "moon_flag", "moon_home", "tycho_land", "tycho_mast", "tycho_home", "shackle_land", "shackle_mast", "shackle_home", "signal_heard", "kryos_land", "kryos_mast", "kryos_home"]:
 		m.notify(e)
 	check(m.finished(), "all quests done")
 	check_eq(m.goal_text(), "")

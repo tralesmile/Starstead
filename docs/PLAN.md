@@ -260,8 +260,8 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 82 queue
-- [ ] Run 82 Phase 4: Kryos Flats story beat (quest, rig landmark, no-Earth sky) (CLAIMED 2026-12-07)
-- [ ] Run 82 graphics + physics (CLAIMED 2026-12-07)
+- [x] Run 82 Phase 4: Kryos Flats story beat (quest kryos_flats after The Signal: land, find the relay spire, fly home; data "no_earth" sky with a small hard sun) (CLAIMED 2026-12-07; [ ] next: Act 5 teaser, desert/jungle planet sites)
+- [x] Run 82 graphics: Kryos relay spire sprite (gen_kryos.py) + far-sun sky. [x] physics: boots grip less on ice (MoonWalk.ice_grip, tested)
 
 ## Run 81 queue
 - [x] Run 81 Phase 4: deep-space booster (forge) + fourth site Kryos Flats (ice planet, data-driven, 5 trips + booster, longer flight, own market) (CLAIMED 2026-12-04; done: data/moon_sites.json kryos, forge deep_booster, MoonModel.site_unlocked/flight_minutes; [ ] next: Kryos story beat, ice-planet sky without Earth)
