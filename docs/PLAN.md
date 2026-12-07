@@ -259,6 +259,11 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 83 queue
+- [ ] Run 83 Phase 4: Kryos Flats fauna (tameable ice creatures, data-driven per site) (CLAIMED 2026-12-07)
+- [ ] Run 83 graphics: one item from Ongoing Graphics list (before/after screenshot)
+- [ ] Run 83 physics/feel: one item from Ongoing list (tested pure math)
+
 ## Run 82 queue
 - [x] Run 82 Phase 4: Kryos Flats story beat (quest kryos_flats after The Signal: land, find the relay spire, fly home; data "no_earth" sky with a small hard sun) (CLAIMED 2026-12-07; [ ] next: Act 5 teaser, desert/jungle planet sites)
 - [x] Run 82 graphics: Kryos relay spire sprite (gen_kryos.py) + far-sun sky. [x] physics: boots grip less on ice (MoonWalk.ice_grip, tested)
