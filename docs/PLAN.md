@@ -259,6 +259,10 @@ Houses, buildings, graphics (5, 10)
 - [ ] Dinosaur/jungle planet (tame and ride dinosaurs), ice planet, desert planet (Act 4)
 - [ ] Endgame (Act 5), carry house to ship module
 
+## Run 82 queue
+- [ ] Run 82 Phase 4: Kryos Flats story beat (quest, rig landmark, no-Earth sky) (CLAIMED 2026-12-07)
+- [ ] Run 82 graphics + physics (CLAIMED 2026-12-07)
+
 ## Run 81 queue
 - [x] Run 81 Phase 4: deep-space booster (forge) + fourth site Kryos Flats (ice planet, data-driven, 5 trips + booster, longer flight, own market) (CLAIMED 2026-12-04; done: data/moon_sites.json kryos, forge deep_booster, MoonModel.site_unlocked/flight_minutes; [ ] next: Kryos story beat, ice-planet sky without Earth)
 - [x] Run 81 graphics: Kryos aurora/ice sky glow + tinted frost ground
