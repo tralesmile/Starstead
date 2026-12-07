@@ -120,6 +120,8 @@ func _apply_site(id: String) -> void:
 	var fa: Dictionary = d.get("fauna", {})
 	fauna_n = int(fa.get("count", 0))
 	fauna_seed = int(fa.get("seed", 1))
+	var pr: Array = fa.get("pen", [])
+	pen_rect = Rect2i(int(pr[0]), int(pr[1]), int(pr[2]), int(pr[3])) if pr.size() == 4 else Rect2i()
 	var fd: Dictionary = d.get("fence", {})
 	fence_cell = _v(fd.get("cell"), MoonFence.CELL)
 	fence_premium = fd.get("premium", MoonFence.PREMIUM)
@@ -211,6 +213,7 @@ var tanks := 0                 # oxygen tanks bought (each adds MoonPost.TANK_AI
 var post := MoonPost.new()     # the active site's greenhouse beds and trading counter
 var fauna_n := 0                # wild hoppers at this site (data "fauna")
 var fauna_seed := 1
+var pen_rect := Rect2i()        # cells of the hopper pen (data fauna.pen); empty at sites without one
 var _faunas: Dictionary = {}    # site id -> MoonFauna, built on first visit
 var _fauna_saved: Dictionary = {}   # site id -> saved tamed list, applied when built
 var fence := MoonFence.new()   # the no-questions buyer of moon goods
@@ -252,7 +255,7 @@ func _kept_clear(c: Vector2i) -> bool:
 	## The landing ground, the dome apron, both lips of the rift and the claim spot stay open.
 	if Rect2i(lander - Vector2i(3, 4), Vector2i(7, 8)).has_point(c):
 		return true
-	if post_area.has_point(c):   # greenhouse beds and the counter
+	if post_area.has_point(c) or pen_rect.has_point(c):   # greenhouse beds and the counter, hopper pen
 		return true
 	if dome.grow(2).has_point(c) or near_trial_cell(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c) or (not is_home_site() and (c == rover_pad or c == rover_pad + Vector2i(1, 0))):
 		return true
@@ -337,7 +340,7 @@ func set_day(d: int) -> void:
 			while placed < int(want[kind]) and tries < 400:
 				tries += 1
 				var c := Vector2i(rng.randi_range(2, w - 3), rng.randi_range(band[1], band[2]))
-				if ores.has(c) or rocks.has(c) or near_trial_cell(c) or dome.grow(2).has_point(c) or c == claim or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or post_area.has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
+				if ores.has(c) or rocks.has(c) or near_trial_cell(c) or dome.grow(2).has_point(c) or c == claim or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or (not is_home_site() and c == rover_pad) or is_cliff(c) or post_area.has_point(c) or pen_rect.has_point(c) or Rect2i(lander - Vector2i(2, 3), Vector2i(5, 6)).has_point(c):
 					continue
 				if not _has_open_side(c):
 					continue
@@ -363,6 +366,10 @@ func fauna_here() -> MoonFauna:
 		f.from_dict(_fauna_saved.get(site_id, {}))
 		_faunas[site_id] = f
 	return _faunas[site_id]
+
+## The pen in site-local px (zero-area when this site has none).
+func pen_px() -> Rect2:
+	return Rect2(Vector2(pen_rect.position) * 32.0, Vector2(pen_rect.size) * 32.0)
 
 func fauna_save() -> Dictionary:
 	var o := _fauna_saved.duplicate(true)

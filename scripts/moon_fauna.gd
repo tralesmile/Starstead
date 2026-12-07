@@ -15,9 +15,12 @@ const HOP_PERIOD := 0.55       # seconds per bound
 const HOP_HEIGHT := 9.0
 const FOODS := ["jerky", "grilled_fish", "grilled_meat", "fried_egg", "baked_potato"]
 const FLEECE := "frost_fleece"
+const PEN_REACH := 110.0       # px: you must stand this close to the pen's middle to gate hoppers in or out
+const PEN_CALL := 240.0        # px: tamed hoppers this close to you go into the pen with you
+const PEN_STOCK := 3           # a penned hopper keeps growing fleece for up to this many days
 
 var seed := 1
-var creatures: Array = []      # {pos, home, tamed, fleece_day, phase, face}
+var creatures: Array = []      # {pos, home, tamed, penned, fleece_day, phase, face}
 
 ## Deterministic spawn spots: free cells away from the lander, one hopper per cell.
 func setup(count: int, rng_seed: int, w: int, h: int, blocked: Callable) -> void:
@@ -38,7 +41,7 @@ func setup(count: int, rng_seed: int, w: int, h: int, blocked: Callable) -> void
 				near = true
 		if near:
 			continue
-		creatures.append({"pos": p, "home": p, "tamed": false, "fleece_day": -1, "phase": rng.randf() * 3.0, "face": 1})
+		creatures.append({"pos": p, "home": p, "tamed": false, "penned": false, "fleece_day": -1, "phase": rng.randf() * 3.0, "face": 1})
 
 static func is_food(id: String) -> bool:
 	return FOODS.has(id)
@@ -81,19 +84,27 @@ static func landed(before: float, after: float) -> bool:
 	return floorf(after / HOP_PERIOD) > floorf(before / HOP_PERIOD)
 
 ## Moves everything one frame; `free` tells whether a px point is walkable. Returns indices that landed a hop.
-func step(delta: float, player: Vector2, free: Callable, creeping: bool = false) -> Array:
+func step(delta: float, player: Vector2, free: Callable, creeping: bool = false, pen: Rect2 = Rect2()) -> Array:
 	var puffs: Array = []
 	for i in creatures.size():
 		var c: Dictionary = creatures[i]
 		var pos: Vector2 = c["pos"]
 		var v := Vector2.ZERO
 		var fl := flee_vec(pos, player, bool(c["tamed"]), flee_radius(creeping))
-		if bool(c["tamed"]):
+		if bool(c["penned"]) and pen.has_area():
+			v = pen_vel(pos, pen, float(c["phase"]), i)
+		elif bool(c["tamed"]):
 			v = follow_vel(pos, player)
 		elif fl != Vector2.ZERO:
 			v = fl * FLEE_SPEED
 		else:
 			v = idle_vel(c["home"], pos, float(c["phase"]), i)
+		if bool(c["tamed"]):
+			var near: Array = []
+			for j in creatures.size():
+				if j != i and bool(creatures[j]["tamed"]):
+					near.append(creatures[j]["pos"])
+			v += crowd_push(pos, near)
 		if v.length() > 1.0:
 			var before := float(c["phase"])
 			c["phase"] = before + delta * clampf(v.length() / 60.0, 0.4, 2.0)
@@ -106,8 +117,68 @@ func step(delta: float, player: Vector2, free: Callable, creeping: bool = false)
 		var ny := pos + Vector2(0, v.y) * delta
 		if free.call(ny):
 			pos = ny
+		if bool(c["penned"]) and pen.has_area():
+			pos = clamp_to_pen(pos, pen)
 		c["pos"] = pos
 	return puffs
+
+## Lazy wander inside the pen (never leaves the rectangle; the pen is in site-local px).
+static func pen_vel(pos: Vector2, pen: Rect2, t: float, idx: int) -> Vector2:
+	var inner := pen.grow(-14.0)
+	var goal := inner.position + inner.size * Vector2(0.5 + 0.4 * cos(t * 0.35 + idx * 2.1), 0.5 + 0.4 * sin(t * 0.31 + idx * 1.3))
+	var to := goal - pos
+	return to.limit_length(1.0) * WANDER_SPEED
+
+## Soft push away from crowding neighbours (px/s): tamed hoppers fan out instead of stacking in one spot.
+const CROWD_R := 24.0
+const CROWD_PUSH := 55.0
+static func crowd_push(pos: Vector2, others: Array) -> Vector2:
+	var out := Vector2.ZERO
+	for o in others:
+		var away: Vector2 = pos - o
+		var d := away.length()
+		if d >= CROWD_R:
+			continue
+		out += (away / d if d > 0.01 else Vector2.RIGHT.rotated(pos.x * 0.7 + pos.y)) * (1.0 - d / CROWD_R)
+	return out.limit_length(1.0) * CROWD_PUSH
+
+static func clamp_to_pen(pos: Vector2, pen: Rect2) -> Vector2:
+	var inner := pen.grow(-8.0)
+	return Vector2(clampf(pos.x, inner.position.x, inner.end.x), clampf(pos.y, inner.position.y, inner.end.y))
+
+## Fleece waiting on hopper `i` today: 1 for a free-roaming tamed one, up to PEN_STOCK days' worth when penned.
+func fleece_stock(i: int, day: int) -> int:
+	var c: Dictionary = creatures[i]
+	if not bool(c["tamed"]):
+		return 0
+	var days := maxi(day - int(c["fleece_day"]), 0)
+	return mini(days, PEN_STOCK) if bool(c["penned"]) else mini(days, 1)
+
+## Gate: standing at the pen, call nearby tamed hoppers in; with none near, let the penned ones out.
+## `day` keeps a hopper that just came in from banking a surprise pile. Returns "penned", "released" or "none".
+func toggle_pen(player: Vector2, pen: Rect2, day: int) -> String:
+	if player.distance_to(pen.get_center()) > PEN_REACH + maxf(pen.size.x, pen.size.y) * 0.25:
+		return "none"
+	var n := 0
+	for c in creatures:
+		if bool(c["tamed"]) and not bool(c["penned"]) and (c["pos"] as Vector2).distance_to(player) <= PEN_CALL:
+			c["penned"] = true
+			c["fleece_day"] = maxi(int(c["fleece_day"]), day - 1)
+			n += 1
+	if n > 0:
+		return "penned"
+	for c in creatures:
+		if bool(c["penned"]):
+			c["penned"] = false
+			n += 1
+	return "released" if n > 0 else "none"
+
+func penned_count() -> int:
+	var n := 0
+	for c in creatures:
+		if c["penned"]:
+			n += 1
+	return n
 
 func nearest(player: Vector2, tamed_only := false, untamed_only := false) -> int:
 	var best := -1
@@ -138,16 +209,15 @@ func feed(player: Vector2, food: String, creeping: bool) -> String:
 	return "tamed"
 
 func fleece_ready(i: int, day: int) -> bool:
-	var c: Dictionary = creatures[i]
-	return bool(c["tamed"]) and int(c["fleece_day"]) < day
+	return fleece_stock(i, day) > 0
 
 ## Collects fleece from the nearest tamed hopper that has grown some. Returns count (0 when none).
 func collect(player: Vector2, day: int) -> int:
 	var n := 0
 	for i in creatures.size():
 		if fleece_ready(i, day) and (creatures[i]["pos"] as Vector2).distance_to(player) < REACH:
+			n += fleece_stock(i, day)
 			creatures[i]["fleece_day"] = day
-			n += 1
 	return n
 
 func tamed_count() -> int:
@@ -161,7 +231,7 @@ func to_dict() -> Dictionary:
 	var t := []
 	for i in creatures.size():
 		if creatures[i]["tamed"]:
-			t.append([i, int(creatures[i]["fleece_day"])])
+			t.append([i, int(creatures[i]["fleece_day"]), 1 if creatures[i]["penned"] else 0])
 	return {"tamed": t}
 
 func from_dict(d: Dictionary) -> void:
@@ -170,3 +240,4 @@ func from_dict(d: Dictionary) -> void:
 		if i >= 0 and i < creatures.size():
 			creatures[i]["tamed"] = true
 			creatures[i]["fleece_day"] = int(e[1])
+			creatures[i]["penned"] = e.size() > 2 and int(e[2]) > 0

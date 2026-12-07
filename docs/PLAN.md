@@ -260,9 +260,9 @@ Houses, buildings, graphics (5, 10)
 - [ ] Endgame (Act 5), carry house to ship module
 
 ## Run 84 queue
-- [ ] Run 84 Phase 4: sell frost fleece at the Kryos export board + hopper pen/shelter at the Kryos greenhouse (CLAIMED 2026-12-07)
-- [ ] Run 84 graphics: (pick from Ongoing list after viewing screenshot)
-- [ ] Run 84 physics/feel: (pick)
+- [x] Run 84 Phase 4: frost fleece sells at +35% on the Kryos board (new trade group 'frost', also in its order pool; Port Halden +25%, Crater Marius +30%) and the Kryos hopper pen beside the greenhouse (data fauna.pen; E at the gate calls tamed hoppers in/out; penned ones bank up to 3 days of fleece) (CLAIMED 2026-12-07; [ ] next: jungle/desert planet fauna, pen feed trough)
+- [x] Run 84 graphics: pen art (tools/gen_pen.py: straw floor, frost-wood rails, posts, heat lamp) with a warm pool of light; before: hoppers had nowhere to live (/tmp/b84), after --moon-demo=kryospen
+- [x] Run 84 physics/feel: tamed hoppers push apart instead of stacking (MoonFauna.crowd_push, tested) and penned ones wander inside the rails (pen_vel/clamp_to_pen, tested)
 
 ## Run 83 queue
 - [x] Run 83 Phase 4: Kryos Flats fauna: frost hoppers (MoonFauna pure model, MoonFaunaView, data "fauna" per site, new item frost_fleece, saved under "fauna"; creep with Ctrl and feed cooked food to tame, tamed ones follow and give one fleece a day) (CLAIMED 2026-12-07; [ ] next: sell fleece at the Kryos board, hopper pens at the greenhouse, jungle/desert planet fauna)

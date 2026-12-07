@@ -92,3 +92,79 @@ func test_landing_puff_fires_once_per_bound() -> void:
 	for k in 100:
 		n += f.step(0.05, f.creatures[0]["pos"] + Vector2(-20, 0), func(p: Vector2): return true).size()
 	check(n >= 3, "a fleeing hopper kicks up puffs on landing")
+
+func _tamed_fauna() -> MoonFauna:
+	var f := _fauna()
+	for i in 3:
+		f.creatures[i]["tamed"] = true
+	return f
+
+func test_crowd_push_spreads_neighbours() -> void:
+	check_eq(MoonFauna.crowd_push(Vector2(100, 100), []), Vector2.ZERO)
+	check_eq(MoonFauna.crowd_push(Vector2(100, 100), [Vector2(300, 100)]), Vector2.ZERO, "far neighbours do not push")
+	var p := MoonFauna.crowd_push(Vector2(100, 100), [Vector2(90, 100)])
+	check(p.x > 0.0 and absf(p.y) < 0.001, "pushed away from a close neighbour")
+	var tight := MoonFauna.crowd_push(Vector2(100, 100), [Vector2(98, 100)]).length()
+	check(tight > p.length() and tight <= MoonFauna.CROWD_PUSH + 0.01, "closer pushes harder, capped")
+	check(MoonFauna.crowd_push(Vector2(5, 5), [Vector2(5, 5)]).length() > 0.0, "exactly stacked still separates")
+
+func test_pen_keeps_hoppers_inside_and_gate_toggles() -> void:
+	var f := _tamed_fauna()
+	var pen := Rect2(Vector2(200, 600), Vector2(224, 96))
+	f.creatures[0]["pos"] = pen.get_center() + Vector2(0, 150)   # outside, south of the gate
+	f.creatures[1]["pos"] = pen.get_center() + Vector2(40, 140)
+	f.creatures[2]["pos"] = Vector2(900, 100)                      # too far to hear the call
+	var player := pen.get_center() + Vector2(0, 120)
+	check_eq(f.toggle_pen(Vector2(0, 0), pen, 10), "none", "must stand at the pen")
+	check_eq(f.toggle_pen(player, pen, 10), "penned")
+	check_eq(f.penned_count(), 2, "only hoppers within call range go in")
+	for _k in 600:
+		f.step(0.05, Vector2(0, 0), func(_p): return true, false, pen)
+	for i in 2:
+		var pos: Vector2 = f.creatures[i]["pos"]
+		check(pen.grow(-8.0).grow(0.5).has_point(pos), "hopper %d walked into the pen and stays in (%s)" % [i, pos])
+	f.creatures[2]["pos"] = pen.get_center() + Vector2(20, 130)   # wanders close to the gate
+	check_eq(f.toggle_pen(player, pen, 10), "penned", "the third one is called in too")
+	check_eq(f.toggle_pen(player, pen, 10), "released", "nobody left to call: gate opens")
+	check_eq(f.penned_count(), 0)
+
+func test_penned_fleece_banks_up_to_three_days() -> void:
+	var f := _tamed_fauna()
+	var pen := Rect2(Vector2(0, 0), Vector2(200, 100))
+	for i in 3:
+		f.creatures[i]["fleece_day"] = 5
+	check_eq(f.fleece_stock(0, 9), 1, "a free hopper only ever holds one tuft")
+	f.creatures[0]["pos"] = pen.get_center()
+	f.creatures[1]["pos"] = pen.get_center() + Vector2(10, 0)
+	f.creatures[2]["pos"] = pen.get_center() + Vector2(-10, 0)
+	f.toggle_pen(pen.get_center(), pen, 9)
+	check_eq(f.fleece_stock(0, 9), 1, "penning does not back-pay the days spent roaming")
+	check_eq(f.fleece_stock(0, 10), 2, "then one tuft per day in the pen")
+	check_eq(f.fleece_stock(0, 20), 3, "never more than the cap")
+	check_eq(f.collect(pen.get_center(), 20), 9, "3 hoppers x 3 tufts")
+	check_eq(f.collect(pen.get_center(), 20), 0, "nothing left until the next day")
+	check_eq(f.fleece_stock(0, 21), 1)
+
+func test_pen_flag_saves_and_old_saves_load() -> void:
+	var f := _tamed_fauna()
+	f.creatures[1]["penned"] = true
+	var g := _fauna()
+	g.from_dict(f.to_dict())
+	check(g.creatures[1]["penned"] and g.creatures[1]["tamed"] and not g.creatures[0]["penned"])
+	var h := _fauna()
+	h.from_dict({"tamed": [[0, 4]]})   # saved before pens existed
+	check(h.creatures[0]["tamed"] and not h.creatures[0]["penned"])
+
+func test_kryos_pen_is_data_and_clear_of_obstacles() -> void:
+	var m := MoonModel.new("kryos")
+	check(m.pen_rect.has_area(), "Kryos has a pen")
+	check(m.pen_px().size == Vector2(7, 3) * 32.0)
+	for y in m.pen_rect.size.y:
+		for x in m.pen_rect.size.x:
+			var c: Vector2i = m.pen_rect.position + Vector2i(x, y)
+			check(not m.solid(c) and not m.rift(c), "pen cell %s is open ground" % [c])
+	for d in range(1, 41):
+		m.set_day(d)
+		for c in m.ores:
+			check(not m.pen_rect.has_point(c), "no ore grows inside the pen on day %d" % d)
+	check(not MoonModel.new("marius").pen_rect.has_area(), "Marius has no pen")

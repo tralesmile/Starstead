@@ -1854,6 +1854,18 @@ func _moon_setup(mode: String) -> void:
 				hf.creatures[2]["home"] = hf.creatures[2]["pos"]
 			GameState.bag.add("jerky", 3)
 			at = MoonModel.cell_px(m.moon.model.arrive) + Vector2(0, -20)
+		"kryospen":   # the hopper pen: two tamed hoppers already inside, a third by the gate, fleece waiting
+			var pf: MoonFauna = m.moon.model.fauna_here()
+			var pr: Rect2 = m.moon.model.pen_px()
+			if pf != null:
+				for k in 3:
+					pf.creatures[k]["tamed"] = true
+					pf.creatures[k]["fleece_day"] = m.moon.model.day - 3
+				for k in 2:
+					pf.creatures[k]["penned"] = true
+					pf.creatures[k]["pos"] = pr.get_center() + Vector2(-50 + 90 * k, -6 + 14 * k)
+				pf.creatures[2]["pos"] = pr.get_center() + Vector2(10, 90)
+			at = pr.get_center() + Vector2(30, 60)
 		"kryosaurora":   # the ice planet's northern sky: look at the rim with the glow above
 			at = Vector2(m.moon.model.mast_cell.x * 32.0, 40.0)
 		"shackcliff":

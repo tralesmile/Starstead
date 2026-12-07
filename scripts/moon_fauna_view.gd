@@ -7,6 +7,8 @@ var view: MoonView
 var model: MoonModel
 var layer: Node2D
 var _tex: Texture2D
+var _pen_tex: Texture2D
+var _pen_layer: Node2D
 
 func _init(v: MoonView, m: MoonModel) -> void:
 	view = v
@@ -21,6 +23,10 @@ func build() -> void:
 		return
 	_tex = load("res://assets/sprites/frost_hopper.png")
 	layer = view._layer(4, _draw)
+	_pen_layer = null
+	if model.pen_rect.has_area():
+		_pen_tex = load("res://assets/sprites/frost_pen.png")
+		_pen_layer = view._layer(-12, _draw_pen)
 
 func _free(p: Vector2) -> bool:
 	var c := Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
@@ -30,9 +36,39 @@ func process(delta: float) -> void:
 	var f := fauna()
 	if f == null or layer == null:
 		return
-	for at in f.step(delta, view.local(), _free, view.player.sneaking):
+	for at in f.step(delta, view.local(), _free, view.player.sneaking, model.pen_px()):
 		view.kick(MoonView.ORIGIN + at + Vector2(0, 2), 3, Vector2.ZERO, 8.0)
 	layer.queue_redraw()
+	if _pen_layer != null:
+		_pen_layer.queue_redraw()
+
+## Straw floor, two-bar rails with corner posts and a heat lamp that glows warm on the ice.
+func _draw_pen() -> void:
+	var r := model.pen_rect
+	var o := MoonView.ORIGIN
+	var occupied := fauna() != null and fauna().penned_count() > 0
+	for cy in r.size.y:
+		for cx in r.size.x:
+			_pen_layer.draw_texture_rect_region(_pen_tex, Rect2(o + Vector2(r.position + Vector2i(cx, cy)) * 32.0, Vector2(32, 32)), Rect2(0, 0, 32, 32))
+	var warm := Color(1.0, 0.72, 0.38, 0.16 if occupied else 0.09)
+	var mid := o + (Vector2(r.position) + Vector2(r.size) * 0.5) * 32.0
+	for k in 4:
+		_pen_layer.draw_circle(mid, 120.0 - k * 26.0, Color(warm.r, warm.g, warm.b, warm.a * 0.5))
+	for cx in r.size.x:
+		for edge in [0, r.size.y]:
+			if edge == r.size.y and cx == r.size.x / 2:
+				continue   # the gate gap on the south side
+			var p := o + Vector2(r.position.x + cx, r.position.y + edge) * 32.0
+			_pen_layer.draw_texture_rect_region(_pen_tex, Rect2(p + Vector2(0, -16), Vector2(32, 32)), Rect2(32, 0, 32, 32))
+	for cy in range(1, r.size.y):
+		for edge in [0, r.size.x]:
+			var p := o + Vector2(r.position.x + edge, r.position.y + cy) * 32.0
+			_pen_layer.draw_texture_rect_region(_pen_tex, Rect2(p + Vector2(-16, -16), Vector2(32, 32)), Rect2(32, 0, 32, 32))
+	for corner in [Vector2i(0, 0), Vector2i(r.size.x, 0), Vector2i(0, r.size.y), Vector2i(r.size.x, r.size.y), Vector2i(r.size.x / 2, r.size.y), Vector2i(r.size.x / 2 + 1, r.size.y)]:
+		var p := o + Vector2(r.position + corner) * 32.0
+		_pen_layer.draw_texture_rect_region(_pen_tex, Rect2(p + Vector2(-16, -26), Vector2(32, 32)), Rect2(64, 0, 32, 32))
+	var lamp := o + Vector2(r.position.x + r.size.x - 1, r.position.y + 1) * 32.0 + Vector2(0, 8)
+	_pen_layer.draw_texture_rect_region(_pen_tex, Rect2(lamp + Vector2(-16, -26), Vector2(32, 32)), Rect2(96, 0, 32, 32))
 
 func _draw() -> void:
 	var f := fauna()
@@ -65,6 +101,9 @@ func _food() -> String:
 			return id
 	return ""
 
+func _pen_center() -> Vector2:
+	return model.pen_px().get_center()
+
 func prompt() -> String:
 	var f := fauna()
 	if f == null:
@@ -73,6 +112,11 @@ func prompt() -> String:
 	var i := f.nearest(p, true)
 	if i >= 0 and f.fleece_ready(i, model.day):
 		return "{interact}: Collect frost fleece"
+	if model.pen_rect.has_area() and p.distance_to(_pen_center()) <= MoonFauna.PEN_REACH + 80.0:
+		if f.tamed_count() > f.penned_count():
+			return "{interact}: Call tamed hoppers into the pen"
+		if f.penned_count() > 0:
+			return "{interact}: Let the hoppers out of the pen"
 	if f.nearest(p, false, true) >= 0:
 		return "{interact}: Feed the hopper (hold Ctrl and creep up)" if _food() != "" else "A shy frost hopper: bring cooked food to tame it"
 	return ""
@@ -88,6 +132,15 @@ func interact() -> bool:
 		view.sound.emit("coin", 0.8, 1.2)
 		view.message.emit("Frost fleece x%d" % n)
 		return true
+	if model.pen_rect.has_area():
+		match f.toggle_pen(p, model.pen_px(), model.day):
+			"penned":
+				view.sound.emit("coin", 0.9, 0.9)
+				view.message.emit("%d hopper%s settle in the warm straw: fleece keeps growing up to %d days" % [f.penned_count(), "" if f.penned_count() == 1 else "s", MoonFauna.PEN_STOCK])
+				return true
+			"released":
+				view.message.emit("The hoppers hop out after you")
+				return true
 	var food := _food()
 	if food == "":
 		return false

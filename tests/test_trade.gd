@@ -171,3 +171,18 @@ func test_window_fits_the_screen() -> void:
 		check(not TradeModel.sell_rect(i).intersects(TradeModel.order_rect()))
 	check_eq(TradeModel.scroll_for(0, 9), 0)
 	check_eq(TradeModel.scroll_for(8, 9), 5)
+
+func test_frost_fleece_pays_most_on_the_ice_and_less_at_home() -> void:
+	check(TradeModel.tradeable("frost_fleece"), "fleece may be exported")
+	check_eq(TradeModel.pct("kryos_flats", "frost_fleece"), 35)
+	check(TradeModel.pct("halden", "frost_fleece") > 0, "Port Halden pays a premium for it")
+	check(TradeModel.pct("kryos_flats", "frost_fleece") > TradeModel.pct("halden", "frost_fleece"))
+	check_eq(TradeModel.pct("homestead", "frost_fleece"), 0)
+	var t := TradeModel.new()
+	var bag := _bag()
+	bag.add("frost_fleece", 4)
+	check_eq(TradeModel.wanted_goods(bag, "kryos_flats").size(), 1, "the Kryos board takes it from the bag")
+	var menu := _menu(MarketModel.new(), 2)
+	var stall := menu._sell_now("frost_fleece")
+	var r := t.sell_spot(bag, menu, "kryos_flats", "frost_fleece")
+	check(r["ok"] and int(r["money"]) == TradeModel.spot_price(stall, 35) and int(r["money"]) > stall)
