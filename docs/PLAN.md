@@ -260,6 +260,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 93 queue
+- [ ] Run 93 freight contract board with timed bulk orders (CLAIMED 2026-12-08)
+- [ ] Run 93 venue league against named neighbours (CLAIMED 2026-12-08)
+- [ ] Run 93 sounds: farm dog, piece drop, thief report, freighter, stalker, desert wind (CLAIMED 2026-12-08)
+- [ ] Run 93 graphics: reflections of shore props in the water; physics/feel: fish startle at running feet (CLAIMED 2026-12-08)
+
 ## Run 92 queue
 - [x] Run 92 building system: protect your own buildings: door bolt (fits on your doors, padlock shows), dog kennel (chained farm dog that bounds over to greet you, sleeps at night), strongbox (cash out of reach), lamps deter; a rare night thief (not before day 6, at least 6 days apart, only with 8+ pieces, loses at most $150), morning report with boot prints (HomeSecurity, data/security.json, tested)
 - [x] Run 92 feel: hold {use_tool} and walk to lay a line of floor/wall/fence/roof/court tiles with your facing held; build palette keeps 3 recent picks (keys 1-3) (BuildFeel, BuildPalette, tested + real-key steps)
