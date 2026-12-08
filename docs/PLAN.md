@@ -261,6 +261,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 94 queue
+- [ ] Run 94: decorate your home (farmhouse + house module), visible freighters landing at the home pad, animals and hikers leap clear of fast cars (E1 awareness), puddle reflections of props (CLAIMED 2026-12-08)
+
 ## Run 93 queue
 - [x] Run 93 freight contract board with timed bulk orders (FreightContracts, data/contracts.json; T in the freight ledger after the ending; 3 daily offers, 2 held, part deliveries, hauler standing; tested + real keys)
 - [x] Run 93 venue league against named neighbours (VenueLeague, data/venue_league.json: 3-round seasons per venue type, table card, champion prize and trophy, sharper rivals; saved, tested)
