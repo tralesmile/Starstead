@@ -215,5 +215,34 @@
     "solid": true,
     "sprite": "venue_bleacher",
     "furniture": true
+  },
+  "door_bolt": {
+    "name": "Door Bolt",
+    "cost": {
+      "wood": 2,
+      "iron_bar": 1
+    },
+    "solid": false,
+    "sprite": "build_door_bolt",
+    "on": "door"
+  },
+  "kennel": {
+    "name": "Dog Kennel",
+    "cost": {
+      "wood": 14,
+      "raw_meat": 2
+    },
+    "solid": true,
+    "sprite": "build_kennel"
+  },
+  "strongbox": {
+    "name": "Strongbox",
+    "cost": {
+      "wood": 6,
+      "iron_bar": 2
+    },
+    "solid": true,
+    "sprite": "build_strongbox",
+    "furniture": true
   }
 }

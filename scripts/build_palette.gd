@@ -4,7 +4,7 @@ extends RefCounted
 ## keyboard movement. Cells are numbered in reading order (the "flat index").
 
 const SECTIONS := [
-	["Structure", false, ["floor", "wall", "door", "fence", "roof", "lamp"]],
+	["Structure", false, ["floor", "wall", "door", "fence", "roof", "lamp", "door_bolt", "kennel", "strongbox"]],
 	["Rooms", false, ["bed", "shop_counter", "shelf", "workbench", "tool_rack", "stove", "table", "anvil", "quench_tub"]],
 	["Sports", false, ["court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher"]],
 	["Blueprints", true, ["hut", "house", "pen", "court", "pitch", "ring"]],
@@ -13,7 +13,8 @@ const SHORT := {"floor": "Floor", "wall": "Wall", "door": "Door", "fence": "Fenc
 	"bed": "Bed", "shop_counter": "Counter", "shelf": "Shelf", "workbench": "Workbench", "tool_rack": "Tool Rack",
 	"stove": "Stove", "table": "Table", "anvil": "Anvil", "quench_tub": "Tub",
 	"court_floor": "Court", "turf": "Turf", "ring_mat": "Gym Mat", "hoop": "Hoop", "goal": "Goal",
-	"punch_bag": "Punch Bag", "bleacher": "Bleacher"}
+	"punch_bag": "Punch Bag", "bleacher": "Bleacher",
+	"door_bolt": "Door Bolt", "kennel": "Kennel", "strongbox": "Strongbox"}
 const BP_SHORT := {"hut": "Hut", "house": "House", "pen": "Pen", "court": "Court", "pitch": "Pitch", "ring": "Ring"}
 
 const SCREEN := Vector2(640, 360)
@@ -82,6 +83,28 @@ static func move(i: int, dir: Vector2i, want_col: int = -1) -> int:
 	var row := posmod(int(e["row"]) + signi(dir.y), SECTIONS.size())
 	var col: int = want_col if want_col >= 0 else int(e["col"])
 	return row_start(row) + mini(col, (SECTIONS[row][2] as Array).size() - 1)
+
+const RECENT := 3
+
+## The last picks, newest first, without repeats.
+static func push_recent(list: Array, id: String, bp: bool) -> Array:
+	var out := [{"id": id, "bp": bp}]
+	for e in list:
+		if out.size() < RECENT and not (e["id"] == id and e["bp"] == bp):
+			out.append(e)
+	return out
+
+## The "Recent" cells sit at the right end of the blueprint row.
+static func recent_rect(i: int) -> Rect2:
+	var row := SECTIONS.size() - 1
+	var col := (SECTIONS[row][2] as Array).size() + i
+	return Rect2(heading_pos(row) + Vector2(col * (CELL.x + GAP) + 6.0, HEAD_H), CELL)
+
+static func recent_at(p: Vector2, n: int) -> int:
+	for i in n:
+		if recent_rect(i).has_point(p):
+			return i
+	return -1
 
 static func fit(size: Vector2, box: Rect2) -> Rect2:
 	## A sprite of `size` centred in `box`, shrunk to fit but never enlarged, on whole pixels.

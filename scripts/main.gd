@@ -90,6 +90,7 @@ var hoof_t := 0.0
 var garage_view: GarageView
 var rooms: RoomsView   # player-built rooms with a purpose
 var venues: VenueView   # sports venues you built
+var security: HomeSecurityView   # guard dogs and the night thief
 var drops_view: DropsView
 var tree_fall: TreeFallView
 var forestry_view: ForestryView
@@ -370,6 +371,7 @@ func _ready() -> void:
 	add_child(build_view)
 	build_view.setup(world, world.gen, player)
 	build_view.message.connect(_say)
+	build_view.landed.connect(func(at: Vector2): ambient.puff(at + Vector2(0, -2), 3, 70.0))
 	build_view.palette.hidden_cb = func() -> bool: return _indoors() or car.driving or _overlay_open()
 	build_view.palette.toggled.connect(func(open: bool): hotbar.locked = open)
 	rooms = RoomsView.new()
@@ -513,6 +515,9 @@ func _ready() -> void:
 	venues = VenueView.new()
 	add_child(venues)
 	venues.setup(self)
+	security = HomeSecurityView.new()
+	add_child(security)
+	security.setup(self)
 	football_view = FootballView.new()
 	football_view.closed.connect(func(): player.set_physics_process(true))
 	football_view.message.connect(_say)
@@ -2436,6 +2441,7 @@ func _end_day() -> void:
 		GameState.stats["freight"] = GameState.freight.earned
 		_say("Your freighters earned $%d overnight" % freight_add)
 	animals.day_tick()
+	security.night(GameState.clock.day)
 	GameState.ranger.new_day()
 	GameState.bank_balance += CityServices.daily_interest(GameState.bank_balance)
 	GameState.energy.new_day(false)

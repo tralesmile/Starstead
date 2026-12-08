@@ -20,7 +20,14 @@ var _roofs: Dictionary = {}  # Vector2i -> roof Sprite2D
 var inside := false
 var _sprites: Dictionary = {}  # Vector2i -> Node2D
 const DOOR_SHEET: Texture2D = preload("res://assets/sprites/build_door_anim.png")
-var _doors: Dictionary = {}  # Vector2i -> {"s": Sprite2D, "open": 0..1, "want": bool}
+var _doors: Dictionary = {}  # Vector2i -> {"s": Sprite2D, "open": 0..1, "want": bool, "lock": Sprite2D or null}
+const PADLOCK: Texture2D = preload("res://assets/sprites/door_padlock.png")
+var shadows: BuildShadows
+var _landing: Array = []   # pieces still dropping into place: {"body", "t", "dust"}
+var dragging := false      # holding {use_tool}: walking lays a line, facing held
+var _drag_last := Vector2i.ZERO
+var _drag_piece := ""
+signal landed(at: Vector2)
 var visitors: Array = []   # positions of others who open doors (shoppers)
 signal door_moved(opening: bool)
 signal message(text: String)
@@ -35,6 +42,10 @@ func setup(w: Node2D, g: WorldGen, p: Player) -> void:
 	if palette == null:   # demos call setup again to redraw
 		palette = BuildPaletteView.new(self)
 		add_child(palette)
+	if shadows == null:
+		shadows = BuildShadows.new()
+		add_child(shadows)
+	shadows.placed = GameState.build.placed
 	for c in GameState.build.placed:
 		_spawn(c, GameState.build.placed[c])
 
@@ -84,10 +95,16 @@ func _spawn(cell: Vector2i, piece_id: String) -> void:
 		s.region_enabled = true
 		s.region_rect = Rect2(0, 0, 32, 48)
 		s.offset = Vector2(-16, -48)
-		_doors[cell] = {"s": s, "open": 0.0, "want": false}
+		_doors[cell] = {"s": s, "open": 0.0, "want": false, "lock": null}
 	if GameState.build.is_flat(piece_id):
 		s.z_index = -8  # under props and the player
 	body.add_child(s)
+	if piece_id == "door" and GameState.build.bolts.has(cell):
+		var lock := Sprite2D.new()
+		lock.texture = PADLOCK
+		lock.position = Vector2(7, -17)
+		body.add_child(lock)
+		_doors[cell]["lock"] = lock
 	if GameState.build.under.has(cell):
 		var fl := Sprite2D.new()
 		fl.texture = _tex(String(GameState.build.under[cell]))
@@ -156,6 +173,8 @@ func _update_doors(d: float) -> void:
 		st.want = want
 		st.open = DoorMath.step(st.open, want, d)
 		(st.s as Sprite2D).region_rect = Rect2(DoorMath.frame(st.open) * 32, 0, 32, 48)
+		if st.lock != null:
+			(st.lock as Sprite2D).visible = st.open < 0.15
 
 func _unspawn(cell: Vector2i) -> void:
 	_roofs.erase(cell)
@@ -200,9 +219,72 @@ func stamp_blueprint(name: String) -> void:
 		var c := o + Vector2i(int(e[0]), int(e[1]))
 		if bm.placed.has(c) and not _sprites.has(c):
 			_spawn(c, bm.placed[c])
+			_drop_in(c, 0.03 * (int(e[0]) + int(e[1])))   # the plan lands corner to corner
 	message.emit("Built %s (%d pieces)" % [BuildModel.BLUEPRINTS[name].name, n])
 
+func _drop_in(cell: Vector2i, delay := 0.0) -> void:
+	if _sprites.has(cell) and not GameState.build.is_flat(String(GameState.build.placed.get(cell, ""))):
+		_landing.append({"body": _sprites[cell], "t": -delay, "dust": true})
+		_pose(_sprites[cell], BuildFeel.drop(0.0))
+
+func _pose(body: Node2D, pose: Dictionary) -> void:
+	var s := body.get_child(0) as Sprite2D
+	s.position.y = -roundf(pose["lift"])
+	s.scale = pose["scale"]
+
+func _step_landing(d: float) -> void:
+	for l in _landing.duplicate():
+		if not is_instance_valid(l.body) or l.body.is_queued_for_deletion():
+			_landing.erase(l)
+			continue
+		l.t += d
+		var pose := BuildFeel.drop(l.t)
+		_pose(l.body, pose)
+		if l.dust and l.t >= BuildFeel.FALL:
+			l.dust = false
+			landed.emit((l.body as Node2D).position)
+		if pose["done"]:
+			_landing.erase(l)
+
+## Try to lay `pid` at `c`; returns "" or the reason it will not go there.
+func _lay(c: Vector2i, pid: String) -> String:
+	var why := GameState.build.place(c, pid, gen.sdf_at(c.x, c.y), _blocked(c), GameState.bag)
+	if why == "":
+		var shown: String = GameState.build.placed[c]
+		_spawn(c, shown)
+		_drop_in(c)
+		if GameState.build.is_flat(shown):
+			landed.emit(Vector2(c) * 32.0 + Vector2(16, 24))
+	return why
+
+func stop_drag() -> void:
+	if dragging:
+		dragging = false
+		player.face_lock = -1
+
+func _step_drag() -> void:
+	if not dragging:
+		return
+	if not active or palette.visible or piece() != _drag_piece or not player.is_physics_processing() or not Input.is_action_pressed("use_tool"):
+		stop_drag()
+		return
+	var to := target()
+	if to == _drag_last:
+		return
+	var here := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
+	for c in BuildFeel.line(_drag_last, to):
+		if c == here and GameState.build.defs[_drag_piece].solid:
+			continue
+		var why := _lay(c, _drag_piece)
+		if why == "Need materials":
+			message.emit(why)
+			stop_drag()
+			break
+	_drag_last = to
+
 func _process(_d: float) -> void:
+	_step_drag()
+	_step_landing(_d)
 	_update_roofs(_d)
 	_update_doors(_d)
 	ghost.visible = active
@@ -224,7 +306,7 @@ func handle_key(e: InputEvent) -> bool:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_B:
 			active = not active
-			message.emit(KeyBinds.fill("Build mode ON (Q all pieces, Shift+Q previous, {use_tool} place, R blueprint, H build it, X demolish)") if active else "Build mode off")
+			message.emit(KeyBinds.fill("Build mode ON (Q all pieces, Shift+Q previous, {use_tool} place, hold it and walk to lay a line, R blueprint, H build it, X demolish)") if active else "Build mode off")
 			return true
 		if not active:
 			return false
@@ -254,10 +336,14 @@ func handle_key(e: InputEvent) -> bool:
 			return true
 	if active and e.is_action_pressed("use_tool"):
 		var c := target()
-		var why := GameState.build.place(c, piece(), gen.sdf_at(c.x, c.y), _blocked(c), GameState.bag)
-		if why == "":
-			_spawn(c, piece())
-		else:
+		var pid := piece()
+		var why := _lay(c, pid)
+		if why != "":
 			message.emit(why)
+		if pid in BuildFeel.DRAGGABLE and why != "Need materials":
+			dragging = true
+			_drag_piece = pid
+			_drag_last = c
+			player.face_lock = player.facing
 		return true
 	return false

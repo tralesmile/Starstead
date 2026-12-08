@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --palette-demo[=chip] --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -23,6 +23,8 @@ func on_ready() -> void:
 			_landing_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "earth")
 		if a.begins_with("--moon-demo"):
 			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
+		if a.begins_with("--security-demo"):
+			_security_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "home")
 		if a.begins_with("--venue-demo"):
 			_venue_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "court")
 		if a.begins_with("--finale-demo"):
@@ -151,12 +153,74 @@ func _palette_demo(mode: String) -> void:
 	GameState.bag.add("stone", 8)
 	GameState.bag.add("fibre", 4)
 	m.build_view.active = true
+	if mode == "recent":
+		for id in ["fence", "wall", "kennel"]:
+			m.build_view.palette.recent = BuildPalette.push_recent(m.build_view.palette.recent, id, false)
 	if mode != "chip":
 		m.build_view.palette.open()
 
+## --security-demo[=home|night|caught|robbed|drag]: a house with a bolted door, a kennel, a strongbox and lamps.
+## =home stands by the kennel (the dog bounds over), =night the dog asleep, =caught / =robbed play the night thief's
+## visit with and without protection, =drag holds {use_tool} and walks to lay a line of fence.
+func _security_demo(mode: String) -> void:
+	var bm: BuildModel = GameState.build
+	var o := _dry_lot(_clear_patch(Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))))
+	for y in range(-5, 8):
+		for x in range(-10, 12):
+			GameState.nodes.nodes.erase(o + Vector2i(x, y))
+	m.world.sync_props(GameState.nodes)
+	GameState.bag.add("wood", 180)
+	GameState.bag.add("iron_bar", 6)
+	GameState.bag.add("raw_meat", 4)
+	if bm.stamp("house", o + Vector2i(-5, -4), GameState.bag) != BuildModel.BLUEPRINTS["house"].cells.size():
+		printerr("SCRIPT ERROR: security demo could not stamp the house")
+	var wants := [["lamp", Vector2i(-6, 0)], ["lamp", Vector2i(1, 0)]]
+	if mode != "robbed":
+		wants.append_array([["door_bolt", Vector2i(-3, -1)], ["kennel", Vector2i(2, -2)], ["strongbox", Vector2i(-4, -2)]])
+	for w in wants:
+		var why := bm.place(o + w[1], w[0], 9.0, false, GameState.bag)
+		if why != "":
+			printerr("SCRIPT ERROR: security demo: %s: %s" % [w[0], why])
+	for c in bm.placed:
+		m.build_view._spawn(c, bm.placed[c])
+	m.mouse_aim = false
+	m.car.position = Vector2(o + Vector2i(9, 6)) * 32.0
+	m.player.position = Vector2(o + Vector2i(0, 0)) * 32.0 + Vector2(16, 16)
+	GameState.clock.minutes = 3.0 * 60.0
+	if mode == "night":
+		GameState.clock.minutes = 17.0 * 60.0
+	if mode == "caught" or mode == "robbed":
+		GameState.money = 900
+		GameState.clock.minutes = 0.0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1
+		var v: Dictionary = m.security.night(GameState.clock.day, rng, true)
+		print("SECURITY visit by=", v["by"], " cash=", v["cash"], " reward=", v["reward"], " money=", GameState.money, " prints=", m.security._prints.size())
+		if m.security._prints.is_empty():
+			printerr("SCRIPT ERROR: security demo: no boot prints")
+	if mode == "drag":
+		m.player.position = Vector2(o + Vector2i(-6, 3)) * 32.0 + Vector2(16, 16)
+		await m.get_tree().physics_frame
+		m.player.facing = PlayerMath.Facing.DOWN
+		m.build_view.choose("fence", false)
+		Input.action_press("use_tool")
+		var press := InputEventAction.new()
+		press.action = "use_tool"
+		press.pressed = true
+		m.build_view.handle_key(press)
+		m.player.auto_input = Vector2.RIGHT
+		await m.get_tree().create_timer(1.6).timeout
+		m.player.auto_input = Vector2.ZERO
+		var laid := 0
+		for c in bm.placed:
+			laid += 1 if String(bm.placed[c]) == "fence" else 0
+		print("SECURITY drag laid=", laid, " facing_held=", m.player.facing == PlayerMath.Facing.DOWN)
+		if laid < 3:
+			printerr("SCRIPT ERROR: security demo: the drag laid %d" % laid)
+
 ## --venue-demo[=court|pitch|ring|ropes|match|goal|kick|game]: your own court, pitch and ring built through the real placement
 ## rules. =match holds a match day (crowd in the seats), =goal rolls the ball into your goal, =kick runs into it,
-## =ropes leans on the east ring rope.
+## =ropes leans on the east ring rope, =walkhome ends a match day so the benches empty.
 func _venue_demo(mode: String) -> void:
 	var bm: BuildModel = GameState.build
 	var o := _dry_lot(_clear_patch(Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))))
@@ -210,6 +274,15 @@ func _venue_demo(mode: String) -> void:
 				e.b.reset(Vector2(at["pitch"] + Vector2i(2, 3)) * 32.0 + Vector2(16, 16))
 				e.b.vel = Vector2(0, -190)
 				e.b.vz = 90.0
+	elif mode == "walkhome":
+		GameState.clock.minutes = 6.0 * 60.0
+		m.player.position = Vector2(at["court"] + Vector2i(2, 1)) * 32.0 + Vector2(16, 20)
+		m.venues.interact(at["court"], true)
+		m.venues._seat_all()
+		m.sports.close()
+		m.player.set_physics_process(true)
+		if m.venues._leavers.is_empty():
+			printerr("SCRIPT ERROR: venue demo: nobody set off home")
 	elif mode == "walkin":
 		GameState.clock.minutes = 6.0 * 60.0
 		m.player.position = Vector2(at["court"] + Vector2i(2, 1)) * 32.0 + Vector2(16, 20)

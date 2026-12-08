@@ -1,0 +1,15 @@
+{
+  "first_day": 6,
+  "gap_days": 6,
+  "chance": 0.2,
+  "min_pieces": 8,
+  "loss_frac": 0.12,
+  "max_loss": 150,
+  "goods": 3,
+  "dog": 0.75,
+  "bolt": 0.4,
+  "max_bolts": 2,
+  "lamp": 0.08,
+  "max_lamps": 3,
+  "reward": [25, 60]
+}

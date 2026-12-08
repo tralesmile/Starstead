@@ -3,10 +3,12 @@ extends RefCounted
 ## Pure build-mode rules: placement validity, cost, refund. Cells are Vector2i tile coords.
 
 const PIECES := ["floor", "wall", "door", "fence", "roof", "lamp", "bed", "shop_counter", "shelf", "workbench", "tool_rack", "stove", "table", "anvil", "quench_tub",
-	"court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher"]
+	"court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher",
+	"door_bolt", "kennel", "strongbox"]
 var defs: Dictionary
 var placed: Dictionary = {}  # Vector2i -> piece id
 var under: Dictionary = {}   # Vector2i -> floor or court surface kept beneath a piece of furniture
+var bolts: Dictionary = {}   # Vector2i -> true: a bolt fitted on the door at that cell
 
 func is_furniture(piece: String) -> bool:
 	return defs.has(piece) and bool(defs[piece].get("furniture", false))
@@ -34,7 +36,12 @@ func check(cell: Vector2i, piece: String, sdf: float, blocked: bool, bag: Invent
 		return "Too close to water"
 	if blocked:
 		return "Something is in the way"
-	if placed.has(cell) and not (is_furniture(piece) and is_flat(placed[cell])):
+	if defs[piece].has("on"):   # a fitting: it goes on a piece that is already there
+		if String(placed.get(cell, "")) != String(defs[piece]["on"]):
+			return "Fit it on a %s" % String(defs[defs[piece]["on"]].name).to_lower()
+		if bolts.has(cell):
+			return "Already fitted"
+	elif placed.has(cell) and not (is_furniture(piece) and is_flat(placed[cell])):
 		return "Occupied"
 	if not can_afford(piece, bag):
 		return "Need materials"
@@ -46,6 +53,9 @@ func place(cell: Vector2i, piece: String, sdf: float, blocked: bool, bag: Invent
 		return why
 	for id in defs[piece].cost:
 		bag.remove(id, int(defs[piece].cost[id]))
+	if defs[piece].has("on"):
+		bolts[cell] = true
+		return ""
 	if placed.has(cell):
 		under[cell] = placed[cell]
 	placed[cell] = piece
@@ -55,9 +65,13 @@ func remove_piece(cell: Vector2i, bag: Inventory) -> bool:
 	## Demolish: refund half the cost (rounded down, at least 1 of the first material).
 	if not placed.has(cell):
 		return false
-	var piece: String = placed[cell]
+	var fitted := bolts.has(cell)   # the fitting comes off first, the door stays
+	var piece: String = "door_bolt" if fitted else String(placed[cell])
 	for id in defs[piece].cost:
 		bag.add(id, maxi(1, int(defs[piece].cost[id]) / 2))
+	if fitted:
+		bolts.erase(cell)
+		return true
 	placed.erase(cell)
 	if under.has(cell):   # the floor under the furniture stays
 		placed[cell] = under[cell]
@@ -70,12 +84,13 @@ func is_solid(cell: Vector2i) -> bool:
 func to_dict() -> Dictionary:
 	var out := {}
 	for c in placed:
-		out["%d,%d" % [c.x, c.y]] = String(placed[c]) + ("|" + String(under[c]) if under.has(c) else "")
+		out["%d,%d" % [c.x, c.y]] = String(placed[c]) + ("|" + String(under[c]) if under.has(c) else "") + ("|bolt" if bolts.has(c) else "")
 	return out
 
 func from_dict(d: Dictionary) -> void:
 	placed.clear()
 	under.clear()
+	bolts.clear()
 	for k in d:
 		var p: PackedStringArray = str(k).split(",")
 		var v: PackedStringArray = str(d[k]).split("|")
@@ -84,6 +99,8 @@ func from_dict(d: Dictionary) -> void:
 			placed[c] = v[0]
 			if v.size() > 1 and is_flat(v[1]):
 				under[c] = v[1]
+			if v[v.size() - 1] == "bolt" and v[0] == "door":
+				bolts[c] = true
 
 # --- Blueprints and rooms -------------------------------------------------
 const BLUEPRINTS := {

@@ -14,6 +14,7 @@ const PLAN_COLORS := {"wall": Color(0.38, 0.22, 0.11), "fence": Color(0.58, 0.38
 var build: BuildView
 var hidden_cb: Callable   # true while the chip has no business on screen (indoors, driving, another menu)
 var selected := 0
+var recent: Array = []     # {"id", "bp"} newest first; keys 1-3
 var _col := 0             # the column up/down try to keep
 var _was_walking := true
 var _canvas: Control
@@ -65,6 +66,10 @@ func close() -> void:
 
 func pick(i: int) -> void:
 	var e: Dictionary = BuildPalette.entries()[i]
+	_take(e)
+
+func _take(e: Dictionary) -> void:
+	recent = BuildPalette.push_recent(recent, e["id"], e["bp"])
 	close()
 	build.choose(e["id"], e["bp"])
 
@@ -78,10 +83,15 @@ func handle(e: InputEvent) -> void:
 	elif e is InputEventMouseButton:
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			var at := BuildPalette.index_at(e.position)
+			var again := BuildPalette.recent_at(e.position, recent.size())
 			if at >= 0:
 				pick(at)
+			elif again >= 0:
+				_take(recent[again])
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 			close()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode >= KEY_1 and e.keycode < KEY_1 + recent.size():
+		_take(recent[e.keycode - KEY_1])
 	elif e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_Q or e.keycode == KEY_ESCAPE)):
 		close()
 	elif e.is_action_pressed("interact") or (e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER)):
@@ -182,6 +192,15 @@ func _draw_window() -> void:
 			c.draw_circle(r.position + Vector2(r.size.x - 6, 7), 2.0, WoodUI.BAD)
 		WoodUI.text(c, r.position + Vector2(0, r.size.y - 4), BuildPalette.short_name(id, bp), BuildPalette.NAME_SIZE, WoodUI.INK, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		WoodUI.slot_mark(c, r, false, i == selected)
+	if not recent.is_empty():
+		var first := BuildPalette.recent_rect(0)
+		WoodUI.text(c, Vector2(first.position.x + 1, BuildPalette.heading_pos(BuildPalette.SECTIONS.size() - 1).y + 8), "Recent (keys 1-%d)" % recent.size(), 9, WoodUI.INK_SOFT)
+	for i in recent.size():
+		var r := BuildPalette.recent_rect(i)
+		WoodUI.slot(c, r, false, false)
+		_picture(c, recent[i]["id"], recent[i]["bp"], Rect2(r.position + Vector2(4, 3), Vector2(r.size.x - 8, 32)))
+		WoodUI.text(c, r.position + Vector2(3, 10), str(i + 1), 8, WoodUI.INK_SOFT)
+		WoodUI.text(c, r.position + Vector2(0, r.size.y - 4), BuildPalette.short_name(recent[i]["id"], recent[i]["bp"]), BuildPalette.NAME_SIZE, WoodUI.INK, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var s: Dictionary = all[selected]
 	var foot := Rect2(w.position.x + 6, BuildPalette.FOOTER_Y, w.size.x - 12, w.end.y - BuildPalette.FOOTER_Y - 5)
 	WoodUI.row(c, foot, false, true)

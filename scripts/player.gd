@@ -23,6 +23,7 @@ var tool_t := 0.0
 var gen: WorldGen = null      # set by main: terrain speed lookup
 var slide_pre_v := Vector2.ZERO    # velocity asked of move_and_slide this frame
 var slide_real_v := Vector2.ZERO   # what it actually moved at (less after hitting something)
+var face_lock := -1           # BuildView holds this while a drag is on
 var move_v := Vector2.ZERO    # input-driven velocity (knockback is added on top)
 var knock := Vector2.ZERO
 var drift := Vector2.ZERO     # wind carrying the walker (desert gusts)
@@ -163,6 +164,8 @@ func _physics_process(delta: float) -> void:
 	knock = HitMath.decay(knock, delta)
 	velocity = move_v + knock + drift
 	facing = PlayerMath.facing_for(input, facing)  # face where the stick points, even while braking
+	if face_lock >= 0:
+		facing = face_lock   # dragging out a line of building: step sideways, keep facing it
 	var pre_v := velocity
 	move_and_slide()
 	slide_pre_v = pre_v

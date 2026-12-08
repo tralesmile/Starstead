@@ -113,3 +113,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 2026-12-08 | PLAYTEST run 90 (checklist via fresh-boot frame, demo screens, real-input check; no hand play) | 1 yes: goal line. 2 yes by farm tests. 3 yes: road, city, mine, harbour, planets. 4 unchecked by hand. 5 WORST NO: the story banner covered the date and energy bar (and the top of whatever you had just arrived at); fixed this run. 6 not re-audited; a match day pays $40-290 once a week per venue. 7 trailer: running the ball into your own goal with the village cheering; ugliest: ring side ropes are flat lines, crowd appears out of thin air. | Needs hands-on: kick strength walking and sprinting, whether Shift+E is discoverable, venue costs, 23-piece Q cycle (a build palette would be better).
 
 2026-12-08 | Run 91 screenshots + real-input check: build palette and chip, neighbours walking over, shot meter, ring ropes | The palette reads at a glance; walkers make match day feel attended. Walkers are only seen if they start on screen | Needs hands-on: meter speed (0.9 s fill) and green band size on long shots, strike strength at your goal, whether the 4-8 s walk-in is a pleasure or a wait (E skips), sprint bounce off the ropes.
+
+## Run 92 (home protection, drag building): self-notes, not yet hands-on
+- Try: B, Q, pick Fence, hold F and walk sideways; Q then 1-3 repeats a pick.
+- Try: Door Bolt on your own door (needs an iron bar), a Dog Kennel (wood + raw meat), a Strongbox; walk past the kennel.
+- To judge by hand: thief frequency and loss, whether the dog is in the way by a doorway, drag speed at a sprint.

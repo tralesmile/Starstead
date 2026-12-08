@@ -16,6 +16,9 @@ var _match_stands := 0
 var _cheer := 0.0
 var _t := 0.0
 var _shown_day := -1
+var _leavers: Array = []   # neighbours on their way home after the game
+var _hosted := ""          # venue type of today's match, until they have been sent home
+var _left := {}            # venue type -> day its crowd went home
 var _walkers: Array = []   # neighbours on their way in: {"path", "len", "wait", "d", "node", "sprite", "outfit", "seats"}
 var _pending := ""         # game that starts once they have sat down
 var _wait_t := 0.0
@@ -31,7 +34,10 @@ func setup(main: Node) -> void:
 	m.sports.played.connect(_on_played)
 	m.sports.closed.connect(func():
 		m.sports.practice = false
-		_match = "")
+		_match = ""
+		if _hosted != "":
+			go_home(_hosted)
+			_hosted = "")
 	_meter = Node2D.new()
 	_meter.z_index = 60
 	_meter.visible = false
@@ -97,6 +103,7 @@ func interact(target: Vector2i, host: bool) -> bool:
 	m.player.move_v = Vector2.ZERO
 	if host:   # booked as soon as the gate opens: walking off sells the seats but no show bonus
 		_match = v["type"]
+		_hosted = _match
 		_match_stands = v["stands"].size()
 		GameState.venue_days[_match] = GameState.clock.day
 		GameState.energy.value = maxf(0.0, GameState.energy.value - float(VenueModel.rules()["energy"]))
@@ -191,6 +198,54 @@ func _step_walkers(delta: float) -> void:
 	if _walkers.is_empty() or _wait_t >= WALK_MAX:
 		_seat_all()
 
+## The game is over: once the cheering dies down the benches empty one neighbour at a time.
+func go_home(type: String) -> void:
+	_left[type] = GameState.clock.day
+	var n := 0
+	for v in VenueModel.find_venues(GameState.build.placed, GameState.build.under):
+		if v["type"] != type or not v["valid"]:
+			continue
+		for stand: Vector2i in v["stands"].slice(0, int(VenueModel.rules()["max_seats"])):
+			var seats := _crowd.filter(func(c): return c.stand == stand)
+			var from := MatchWalk.seat_cell(stand, _solid)
+			for half in 2:
+				var mine := seats.filter(func(c): return c.i % 2 == half)
+				if mine.is_empty():
+					continue
+				var path := MatchWalk.route(from, n, _solid)
+				path.reverse()
+				var outfit: int = NpcLook.CITIZENS[(n * 5 + stand.x) % NpcLook.CITIZENS.size()]
+				var node := Node2D.new()
+				var sprite := NpcLook.make_sprite(outfit)
+				node.add_child(sprite)
+				node.add_child(World.make_shadow(20))
+				node.position = path[0]
+				node.visible = false
+				m.world.add_child(node)
+				_leavers.append({"path": path, "len": MatchWalk.length(path), "wait": minf(_cheer, 4.0) + n * MatchWalk.STAGGER * 2.0, "d": 0.0,
+					"node": node, "sprite": sprite, "outfit": outfit, "seats": mine})
+				n += 1
+
+func _step_leavers(delta: float) -> void:
+	for w in _leavers.duplicate():
+		if w.wait > 0.0:
+			w.wait -= delta
+			continue
+		var node: Node2D = w.node
+		node.visible = true
+		for c in w.seats:
+			c.s.visible = false
+		var before := node.position
+		w.d += MatchWalk.SPEED * 0.8 * delta   # strolling now, no hurry
+		node.position = MatchWalk.point_at(w.path, w.d)
+		var step := node.position - before
+		if step.length() > 0.01:
+			w.sprite.frame = NpcLook.frame(w.outfit, NpcSchedule.facing_of(step, 0), PlayerMath.walk_frame_hd(w.d / MatchWalk.SPEED, true))
+		node.modulate.a = clampf((w.len - w.d) / 48.0, 0.0, 1.0)   # fade out as they reach the edge
+		if w.d >= w.len:
+			node.queue_free()
+			_leavers.erase(w)
+
 # --- Lining up the loose ball -------------------------------------------
 
 func _ball_at_feet() -> Dictionary:
@@ -277,6 +332,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_step_walkers(delta)
+	_step_leavers(delta)
 	if not _charge.is_empty():
 		_charge.t += delta
 		_meter.queue_redraw()
@@ -457,12 +513,15 @@ func _refresh_crowd() -> void:
 	for w in _walkers:
 		w.node.queue_free()
 	_walkers.clear()
+	for w in _leavers:
+		w.node.queue_free()
+	_leavers.clear()
 	for c in _crowd:
 		c.s.queue_free()
 	_crowd.clear()
 	var seated := {}
 	for v in VenueModel.find_venues(GameState.build.placed, GameState.build.under):
-		if not v["valid"] or int(GameState.venue_days.get(v["type"], 0)) != GameState.clock.day:
+		if not v["valid"] or int(GameState.venue_days.get(v["type"], 0)) != GameState.clock.day or int(_left.get(v["type"], 0)) == GameState.clock.day:
 			continue
 		for stand in v["stands"].slice(0, int(VenueModel.rules()["max_seats"])):
 			if seated.has(stand):

@@ -379,6 +379,7 @@ func _run() -> void:
 	await _legend_steps()
 	await _venue_steps()
 	await _palette_steps()
+	await _drag_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -427,6 +428,56 @@ func _palette_steps() -> void:
 	view.idx = idx
 	view.blueprint = bp
 	view.blueprint_in_hand = in_hand
+	m.player.position = back
+	await _frames(4)
+
+## Drag building and recent picks with real keys: hold F and walk to lay a line while facing it, 1 picks from Recent.
+func _drag_steps() -> void:
+	var view: BuildView = m.build_view
+	var back: Vector2 = m.player.position
+	var idx: int = view.idx
+	var bm: BuildModel = GameState.build
+	var mouse: bool = m.mouse_aim
+	m.mouse_aim = false
+	var o := Vector2i(floori(back.x / 32.0), floori(back.y / 32.0))
+	for y in range(-3, 4):
+		for x in range(-3, 9):
+			GameState.nodes.nodes.erase(o + Vector2i(x, y))
+	m.world.sync_props(GameState.nodes)
+	GameState.bag.add("wood", 40)
+	m.player.position = Vector2(o) * 32.0 + Vector2(16, 16)
+	view.active = false
+	await _tap(KEY_B)
+	await _tap(KEY_Q)
+	await _click(BuildPalette.cell_rect(BuildPalette.index_of("floor", false)).get_center())
+	await _tap(KEY_Q)
+	await _click(BuildPalette.cell_rect(BuildPalette.index_of("fence", false)).get_center())
+	await _tap(KEY_Q)
+	await _tap(KEY_2)
+	_expect(view.piece() == "floor" and not view.palette.visible, "recent: key 2 takes the pick before last")
+	await _tap(KEY_Q)
+	await _tap(KEY_1)
+	m.player.facing = PlayerMath.Facing.DOWN
+	var before := bm.placed.size()
+	_key(KEY_F, true)
+	await _frames(2)
+	_key(KEY_D, true)
+	await _frames(12)
+	var held: bool = view.dragging and m.player.facing == PlayerMath.Facing.DOWN
+	_key(KEY_D, false)
+	await _frames(2)
+	_key(KEY_F, false)
+	await _frames(2)
+	_expect(held and bm.placed.size() >= before + 3, "drag: holding F and walking lays a line and keeps you facing it (%d laid)" % (bm.placed.size() - before))
+	_expect(not view.dragging and m.player.face_lock == -1, "drag: letting go ends it")
+	for c in bm.placed.keys():
+		if (c as Vector2i).y == o.y + 1 and (c as Vector2i).x >= o.x and (c as Vector2i).x < o.x + 12:
+			bm.placed.erase(c)
+			view._unspawn(c)
+	view.active = false
+	view.idx = idx
+	view.blueprint_in_hand = false
+	m.mouse_aim = mouse
 	m.player.position = back
 	await _frames(4)
 

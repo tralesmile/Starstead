@@ -83,3 +83,4 @@
 - Run 86: demo setups mark every story step done, so a new quest's banner never shows unless the demo erases that quest's steps first. And "show it as a banner" plus "show it as a toast" doubles the text: one message, one place.
 - Run 89: a new window with letter keys must be routed at the TOP of Main._unhandled_input (C opened crafting under the freight ledger); give each window key a real-input step. Demo helpers in demo_flags mark every story step done first: erase the new quest's steps or the screen silently shows the wrong thing.
 - Run 91: tools/check.sh loads scripts from the working tree, so edit only docs while it runs. 'var x := m.something - y' fails to parse because Main is untyped in views: write the type (var x: Vector2).
+- Run 92: before joining an existing node group (building_shadows) grep who iterates it: World cast every member to one class and the new member came out Nil. Unit tests missed it; the first screenshot caught it.
