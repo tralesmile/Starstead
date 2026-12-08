@@ -260,6 +260,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 90 queue (PLAYTEST run)
+- [ ] Run 90 playtest fix: the story banner covers the HUD and energy bar (CLAIMED 2026-12-08)
+- [ ] Run 90 Phase 3 slice (building system): player-built sports venues (court, pitch, ring, bleachers, weekly match day) (CLAIMED 2026-12-08)
+- [ ] Run 90 graphics + physics: venue art and crowd; kickable loose balls on your court and pitch (CLAIMED 2026-12-08)
+
 ## Run 89 queue
 - [x] Run 89 Act 5 second slice: Starstead Freight (data/freight.json, FreightModel, FreightView): an outpost on each of the six worlds (built from your house module there), standing orders that ship a crate or the home chest to any board overnight, a freight account; quest "Act 5: Starstead Freight"
 - [x] Run 89 story ending: "Act 5: Starstead", light the lantern (EndingView: painted homestead, four pages that follow your honest/street road; the world stays open)
