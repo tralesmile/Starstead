@@ -11,8 +11,10 @@ const DEFAULT_INTERVAL := 0.05
 const MIN_INTERVAL := {
 	"step_grass": 0.16, "step_path": 0.16, "step_wood": 0.16, "step_snow": 0.16, "step_wet": 0.16,
 	"chop": 0.1, "mine": 0.1, "tree_fall": 0.5, "water_pour": 0.4, "splash": 0.15, "plop": 0.08, "pickup": 0.06, "coin": 0.08,
-	"bow_draw": 0.3, "error": 0.25, "ship_horn": 2.0}
-const NO_JITTER: Array[String] = ["coin", "bow_perfect", "ui_open", "ui_close", "error", "ship_horn"]
+	"bow_draw": 0.3, "error": 0.25, "ship_horn": 2.0,
+	"dog_bark": 2.5, "build_thud": 0.07, "thief_sting": 3.0, "freight_spool": 1.5, "freight_liftoff": 2.0,
+	"stalker_growl": 0.8, "stalker_thump": 0.4, "gust_warn": 2.0, "gust_blow": 2.0}
+const NO_JITTER: Array[String] = ["coin", "bow_perfect", "ui_open", "ui_close", "error", "ship_horn", "thief_sting"]
 
 var muted := false
 static var all_muted := false        # mirrors `muted` for players outside this node (car engine, tyre squeal)

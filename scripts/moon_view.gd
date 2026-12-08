@@ -362,6 +362,7 @@ func raise_depot() -> void:
 func launch_freighter() -> void:
 	if _freighter != null and _lift_t < 0.0:
 		_lift_t = 0.0
+		sound.emit("freight_spool", 0.7, 1.0)
 
 func _fly_freighter(delta: float) -> void:
 	if _freighter == null or _lift_t < 0.0:
@@ -371,6 +372,8 @@ func _fly_freighter(delta: float) -> void:
 	var before := _lift_t
 	_lift_t += delta
 	var h := FreightModel.lift_height(_lift_t)
+	if before < FreightModel.SPOOL and _lift_t >= FreightModel.SPOOL:
+		sound.emit("freight_liftoff", 0.8, 1.0)
 	_freighter.region_rect.position.x = 64.0 if _lift_t < FreightModel.SPOOL else 128.0
 	_freighter.position.x = pad.x + FreightModel.spool_shake(_lift_t)
 	_freighter.offset.y = -32.0 - roundf(h)

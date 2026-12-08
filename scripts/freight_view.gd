@@ -17,6 +17,7 @@ var here := ""        # the site you are standing on ("" = at home on Earth)
 var cursor := 0
 var msg := ""
 var canvas: Control
+var board := FreightContractsView.new()   # post-game contracts, a page over the ledger
 
 func _init() -> void:
 	layer = 9
@@ -25,19 +26,37 @@ func _init() -> void:
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.draw.connect(_draw_all)
 	add_child(canvas)
+	board.sound.connect(func(n: String, g: float, p: float): sound.emit(n, g, p))
+	add_child(board)
 	visible = false
 
 func open(site: String) -> void:
 	here = site
 	cursor = maxi(0, FreightModel.source_ids().find(site))
 	msg = ""
+	board.visible = false
 	visible = true
 	sync_stats()
 	canvas.queue_redraw()
 
 func close() -> void:
+	board.visible = false
 	visible = false
 	closed.emit()
+
+static func contracts_rect() -> Rect2:
+	return Rect2(PANEL.position + Vector2(PANEL.size.x - 122, 2), Vector2(116, 16))
+
+## Contracts are post-game work: they open once the lantern has been lit for everyone.
+func contracts_open() -> bool:
+	return GameState.story.done.has("starstead_end")
+
+func open_contracts() -> void:
+	if not contracts_open():
+		_no("Clients sign up once the lantern is lit for everyone")
+		return
+	msg = ""
+	board.open()
 
 ## The story polls these counters.
 func sync_stats() -> void:
@@ -124,6 +143,9 @@ static func board_name(market_id: String) -> String:
 func handle(e: InputEvent) -> bool:
 	if not visible:
 		return false
+	if board.visible:
+		board.handle(e)
+		return true
 	var n := FreightModel.source_ids().size()
 	if e.is_action_pressed("pause") or e.is_action_pressed("inventory") or e.is_action_pressed("interact"):
 		close()
@@ -144,10 +166,15 @@ func handle(e: InputEvent) -> bool:
 			reroute(cursor)
 		elif e.keycode == KEY_C:
 			collect()
+		elif e.keycode == KEY_T:
+			open_contracts()
 	canvas.queue_redraw()
 	return true
 
 func click(p: Vector2) -> void:
+	if contracts_rect().has_point(p):
+		open_contracts()
+		return
 	if collect_rect().has_point(p):
 		collect()
 		return
@@ -194,6 +221,9 @@ func _draw_all() -> void:
 	var f: FreightModel = GameState.freight
 	WoodUI.text(canvas, PANEL.position + Vector2(18, 39), "Source", 9, WoodUI.INK_SOFT, 100)
 	WoodUI.text(canvas, PANEL.position + Vector2(422, 39), "Standing order", 9, WoodUI.INK_SOFT, 110)
+	var t := contracts_rect()
+	WoodUI.row(canvas, t, t.has_point(mouse), contracts_open())
+	WoodUI.text(canvas, t.position + Vector2(0, 12), "T Contracts" if contracts_open() else "Contracts (later)", 9, WoodUI.INK if contracts_open() else WoodUI.INK_SOFT, t.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var ids := FreightModel.source_ids()
 	for i in ids.size():
 		var source: String = ids[i]
@@ -223,5 +253,5 @@ func _draw_all() -> void:
 	var c := collect_rect()
 	WoodUI.row(canvas, c, c.has_point(mouse), f.account > 0)
 	WoodUI.text(canvas, c.position + Vector2(0, 15), "C Collect", 11, WoodUI.INK if f.account > 0 else WoodUI.INK_SOFT, c.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	var hint := msg if msg != "" else KeyBinds.fill("1-7 row   B build/load   R next board   C collect   {interact}/Esc back")
+	var hint := msg if msg != "" else KeyBinds.fill("1-7 row   B build/load   R next board   C collect   T contracts   {interact}/Esc back")
 	WoodUI.text(canvas, Vector2(PANEL.position.x, PANEL.position.y + PANEL.size.y - 10), hint, 9, WoodUI.INK if msg != "" else WoodUI.INK_SOFT, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)

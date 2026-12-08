@@ -28,6 +28,7 @@ var dragging := false      # holding {use_tool}: walking lays a line, facing hel
 var _drag_last := Vector2i.ZERO
 var _drag_piece := ""
 signal landed(at: Vector2)
+signal thud(pitch: float)
 var visitors: Array = []   # positions of others who open doors (shoppers)
 signal door_moved(opening: bool)
 signal message(text: String)
@@ -224,8 +225,11 @@ func stamp_blueprint(name: String) -> void:
 
 func _drop_in(cell: Vector2i, delay := 0.0) -> void:
 	if _sprites.has(cell) and not GameState.build.is_flat(String(GameState.build.placed.get(cell, ""))):
-		_landing.append({"body": _sprites[cell], "t": -delay, "dust": true})
+		_landing.append({"body": _sprites[cell], "t": -delay, "dust": true, "pitch": _thud_pitch(String(GameState.build.placed[cell]))})
 		_pose(_sprites[cell], BuildFeel.drop(0.0))
+
+func _thud_pitch(pid: String) -> float:
+	return BuildFeel.thud_pitch(GameState.build.defs.get(pid, {}).get("cost", {}))
 
 func _pose(body: Node2D, pose: Dictionary) -> void:
 	var s := body.get_child(0) as Sprite2D
@@ -243,6 +247,7 @@ func _step_landing(d: float) -> void:
 		if l.dust and l.t >= BuildFeel.FALL:
 			l.dust = false
 			landed.emit((l.body as Node2D).position)
+			thud.emit(l.pitch)
 		if pose["done"]:
 			_landing.erase(l)
 
@@ -255,6 +260,7 @@ func _lay(c: Vector2i, pid: String) -> String:
 		_drop_in(c)
 		if GameState.build.is_flat(shown):
 			landed.emit(Vector2(c) * 32.0 + Vector2(16, 24))
+			thud.emit(_thud_pitch(shown))
 	return why
 
 func stop_drag() -> void:

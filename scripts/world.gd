@@ -560,33 +560,24 @@ func set_lamps(k: float) -> void:
 		l.strength = k
 
 # --- water reflections + dock foam (graphics pass) ---
-var reflections: Array = []  # {sprite, base_x, phase}
+var reflections: Array = []  # ShoreReflection nodes of the homestead
 var foam: Node2D
 
 func _build_reflections() -> void:
-	## Mirrored, tinted, wobbling copies of trees/rocks/bushes that stand on a bank with water to the south.
+	## Wavering mirror images of trees, rocks and bushes that stand within two cells of water to the south.
 	var all := {}
-	for p in gen.trees:
-		all[p] = true
-	for p in gen.rocks:
-		all[p] = true
-	for p in gen.bushes:
-		all[p] = true
+	for list in [gen.trees, gen.rocks, gen.bushes]:
+		for p in list:
+			all[p] = true
 	for p in all:
-		if not props.has(p):
+		if not props.has(p) or ShoreReflection.water_row(gen, p) == 0:
 			continue
 		var src: Sprite2D = prop_sprite(p)
-		if src == null or not (gen.sdf_at(p.x, p.y + 1) < -0.2):
+		if src == null:
 			continue
-		var r := Sprite2D.new()
-		r.texture = src.texture
-		r.flip_v = true
-		r.offset = Vector2(src.offset.x, -src.offset.y - 2.0)
-		r.position = (props[p] as Node2D).position
-		r.modulate = Color(0.45, 0.68, 0.74, 0.34)
-		r.z_index = -6
-		add_child(r)
-		reflections.append({"s": r, "src": props[p], "x": r.position.x, "phase": float(p.x) * 1.7 + float(p.y)})
+		var r := ShoreReflection.make(props[p], src, ground_mat, float(p.x) * 1.7 + float(p.y))
+		(props[p] as Node).add_child(r)
+		reflections.append(r)
 	if gen.dock.size() > 0:
 		foam = DockFoam.new()
 		var a: Vector2i = gen.dock[0]
@@ -596,12 +587,6 @@ func _build_reflections() -> void:
 		foam.position = Vector2(left * 32 + into_land, a.y * 32 - 24)
 		foam.z_index = -3
 		add_child(foam)
-
-func _process(_delta: float) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	for r in reflections:
-		(r["s"] as Sprite2D).position.x = float(r["x"]) + roundf(sin(t * 1.6 + float(r["phase"])) * 1.4)
-		(r["s"] as Sprite2D).visible = (r["src"] as Node2D).visible
 
 func _build_flowers() -> void:
 	## Clustered meadow flowers: low-frequency noise picks patches, each patch leans to one or two colours.

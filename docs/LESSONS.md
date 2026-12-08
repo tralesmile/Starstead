@@ -84,3 +84,4 @@
 - Run 89: a new window with letter keys must be routed at the TOP of Main._unhandled_input (C opened crafting under the freight ledger); give each window key a real-input step. Demo helpers in demo_flags mark every story step done first: erase the new quest's steps or the screen silently shows the wrong thing.
 - Run 91: tools/check.sh loads scripts from the working tree, so edit only docs while it runs. 'var x := m.something - y' fails to parse because Main is untyped in views: write the type (var x: Vector2).
 - Run 92: before joining an existing node group (building_shadows) grep who iterates it: World cast every member to one class and the new member came out Nil. Unit tests missed it; the first screenshot caught it.
+- Run 93: extra Sprite2D nodes in ChunkView.nodes read as stumps to test_chunk_slices: make decorations that belong to a prop children of the prop body (they hide and free with it).

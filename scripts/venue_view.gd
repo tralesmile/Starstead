@@ -4,10 +4,15 @@ extends Node2D
 ## (the village buys seats on your bleachers and cheers), and a loose ball lies on every finished court and pitch.
 ## Rules are in VenueModel, ball physics in KickBall; the games themselves are SportsView.
 
+const TROPHY: Texture2D = preload("res://assets/sprites/venue_trophy.png")
 const CROWD: Texture2D = preload("res://assets/sprites/venue_crowd.png")
 const BALLS: Texture2D = preload("res://assets/sprites/venue_balls.png")
 
 var m   # the Main node
+var card := VenueLeagueView.new()   # league results after a match day
+var _result := {}          # waits for the game screen to close
+var _trophies: Array = []
+var _trophy_key := ""
 var _hash := 0
 var _balls: Array = []   # {"b": KickBall, "home": Vector2, "node": Node2D, "ball": Sprite2D, "venue": Dictionary}
 var _crowd: Array = []   # {"s": Sprite2D, "col": int, "phase": float}
@@ -32,12 +37,17 @@ const RIM_Z := 38.0
 func setup(main: Node) -> void:
 	m = main
 	m.sports.played.connect(_on_played)
+	add_child(card)
+	card.closed.connect(func(): m.player.set_physics_process(true))
 	m.sports.closed.connect(func():
+		if m.sports.practice and _match != "":
+			_fixture(0.0)   # walked off: the fixture is forfeited
 		m.sports.practice = false
 		_match = ""
 		if _hosted != "":
 			go_home(_hosted)
-			_hosted = "")
+			_hosted = ""
+		_show_card())
 	_meter = Node2D.new()
 	_meter.z_index = 60
 	_meter.visible = false
@@ -80,7 +90,7 @@ func prompt_or(current: String, target: Vector2i) -> String:
 	var def: Dictionary = VenueModel.data()["types"][v["type"]]
 	if not v["valid"]:
 		return KeyBinds.fill("{interact}: Unfinished %s (what is missing?)" % def["name"])
-	return KeyBinds.fill("{interact}: %s    Shift+{interact}: Match day" % def["practise"])
+	return KeyBinds.fill("{interact}: %s    Shift+{interact}: Match day vs %s" % [def["practise"], GameState.venue_league.next_opponent(v["type"])])
 
 func interact(target: Vector2i, host: bool) -> bool:
 	var c := station_near(target)
@@ -321,11 +331,44 @@ func _on_played(score: float) -> void:
 		return
 	var bonus := VenueModel.takings(_match, _match_stands, score) - VenueModel.takings(_match, _match_stands, 0.0)
 	GameState.money += bonus
-	_match = ""
+	_fixture(score)
 	_cheer = 4.0 + 4.0 * score
 	if score > 0.0:
 		m.rooms.show_banner("The crowd pays a bonus: +$%d" % bonus, "Your venue is the talk of the village.", true, 5.0)
 		m.sfx_director.play("crowd_cheer", 0.4 + 0.5 * score)
+
+# --- The neighbour league ------------------------------------------------
+
+func _fixture(score: float) -> void:
+	_result = GameState.venue_league.play(_match, score)
+	_match = ""
+	if int(_result["prize"]) > 0:
+		GameState.money += int(_result["prize"])
+		GameState.bump("venue_titles")
+
+func _show_card() -> void:
+	if _result.is_empty():
+		return
+	card.open(_result)
+	_result = {}
+	m.player.velocity = Vector2.ZERO
+	m.player.move_v = Vector2.ZERO
+	m.player.set_physics_process.call_deferred(false)   # after Main hands control back from the game screen
+
+## A cup on a plinth beside the station of every venue type whose league you have won.
+func _refresh_trophies() -> void:
+	for n in _trophies:
+		n.queue_free()
+	_trophies.clear()
+	for v in VenueModel.find_venues(GameState.build.placed, GameState.build.under):
+		if not v["valid"] or GameState.venue_league.titles(v["type"]) <= 0:
+			continue
+		var s := Sprite2D.new()
+		s.texture = TROPHY
+		s.offset = Vector2(0, -TROPHY.get_height() / 2.0)
+		s.position = Vector2(v["station"]) * 32.0 + Vector2(40, 33)
+		m.world.add_child(s)
+		_trophies.append(s)
 
 func _process(delta: float) -> void:
 	if m == null:
@@ -345,6 +388,11 @@ func _process(delta: float) -> void:
 		_refresh_balls()
 		_refresh_crowd()
 		_refresh_lines()
+		_trophy_key = ""
+	var key := "%d,%d,%d" % [GameState.venue_league.titles("court"), GameState.venue_league.titles("pitch"), GameState.venue_league.titles("ring")]
+	if key != _trophy_key:
+		_trophy_key = key
+		_refresh_trophies()
 	if _shown_day != GameState.clock.day:
 		_shown_day = GameState.clock.day
 		_refresh_crowd()

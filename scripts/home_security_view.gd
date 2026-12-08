@@ -6,6 +6,8 @@ extends Node2D
 const DOG: Texture2D = preload("res://assets/sprites/farm_dog.png")   # sit, run, run, asleep
 const GREET := 130.0   # px: the dog bounds over when you come this close
 const PRINT_HOURS := 6.0
+const BARK_NEAR := 60.0   # px: full volume this close
+const BARK_FAR := 360.0
 
 var m   # the Main node
 var _dogs: Dictionary = {}   # kennel cell -> {"node", "sprite", "chain", "pos", "vel", "t"}
@@ -75,6 +77,11 @@ func _step_dog(c: Vector2i, d: Dictionary, delta: float) -> void:
 	var goal := rest
 	var who: Vector2 = m.player.position
 	var greet: bool = not _night() and not m._indoors() and not m.car.driving and who.distance_to(anchor) < GREET
+	if greet and not d.get("greeted", false):
+		d.greeted = true
+		m.sfx_director.play("dog_bark", SfxSynth.distance_gain(who.distance_to(d.pos), BARK_NEAR, BARK_FAR))
+	elif who.distance_to(anchor) > GREET * 1.4:   # walk well away before it greets you again
+		d.greeted = false
 	if greet:
 		var away: Vector2 = (d.pos - who).normalized()
 		goal = who + away * 20.0
@@ -121,6 +128,9 @@ func night(day: int, rng: RandomNumberGenerator = null, forced := false) -> Dict
 			GameState.farm_shop.stock.erase(id)
 	var text := HomeSecurity.report(v, census, item_name)
 	m.rooms.show_banner(text[0], text[1], text[2], 8.0)
+	if String(v["by"]) == "dog":
+		m.sfx_director.play("dog_bark", 1.0, 0.85)   # deeper: the guard bark
+	m.sfx_director.play("thief_sting", 0.8, 1.25 if text[2] else 1.0)   # brighter when they left empty-handed
 	_leave_prints(day, rng)
 	return v
 

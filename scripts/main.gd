@@ -715,6 +715,7 @@ func _ready() -> void:
 	sfx_director = SfxDirector.new()
 	sfx_director.setup(self)
 	build_view.door_moved.connect(func(opening: bool): sfx_director.play("door_open" if opening else "door_close"))
+	build_view.thud.connect(func(pitch: float): sfx_director.play("build_thud", 0.8, pitch))
 	add_child(sfx_director)
 	add_child(drops_view)
 	cursor = CursorView.new()
@@ -1047,6 +1048,9 @@ func _process(delta: float) -> void:
 		if Household.is_weekend(Household.today):
 			_say("%s: Port Halden has the day off." % ("Saturday" if Household.day_name(Household.today) == "Sat" else "Sunday"))
 	swing_hit.tick(delta)
+	FishShadow.walker = Vector2(-99999, -99999) if player.indoors else player.position
+	FishShadow.walker_speed = player.velocity.length()
+	FishShadow.walker_sneaking = player.sneaking
 	car_theft.refresh(GameState.clock.day)
 	if rod_charging:
 		rod_charge_t += delta
@@ -1232,6 +1236,10 @@ func _hoof_dust(delta: float) -> void:
 		ambient.puff(player.position + back + Vector2(0, 4), 4, 70.0, AmbientMath.step_dust_color(tile, GameState.clock.season()))
 
 func _unhandled_input(e: InputEvent) -> void:
+	if venues.card.visible:   # league results: nothing else listens until it is closed
+		venues.card.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F1:
 		hud.fold.toggle()
 	if e.is_action_released("use_tool") or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
@@ -1917,7 +1925,7 @@ func _fish_ctx() -> Dictionary:
 	var sighted := ""
 	if event_fish != "" and cc.x >= 0 and FishEvents.hits(fish_events, fish_table[event_fish], cc, fish_event_view.spot, hour):
 		sighted = event_fish
-	return {"event_fish": sighted, "event_boost": float(fish_events.get("boost", 0.4)), "rain": rain_today, "hour": fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0), "caught": caught, "caught_count": GameState.journal.total_caught(), "sea": cc.x >= 0 and HarbourModel.in_sea_area(cc), "hot": cc.x >= 0 and FishSpots.is_hot(cc, GameState.clock.day), "perk_bar": PerkModel.value(GameState.perks, "reel_bar_bonus")}
+	return {"event_fish": sighted, "event_boost": float(fish_events.get("boost", 0.4)), "rain": rain_today, "hour": fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0), "caught": caught, "caught_count": GameState.journal.total_caught(), "sea": cc.x >= 0 and HarbourModel.in_sea_area(cc), "hot": cc.x >= 0 and FishSpots.is_hot(cc, GameState.clock.day), "perk_bar": PerkModel.value(GameState.perks, "reel_bar_bonus"), "spooked": cc.x >= 0 and FishStartle.nervous(TargetMath.center_of(cc), FishStartle.now())}
 
 func _rod_pressed() -> void:
 	if fishing.state == Fishing.State.IDLE:
@@ -1950,6 +1958,8 @@ func _rod_released() -> void:
 				_say("Used " + bait_id.replace("_", " "))
 			GameState.energy.spend("rod")
 			fish_fx.start_cast(TargetMath.center_of(c))
+			if FishStartle.nervous(TargetMath.center_of(c), FishStartle.now()):
+				_say("The fish are skittish here...")
 			sfx_director.play("swing")
 			player.held_tool = "rod"
 			player.swing()
@@ -2440,6 +2450,9 @@ func _end_day() -> void:
 	if freight_add > 0:
 		GameState.stats["freight"] = GameState.freight.earned
 		_say("Your freighters earned $%d overnight" % freight_add)
+	var late := GameState.contracts.night(GameState.clock.day, GameState.freight)
+	if late != "":
+		_say(late)
 	animals.day_tick()
 	security.night(GameState.clock.day)
 	GameState.ranger.new_day()

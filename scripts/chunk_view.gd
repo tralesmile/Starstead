@@ -71,6 +71,14 @@ func _extras(world: World) -> void:
 	_vance_yard(world)
 	_fish(world)
 
+var _water_mat: ShaderMaterial   # this chunk's ground, whose water map the reflections read
+
+## A mirror image in the water for a prop standing on this chunk's bank (ShoreReflection).
+func _mirror(world: World, p: Vector2i, body: Node2D) -> void:
+	if _water_mat == null or ShoreReflection.water_row(gen, p) == 0:
+		return
+	body.add_child(ShoreReflection.make(body, body.get_child(0), _water_mat, (origin.x + p.x) * 1.7 + origin.y + p.y))
+
 func _add(world: World, n: Node) -> void:
 	world.add_child(n)
 	nodes.append(n)
@@ -92,6 +100,7 @@ func _ground(world: World) -> void:
 	m.set_shader_parameter("origin_tiles", Vector2(origin))
 	m.set_shader_parameter("wet", world.wet)
 	rect.material = m
+	_water_mat = m
 	world.chunk_mats.append(m)
 	_add(world, rect)
 
@@ -138,6 +147,7 @@ func _tree(world: World, p: Vector2i) -> void:
 	nodes.append(b)
 	cells.append(wc)
 	Outline.set_sway(b.get_child(0), 2.0 if gen.tree_kinds[p] == "oak" else 1.4, wc.x * 0.7 + wc.y * 0.3)
+	_mirror(world, p, b)
 	if world.nodes_ref != null:
 		world.nodes_ref.add_once("tree", wc)
 
@@ -147,6 +157,7 @@ func _rock(world: World, p: Vector2i) -> void:
 	world.register_prop(wc, b, false)
 	nodes.append(b)
 	cells.append(wc)
+	_mirror(world, p, b)
 	if world.nodes_ref != null:
 		world.nodes_ref.add_once("rock", wc)
 
@@ -155,6 +166,7 @@ func _bush(world: World, p: Vector2i) -> void:
 	var b := world.make_prop(World.PROP_TEX.bush, wc, Vector2(20, 8), Vector2(0, -12))
 	nodes.append(b)
 	Outline.set_sway(b.get_child(0), 1.0, wc.x + wc.y)
+	_mirror(world, p, b)
 
 func _decor(world: World) -> void:
 	var r := RandomNumberGenerator.new()

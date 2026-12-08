@@ -9,6 +9,14 @@ const FALL := 0.12        # s to hit the ground
 const SETTLE := 0.16      # s of squash after landing
 const SQUASH := 0.14
 
+## Pitch of the landing thud for a piece that costs `cost`: stone and metal ring lower than timber.
+const THUD_WOOD := 1.05
+const THUD_STONE := 0.72
+
+static func thud_pitch(cost: Dictionary) -> float:
+	var hard := int(cost.get("stone", 0)) + 3 * (int(cost.get("iron_bar", 0)) + int(cost.get("copper_bar", 0)))
+	return THUD_STONE if hard > 0 and hard >= int(cost.get("wood", 0)) else THUD_WOOD
+
 ## The cells from just after `from` up to `to`, stepping one side at a time so walls and fences stay joined.
 static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []

@@ -1,0 +1,20 @@
+{
+ "offers": 3,
+ "max_active": 2,
+ "salvage_pct": 70,
+ "fail_points": 1,
+ "max_units": 60,
+ "max_days": 14,
+ "tiers": [
+  {"name": "New hauler", "points": 0, "premium": 30, "target": 400, "days": 4},
+  {"name": "Known hauler", "points": 3, "premium": 45, "target": 900, "days": 5},
+  {"name": "Trusted hauler", "points": 8, "premium": 60, "target": 1800, "days": 6}
+ ],
+ "clients": [
+  {"id": "halden", "name": "Halden Shipping Co", "world": "Earth", "market": "halden", "site": ""},
+  {"id": "marius", "name": "Marius Station", "world": "the Moon", "market": "crater_marius", "site": "marius"},
+  {"id": "kryos", "name": "Kryos Wardens", "world": "Kryos", "market": "kryos_flats", "site": "kryos"},
+  {"id": "verdance", "name": "Verdance Lodge", "world": "Verdance", "market": "verdance_basin", "site": "verdance"},
+  {"id": "sirocco", "name": "Sirocco Caravan", "world": "Sirocco", "market": "sirocco_reach", "site": "sirocco"}
+ ]
+}

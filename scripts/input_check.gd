@@ -503,6 +503,7 @@ func _venue_steps() -> void:
 	GameState.clock.minutes = 6.0 * 60.0
 	GameState.energy.value = 100.0
 	GameState.venue_days = {}
+	GameState.venue_league = VenueLeague.new()
 	m.mouse_aim = false
 	m.player.position = Vector2(at + Vector2i(2, 1)) * 32.0 + Vector2(16, 20)
 	m.player.facing = PlayerMath.Facing.UP
@@ -525,6 +526,13 @@ func _venue_steps() -> void:
 	await _tap(KEY_E)
 	_expect(m.sports.visible and not m.venues.waiting() and not m.craft_view.visible, "E seats everyone and starts the match; other keys wait")
 	await _tap(KEY_ESCAPE)
+	await _frames(2)
+	_expect(m.venues.card.visible and m.venues.card.card["result"] == "loss" and not m.player.is_physics_processing(), "walking off a match day forfeits it: the league card opens")
+	await _tap(KEY_C)
+	await _tap(KEY_TAB)
+	_expect(m.venues.card.visible and not m.craft_view.visible, "the league card keeps other keys to itself")
+	await _tap(KEY_E)
+	_expect(not m.venues.card.visible and not m.sports.visible and m.player.is_physics_processing() and GameState.venue_league.next_opponent("court") == "Dev Rao", "E closes the card; Dev Rao is next")
 	var ball: KickBall = null
 	for e in m.venues._balls:
 		ball = e.b
@@ -550,6 +558,7 @@ func _venue_steps() -> void:
 		bm.remove_piece(c, GameState.bag)
 		m.build_view._unspawn(c)
 	GameState.venue_days = {}
+	GameState.venue_league = VenueLeague.new()
 	GameState.money = money
 	GameState.clock.minutes = minutes
 	GameState.energy.value = energy
@@ -836,6 +845,20 @@ func _moon_steps() -> void:
 	var cash: int = GameState.money
 	await _tap(KEY_C)
 	_expect(paid > 0 and GameState.money == cash + paid, "C collects what the freighters earned")
+	await _tap(KEY_T)
+	_expect(m.freight_view.board.visible, "T in the ledger opens the contract board")
+	await _tap(KEY_B)
+	_expect(GameState.contracts.active.size() == 1, "B signs the chosen contract")
+	if GameState.contracts.active.size() == 1:
+		var job: Dictionary = GameState.contracts.active[0]
+		var held: int = GameState.bag.count(job["good"])
+		GameState.bag.add(job["good"], 1)
+		await _click(FreightContracts.button_rect(FreightContracts.active_rect(0)).get_center())
+		_expect(GameState.contracts.completed == 1 or int(GameState.contracts.active[0]["done"]) > 0, "a click on Deliver sends goods")
+		GameState.bag.remove(job["good"], maxi(0, GameState.bag.count(job["good"]) - held))
+	await _tap(KEY_ESCAPE)
+	_expect(not m.freight_view.board.visible and m.freight_view.visible, "Esc goes back to the ledger")
+	GameState.contracts.from_dict({})
 	await _tap(KEY_ESCAPE)
 	GameState.freight.from_dict({})
 	for k in ["outposts", "routes", "freight"]:

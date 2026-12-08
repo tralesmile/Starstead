@@ -118,3 +118,5 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Try: B, Q, pick Fence, hold F and walk sideways; Q then 1-3 repeats a pick.
 - Try: Door Bolt on your own door (needs an iron bar), a Dog Kennel (wood + raw meat), a Strongbox; walk past the kennel.
 - To judge by hand: thief frequency and loss, whether the dog is in the way by a doorway, drag speed at a sprint.
+
+2026-12-08 | Run 93 screenshots + real-input check: contract board, league table, trophy, shore reflections, startled fish | Playable. Needs hands-on: contract pay and deadlines, rival skill per venue, new sound volumes, whether skittish fish feel fair when you walk straight up to cast (wait a few seconds or creep with Ctrl). Next run 95 is a PLAYTEST run.

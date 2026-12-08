@@ -1,0 +1,8 @@
+{
+ "rounds": 3, "margin": 0.1, "win_points": 3, "draw_points": 1, "noise": 0.12, "sharpen": 0.07, "max_skill": 0.85,
+ "types": {
+  "court": {"prize": 300, "rivals": [{"name": "Ife Okafor", "skill": 0.35}, {"name": "Dev Rao", "skill": 0.5}, {"name": "Tamsin Rao", "skill": 0.65}]},
+  "pitch": {"prize": 360, "rivals": [{"name": "Mr. Okafor", "skill": 0.35}, {"name": "Ivo", "skill": 0.5}, {"name": "Odalys", "skill": 0.65}]},
+  "ring": {"prize": 300, "rivals": [{"name": "Tessaly", "skill": 0.45}, {"name": "Margaux Delacroix", "skill": 0.55}, {"name": "Brannoch", "skill": 0.65}]}
+ }
+}

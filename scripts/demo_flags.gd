@@ -23,6 +23,8 @@ func on_ready() -> void:
 			_landing_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "earth")
 		if a.begins_with("--moon-demo"):
 			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
+		if a.begins_with("--contracts-demo"):
+			_contracts_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "board")
 		if a.begins_with("--security-demo"):
 			_security_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "home")
 		if a.begins_with("--venue-demo"):
@@ -220,7 +222,8 @@ func _security_demo(mode: String) -> void:
 
 ## --venue-demo[=court|pitch|ring|ropes|match|goal|kick|game]: your own court, pitch and ring built through the real placement
 ## rules. =match holds a match day (crowd in the seats), =goal rolls the ball into your goal, =kick runs into it,
-## =ropes leans on the east ring rope, =walkhome ends a match day so the benches empty.
+## =ropes leans on the east ring rope, =walkhome ends a match day so the benches empty, =league plays a fixture and
+## shows the results card, =trophy shows the cups of won leagues.
 func _venue_demo(mode: String) -> void:
 	var bm: BuildModel = GameState.build
 	var o := _dry_lot(_clear_patch(Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))))
@@ -257,6 +260,25 @@ func _venue_demo(mode: String) -> void:
 		m.player.position = Vector2(ropes.rect.end.x - 1.0, ropes.rect.position.y + 30.0)   # 10 px into the east rope
 		m.player.facing = PlayerMath.Facing.RIGHT
 		ropes.pose(RingRopes.EAST, m.player.position, 10.0)
+	elif mode == "league":
+		GameState.clock.minutes = 6.0 * 60.0
+		GameState.venue_league.play("court", 1.0)
+		m.player.position = Vector2(at["court"] + Vector2i(2, 1)) * 32.0 + Vector2(16, 20)
+		m.venues.interact(at["court"], true)
+		m.venues._seat_all()
+		m.sports.results = [true, true, true, true, false]
+		m.sports._finish()
+		m.sports.close()
+		if not m.venues.card.visible:
+			printerr("SCRIPT ERROR: venue demo: no league card")
+	elif mode == "trophy":
+		for name in at:
+			for i in 3:
+				GameState.venue_league.play(name, 1.0)
+		m.player.position = Vector2(at["pitch"] + Vector2i(3, 2)) * 32.0 + Vector2(16, 20)
+		await m.get_tree().create_timer(0.2).timeout
+		if m.venues._trophies.size() != 3:
+			printerr("SCRIPT ERROR: venue demo: %d trophies" % m.venues._trophies.size())
 	elif mode == "match" or mode == "game":
 		GameState.clock.minutes = 6.0 * 60.0
 		var used: bool = m.venues.interact(stand + Vector2i(0, -1), true)
@@ -266,7 +288,7 @@ func _venue_demo(mode: String) -> void:
 		if mode == "match":
 			m.venues._seat_all()
 			m.sports.close()
-			m.player.set_physics_process(true)
+			m.venues.card.close()
 			m.player.position = Vector2(at["pitch"] + Vector2i(3, 3)) * 32.0 + Vector2(16, 20)
 	elif mode == "goal":
 		for e in m.venues._balls:
@@ -280,7 +302,7 @@ func _venue_demo(mode: String) -> void:
 		m.venues.interact(at["court"], true)
 		m.venues._seat_all()
 		m.sports.close()
-		m.player.set_physics_process(true)
+		m.venues.card.close()
 		if m.venues._leavers.is_empty():
 			printerr("SCRIPT ERROR: venue demo: nobody set off home")
 	elif mode == "walkin":
@@ -773,6 +795,23 @@ var _herd_under: Dictionary = {}
 var _herd_off_land := 0
 var _herd_top: Dictionary = {}
 
+## Fish brought up by the bank, then somebody runs past: they dart off leaving rings.
+func _startle_demo(frame: int) -> void:
+	if frame < 3 or frame > 9:
+		return
+	var water: Vector2 = m.player.position + Vector2(10, 46)
+	var n := 0
+	for f in m.world.fish:
+		if n >= 4:
+			break
+		if frame < 6:
+			f.position = water + Vector2(n * 44 - 66, (n % 2) * 26)
+			f.target = f.position
+		elif frame == 6:
+			f.startle(m.player.position)
+			print("STARTLE fish ", n, " dart ", f.dart_v.round())
+		n += 1
+
 func _herd_demo(frame: int) -> void:
 	## Drive east through a mixed herd on open grass; print who scattered and whether anyone stayed under the car.
 	if frame == 3:
@@ -836,6 +875,8 @@ func _herd_demo(frame: int) -> void:
 func on_process() -> void:
 	if "--stream-bench" in OS.get_cmdline_user_args():
 		_stream_bench()
+	if "--startle-demo" in OS.get_cmdline_user_args():
+		_startle_demo(Engine.get_process_frames())
 	if "--herd-demo" in OS.get_cmdline_user_args():
 		_herd_demo(Engine.get_process_frames())
 	if "--requests-demo" in OS.get_cmdline_user_args():
@@ -984,6 +1025,9 @@ func on_process() -> void:
 		var spot: Vector2i = IsleModel.forage(GameState.clock.day, false)[0]["cell"]
 		var inland := Vector2(IsleModel.CENTER - Vector2(spot)).normalized() * 2.2
 		m.player.position = (Vector2(spot) + Vector2(0.5, 0.6) + inland) * 32.0
+	for a in OS.get_cmdline_user_args():   # QA: --sfx-log=N prints the sounds played by frame N, with no scripted input
+		if a.begins_with("--sfx-log=") and Engine.get_process_frames() == int(a.get_slice("=", 1)):
+			print("SFX ", m.sfx_director.sfx.play_counts)
 	if "--sfx-log" in OS.get_cmdline_user_args():   # QA: walk, shoot, spend money; print which sounds played and the ambience mix
 		var f := Engine.get_process_frames()
 		if f == 3:
@@ -2296,6 +2340,32 @@ func _act5_setup(mode: String) -> void:
 		st.list[1]["home"] = at + Vector2(-120, -50)
 		m.player.facing = PlayerMath.Facing.RIGHT
 	print("MOONDEMO ", mode, " site=", site, " module=", model.module_rect)
+
+## Contract board QA: --contracts-demo (three offers, one part-filled order)|ledger (the ledger with its T button).
+func _contracts_demo(mode: String) -> void:
+	for q in GameState.story.quests:   # post-game: every page turned
+		for st in q["steps"]:
+			GameState.story.done[str(st["id"])] = true
+	GameState.module.fitted = true
+	for s in ["marius", "kryos", "verdance"]:
+		GameState.freight.build(s, 99999)
+	GameState.freight.day_tick(GameState.chest)
+	GameState.chest.add("turnip", 12)
+	GameState.contracts.points = 3
+	m._open_freight()
+	if mode == "ledger":
+		return
+	m.freight_view.open_contracts()
+	var book: FreightContracts = GameState.contracts
+	var list: Array = m.freight_view.board.offers()
+	book.accept(list[0], GameState.clock.day)
+	GameState.bag.add(list[0]["good"], maxi(1, int(list[0]["n"]) / 2))
+	var stash := FreightContracts.stock(list[0]["good"], GameState.bag, GameState.chest, GameState.freight.crates)
+	if stash >= int(list[0]["n"]):   # keep it part-filled for the picture
+		book.active[0]["n"] = stash + 6
+	m.freight_view.board.act(list.size())
+	m.freight_view.board.cursor = 1
+	print("CONTRACTSDEMO offers=", list, " active=", book.active)
 
 ## Freight QA: --moon-demo=freightsite[-<world>] (your outpost on that world)|freightledger (the ledger there)|
 ## freightlaunch (the freighter lifting)|freighthome (the ledger at the lantern)|ending[=title] (the last pages).

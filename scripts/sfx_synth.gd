@@ -10,7 +10,9 @@ const NAMES: Array[String] = [
 	"step_grass", "step_path", "step_wood", "step_snow", "step_wet", "chop", "tree_fall", "mine", "hoe",
 	"water_pour", "splash", "pickup", "coin", "bow_draw", "bow_twang", "bow_perfect", "arrow_hit", "swing",
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
-	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack", "ice_skid"]
+	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack", "ice_skid",
+	"dog_bark", "build_thud", "thief_sting", "freight_spool", "freight_liftoff", "stalker_growl",
+	"stalker_thump", "gust_warn", "gust_blow"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -83,6 +85,15 @@ static func ambience_levels(rain: float, hour: float, season: int, indoors: bool
 
 	out["amb_waves"] = clampf(near_water, 0.0, 1.0) * (0.2 if indoors else 1.0)
 	return out
+
+static func distance_gain(dist: float, near: float, far: float) -> float:
+	## Loudness 0..1 of something `dist` px away: full within `near`, silent from `far`, falling fastest close by.
+	if dist <= near:
+		return 1.0
+	if far <= near or dist >= far:
+		return 0.0
+	var u := (far - dist) / (far - near)
+	return u * u
 
 static func volume_db(level: float) -> float:
 	if level <= 0.01:
@@ -379,6 +390,71 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 				var amp: float = 55.0 / f + 0.08
 				_tone(b, 0.0, 1.78, f, f * 0.995, amp, 0.15, 0.45)
 			peak = 0.7
+		"dog_bark":
+			b = _buf(0.42)
+			for i in 2:  # "woof-woof": a falling voiced yap with a breathy front
+				var t := 0.2 * i
+				var f := (1.0 + 0.08 * i) * k
+				_tone(b, t, 0.12, 430.0 * f, 230.0 * f, 0.8, 0.008, 1.6)
+				_tone(b, t, 0.1, 860.0 * f, 470.0 * f, 0.35, 0.008, 2.0)
+				_tone(b, t, 0.07, 1290.0 * f, 760.0 * f, 0.15, 0.008, 2.0)
+				_noise(b, rng, t, 0.07, 0.55, 0.3, 0.07, 0.004, 2.0)
+			peak = 0.45
+		"build_thud":
+			b = _buf(0.18)
+			_tone(b, 0.0, 0.16, 135.0 * k, 68.0 * k, 0.9, 0.002, 3.0)
+			_tone(b, 0.0, 0.06, 310.0 * k, 250.0 * k, 0.3, 0.001, 3.0)
+			_noise(b, rng, 0.0, 0.04, 0.55, 0.35 * k, 0.05, 0.001, 3.0)
+			_noise(b, rng, 0.03, 0.12, 0.18, 0.2, 0.04, 0.01, 2.0)   # settling dust
+			peak = 0.4
+		"thief_sting":
+			b = _buf(0.95)
+			var notes := [392.0, 466.2, 370.0]   # a questioning little minor figure
+			for i in notes.size():
+				var dur := 0.5 if i == 2 else 0.2
+				_tone(b, 0.18 * i, dur, notes[i], notes[i], 0.7, 0.012, 2.0)
+				_tone(b, 0.18 * i, dur, notes[i] * 2.0, notes[i] * 2.0, 0.15, 0.012, 2.5)
+			_tone(b, 0.36, 0.55, 185.0, 183.0, 0.4, 0.03, 2.0)
+			peak = 0.38
+		"freight_spool":
+			b = _buf(0.75)
+			_tone(b, 0.0, 0.74, 90.0, 520.0, 0.5, 0.45, 1.0)      # turbines winding up
+			_tone(b, 0.0, 0.74, 135.0, 780.0, 0.22, 0.5, 1.0)
+			_noise(b, rng, 0.0, 0.74, 0.5, 0.15, 0.02, 0.55, 0.8)
+			peak = 0.4
+		"freight_liftoff":
+			b = _buf(2.0)
+			_noise(b, rng, 0.0, 1.98, 1.0, 0.06, 0.004, 0.08, 1.6)   # deep roar, fading as it climbs
+			_noise(b, rng, 0.0, 1.4, 0.35, 0.3, 0.07, 0.05, 2.0)
+			_tone(b, 0.0, 1.8, 62.0, 38.0, 0.6, 0.05, 1.5)
+			_tone(b, 0.0, 1.5, 520.0, 900.0, 0.07, 0.1, 2.0)
+			peak = 0.6
+		"stalker_growl":
+			b = _buf(0.6)
+			_tone(b, 0.0, 0.58, 82.0 * k, 104.0 * k, 0.8, 0.12, 1.2)
+			_tone(b, 0.0, 0.58, 164.0 * k, 208.0 * k, 0.45, 0.12, 1.2)
+			_tone(b, 0.0, 0.58, 249.0 * k, 312.0 * k, 0.25, 0.14, 1.2)
+			_noise(b, rng, 0.0, 0.56, 0.4, 0.14, 0.03, 0.15, 1.2)
+			for i in b.size():  # the throat rattle
+				b[i] *= 0.55 + 0.45 * sin(TAU * 27.0 * float(i) / RATE)
+			peak = 0.5
+		"stalker_thump":
+			b = _buf(0.4)
+			_tone(b, 0.0, 0.26, 105.0 * k, 42.0, 0.9, 0.002, 2.5)
+			_noise(b, rng, 0.0, 0.09, 0.6, 0.18, 0.02, 0.002, 3.0)
+			_noise(b, rng, 0.04, 0.34, 0.3, 0.55, 0.2, 0.02, 2.0)   # fronds thrashing
+			peak = 0.6
+		"gust_warn":
+			b = _buf(0.9)
+			_noise(b, rng, 0.0, 0.88, 0.8, 0.09, 0.02, 0.65, 1.2)   # rising hush
+			_tone(b, 0.1, 0.75, 380.0 * k, 640.0 * k, 0.07, 0.5, 1.2)
+			peak = 0.3
+		"gust_blow":
+			b = _buf(1.5)
+			_noise(b, rng, 0.0, 1.48, 1.0, 0.18, 0.025, 0.22, 1.5)  # whoosh
+			_noise(b, rng, 0.05, 1.2, 0.35, 0.6, 0.25, 0.3, 1.8)    # sand hiss
+			_tone(b, 0.1, 1.1, 600.0 * k, 430.0 * k, 0.06, 0.3, 1.5)
+			peak = 0.5
 	return _finish(b, peak)
 
 # ---------------------------------------------------------------- loops

@@ -64,7 +64,7 @@ func process(delta: float) -> void:
 		var at: Vector2 = MoonView.ORIGIN + e["pos"]
 		match e["kind"]:
 			"coil":
-				view.sound.emit("reel_click", 0.8, 0.5)
+				view.sound.emit("stalker_growl", _gain(e["pos"]), 1.0)
 				if not _hint_shown:
 					_hint_shown = true
 					view.message.emit("A fern stalker! Step aside as it leaps, then strike while it is winded")
@@ -73,6 +73,7 @@ func process(delta: float) -> void:
 				view.sound.emit("tree_fall", 0.4, 1.9)
 			"land":
 				view.kick(at, 14, (e["dir"] as Vector2) * 90.0, 30.0)
+				view.sound.emit("stalker_thump", _gain(e["pos"]), 1.0)
 			"maul":
 				GameState.energy.value = maxf(0.0, GameState.energy.value - FernStalker.MAUL_ENERGY)
 				view.player.knock = (e["dir"] as Vector2) * FernStalker.MAUL_PUSH
@@ -84,6 +85,10 @@ func process(delta: float) -> void:
 	_sync()
 	_shadows.queue_redraw()
 	_marks.queue_redraw()
+
+## Loudness of a stalker at site-local `at`.
+func _gain(at: Vector2) -> float:
+	return SfxSynth.distance_gain(at.distance_to(view.local()), 90.0, 420.0)
 
 func strike(at: Vector2) -> bool:
 	if not model.strike_stalker(at):

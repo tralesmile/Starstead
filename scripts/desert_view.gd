@@ -17,6 +17,7 @@ var _wind: Node2D
 var _sprites: Array = []
 var _maw_tex: Texture2D
 var _warned := false
+var _blown_out := false   # this gust's whoosh has played
 var weeds: Array[Tumbleweed] = []
 var _weed_sprites: Array[Sprite2D] = []
 var _weed_shadows: Node2D
@@ -36,6 +37,7 @@ func build() -> void:
 	_weed_shadows = null
 	t = 0.0
 	_warned = false
+	_blown_out = false
 	if not active():
 		return
 	for wl in model.wells:
@@ -86,9 +88,13 @@ func process(delta: float) -> void:
 	p.drift = Vector2.ZERO if view.buggy.driving else DesertMath.push(g, lee, p.sneaking, view.walk.airborne)
 	if g["phase"] == "warn" and not _warned:
 		_warned = true
-		view.sound.emit("reel_click", 0.35, 0.4)
+		view.sound.emit("gust_warn", 0.7, 1.0)
+	elif g["phase"] == "blow" and not _blown_out:
+		_blown_out = true
+		view.sound.emit("gust_blow", 0.4 if lee else 0.85, 1.0)   # muffled behind a rock
 	elif g["phase"] == "calm":
 		_warned = false
+		_blown_out = false
 	if g["phase"] == "blow" and not lee and p.drift.length() > 30.0 and randf() < delta * 14.0:
 		view.kick(p.position + Vector2(0, 1), 3, p.drift, 20.0)
 	_maw_step(delta, at)
