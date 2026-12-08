@@ -6,7 +6,7 @@ extends RefCounted
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
-## --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --boar-demo (an angry boar winds up and lunges) --arrowhit-demo (arrows into a deer, a tree and the dirt) --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
+## --windowlife-demo (use with --at=174,10 --hour=20) --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --boar-demo (an angry boar winds up and lunges) --arrowhit-demo (arrows into a deer, a tree and the dirt) --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
 var m
 
@@ -14,7 +14,10 @@ func _init(main) -> void:
 	m = main
 
 func on_ready() -> void:
+	WindowLifeView.demo = "--windowlife-demo" in OS.get_cmdline_user_args()   # residents up stand still in their lit windows
 	for a in OS.get_cmdline_user_args():
+		if a == "--copcar-demo":
+			_copcar_demo.call_deferred()
 		if a.begins_with("--freighter-demo"):
 			_freighter_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "land")
 		if a.begins_with("--ship-demo"):
@@ -147,17 +150,24 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():   # screenshot helper: build mode with the palette open (=chip: shut, the chip showing)
 		if a.begins_with("--palette-demo"):
 			_palette_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "open")
-	for a in OS.get_cmdline_user_args():   # screenshot helper: booked at 3 stars (=pick|watch: working the lock, =out: escaped)
+	for a in OS.get_cmdline_user_args():   # screenshot helper: booked at 3 stars (=pick|watch: working the lock, =out: escaped, =piet: two priors, his tip)
 		if a.begins_with("--jail-demo"):
 			_jail_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "menu")
 	if "--perk-demo" in OS.get_cmdline_user_args():   # screenshot helper: the level-5 farming perk chooser
 		GameState.skill_xp["farming"] = SkillModel.THRESHOLDS[PerkModel.UNLOCK_LEVEL]
 		m.perk_view.open("farming")
 
-## --jail-demo[=pick|watch|out]: booked with 3 stars; pick = two pins set, watch = the guard looking in, out = escaped.
+## --jail-demo[=pick|watch|out|piet]: booked with 3 stars; pick = two pins set, watch = the guard looking in, out = escaped,
+## piet = a repeat offender (two priors) who has just asked the cellmate.
 func _jail_demo(mode: String) -> void:
+	if mode == "piet":
+		GameState.jail.record = 2
+		GameState.jail.record_day = GameState.clock.day
 	m._book(3)
 	if mode == "menu":
+		return
+	if mode == "piet":
+		m.jail_view.choose("piet")
 		return
 	m.jail_view.choose("pick")
 	GameState.jail.pins = 2
@@ -2390,6 +2400,26 @@ func _contracts_demo(mode: String) -> void:
 	m.freight_view.board.cursor = 1
 	print("CONTRACTSDEMO offers=", list, " active=", book.active)
 
+## Police QA: --copcar-demo (with --at= in Port Halden): you stand behind a parked car, an officer comes the other side.
+func _copcar_demo() -> void:
+	for i in 8:
+		await m.get_tree().process_frame
+	var best: Vector2 = Vector2.INF
+	for r: Rect2 in m.car_theft.car_rects():
+		if r.size.x > r.size.y and r.get_center().distance_to(m.player.position) < best.distance_to(m.player.position):
+			best = r.get_center()
+	if best == Vector2.INF:
+		print("COPCARDEMO no car")
+		return
+	m.player.position = best + Vector2(64, 6)
+	m.player.cam_focus = best
+	m.police.add_heat(20.0)
+	var cop: Node2D = m.police.cops[0]
+	cop.position = best + Vector2(-70, 6)
+	for i in 8:
+		await m.get_tree().process_frame
+	print("COPCARDEMO cop-car=", (cop.position - best).round(), " stars=", m.police.stars(), " inside=", FolkCars.inside(cop.position, m.car_theft.car_rects()))
+
 ## Freighter QA: --freighter-demo (the morning call at the home pad, from the first moment)|=crates (landed and unloaded).
 ## Only sets the state: the view's own trigger has to start the visit.
 func _freighter_demo(mode: String) -> void:
@@ -2429,12 +2459,22 @@ func _freight_setup(mode: String) -> void:
 	var site := "verdance"
 	if mode.begins_with("freightsite-"):
 		site = mode.trim_prefix("freightsite-")
+	if mode.begins_with("freightfull") or mode.begins_with("freightdown"):
+		site = "tycho"
 	for s in [site, "marius", "kryos"]:
 		GameState.freight.build(s, 99999)
 	GameState.freight.day_tick(GameState.chest)
+	if mode.begins_with("freightfull"):
+		for i in 3:
+			GameState.freight.upgrade(site, 99999)
+	if mode.begins_with("freightdown"):
+		GameState.freight.upgrade(site, 99999)
 	GameState.freight.cycle_route("marius", 99999)
 	GameState.freight.cycle_route(FreightModel.HOME, 99999)
 	GameState.freight.day_tick(GameState.chest)
+	if mode.begins_with("freightdown"):
+		GameState.freight.down[site] = true
+		GameState.freight.down["kryos"] = true
 	m.freight_view.sync_stats()
 	if mode == "freighthome" or mode.begins_with("ending"):
 		m.player.position = HomeModuleView.lantern_base(m._home_door()) + Vector2(8, 16)
@@ -2455,7 +2495,7 @@ func _freight_setup(mode: String) -> void:
 	var model: MoonModel = m.moon.model
 	m.player.position = MoonView.ORIGIN + model.depot_door_px() + Vector2(40, 44)
 	m.player.cam_focus = m.player.position
-	if mode == "freightledger":
+	if mode in ["freightledger", "freightdownledger"]:
 		m._open_freight()
 	elif mode == "freightlaunch":
 		await m.get_tree().create_timer(0.3).timeout

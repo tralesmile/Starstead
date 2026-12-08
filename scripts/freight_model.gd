@@ -37,10 +37,82 @@ static func unit_value(market_id: String, id: String, repeat: bool = false) -> f
 		v *= int(data()["glut_pct"]) / 100.0
 	return v * (100 - int(data()["fee_pct"])) / 100.0
 
-## Average takings of one night of an outpost's yield shipped to `market_id`.
-static func night_value(site: String, market_id: String) -> int:
-	var sum := 0.0
+# --- upgrades and local hazards ---
+const SHIELD_LEVEL := 3   # from this level the works shrug the local weather off
+
+static func upgrades() -> Array:
+	return data()["upgrades"]
+
+static func max_level() -> int:
+	return 1 + upgrades().size()
+
+## One night's yield of `site` at a given works level (1 = as built).
+static func yields_at(site: String, lvl: int) -> Dictionary:
+	var pct := 100 if lvl <= 1 else int(upgrades()[mini(lvl, max_level()) - 2]["yield_pct"])
+	var out := {}
 	var y: Dictionary = outpost(site).get("yields", {})
+	for id in y:
+		out[id] = int(y[id]) * pct / 100
+	return out
+
+## The night's roll for a site, 0..99. Fixed per site and night, so reloading does not change the weather.
+static func hazard_roll(site: String, night: int) -> int:
+	return int(hash("%s/%d" % [site, night]) % 100)
+
+## Does the weather hit these works tonight? `calm` = nights since they were built or repaired.
+static func strikes(site: String, night: int, calm: int, lvl: int) -> bool:
+	var h: Dictionary = data()["hazard"]
+	return lvl < SHIELD_LEVEL and calm > int(h["calm_nights"]) and hazard_roll(site, night) < int(h["chance_pct"])
+
+func level(site: String) -> int:
+	return int(levels.get(site, 1)) if built.has(site) else 0
+
+func is_down(site: String) -> bool:
+	return down.has(site)
+
+## The next upgrade for a built outpost: {name, cost, yield_pct}, or {} when it has them all.
+func next_upgrade(site: String) -> Dictionary:
+	var l := level(site)
+	if l < 1 or l >= max_level():
+		return {}
+	var u: Dictionary = upgrades()[l - 1]
+	return {"name": u["name"], "cost": int(outpost(site)["cost"]) * int(u["cost_pct"]) / 100, "yield_pct": int(u["yield_pct"])}
+
+## {ok, cost, why}; why: "outpost", "max", "down" (repair first) or "money".
+func upgrade(site: String, money: int) -> Dictionary:
+	var u := next_upgrade(site)
+	var why := ""
+	if not built.has(site):
+		why = "outpost"
+	elif is_down(site):
+		why = "down"
+	elif u.is_empty():
+		why = "max"
+	elif money < int(u["cost"]):
+		why = "money"
+	if why != "":
+		return {"ok": false, "cost": 0, "why": why}
+	levels[site] = level(site) + 1
+	return {"ok": true, "cost": int(u["cost"]), "why": ""}
+
+## Parts you fit yourself on site are cheap; a crew sent from elsewhere is not.
+static func repair_cost(on_site: bool) -> int:
+	return int(data()["hazard"]["repair_cost" if on_site else "crew_cost"])
+
+func repair(site: String, money: int, on_site: bool) -> Dictionary:
+	if not is_down(site):
+		return {"ok": false, "cost": 0, "why": "fine"}
+	var cost := repair_cost(on_site)
+	if money < cost:
+		return {"ok": false, "cost": 0, "why": "money"}
+	down.erase(site)
+	calm[site] = 0
+	return {"ok": true, "cost": cost, "why": ""}
+
+## Average takings of one night of an outpost's yield shipped to `market_id`.
+static func night_value(site: String, market_id: String, lvl: int = 1) -> int:
+	var sum := 0.0
+	var y := yields_at(site, lvl)
 	for id in y:
 		sum += unit_value(market_id, id) * int(y[id])
 	return roundi(sum)
@@ -50,6 +122,11 @@ var built: Dictionary = {}     # site -> true
 var crates: Dictionary = {}    # site -> {item: n}
 var routes: Dictionary = {}    # source -> market id ("" = held)
 var haulers: Dictionary = {}   # source -> true once its freighter is paid for
+var levels: Dictionary = {}    # site -> works level (missing = 1)
+var down: Dictionary = {}      # site -> true while storm damage stops the works
+var calm: Dictionary = {}      # site -> nights since built or repaired
+var nights := 0                # nights run since the first outpost
+var struck: Array = []         # sites hit last night (not saved)
 var account := 0
 var earned := 0                # lifetime takings
 var last_night := 0
@@ -143,8 +220,18 @@ static func home_load(chest: Inventory, market_id: String) -> Dictionary:
 
 ## One night: outposts fill their crates, then every standing order ships and sells. Returns the takings.
 func day_tick(chest: Inventory) -> int:
+	struck = []
+	if not built.is_empty():
+		nights += 1
 	for site in built:
-		var y: Dictionary = outpost(site).get("yields", {})
+		if is_down(site):
+			continue
+		calm[site] = int(calm.get(site, 0)) + 1
+		if strikes(site, nights, calm[site], level(site)):
+			down[site] = true
+			struck.append(site)
+			continue
+		var y := yields_at(site, level(site))
 		var c: Dictionary = crates.get(site, {})
 		for id in y:
 			c[id] = mini(int(c.get(id, 0)) + int(y[id]), int(y[id]) * int(data()["crate_nights"]))
@@ -192,7 +279,8 @@ static func spool_shake(t: float) -> float:
 
 func to_dict() -> Dictionary:
 	return {"built": built.duplicate(), "crates": crates.duplicate(true), "routes": routes.duplicate(),
-		"haulers": haulers.duplicate(), "account": account, "earned": earned, "last": last_night, "visit": visit_day}
+		"haulers": haulers.duplicate(), "account": account, "earned": earned, "last": last_night, "visit": visit_day,
+		"levels": levels.duplicate(), "down": down.duplicate(), "calm": calm.duplicate(), "nights": nights}
 
 func from_dict(d: Dictionary) -> void:
 	built = {}
@@ -214,6 +302,17 @@ func from_dict(d: Dictionary) -> void:
 		var to := str(d["routes"][s])
 		if to == "" or to in destinations(str(s)):
 			routes[str(s)] = to
+	levels = {}
+	down = {}
+	calm = {}
+	struck = []
+	for s in built:
+		if d.get("levels", {}).has(s):
+			levels[s] = clampi(int(d["levels"][s]), 1, max_level())
+		if d.get("down", {}).has(s):
+			down[s] = true
+		calm[s] = maxi(0, int(d.get("calm", {}).get(s, 0)))
+	nights = maxi(0, int(d.get("nights", 0)))
 	account = maxi(0, int(d.get("account", 0)))
 	earned = maxi(0, int(d.get("earned", 0)))
 	last_night = maxi(0, int(d.get("last", 0)))

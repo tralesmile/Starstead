@@ -8,6 +8,7 @@ signal closed
 signal story_event(name: String)
 signal sound(name: String, gain: float, pitch: float)
 signal outpost_built
+signal works_changed   # upgraded or repaired: the works on the ground are rebuilt
 signal route_set(source: String)
 
 const PANEL := Rect2(48, 30, 544, 300)
@@ -78,13 +79,47 @@ static func route_rect(i: int) -> Rect2:
 static func collect_rect() -> Rect2:
 	return Rect2(PANEL.position + Vector2(PANEL.size.x - 128, PANEL.size.y - 52), Vector2(118, 22))
 
-## What the row's left button would do: "build", "load" or "" (not from here).
+## What the row's left button would do: "build", "repair", "load", "upgrade", "crew" (repairs from elsewhere) or "".
 func action_for(source: String) -> String:
-	if source == FreightModel.HOME or source != here:
+	if source == FreightModel.HOME:
 		return ""
-	if not GameState.freight.has_outpost(source):
+	var f: FreightModel = GameState.freight
+	if f.is_down(source):
+		return "repair" if source == here else "crew"
+	if source != here:
+		return ""
+	if not f.has_outpost(source):
 		return "build"
-	return "load" if GameState.freight.crate_count(source) > 0 else ""
+	if f.crate_count(source) > 0:
+		return "load"
+	return "" if f.next_upgrade(source).is_empty() else "upgrade"
+
+## U (or the left button when the crate is empty): the next improvement to the works you stand at.
+func upgrade(i: int) -> void:
+	var source: String = FreightModel.source_ids()[i]
+	if source == FreightModel.HOME or source != here:
+		_no("You have to stand on that world for this")
+		return
+	var u: Dictionary = GameState.freight.next_upgrade(source)
+	var r: Dictionary = GameState.freight.upgrade(source, GameState.money)
+	if not r["ok"]:
+		_no({"outpost": "Build the outpost first", "down": "Repair the damage first", "max": "These works are as good as they get"}.get(r["why"], "%s costs $%d" % [u.get("name", ""), int(u.get("cost", 0))]))
+		return
+	GameState.money -= int(r["cost"])
+	var after: int = GameState.freight.level(source)
+	msg = "%s fitted: %s" % [u["name"], "no storm can stop these works now" if after == FreightModel.SHIELD_LEVEL else "the crate fills %d%% faster than new" % (int(u["yield_pct"]) - 100)]
+	sound.emit("tree_fall", 0.6, 1.2)
+	works_changed.emit()
+
+func repair(source: String) -> void:
+	var r: Dictionary = GameState.freight.repair(source, GameState.money, source == here)
+	if not r["ok"]:
+		_no("Repairs cost $%d" % FreightModel.repair_cost(source == here))
+		return
+	GameState.money -= int(r["cost"])
+	msg = "Repaired. The works run again tonight" if source == here else "A crew is on it ($%d). The works run again tonight" % int(r["cost"])
+	sound.emit("coin", 0.7, 0.8)
+	works_changed.emit()
 
 func act(i: int) -> void:
 	var source: String = FreightModel.source_ids()[i]
@@ -99,6 +134,10 @@ func act(i: int) -> void:
 			sound.emit("tree_fall", 0.7, 0.9)
 			outpost_built.emit()
 			story_event.emit("outpost_built")
+		"repair", "crew":
+			repair(source)
+		"upgrade":
+			upgrade(i)
 		"load":
 			var n: int = GameState.freight.take_crate(source, GameState.bag)
 			msg = "Loaded %d goods into your bag" % n if n > 0 else "Your bag is full"
@@ -164,6 +203,8 @@ func handle(e: InputEvent) -> bool:
 			act(cursor)
 		elif e.keycode == KEY_R:
 			reroute(cursor)
+		elif e.keycode == KEY_U:
+			upgrade(cursor)
 		elif e.keycode == KEY_C:
 			collect()
 		elif e.keycode == KEY_T:
@@ -209,10 +250,12 @@ func status_line(source: String) -> String:
 		for id in y:
 			parts.append("%d %s" % [int(y[id]), TradeModel.item_name(id)])
 		return ", ".join(parts) + " a night"
+	if f.is_down(source):
+		return "%s hit: works stopped" % String(FreightModel.outpost(source)["hazard"]).trim_prefix("A ").capitalize()
 	var held := f.crate_count(source)
 	var route := f.route_of(source)
 	if route != "":
-		return "About $%d a night" % FreightModel.night_value(source, route)
+		return "About $%d a night" % FreightModel.night_value(source, route, f.level(source))
 	return "Crate: %d goods" % held if held > 0 else "Crate empty (fills overnight)"
 
 func _draw_all() -> void:
@@ -232,13 +275,25 @@ func _draw_all() -> void:
 		WoodUI.row(canvas, r, i == cursor, mine or source == here)
 		var title := "Home chest" if source == FreightModel.HOME else String(FreightModel.outpost(source)["name"])
 		WoodUI.text(canvas, r.position + Vector2(8, 16), "%d  %s%s" % [i + 1, title, "  *" if source == here else ""], 10, WoodUI.INK if mine else WoodUI.INK_SOFT, 150)
-		WoodUI.text(canvas, r.position + Vector2(160, 16), status_line(source), 9, WoodUI.INK_SOFT, 160)
+		WoodUI.text(canvas, r.position + Vector2(160, 16), status_line(source), 9, Color(0.72, 0.16, 0.1) if f.is_down(source) else WoodUI.INK_SOFT, 160)
+		if f.has_outpost(source):   # works level: one pip per upgrade, the shield pip blue
+			for k in FreightModel.max_level() - 1:
+				var pip := Rect2(r.position + Vector2(151, 4 + (2 - k) * 7), Vector2(5, 5))
+				canvas.draw_rect(pip.grow(1), WoodUI.OUTLINE)
+				var lit := Color(0.35, 0.8, 0.95) if k == FreightModel.SHIELD_LEVEL - 2 else Color(1.0, 0.8, 0.25)
+				canvas.draw_rect(pip, lit if f.level(source) >= k + 2 else Color(0.45, 0.4, 0.34))
 		var what := action_for(source)
 		if what != "":
 			var a := action_rect(i)
-			var can := what != "build" or GameState.money >= int(FreightModel.outpost(source)["cost"])
+			var price := 0
+			match what:
+				"build": price = int(FreightModel.outpost(source)["cost"])
+				"upgrade": price = int(f.next_upgrade(source)["cost"])
+				"repair": price = FreightModel.repair_cost(true)
+				"crew": price = FreightModel.repair_cost(false)
+			var can := GameState.money >= price
 			WoodUI.row(canvas, a, a.has_point(mouse), can)
-			var label := "B Build $%d" % int(FreightModel.outpost(source)["cost"]) if what == "build" else "B Load crate"
+			var label: String = "B Load crate" if what == "load" else "B %s $%d" % [{"build": "Build", "upgrade": "Upgrade", "repair": "Repair", "crew": "Crew"}[what], price]
 			WoodUI.text(canvas, a.position + Vector2(0, 14), label, 9, WoodUI.INK if can else WoodUI.INK_SOFT, a.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		elif source != FreightModel.HOME and not f.has_outpost(source):
 			WoodUI.text(canvas, action_rect(i).position + Vector2(0, 14), "$%d on site" % int(FreightModel.outpost(source)["cost"]), 9, WoodUI.INK_SOFT, 88, HORIZONTAL_ALIGNMENT_CENTER)
@@ -253,5 +308,9 @@ func _draw_all() -> void:
 	var c := collect_rect()
 	WoodUI.row(canvas, c, c.has_point(mouse), f.account > 0)
 	WoodUI.text(canvas, c.position + Vector2(0, 15), "C Collect", 11, WoodUI.INK if f.account > 0 else WoodUI.INK_SOFT, c.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	var hint := msg if msg != "" else KeyBinds.fill("1-7 row   B build/load   R next board   C collect   T contracts   {interact}/Esc back")
+	var hint := msg if msg != "" else KeyBinds.fill("1-7 row   B build/load/repair   R board   C collect   T contracts   {interact}/Esc back")
+	var sel: String = ids[cursor]
+	if msg == "" and sel == here and not f.next_upgrade(sel).is_empty() and not f.is_down(sel):
+		var u: Dictionary = f.next_upgrade(sel)
+		hint = KeyBinds.fill("U: %s $%d   B build/load   R board   C collect   {interact}/Esc back" % [u["name"], int(u["cost"])])
 	WoodUI.text(canvas, Vector2(PANEL.position.x, PANEL.position.y + PANEL.size.y - 10), hint, 9, WoodUI.INK if msg != "" else WoodUI.INK_SOFT, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)

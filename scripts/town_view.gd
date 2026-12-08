@@ -14,6 +14,7 @@ const CHIMNEYS := {"house": Vector2(70, 4), "workshop": Vector2(82, 3)}
 
 var bench_cell := Vector2i(-9999, -9999)   # carpenter bench beside the farmhouse
 var panes: Array = []   # dark glass over home windows nobody is lit behind: {node, light, home, idx, n}
+var life: Array = []    # WindowLifeView per home: residents seen in the lit windows
 
 func set_night(k: float, hour: float = -1.0) -> void:
 	for l in lights:
@@ -28,6 +29,8 @@ func set_night(k: float, hour: float = -1.0) -> void:
 		var l := p["light"] as PointLight2D
 		l.energy = 0.9 * k if lit else 0.0
 		l.visible = lit and k > 0.01
+	for v in life:
+		(v as WindowLifeView).set_state(k, hour)
 
 func _pane(t: Texture2D, wp: Vector2, origin: Vector2) -> Node2D:
 	## Dark sky-blue glass drawn over a baked-lit window (bounds found from the bright pixels around wp).
@@ -217,6 +220,15 @@ func _make(world: World, gen: WorldGen, b: Dictionary) -> void:
 			var pane := _pane(s.texture, wp, origin)
 			body.add_child(pane)
 			panes.append({"node": pane, "light": l, "home": String(b["id"]), "idx": wlist.find(wp), "n": wlist.size()})
+	if Household.members(String(b["id"])).size() > 0:
+		var wl := WindowLifeView.new()
+		wl.home = String(b["id"])
+		wl.origin = origin
+		var img := s.texture.get_image()
+		for wp in WINDOWS.get(b["sprite"], []):
+			wl.windows.append(WindowLife.glass_at(img, Vector2i(wp)))
+		body.add_child(wl)
+		life.append(wl)
 	if CHIMNEYS.has(b["sprite"]):
 		var sm := CPUParticles2D.new()
 		sm.position = origin + CHIMNEYS[b["sprite"]]

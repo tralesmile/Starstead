@@ -611,6 +611,7 @@ func _ready() -> void:
 	commute.props_cb = street_props.obstacles_near
 	folk.cars_cb = car_theft.car_rects   # people walk round parked cars (FolkCars)
 	commute.cars_cb = car_theft.car_rects
+	police.cars_cb = car_theft.car_rects   # officers run round parked cars too
 	commute.car = car
 	commute.near_miss.connect(_near_miss)
 	gift_view = GiftView.new()
@@ -788,6 +789,7 @@ func _ready_freight() -> void:
 	freight_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	freight_view.closed.connect(func(): player.set_physics_process(true))
 	freight_view.outpost_built.connect(func(): moon.raise_depot())
+	freight_view.works_changed.connect(func(): moon.refresh_depot())
 	freight_view.route_set.connect(func(source: String):
 		if moon.active and source == moon.model.site_id:
 			moon.launch_freighter())
@@ -2452,7 +2454,7 @@ func _book(stars: int) -> void:
 		animals.dismount()
 	venues.release()
 	build_view.active = false
-	GameState.jail.book(stars)
+	GameState.jail.book(stars, GameState.clock.day)
 	GameState.stats["arrests"] = int(GameState.stats.get("arrests", 0)) + 1
 	_open_cell()
 	GameState.save_game()
@@ -2482,7 +2484,7 @@ func _jail_left(how: String) -> void:
 			GameState.clock.new_day()
 			_end_day()
 		GameState.clock.minutes = float(s["minutes"])
-		msg = "Time served. Your record is clean."
+		msg = "Time served. It stays on your record for a while."
 	j.release()
 	jail_view.close()
 	player.position = _station_door()
@@ -2548,6 +2550,8 @@ func _end_day() -> void:
 	if freight_add > 0:
 		GameState.stats["freight"] = GameState.freight.earned
 		_say("Your freighters earned $%d overnight" % freight_add)
+	if not GameState.freight.struck.is_empty():
+		_say(OutpostFx.news(GameState.freight.struck))
 	var late := GameState.contracts.night(GameState.clock.day, GameState.freight)
 	if late != "":
 		_say(late)

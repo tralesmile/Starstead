@@ -16,6 +16,7 @@ var home := Vector2.ZERO
 var gen: WorldGen
 var combat: CombatView
 var smoke: SmokeView   # smoke bombs: clouds hide the player from officers
+var cars_cb: Callable    # () -> footprints of the cars standing still (CarTheftView.car_rects)
 
 func setup(w: Node2D, p: Node2D, hud_parent: Node, g: WorldGen) -> void:
 	world = w
@@ -86,6 +87,7 @@ func _process(delta: float) -> void:
 	hud.seen = watched or PoliceModel.any_sees_clear(cp, memos, player.position, clouds)
 	if n != WantedMath.stars(heat) or cops.size() != WantedMath.police_count(n):
 		_sync_cops()
+	var cars: Array = cars_cb.call() if cars_cb.is_valid() and not cops.is_empty() else []
 	for c in cops:
 		var cn := c as Node2D
 		if not cn.has_meta("grab"):
@@ -99,7 +101,7 @@ func _process(delta: float) -> void:
 		if not cn.has_meta("memo"):
 			cn.set_meta("memo", {})
 		var before := cn.position
-		var r := PoliceModel.chase_tick(cn.get_meta("memo"), grab, cn.position, player.position, n, delta, clouds)
+		var r := PoliceModel.chase_tick(cn.get_meta("memo"), grab, cn.position, player.position, n, delta, clouds, cars)
 		cn.position = r["pos"]
 		_animate(cn, cn.position - before, delta)
 		show_windup(cn)

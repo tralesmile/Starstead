@@ -825,6 +825,11 @@ func _moon_steps() -> void:
 	_expect(GameState.freight.has_outpost("verdance") and GameState.moon.depot_built, "B builds the outpost where you stand")
 	await _tap(KEY_R)
 	_expect(GameState.freight.route_of("verdance") == "halden", "R gives it a standing order")
+	await _tap(KEY_U)
+	_expect(GameState.freight.level("verdance") == 2, "U fits the next upgrade where you stand")
+	GameState.freight.down["verdance"] = true
+	await _tap(KEY_B)
+	_expect(not GameState.freight.is_down("verdance"), "B repairs storm damage on site")
 	await _tap(KEY_ESCAPE)
 	_expect(not m.freight_view.visible and m.player.is_physics_processing(), "Esc closes the ledger")
 	m.moon.leave_site()
@@ -958,7 +963,7 @@ func _decor_steps() -> void:
 	m.interior.leave()
 	await _frames(12)
 
-## The Halden cells with real keys: no way out but the three choices, Esc pauses, the lock, then bail.
+## The Halden cells with real keys: no way out but the cell's choices, Esc pauses, the lock, then bail.
 func _jail_steps() -> void:
 	var back: Vector2 = m.player.position
 	var money: int = GameState.money
@@ -974,6 +979,10 @@ func _jail_steps() -> void:
 	_expect(m.pause_view.active, "Esc pauses in the cells")
 	await _tap(KEY_ESCAPE)
 	_expect(not m.pause_view.active and m.jail_view.visible, "and resumes to the cell")
+	await _tap(KEY_4)
+	_expect(GameState.jail.tip == "lock" and m.jail_view.msg == String(JailModel.TIP_LINES["lock"]), "4 asks Piet for a tip")
+	await _tap(KEY_4)
+	_expect(m.jail_view.msg == JailModel.TIP_SPENT, "one tip a booking")
 	await _tap(KEY_3)
 	_expect(m.jail_view.picking, "3 works the lock")
 	m.jail_view.t = float(JailModel.PIN_AT[0]) * JailModel.SWEEP * 0.5 - 0.1
@@ -983,6 +992,16 @@ func _jail_steps() -> void:
 	_expect(not m.jail_view.picking and not m.pause_view.active, "Esc stops picking")
 	await _tap(KEY_1)
 	_expect(not m.jail_view.visible and GameState.money == 600 and m.player.is_physics_processing(), "1 pays $400 bail and you walk out")
+	m.police.heat = 2.0 * WantedMath.STAR_STEP
+	m.police._arrest()
+	await _frames(6)
+	_expect(GameState.jail.priors == 1 and GameState.jail.record == 2, "the record outlives the release")
+	await _click(JailView.row_rect(3).get_center())
+	_expect(GameState.jail.tip == "guard", "a click on the fourth row asks Piet")
+	GameState.money = 1000
+	await _tap(KEY_1)
+	_expect(not m.jail_view.visible and GameState.money == 500, "a second booking costs a quarter more bail")
+	GameState.jail.from_dict({})
 	GameState.money = money
 	m.player.position = back
 	await _frames(4)

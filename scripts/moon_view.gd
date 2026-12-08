@@ -326,6 +326,7 @@ func _build_module() -> void:
 ## Your outpost works and its freighter (FreightModel), once built on this world.
 var _freighter: Sprite2D
 var _lift_t := -1.0
+var _works: Array = []   # the nodes of the outpost, so an upgrade or repair can redraw them
 
 func _build_depot() -> void:
 	_freighter = null
@@ -334,10 +335,8 @@ func _build_depot() -> void:
 	if not model.depot_built:
 		return
 	var r := model.depot_rect
-	var base := ORIGIN + Vector2(r.position.x + 1.5, r.end.y) * 32.0
-	_shadow(base, 84.0)
-	_prop(load("res://assets/sprites/freight_depot.png"), base, Vector2(96, 80), FreightModel.outpost_ids().find(model.site_id))
-	_body(Rect2(Vector2(r.position) * 32.0 + Vector2(2, 10), Vector2(r.size) * 32.0 - Vector2(4, 12)))
+	var base := _works_base()
+	_build_works(base)
 	var pad := ORIGIN + Vector2(r.position.x + 4.0, r.end.y) * 32.0
 	_shadow(pad, 44.0)
 	_freighter = _prop(load("res://assets/sprites/freighter.png"), pad, Vector2(64, 64), 0)
@@ -348,6 +347,33 @@ func _build_depot() -> void:
 	lamp.texture_scale = 1.1
 	lamp.energy = 0.5
 	_add(lamp)
+
+## Redraws the works after an upgrade or a repair, in a puff of dust.
+func refresh_depot() -> void:
+	if not active or not model.depot_built:
+		return
+	for n in _works:
+		nodes.erase(n)
+		if is_instance_valid(n):
+			n.queue_free()
+	var base := _works_base()
+	_build_works(base)
+	for i in 4:
+		kick(base + Vector2(-48 + i * 32, 2), 8, Vector2.ZERO, 30.0)
+
+func _works_base() -> Vector2:
+	var r := model.depot_rect
+	return ORIGIN + Vector2(r.position.x + 1.5, r.end.y) * 32.0
+
+## The works building with its upgrades and any storm damage.
+func _build_works(base: Vector2) -> void:
+	var r := model.depot_rect
+	var first := nodes.size()
+	_shadow(base, 84.0)
+	_prop(load("res://assets/sprites/freight_depot.png"), base, Vector2(96, 80), FreightModel.outpost_ids().find(model.site_id))
+	_body(Rect2(Vector2(r.position) * 32.0 + Vector2(2, 10), Vector2(r.size) * 32.0 - Vector2(4, 12)))
+	OutpostFx.new().build(self, base, GameState.freight.level(model.site_id), GameState.freight.is_down(model.site_id))
+	_works = nodes.slice(first)
 
 ## Raises the works where you stand (just bought in the ledger), with a burst of dust.
 func raise_depot() -> void:

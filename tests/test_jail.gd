@@ -77,3 +77,89 @@ func test_held_survives_a_save() -> void:
 	k.from_dict(JSON.parse_string(JSON.stringify(j.to_dict())))
 	check(k.stars == 4 and k.hours == j.hours and k.caught == 1, "same sentence after loading")
 	check(k.to_dict() == j.to_dict(), "stable")
+
+func test_record_survives_release_and_a_save() -> void:
+	var j := JailModel.new()
+	j.book(2, 3)
+	j.release()
+	check(j.record_on(3) == 1, "release keeps the record")
+	var k := JailModel.new()
+	k.from_dict(JSON.parse_string(JSON.stringify(j.to_dict())))
+	check(not k.held() and k.record == 1 and k.record_day == 3, "saved while free")
+	check(k.to_dict() == j.to_dict(), "stable")
+	k.from_dict({})
+	check(k.record == 0 and k.to_dict().is_empty(), "a blank save has no record")
+
+func test_seven_clean_days_wipe_one_entry() -> void:
+	var j := JailModel.new()
+	for i in 3:
+		j.book(2, 10)
+		j.release()
+	check(j.record_on(16) == 3, "six days is not enough")
+	check(j.record_on(17) == 2 and j.record_on(24) == 1, "one per week")
+	check(j.record_on(200) == 0, "never below zero")
+	j.book(2, 17)
+	check(j.priors == 2 and j.record == 3, "booking counts what is left")
+
+func test_repeat_offenders_pay_more() -> void:
+	var j := JailModel.new()
+	j.book(2)
+	check(j.priors == 0 and j.bail_cost(0) == 400 and j.hours == 6.0, "first time is plain")
+	j.book(2)
+	j.book(2)
+	check(j.priors == 2 and j.bail_cost(0) == 600 and j.hours == 8.0, "two priors: +50% and +2 h")
+	for i in 6:
+		j.book(2)
+	check(j.bail_cost(0) == 800 and j.hours == 10.0, "capped at double and +4 h")
+
+func test_piet_gives_one_tip_taking_turns() -> void:
+	var j := JailModel.new()
+	check(j.ask_piet() == "", "not in the cells")
+	var told: Array = []
+	for i in 4:
+		j.book(2)
+		told.append(j.ask_piet())
+		check(j.ask_piet() == "", "one a booking")
+		j.release()
+	check(told == ["lock", "guard", "bail", "lock"], "turns: %s" % str(told))
+	j.book(2)
+	j.caught = JailModel.MAX_TRIES
+	check(j.ask_piet() == "bail", "no spoon: only the bail tip helps")
+
+func test_lock_tip_widens_the_sweet_spot() -> void:
+	var j := JailModel.new()
+	j.book(2)
+	var off := float(JailModel.PIN_AT[0]) + JailModel.band(0) + 0.02
+	var t := off * JailModel.SWEEP * 0.5
+	check(j.press(t, 0) == "slip", "just outside without the tip")
+	j.ask_piet()
+	check(j.press(t, 0) == "pin", "inside with it")
+
+func test_guard_tip_keeps_him_away_two_seconds_more() -> void:
+	var j := JailModel.new()
+	j.book(2)
+	j.book(2)
+	check(j.ask_piet() == "guard", "second booking")
+	check(j.away_time() == JailModel.AWAY + 2.0, "two more seconds")
+	var look := JailModel.AWAY + JailModel.COMING + 0.2
+	check(j.press(look, 0) != "caught", "he is not there yet")
+	check(j.press(look + 2.0, 0) == "caught", "but he does come")
+	var last := 0.0
+	for i in 900:
+		var n := JailModel.guard_near(i / 60.0, j.away_time())
+		check(absf(n - last) < 0.08, "still walks, never jumps")
+		last = n
+
+func test_bail_tip_knocks_a_fifth_off_and_is_saved() -> void:
+	var j := JailModel.new()
+	for i in 3:
+		j.book(2)
+	check(j.ask_piet() == "bail" and j.bail_cost(0) == 480, "80% of 600")
+	var k := JailModel.new()
+	k.from_dict(JSON.parse_string(JSON.stringify(j.to_dict())))
+	check(k.priors == 2 and k.tip == "bail" and k.bail_cost(0) == 480, "same after loading")
+	check(k.to_dict() == j.to_dict(), "stable")
+	k.release()
+	k.book(2)
+	check(k.tip == "", "a new booking, a new tip")
+

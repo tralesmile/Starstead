@@ -263,7 +263,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 96 queue
-- [ ] Run 96: outpost upgrades and local hazards; criminal record + court fine + cellmate; puddle reflections of props; police steer round parked cars (CLAIMED 2026-12-08)
+- [x] Run 96 outpost upgrades and local hazards: Bigger rig, Storm shield, Deep rig (U in the freight ledger on that world); six local hazards stop unshielded works until repaired on site ($250) or by a crew ($900) (FreightModel, OutpostFx, tools/gen_outpost.py; tested + real keys)
+- [x] Run 96 criminal record: court surcharge and longer sentence for repeat offenders, wiped one per clean week; cellmate Old Piet gives one real tip per booking
+- [x] Run 96 graphics: residents seen as silhouettes in their lit windows at night (WindowLife, tested)
+- [x] Run 96 physics/feel: police run round parked cars (PoliceModel.step_round, tested)
+- [ ] Run 96 next: decorate the house module inside on other worlds, a warning the evening before a storm, residents in the remaining apartment windows, the lock meter tuned by hand, porches art
 
 ## Run 95 queue (PLAYTEST run)
 - [x] Run 95 playtest fix and Phase 3 slice: the Halden police cells (JailModel, JailView, tools/gen_jail.py): a grab at 2+ stars books you; pay bail (cash then bank), sit it out (the clock runs on, late sentences end next morning) or pick the lock between the guard's rounds (+street, you walk out at 2 stars). Stolen cars are impounded; quitting does not get you out (saved, tested, real keys)
@@ -542,6 +546,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 44 physics/feel: footfalls splash in puddles; cars throw spray, drag in water and aquaplane above 130 px/s (PuddleMath, tested). [ ] next: hands-on check of the aquaplane strength
 
 ## Backlog (ideas found by research; promote into phases)
+- 2026-12-08 run 96 (titles/links only): on keeping random setbacks fair: https://www.gamedeveloper.com/design/game-design-deep-dive-managing-randomization-frustration-in-i-everspace-i- , https://gamedeveloper.com/design/reimagining-failure-in-strategy-game-design-in-i-into-the-breach-i- . Ideas (ours, pages not read): show tomorrow's weather per world in the ledger so a storm can be prepared for; never hit two outposts the same night.
 - 2026-12-08 run 95 (titles/links only): players of life sims ask for arrest to have a place and choices, not only a fine: https://forum.playinzoi.com/t/topic/915 , https://forums.ea.com/discussions/the-sims-4-feedback-en/sims-4-prison-pack/12412791 , https://www.starcitizen.tools/Prison . Ideas (ours, pages not read): work off hours in the yard, a cellmate with tips for heists, a record that raises bail.
 - 2026-12-08 run 91 (titles/links only): building comfort like Terraria/Core Keeper: drag to place a line, recently used pieces, a pick-up tool that returns the whole piece soon after placing (https://www.thegamer.com/core-keeper-terraria-similarities/ , https://tomgia.artstation.com/projects/aYPb0X)
 

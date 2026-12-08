@@ -4,13 +4,98 @@
  "crate_nights": 6,
  "home_units": 12,
  "glut_pct": 70,
- "markets": ["halden", "gull_isle", "highlands", "crater_marius", "tycho_ridge", "shackleton_rim", "kryos_flats", "verdance_basin", "sirocco_reach"],
+ "markets": [
+  "halden",
+  "gull_isle",
+  "highlands",
+  "crater_marius",
+  "tycho_ridge",
+  "shackleton_rim",
+  "kryos_flats",
+  "verdance_basin",
+  "sirocco_reach"
+ ],
  "outposts": {
-  "marius": {"name": "Marius regolith works", "market": "crater_marius", "cost": 4000, "yields": {"moon_regolith": 6, "lunar_ice": 2}},
-  "tycho": {"name": "Tycho ore crusher", "market": "tycho_ridge", "cost": 6500, "yields": {"ilmenite": 3, "moon_regolith": 3}},
-  "shackleton": {"name": "Shackleton ice drill", "market": "shackleton_rim", "cost": 6000, "yields": {"lunar_ice": 6}},
-  "kryos": {"name": "Kryos wool shed", "market": "kryos_flats", "cost": 5000, "yields": {"frost_fleece": 3}},
-  "verdance": {"name": "Verdance canopy lodge", "market": "verdance_basin", "cost": 7000, "yields": {"vine_fiber": 4, "sun_amber": 2}},
-  "sirocco": {"name": "Sirocco salt pans", "market": "sirocco_reach", "cost": 8000, "yields": {"rose_salt": 3, "sun_glass": 2}}
- }
+  "marius": {
+   "name": "Marius regolith works",
+   "market": "crater_marius",
+   "cost": 4000,
+   "yields": {
+    "moon_regolith": 6,
+    "lunar_ice": 2
+   },
+   "hazard": "A meteor shower"
+  },
+  "tycho": {
+   "name": "Tycho ore crusher",
+   "market": "tycho_ridge",
+   "cost": 6500,
+   "yields": {
+    "ilmenite": 3,
+    "moon_regolith": 3
+   },
+   "hazard": "A moonquake"
+  },
+  "shackleton": {
+   "name": "Shackleton ice drill",
+   "market": "shackleton_rim",
+   "cost": 6000,
+   "yields": {
+    "lunar_ice": 6
+   },
+   "hazard": "A deep freeze"
+  },
+  "kryos": {
+   "name": "Kryos wool shed",
+   "market": "kryos_flats",
+   "cost": 5000,
+   "yields": {
+    "frost_fleece": 3
+   },
+   "hazard": "A blizzard"
+  },
+  "verdance": {
+   "name": "Verdance canopy lodge",
+   "market": "verdance_basin",
+   "cost": 7000,
+   "yields": {
+    "vine_fiber": 4,
+    "sun_amber": 2
+   },
+   "hazard": "Strangler vines"
+  },
+  "sirocco": {
+   "name": "Sirocco salt pans",
+   "market": "sirocco_reach",
+   "cost": 8000,
+   "yields": {
+    "rose_salt": 3,
+    "sun_glass": 2
+   },
+   "hazard": "A sandstorm"
+  }
+ },
+ "hazard": {
+  "chance_pct": 16,
+  "calm_nights": 6,
+  "repair_cost": 250,
+  "crew_cost": 900
+ },
+ "upgrades": [
+  {
+   "name": "Bigger rig",
+   "cost_pct": 60,
+   "yield_pct": 150
+  },
+  {
+   "name": "Storm shield",
+   "cost_pct": 45,
+   "yield_pct": 150
+  },
+  {
+   "name": "Deep rig",
+   "cost_pct": 110,
+   "yield_pct": 200
+  }
+ ]
 }
