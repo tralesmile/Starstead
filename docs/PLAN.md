@@ -262,6 +262,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 95 queue (PLAYTEST run)
+- [ ] Run 95 (CLAIMED 2026-12-08) jail: police cells with bail / serve time / break out, plus people and cops stepping round parked cars, polish
+
 ## Run 94 queue
 - [x] Run 94 home decorating (B in the farmhouse): 14 pieces (rugs, furniture, wall hangings, aquarium, sleeping cat), buy once and move freely, never walls off the bed or door; comfort tiers give "rested" energy after sleep, and the same bonus travels to the house module (HomeDecor, data/decor.json, DecorView; 13 tests + 6 real-key steps)
 - [x] Run 94 visible freighter: after a night's standing-order sales it lands beside the home pad, unloads crates and leaves (FreighterVisit, tested)
