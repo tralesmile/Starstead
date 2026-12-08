@@ -165,6 +165,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Physics: sprint inertia (PlayerMath.sprint_ease) and skid dust on hard reversals (is_skid). [x] mount stamina (MountMath, winded trot, bar; found already wired). [x] car top speed by ground (roads full, grass 0.82, wet bank 0.55, rain; VehicleMath.surface_cap)
 
 ## Backlog
+- 2026-12-08 (run 94 search, titles only): home decorating as expression; grid-free clutter placement https://www.pcgamer.com/games/life-sim/tales-of-the-shire-embraces-a-clutter-core-experience-with-grid-free-decorating-for-your-hobbit-house , furniture quality-of-life wishes https://forums.stardewvalley.net/threads/quality-of-life-for-furniture.9335 . Weakest versus Stardew/Littlewood: your own house could not be changed (fixed first slice). Ideas (ours): small items on tables, rotate sofas, visitors who comment.
 - 2026-12-08 (run 93 search, titles only): fishing quality-of-life in a former Stardew developer's upcoming life sim: https://www.gamesradar.com/games/simulation/former-stardew-valley-devs-upcoming-life-sim-has-a-brilliant-quality-of-life-feature-for-its-fishing-that-speaks-to-my-completionist-heart . Weakest versus Stardew/Littlewood/Moonlighter: after the ending there were no goals with a date on them, and neighbours never competed with you (both addressed: contracts, league). Idea (ours): show on the water which uncaught species are about.
 - 2026-12-07 (run 86 search, titles only): rideable creatures as the reward for taming. Weakest versus Palworld/Starbound: one alien planet and nothing alien to ride (fixed: Verdance striders). https://palworld.wiki.gg/wiki/Rideable_Pals , https://pcgamer.com/palworld-mounts . Ideas (ours): mount stamina fed by plumes, strider races through the ferns, saddle bags that add bag slots.
 - 2026-12-01 (run 62 search, titles only): staged ship building as visible progress; weakest versus Starbound/Stardew: late-game ore and the boss core had nowhere to go and Act 3 had no object in the world (fixed first slice). Idea: let each finished part change something you can use (cabin = bed on the pad). https://pcgamer.com/starbound-creator-outlines-future-player-progression https://techradar.com/gaming/consoles-pc/starfields-ship-builder-makes-me-feel-like-a-kid-again additions (2026-11-17 research)
@@ -262,14 +263,18 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 94 queue
-- [ ] Run 94: decorate your home (farmhouse + house module), visible freighters landing at the home pad, animals and hikers leap clear of fast cars (E1 awareness), puddle reflections of props (CLAIMED 2026-12-08)
+- [x] Run 94 home decorating (B in the farmhouse): 14 pieces (rugs, furniture, wall hangings, aquarium, sleeping cat), buy once and move freely, never walls off the bed or door; comfort tiers give "rested" energy after sleep, and the same bonus travels to the house module (HomeDecor, data/decor.json, DecorView; 13 tests + 6 real-key steps)
+- [x] Run 94 visible freighter: after a night's standing-order sales it lands beside the home pad, unloads crates and leaves (FreighterVisit, tested)
+- [x] Run 94 graphics: sun and moon light slanting through windows with dust motes, lamp glow, and an indoor camera that shows the back wall (before it was off screen)
+- [x] Run 94 physics/feel: light furniture leans and rocks when you brush past (DecorWobble, tested)
+- [ ] Run 94 next: decorate the house module inside on other worlds, neighbours remark on your furniture, outpost upgrades and local hazards, a freighter for contract payments too, hear the new sounds, balance decor prices and rested bonus by hand
 
 ## Run 93 queue
 - [x] Run 93 freight contract board with timed bulk orders (FreightContracts, data/contracts.json; T in the freight ledger after the ending; 3 daily offers, 2 held, part deliveries, hauler standing; tested + real keys)
 - [x] Run 93 venue league against named neighbours (VenueLeague, data/venue_league.json: 3-round seasons per venue type, table card, champion prize and trophy, sharper rivals; saved, tested)
 - [x] Run 93 sounds: farm dog, piece drop, thief report, freighter, stalker, desert wind (sfx_synth.gd; not yet heard by anyone)
 - [x] Run 93 graphics: wavering reflections of trees, rocks and bushes, clipped to the water, now in every chunk (ShoreReflection, reflection.gdshader); physics/feel: fish dart from walking or running feet and the water bites slower for a few seconds (FishStartle, tested)
-- [ ] Run 93 next: visible freighters arriving at the home pad, decorate the house module, outpost upgrades and local hazards, NPC and car awareness outside the homestead (E1), hear and mix the new sounds, balance contracts and league by hand
+- [ ] Run 93 next: visible freighters arriving at the home pad [x run 94], decorate the house module (farmhouse done run 94), outpost upgrades and local hazards, NPC and car awareness outside the homestead (E1), hear and mix the new sounds, balance contracts and league by hand
 
 ## Run 92 queue
 - [x] Run 92 building system: protect your own buildings: door bolt (fits on your doors, padlock shows), dog kennel (chained farm dog that bounds over to greet you, sleeps at night), strongbox (cash out of reach), lamps deter; a rare night thief (not before day 6, at least 6 days apart, only with 8+ pieces, loses at most $150), morning report with boot prints (HomeSecurity, data/security.json, tested)

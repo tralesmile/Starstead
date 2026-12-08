@@ -31,6 +31,7 @@ var building: Dictionary = {}
 var layout: Dictionary = {}
 var outside_pos := Vector2.ZERO
 var nodes: Array = []
+var furniture_nodes := {}   # furniture id -> its sprite in the room (DecorView rocks the light ones)
 var fade: ColorRect
 var tex := {}
 var artisan_prompt_cb: Callable   # (machine slot) -> prompt text (ArtisanView)
@@ -146,6 +147,7 @@ func _build() -> void:
 	bg.color = Color(0.07, 0.05, 0.04)
 	bg.z_index = -20
 	_add(bg)
+	furniture_nodes.clear()
 	var floor_tex := _t("int_floor")
 	for y in h:
 		for x in w:
@@ -173,6 +175,7 @@ func _build() -> void:
 		if f["id"] == "alarm":
 			alarm_sprite = s
 		s.position = foot_bottom
+		furniture_nodes[f["id"]] = s
 		if not f["solid"]:
 			s.z_index = -17  # rugs and mats lie on the floor
 		_add(s)

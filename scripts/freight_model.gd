@@ -53,6 +53,7 @@ var haulers: Dictionary = {}   # source -> true once its freighter is paid for
 var account := 0
 var earned := 0                # lifetime takings
 var last_night := 0
+var visit_day := -1            # the day a freighter last called at the home pad (FreighterVisit)
 
 func has_outpost(site: String) -> bool:
 	return built.has(site)
@@ -191,7 +192,7 @@ static func spool_shake(t: float) -> float:
 
 func to_dict() -> Dictionary:
 	return {"built": built.duplicate(), "crates": crates.duplicate(true), "routes": routes.duplicate(),
-		"haulers": haulers.duplicate(), "account": account, "earned": earned, "last": last_night}
+		"haulers": haulers.duplicate(), "account": account, "earned": earned, "last": last_night, "visit": visit_day}
 
 func from_dict(d: Dictionary) -> void:
 	built = {}
@@ -216,3 +217,4 @@ func from_dict(d: Dictionary) -> void:
 	account = maxi(0, int(d.get("account", 0)))
 	earned = maxi(0, int(d.get("earned", 0)))
 	last_night = maxi(0, int(d.get("last", 0)))
+	visit_day = int(d.get("visit", -1))

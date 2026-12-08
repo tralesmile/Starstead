@@ -105,6 +105,7 @@ func sleep() -> void:
 	GameState.energy.value = minf(Energy.MAX, GameState.energy.value + got)
 	sound.emit("coin", 0.5, 0.6)
 	close()
+	GameState.energy.rested = float(GameState.decor.rested_bonus())   # your furniture flies with you
 	slept.emit()
 	said.emit("You sleep in your own bed under a strange sky (+%d energy, suit refilled)" % int(got))
 	story_event.emit("module_rest")

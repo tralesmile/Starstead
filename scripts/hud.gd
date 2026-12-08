@@ -131,7 +131,9 @@ func _draw_bars() -> void:
 	if legend_on:
 		_legend()
 	var e: Energy = GameState.energy
-	_bar(PANEL.position + Vector2(6, 38), PANEL.size.x - 12, HudBars.frac(e.value, Energy.MAX), "EN", HudBars.text(e.value, Energy.MAX).replace("/" + str(Energy.MAX), ""))
+	_bar(PANEL.position + Vector2(6, 38), PANEL.size.x - 12, HudBars.frac(e.value, Energy.MAX), "EN", HudBars.text(e.value, Energy.MAX).replace("/" + str(Energy.MAX), "") + (" +%d" % ceili(e.rested) if e.rested > 0.0 else ""))
+	if e.rested > 0.0:   # a gold cap along the bar: rested energy from a comfortable home
+		bars.draw_rect(Rect2(PANEL.position + Vector2(6, 38), Vector2((PANEL.size.x - 12) * minf(e.rested / Energy.MAX, 1.0), 2)), Color(1.0, 0.82, 0.25))
 	if car != null and car.driving:
 		var f := HudBars.frac(car.fuel, VehicleMath.FUEL_MAX)
 		_bar(Vector2(PANEL.position.x + 6, PANEL.end.y + 3), PANEL.size.x - 12, f, "FUEL", "%d%%" % int(f * 100.0))

@@ -15,6 +15,8 @@ func _init(main) -> void:
 
 func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--freighter-demo"):
+			_freighter_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "land")
 		if a.begins_with("--ship-demo"):
 			_ship_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "window")
 		if a.begins_with("--customs-demo"):
@@ -1501,6 +1503,8 @@ func on_process() -> void:
 			var st := {"id": id, "trust": 100.0, "hunger": 0.0, "gear": worn[id], "bond": 0, "stay": true, "hx": at.x, "hy": at.y}
 			m.animals._spawn(id, at, st)
 			i += 1
+	if m._arg_prefix("--decor-demo"):
+		_decor_demo(m)
 	if "--chest-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:
 		GameState.chest.add("wood", 30)
 		GameState.chest.add("egg", 6)
@@ -2367,6 +2371,28 @@ func _contracts_demo(mode: String) -> void:
 	m.freight_view.board.cursor = 1
 	print("CONTRACTSDEMO offers=", list, " active=", book.active)
 
+## Freighter QA: --freighter-demo (the morning call at the home pad, from the first moment)|=crates (landed and unloaded).
+## Only sets the state: the view's own trigger has to start the visit.
+func _freighter_demo(mode: String) -> void:
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			GameState.story.done[str(st["id"])] = true
+	GameState.ship.from_dict({"installed": 5})
+	GameState.moon.trips = 1
+	GameState.freight.last_night = 1860
+	GameState.freight.account = 1860
+	m.player.position = ShipModel.base_px() + Vector2(-70, 44)
+	m.player.cam_focus = m.player.position
+	while not m.freighter_visit.running():
+		await m.get_tree().process_frame
+		if Engine.get_process_frames() > 30:
+			print("FREIGHTERDEMO no visit")
+			return
+	if mode == "crates":
+		while m.freighter_visit.t < FreighterVisit.LEAVE_AT - 3.0:
+			m.freighter_visit.advance(0.1)
+	print("FREIGHTERDEMO ", mode, " foot=", m.freighter_visit.foot, " crates=", FreighterVisit.crate_count(m.freighter_visit.earned))
+
 ## Freight QA: --moon-demo=freightsite[-<world>] (your outpost on that world)|freightledger (the ledger there)|
 ## freightlaunch (the freighter lifting)|freighthome (the ledger at the lantern)|ending[=title] (the last pages).
 func _freight_setup(mode: String) -> void:
@@ -2468,3 +2494,30 @@ func _landing_setup(mode: String) -> void:
 	m.player.position = ShipModel.base_px() + Vector2(90, 30)
 	await m.get_tree().create_timer(0.4).timeout
 	m._moon_arrived(mode == "earth")
+
+## --decor-demo[=room|rock]: a furnished farmhouse with the decorating strip open; "room" leaves it closed,
+## "rock" brushes past the fern so it leans. Add --hour=N to see the window light.
+static func _decor_demo(m: Node) -> void:
+	var f := Engine.get_process_frames()
+	if f == 3:
+		GameState.money = 2000
+		GameState.decor.from_dict({"placed": [{"id": "rug_runner", "x": 6, "y": 3}, {"id": "sofa", "x": 6, "y": 2}, {"id": "plant", "x": 2, "y": 4},
+			{"id": "lamp", "x": 8, "y": 2}, {"id": "aquarium", "x": 0, "y": 5}, {"id": "catbed", "x": 6, "y": 4}, {"id": "flowers", "x": 8, "y": 5},
+			{"id": "bookcase", "x": 1, "y": 0}, {"id": "painting", "x": 3, "y": -1}, {"id": "clock", "x": 5, "y": -1}, {"id": "fish", "x": 7, "y": -1}], "owned": {"armchair": 1}})
+		GameState.energy.rested = float(GameState.decor.rested_bonus())
+		for b in m.town.buildings:
+			if b["id"] == "farmhouse":
+				m.player.position = TownModel.sprite_bottom_center(b) + Vector2(0, 40)
+				m.interior.enter(b)
+	if f == 16 and "--decor-demo" in OS.get_cmdline_user_args():
+		m.decor_view.open()
+		m.decor_view.choose(m.decor_view.ids().find("armchair"))
+		m.decor_view.cursor = Vector2i(2, 2)
+		m.decor_view.move(Vector2i.ZERO)
+	if f == 16 and "--decor-demo=room" in OS.get_cmdline_user_args():
+		m.player.position = InteriorView.ORIGIN + Vector2(4 * 32 + 20, 2 * 32 + 14)
+	if f == 16 and "--decor-demo=rock" in OS.get_cmdline_user_args():
+		m.player.position = InteriorView.ORIGIN + Vector2(3 * 32 + 6, 4 * 32 + 20)
+	if f == 18 and "--decor-demo=rock" in OS.get_cmdline_user_args():
+		for wb in m.decor_view.wobbles:
+			wb["spring"].kick(90.0, 1.0, wb["mass"])

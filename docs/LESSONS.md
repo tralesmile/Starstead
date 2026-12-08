@@ -85,3 +85,4 @@
 - Run 91: tools/check.sh loads scripts from the working tree, so edit only docs while it runs. 'var x := m.something - y' fails to parse because Main is untyped in views: write the type (var x: Vector2).
 - Run 92: before joining an existing node group (building_shadows) grep who iterates it: World cast every member to one class and the new member came out Nil. Unit tests missed it; the first screenshot caught it.
 - Run 93: extra Sprite2D nodes in ChunkView.nodes read as stumps to test_chunk_slices: make decorations that belong to a prop children of the prop body (they hide and free with it).
+- Run 94: a texture load()ed inside a _draw call is freed before it is drawn and shows as a white box: keep textures in a member. Check "[ ] next" notes against the code BEFORE claiming (two claimed items already existed). Player.focus is only followed 3/4 of the way.

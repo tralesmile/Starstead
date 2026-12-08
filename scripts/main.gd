@@ -65,7 +65,9 @@ var ship_view: ShipView
 var moon: MoonView
 var moon_dest: MoonDestView
 var house_view: HomeModuleView
+var decor_view: DecorView
 var freight_view: FreightView
+var freighter_visit: FreighterVisitView
 var ending_view: EndingView
 var moon_flight: MoonFlightView
 var customs: CustomsView
@@ -552,6 +554,11 @@ func _ready() -> void:
 	interior.setup(world, player, self)
 	interior.message.connect(_say)
 	interior.sleep_requested.connect(_sleep)
+	decor_view = DecorView.new()
+	decor_view.room = interior
+	decor_view.rain_cb = func(): return world.wet
+	decor_view.sound.connect(func(n: String, vol: float, pitch: float): sfx_director.play(n, vol, pitch))
+	add_child(decor_view)
 	interior.garage_requested.connect(func():
 		player.velocity = Vector2.ZERO
 		player.move_v = Vector2.ZERO
@@ -783,6 +790,13 @@ func _ready_freight() -> void:
 		player.set_physics_process(true)
 		story_view.event("ending"))
 	add_child(ending_view)
+	freighter_visit = FreighterVisitView.new().setup(player, world, town, func() -> bool: return _indoors() or _overlay_open() or ship_site.running)
+	freighter_visit.said.connect(func(t: String):
+		_say(t)
+		toast_t = 5.0)
+	freighter_visit.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	freighter_visit.dust.connect(func(at: Vector2, dir: Vector2, n: int): ambient.billow(at, dir, n))
+	world.add_child(freighter_visit)
 
 func _open_freight() -> void:
 	player.velocity = Vector2.ZERO
@@ -809,14 +823,14 @@ func _open_house(mode: String) -> void:
 	house_view.open(mode)
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, decor_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -1156,7 +1170,7 @@ func _process(delta: float) -> void:
 	if moon.active:
 		prompt.text = moon.prompt()
 	elif _indoors():
-		prompt.text = JobModel.join_prompt(interior.prompt(), "" if interior.busy else jobs.prompt()) if interior.active else cave.prompt()
+		prompt.text = ("" if decor_view.visible else JobModel.join_prompt(interior.prompt(), "B: Decorate" if decor_view.in_farmhouse() and interior.prompt() == "" and interior.rel().y > 150.0 else ("" if interior.busy else jobs.prompt()))) if interior.active else cave.prompt()
 	elif prompt.text == "" and not shop.visible:
 		prompt.text = jobs.prompt()
 	elif near.get("kind", "") == "door" and npc_near.is_empty() and not shop.visible:
@@ -1260,6 +1274,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if ending_view.running:   # the ending and the freight ledger sit above every other key (C collects, it does not craft)
 		ending_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if decor_view.visible:   # decorating the farmhouse takes every key and click
+		decor_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_B and decor_view.in_farmhouse() and not _overlay_open() and decor_view.open():
 		get_viewport().set_input_as_handled()
 		return
 	if freight_view.visible:
@@ -2524,7 +2545,11 @@ func _sleep() -> void:
 	_end_day()
 	if GameState.story.done.has("shackle_home"):
 		story_view.event("signal_heard")   # Act 4 teaser: the core hums once, the first night after Shackleton
-	_say("Slept well. A new day begins (saved)")
+	GameState.energy.rested = float(GameState.decor.rested_bonus())
+	if GameState.energy.rested > 0.0:
+		GameState.save_game()
+	var bonus := GameState.decor.rested_bonus()
+	_say("Slept well in a %s home: +%d rested energy" % [GameState.decor.tier_name().to_lower(), bonus] if bonus > 0 else "Slept well. A new day begins (saved)")
 
 func _arg_prefix(prefix: String) -> bool:
 	for a in OS.get_cmdline_user_args():

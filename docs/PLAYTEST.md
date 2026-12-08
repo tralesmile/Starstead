@@ -120,3 +120,5 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - To judge by hand: thief frequency and loss, whether the dog is in the way by a doorway, drag speed at a sprint.
 
 2026-12-08 | Run 93 screenshots + real-input check: contract board, league table, trophy, shore reflections, startled fish | Playable. Needs hands-on: contract pay and deadlines, rival skill per venue, new sound volumes, whether skittish fish feel fair when you walk straight up to cast (wait a few seconds or creep with Ctrl). Next run 95 is a PLAYTEST run.
+
+2026-12-08 | Run 94 screenshots + real keys: decorating strip, furnished farmhouse by morning/evening, window light, freighter landing and crates | The room finally feels yours and the back wall is visible. Try: enter the farmhouse, press B, Q/R to pick, E to place, X to pack away; walk past the fern. Needs hands-on: decor prices, rested bonus size, camera easing near the door, whether "B: Decorate" by the door is enough to discover it.

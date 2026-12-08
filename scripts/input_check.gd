@@ -380,6 +380,7 @@ func _run() -> void:
 	await _venue_steps()
 	await _palette_steps()
 	await _drag_steps()
+	await _decor_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -929,3 +930,29 @@ func _auction_steps() -> void:
 	GameState.clock.minutes = minutes
 	m.player.position = back
 	await _frames(4)
+
+## Decorating the farmhouse with real keys: B opens it, Q/R choose, E places and pays, X packs away.
+func _decor_steps() -> void:
+	for b in m.town.buildings:
+		if b["id"] == "farmhouse":
+			m.player.position = TownModel.sprite_bottom_center(b) + Vector2(0, 40)
+			m.interior.enter(b)
+	await _frames(12)
+	GameState.decor.from_dict({})
+	GameState.money = 1000
+	await _tap(KEY_B)
+	_expect(m.decor_view.visible and not m.player.is_physics_processing(), "B in the farmhouse opens decorating")
+	await _tap(KEY_R)
+	await _tap(KEY_R)
+	_expect(m.decor_view.current() == "plant", "R steps through the pieces")
+	m.decor_view.cursor = Vector2i(1, 4)
+	await _tap(KEY_A)
+	_expect(m.decor_view.cursor == Vector2i(0, 4), "A moves the ghost")
+	await _tap(KEY_E)
+	_expect(GameState.decor.placed.size() == 1 and GameState.money == 940, "E places it and pays $60")
+	await _tap(KEY_X)
+	_expect(GameState.decor.placed.is_empty() and int(GameState.decor.owned.get("plant", 0)) == 1, "X packs it away")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.decor_view.visible and m.player.is_physics_processing(), "Esc leaves decorating")
+	m.interior.leave()
+	await _frames(12)
