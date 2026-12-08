@@ -262,6 +262,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 96 queue
+- [ ] Run 96: outpost upgrades and local hazards; criminal record + court fine + cellmate; puddle reflections of props; police steer round parked cars (CLAIMED 2026-12-08)
+
 ## Run 95 queue (PLAYTEST run)
 - [x] Run 95 playtest fix and Phase 3 slice: the Halden police cells (JailModel, JailView, tools/gen_jail.py): a grab at 2+ stars books you; pay bail (cash then bank), sit it out (the clock runs on, late sentences end next morning) or pick the lock between the guard's rounds (+street, you walk out at 2 stars). Stolen cars are impounded; quitting does not get you out (saved, tested, real keys)
 - [x] Run 95 graphics: police station, bank, hospital and garage have their own floors, walls and windows (InteriorStyle, tools/gen_floors.py)
