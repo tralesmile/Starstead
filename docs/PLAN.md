@@ -260,6 +260,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 91 queue
+- [ ] Run 91: build palette instead of Q cycling; villagers walk to match day; shoot the loose ball at your own hoop; elastic ring ropes (graphics + physics); parallel tools/check.sh (CLAIMED 2026-12-08)
+
 ## Run 90 queue (PLAYTEST run)
 - [x] Run 90 playtest fix: the story banner hangs right of the date/energy panel instead of over it, and drops below the wanted badge or race line (BannerLayout, tested)
 - [x] Run 90 Phase 3 slice (building system): player-built Home Court, Backyard Pitch and Training Ring (data/venues.json, VenueModel, VenueView): surfaces + hoop/goal/punch bag, three new blueprints (R/H), {interact} practises, Shift+{interact} holds a weekly match day that sells bleacher seats, lamps allow evening matches, Shift+Q cycles pieces backwards
