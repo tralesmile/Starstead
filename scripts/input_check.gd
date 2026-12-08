@@ -381,6 +381,7 @@ func _run() -> void:
 	await _palette_steps()
 	await _drag_steps()
 	await _decor_steps()
+	await _jail_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -956,3 +957,32 @@ func _decor_steps() -> void:
 	_expect(not m.decor_view.visible and m.player.is_physics_processing(), "Esc leaves decorating")
 	m.interior.leave()
 	await _frames(12)
+
+## The Halden cells with real keys: no way out but the three choices, Esc pauses, the lock, then bail.
+func _jail_steps() -> void:
+	var back: Vector2 = m.player.position
+	var money: int = GameState.money
+	GameState.money = 1000
+	m.police.heat = 2.0 * WantedMath.STAR_STEP
+	m.police._arrest()   # the real grab, so the signal wiring is covered
+	await _frames(6)
+	_expect(m.jail_view.visible and not m.player.is_physics_processing(), "an arrest at two stars opens the cells")
+	await _tap(KEY_TAB)
+	await _tap(KEY_M)
+	_expect(not m.inv_view.visible and not m.map_view.is_open(), "no bag or map behind bars")
+	await _tap(KEY_ESCAPE)
+	_expect(m.pause_view.active, "Esc pauses in the cells")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.pause_view.active and m.jail_view.visible, "and resumes to the cell")
+	await _tap(KEY_3)
+	_expect(m.jail_view.picking, "3 works the lock")
+	m.jail_view.t = float(JailModel.PIN_AT[0]) * JailModel.SWEEP * 0.5 - 0.1
+	await _tap(KEY_E)
+	_expect(GameState.jail.pins == 1, "E on the green sets a pin")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.jail_view.picking and not m.pause_view.active, "Esc stops picking")
+	await _tap(KEY_1)
+	_expect(not m.jail_view.visible and GameState.money == 600 and m.player.is_physics_processing(), "1 pays $400 bail and you walk out")
+	GameState.money = money
+	m.player.position = back
+	await _frames(4)

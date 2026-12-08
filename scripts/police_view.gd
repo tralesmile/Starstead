@@ -1,8 +1,9 @@
 class_name PoliceView
 extends Node2D
-## Wanted stars (top-right label), police sprites that chase the player, arrest = fine + reset.
+## Wanted stars (top-right label), police sprites that chase the player. Arrest: a fine at 1 star, the cells above it.
 
 signal message(msg: String)
+signal arrested(stars: int)   # 2+ stars: Main books you into the cells (JailModel)
 
 var player: Node2D
 var world: Node2D
@@ -139,6 +140,13 @@ func _animate(cn: Node2D, d: Vector2, delta: float) -> void:
 		s.frame = NpcLook.frame(NpcLook.POLICE, face, PlayerMath.walk_frame_hd(t, moving))
 
 func _arrest() -> void:
+	var n := stars()
+	if JailModel.jails(n):
+		GameState.rep_honest = maxi(GameState.rep_honest - n, 0)
+		heat = 0.0
+		_sync_cops()
+		arrested.emit(n)
+		return
 	var fine := mini(ReputationModel.apply_fine(WantedMath.fine(stars()), GameState.rep_honest), GameState.money)
 	GameState.money -= fine
 	GameState.rep_honest = maxi(GameState.rep_honest - stars(), 0)

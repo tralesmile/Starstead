@@ -17,6 +17,8 @@ var combat: CombatView   # knocked-out walkers lie still until they get up
 var car: Node2D          # people dive out of its way (CarDodge)
 signal near_miss(who: String, pos: Vector2)
 var props_cb: Callable   # (pos) -> loose street props nearby to walk round (StreetPropsView.obstacles_near)
+var cars_cb: Callable    # () -> footprints of the cars standing still (CarTheftView.car_rects), walked round (FolkCars)
+var _cars: Array = []    # this frame's footprints
 
 func targets() -> Array:
 	## [node, sprite] pairs for CombatView (club swings and car hits).
@@ -58,6 +60,7 @@ func _process(delta: float) -> void:
 	_ensure_grid()
 	var h := NpcSchedule.hour_of(GameState.clock.minutes)
 	var first := walkers.is_empty()
+	_cars = cars_cb.call() if cars_cb.is_valid() else []
 	_balance(CityFolk.density(h), false, first)
 	_balance(CityFolk.cop_count(h), true, first)
 	for w in walkers.duplicate():
@@ -156,7 +159,7 @@ func _spawn(cop: bool, anywhere: bool) -> void:
 	alarm.visible = false
 	body.add_child(alarm)
 	var lane := rng.randf_range(-1.0, 1.0)
-	body.position = CityFolk.cell_px(from["cell"], lane)
+	body.position = FolkCars.nearest_outside(CityFolk.cell_px(from["cell"], lane), _cars, _solid_free)
 	world.add_child(body)
 	var w := {"node": body, "sprite": s, "outfit": outfit, "cop": cop, "path": [] as Array[Vector2i], "lane": lane,
 		"wait": rng.randf_range(0.0, 2.0), "kind": "", "face": 0, "t": 0.0, "leaving": false, "panic": 0.0, "alarm": alarm}
@@ -173,7 +176,7 @@ func _next_goal(w: Dictionary) -> void:
 		pool = spots.filter(func(s): return s["kind"] == "door")
 	for _try in 4:
 		var goal: Dictionary = pool[rng.randi() % pool.size()]
-		if goal["cell"] == here:
+		if goal["cell"] == here or (not bool(w["leaving"]) and FolkCars.covered(CityFolk.cell_px(goal["cell"], w["lane"]), _cars)):
 			continue
 		var r := CityFolk.route(grid, here, goal["cell"])
 		if r.size() > 1:
@@ -210,6 +213,11 @@ func _step(w: Dictionary, delta: float) -> void:
 		w["wait"] = float(w["wait"]) - delta
 		w["t"] = 0.0
 		spr.frame = NpcLook.frame(w["outfit"], w["face"], 0)
+		if FolkCars.inside(body.position, _cars):   # a car was just parked on them: ease out from under it
+			w["off"] = Vector2.ZERO
+			body.position = FolkCars.step(body.position, body.position, _cars, FolkCars.EJECT * delta, _solid_free)
+			w["face"] = NpcSchedule.facing_of(body.position - before, int(w["face"]))
+			spr.frame = NpcLook.frame(w["outfit"], w["face"], PlayerMath.walk_frame_hd(float(w["wait"]) * 0.8, true))
 		if float(w["wait"]) <= 0.0 and (w["path"] as Array).is_empty():
 			_next_goal(w)
 		return
@@ -221,7 +229,10 @@ func _step(w: Dictionary, delta: float) -> void:
 	if float(w["panic"]) <= 0.0 and player.position.distance_to(body.position) < 18.0 and (player.position - body.position).dot(CityFolk.cell_px(path[0], w["lane"]) - body.position) > 0.0:
 		w["wait"] = 0.4
 		return
-	var target := CityFolk.cell_px(path[0], w["lane"])
+	var cars := FolkCars.near(_cars, body.position)
+	while path.size() > 1 and FolkCars.inside(CityFolk.cell_px(path[0], w["lane"]), cars):
+		path.pop_front()   # that stretch of the way is under a car
+	var target := FolkCars.nearest_outside(CityFolk.cell_px(path[0], w["lane"]), cars, _solid_free)
 	var off: Vector2 = w.get("off", Vector2.ZERO)
 	var base := body.position - off   # where the path has them; `off` is the sidestep round loose props
 	var heading: Vector2 = w.get("heading", Vector2.ZERO)
@@ -235,7 +246,12 @@ func _step(w: Dictionary, delta: float) -> void:
 		speed *= CityFolk.PANIC_SPEED
 		if float(w["panic"]) <= 0.0:
 			(w["alarm"] as Label).visible = false
-	var stride := base.move_toward(target, speed * delta) - base
+	var round_car := FolkCars.blocked(body.position, target, cars)
+	if round_car:   # going round: walk from where they are drawn, so folding the sidestep in is no jump
+		base = body.position
+		off = Vector2.ZERO
+		w["off"] = off
+	var stride := FolkCars.step(base, target, cars, speed * delta, _solid_free) - base
 	base += stride
 	var others: Array = []
 	for o in walkers:
@@ -245,11 +261,15 @@ func _step(w: Dictionary, delta: float) -> void:
 				others.append(op)
 	if not others.is_empty():
 		var push := CityFolk.separation(base + off, others) * delta
-		if _pavement_px(base + off + push):
+		if _pavement_px(base + off + push) and not FolkCars.inside(base + push, cars):
 			base += push
 			stride += push
 	var obstacles: Array = props_cb.call(base) if props_cb.is_valid() else []
-	body.position = base + PropAvoid.steer(w, base, heading, obstacles, delta, _pavement_px, PropAvoid.SLEW * maxf(speed / CityFolk.SPEED, 1.0))
+	if round_car:
+		body.position = base
+	else:
+		var free := func(p: Vector2) -> bool: return _pavement_px(p) and not FolkCars.inside(p, cars)
+		body.position = base + PropAvoid.steer(w, base, heading, obstacles, delta, free, PropAvoid.SLEW * maxf(speed / CityFolk.SPEED, 1.0))
 	if base.distance_to(target) < 0.5:
 		path.pop_front()
 	var d := stride if stride != Vector2.ZERO else body.position - before   # face along the path, not the sidestep
@@ -261,6 +281,10 @@ func _pavement_px(p: Vector2) -> bool:
 	return CityFolk.walkable(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)), blocked)
 
 func _free_px(p: Vector2) -> bool:
+	## Somewhere to leap to: no building or furniture, and not into a parked car.
+	return _solid_free(p) and not FolkCars.inside(p, _cars)
+
+func _solid_free(p: Vector2) -> bool:
 	return not blocked.has(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)))
 
 func _dive_look(w: Dictionary, dive: Dictionary) -> void:

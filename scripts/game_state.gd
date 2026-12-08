@@ -56,6 +56,7 @@ var freight := FreightModel.new()  # Act 5: outposts and standing orders
 var contracts := FreightContracts.new()   # post-game bulk orders (opened from the freight ledger)
 var home := HomeUpgrades.new()  # farmhouse upgrades bought at the Town Hall builder
 var business := BusinessModel.new()  # cafe franchise (own business)
+var jail := JailModel.new()   # held in the Halden cells (saved so quitting is no way out)
 var market := MarketModel.new()  # sell pressure (E8)
 var trade := TradeModel.new()   # price boards: delivered export orders and each buyer's room today
 var tools_owned: Array = ToolKit.start()   # hotbar tools you have crafted or started with (ToolKit)
@@ -109,7 +110,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "venue_league": venue_league.to_dict(), "clock": clock.to_dict(), "energy": energy.value, "money": money, "bank_balance": bank_balance,
 		"inventory": inventory, "world": world, "world_state": world_state,
 		"rep_honest": rep_honest, "rep_street": rep_street,
-		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "car_kits": car_kits, "plates_fitted": plates_fitted, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "venue_days": venue_days, "thief_day": thief_day, "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "ship": ship.to_dict(), "moon": moon.to_dict(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day, "xc_purse_day": xc_purse_day, "auction_day": auction_day, "xc_best": xc_best, "warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "trade": trade.to_dict(), "business": business.to_dict(), "home": home.to_dict(), "module": module.to_dict(), "decor": decor.to_dict(), "rested": energy.rested, "freight": freight.to_dict(), "contracts": contracts.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
+		"farm": farm.to_array(), "weeds": farm.weeds_to_array(), "sprinklers": farm.sprinklers_to_array(), "scarecrows": farm.scarecrows_to_array(), "pots": pots.to_array(), "snares": snares.to_array(), "artisan": artisan.to_dict(), "ranger": ranger.to_dict(), "nodes": nodes.to_array(), "forestry": forestry.to_dict(), "car_paint": car_paint, "car_kits": car_kits, "plates_fitted": plates_fitted, "race_best": race_best, "licence": licence, "sport_best": sport_best, "football": football.to_dict(), "hoops": hoops.to_dict(), "stats": stats, "bag": bag.to_array(), "chest": chest.to_array(), "build": build.to_dict(), "farm_shop": farm_shop.to_dict(), "venue_days": venue_days, "thief_day": thief_day, "city_memory": city_memory.to_dict(), "friendship": friendship.to_dict(), "requests": requests.to_dict(), "journal": journal.to_dict(), "harbour": harbour.to_dict(), "isle": isle.to_dict(), "animals": animals, "can": can.to_dict(), "job_xp": job_xp, "story": story.to_array(), "ship": ship.to_dict(), "moon": moon.to_dict(), "debt_paid": debt_paid, "yard_looted": yard_looted, "hangar_day": hangar_day, "vault_day": vault_day, "xc_purse_day": xc_purse_day, "auction_day": auction_day, "xc_best": xc_best, "warden_day": warden_day, "cart_cargo": cart_cargo, "after_hours": after_hours, "drift_board": drift_board, "market": market.to_dict(), "trade": trade.to_dict(), "business": business.to_dict(), "jail": jail.to_dict(), "home": home.to_dict(), "module": module.to_dict(), "decor": decor.to_dict(), "rested": energy.rested, "freight": freight.to_dict(), "contracts": contracts.to_dict(), "skill_xp": skill_xp, "perks": perks, "tools_owned": tools_owned,
 	}
 
 func from_dict(d: Dictionary) -> bool:
@@ -205,6 +206,7 @@ func from_dict(d: Dictionary) -> bool:
 	market.from_dict(d.get("market", {}))
 	trade.from_dict(d.get("trade", {}))
 	business.from_dict(d.get("business", {}))
+	jail.from_dict(d.get("jail", {}))
 	module.from_dict(d.get("module", {}))
 	decor.from_dict(d.get("decor", {}))
 	energy.rested = float(d.get("rested", 0.0))

@@ -52,6 +52,7 @@ var bus_stops: BusStopsView
 var craft_view: CraftView
 var welcome: WelcomeView
 var pause_view: PauseView
+var jail_view: JailView
 var _overlay_was_open := false   # a view that closes itself on Esc must not open the pause menu with the same press
 var perk_view: PerkView
 var fish_fx: FishingWorldView
@@ -258,6 +259,11 @@ func _ready() -> void:
 	police = PoliceView.new()
 	police.setup(world, player, self, world.gen)
 	police.message.connect(_say)
+	police.arrested.connect(func(n: int): _book.call_deferred(n))
+	jail_view = JailView.new()
+	jail_view.left.connect(_jail_left)
+	jail_view.sound.connect(func(id: String): sfx_director.play(id))
+	add_child(jail_view)
 	car.crime.connect(police.commit)
 	police.witness_cb = func(at: Vector2) -> bool: return folk.witnessed(at) or (commute != null and commute.witnessed(at))
 	police.crime_seen.connect(folk.on_crime)
@@ -603,6 +609,8 @@ func _ready() -> void:
 	commute.setup(world, player)
 	commute.grudge_cb = interior.grudge_cb
 	commute.props_cb = street_props.obstacles_near
+	folk.cars_cb = car_theft.car_rects   # people walk round parked cars (FolkCars)
+	commute.cars_cb = car_theft.car_rects
 	commute.car = car
 	commute.near_miss.connect(_near_miss)
 	gift_view = GiftView.new()
@@ -823,14 +831,14 @@ func _open_house(mode: String) -> void:
 	house_view.open(mode)
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null, jail_view]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, decor_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, decor_view, jail_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -987,7 +995,10 @@ func _setup_welcome(has_save: bool) -> void:
 	add_child(welcome)
 	welcome.volume = pause_view.volume
 	welcome.muted = sfx_director.sfx.muted
-	welcome.continued.connect(func(): _welcome_lock(false))
+	welcome.continued.connect(func():
+		_welcome_lock(false)
+		if GameState.jail.held():
+			_open_cell())   # you cannot quit your way out of the cells
 	welcome.new_game.connect(func():
 		GameState.reset_new()
 		_skip_title = true   # the new farm starts straight away
@@ -1086,9 +1097,9 @@ func _process(delta: float) -> void:
 		var arrow := GoalArrow.kind(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, "watering_can" in GameState.tools_owned)
 		goal_arrow.set_kind(arrow if arrow != "" or finale.running or ship_site.running else GoalArrow.story_kind(finale.step_id()))
 		goal_label.text = HudText.wrap(GameState.story.goal_text(), 60) if moon.active else "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned), 60)
-	if GameState.clock.advance(0.0 if (welcome != null and welcome.active) or bankjob.visible else delta):
+	if GameState.clock.advance(0.0 if (welcome != null and welcome.active) or bankjob.visible or jail_view.visible else delta):
 		_pass_out("late", true)
-	elif PassOut.exhausted(GameState.energy.value) and not _passing_out:
+	elif PassOut.exhausted(GameState.energy.value) and not _passing_out and not jail_view.visible:
 		_pass_out("exhausted", false)
 	else:
 		_late_warning()
@@ -1250,6 +1261,11 @@ func _hoof_dust(delta: float) -> void:
 		ambient.puff(player.position + back + Vector2(0, 4), 4, 70.0, AmbientMath.step_dust_color(tile, GameState.clock.season()))
 
 func _unhandled_input(e: InputEvent) -> void:
+	if jail_view.visible:   # in the cells nothing else listens; Esc still pauses
+		if not jail_view.handle(e) and e.is_action_pressed("pause"):
+			_open_pause()
+		get_viewport().set_input_as_handled()
+		return
 	if venues.card.visible:   # league results: nothing else listens until it is closed
 		venues.card.handle(e)
 		get_viewport().set_input_as_handled()
@@ -2421,6 +2437,67 @@ func _bus_ride(stop: Dictionary, _fare: int, _minutes: int) -> void:
 	_say("Bus to %s: $%d, %d min. Arrived %s" % [stop["name"], fare, minutes, GameState.clock.time_string()])
 	toast_t = 4.0
 	_pass_out_fade()
+
+## A grab at 2+ stars: out of whatever you were in, the stolen car impounded, and into the cells.
+func _book(stars: int) -> void:
+	if interior.active:
+		interior._do_leave()
+		interior.busy = false
+		interior._freeze(false)
+	if car.driving:
+		car.vel = Vector2.ZERO
+		car.leave()
+	car_theft.impound()
+	if animals.riding != null:
+		animals.dismount()
+	venues.release()
+	build_view.active = false
+	GameState.jail.book(stars)
+	GameState.stats["arrests"] = int(GameState.stats.get("arrests", 0)) + 1
+	_open_cell()
+	GameState.save_game()
+
+func _open_cell() -> void:
+	player.position = _station_door()
+	player.facing = PlayerMath.Facing.DOWN
+	player.velocity = Vector2.ZERO
+	player.move_v = Vector2.ZERO
+	player.set_physics_process(false)
+	police.set_process(false)
+	sfx_director.play("door_close")
+	jail_view.open()
+
+func _station_door() -> Vector2:
+	for b in CityModel.buildings():
+		if String(b["id"]) == "city_police":
+			return (Vector2(b["door"]) + Vector2(0.5, 1.6)) * 32.0
+	return player.position
+
+func _jail_left(how: String) -> void:
+	var j: JailModel = GameState.jail
+	var msg := "Bail paid. The sergeant slides your things across the desk."
+	if how == "served":
+		var s := j.serve(GameState.clock.minutes)
+		if bool(s["next_day"]):
+			GameState.clock.new_day()
+			_end_day()
+		GameState.clock.minutes = float(s["minutes"])
+		msg = "Time served. Your record is clean."
+	j.release()
+	jail_view.close()
+	player.position = _station_door()
+	player.set_physics_process(true)
+	police.set_process(true)
+	if how == "escaped":
+		GameState.rep_street += JailModel.ESCAPE_STREET
+		GameState.rep_honest = maxi(GameState.rep_honest - JailModel.ESCAPE_HONEST, 0)
+		GameState.stats["jail_breaks"] = int(GameState.stats.get("jail_breaks", 0)) + 1
+		police.add_heat(JailModel.ESCAPE_STARS * WantedMath.STAR_STEP)
+		msg = "You are out through the yard. Run!"
+	_say(msg)
+	toast_t = 4.0
+	_pass_out_fade()
+	GameState.save_game()
 
 func _pass_out_fade() -> void:
 	var layer := CanvasLayer.new()

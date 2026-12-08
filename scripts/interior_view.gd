@@ -148,7 +148,8 @@ func _build() -> void:
 	bg.z_index = -20
 	_add(bg)
 	furniture_nodes.clear()
-	var floor_tex := _t("int_floor")
+	var bid := String(building.get("id", ""))
+	var floor_tex := _t(InteriorStyle.sprite("int_floor", bid))
 	for y in h:
 		for x in w:
 			var s := Sprite2D.new()
@@ -159,7 +160,7 @@ func _build() -> void:
 			_add(s)
 	for x in w:
 		var s := Sprite2D.new()
-		s.texture = _t("int_window") if x in layout["window_x"] else _t("int_wall")
+		s.texture = _t(InteriorStyle.sprite("int_window" if x in layout["window_x"] else "int_wall", bid))
 		s.centered = false
 		s.position = ORIGIN + Vector2(x * 32, -48)
 		s.z_index = -18

@@ -5,7 +5,7 @@ extends RefCounted
 
 const REACH := 52.0
 const ROWS := [-1, 1, -13 + 0, 12, 14]   # kerb rows along the E-W streets
-const XS := [168, 172, 176, 180, 184, 188, 196, 200, 204, 208, 212, 216]
+const XS := [168, 172, 176, 180, 184, 186, 198, 200, 204, 208, 212, 216]   # clear of the zebras (x 188-189, 195-196)
 const LOCKS := ["basic", "alarmed", "hardened"]
 const BASE := {"basic": 0.45, "alarmed": 0.3, "hardened": 0.15}
 const VALUE := {"basic": 180, "alarmed": 320, "hardened": 520}

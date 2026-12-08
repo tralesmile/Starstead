@@ -147,9 +147,28 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():   # screenshot helper: build mode with the palette open (=chip: shut, the chip showing)
 		if a.begins_with("--palette-demo"):
 			_palette_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "open")
+	for a in OS.get_cmdline_user_args():   # screenshot helper: booked at 3 stars (=pick|watch: working the lock, =out: escaped)
+		if a.begins_with("--jail-demo"):
+			_jail_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "menu")
 	if "--perk-demo" in OS.get_cmdline_user_args():   # screenshot helper: the level-5 farming perk chooser
 		GameState.skill_xp["farming"] = SkillModel.THRESHOLDS[PerkModel.UNLOCK_LEVEL]
 		m.perk_view.open("farming")
+
+## --jail-demo[=pick|watch|out]: booked with 3 stars; pick = two pins set, watch = the guard looking in, out = escaped.
+func _jail_demo(mode: String) -> void:
+	m._book(3)
+	if mode == "menu":
+		return
+	m.jail_view.choose("pick")
+	GameState.jail.pins = 2
+	if mode == "watch":
+		m.jail_view.t = JailModel.AWAY + JailModel.COMING + 0.2
+		m.jail_view.msg = "He is looking. Wait."
+	elif mode == "pick":
+		m.jail_view.t = 0.2
+	else:
+		m.jail_view.t = JailModel.PIN_AT[2] * JailModel.SWEEP * 0.5
+		m.jail_view.press()
 
 ## --palette-demo[=chip]: some materials in the bag, so part of the palette is affordable and part is not.
 func _palette_demo(mode: String) -> void:

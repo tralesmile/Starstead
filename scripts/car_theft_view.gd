@@ -113,6 +113,16 @@ func parked_positions() -> Array:
 			out.append((_nodes[s["id"]] as Node2D).position)
 	return out
 
+func car_rects() -> Array:
+	## Footprints people on foot walk round (FolkCars): every parked car, and yours while it stands still.
+	var out: Array = []
+	for s in slots:
+		if not taken.has(s["id"]):
+			out.append(FolkCars.footprint((_nodes[s["id"]] as Node2D).position, float(s["heading"])))
+	if car != null and car.vel.length() < FolkCars.STILL:
+		out.append(FolkCars.footprint(car.position, car.heading))
+	return out
+
 func near_slot() -> Dictionary:
 	if car.driving or player == null or not hot.is_empty():
 		return {}
@@ -178,6 +188,26 @@ func _remove_parked(id: String) -> void:
 func can_sell() -> bool:
 	return not hot.is_empty() and car.driving
 
+## Booked: the stolen car goes back to its owner and yours waits where you left it. True when there was one.
+func impound() -> bool:
+	if hot.is_empty():
+		return false
+	GameState.plates_fitted = false
+	police.watched = false
+	_give_back()
+	return true
+
+func _give_back() -> void:
+	car.position = own_pos
+	car.heading = own_heading
+	car.rotation = own_heading
+	car.health = VehicleMath.HEALTH_MAX
+	car.borrowed = false
+	car.sprite.set_style(VehicleStyles.SEDAN)
+	car.sprite.set_paint(GarageModel.PAINTS[own_paint]["color"])
+	car.sprite.settle()
+	hot = {}
+
 ## Chop shop: pay out, give your own car back and put the player on foot at the garage.
 func sell() -> int:
 	var plated: bool = GameState.plates_fitted
@@ -192,14 +222,6 @@ func sell() -> int:
 	player.sprite.visible = true
 	player.set_physics_process(true)
 	player.position = car.position + Vector2(0, 40)
-	car.position = own_pos
-	car.heading = own_heading
-	car.rotation = own_heading
-	car.health = VehicleMath.HEALTH_MAX
-	car.borrowed = false
-	car.sprite.set_style(VehicleStyles.SEDAN)
-	car.sprite.set_paint(GarageModel.PAINTS[own_paint]["color"])
-	car.sprite.settle()
-	hot = {}
+	_give_back()
 	toast.emit("The chop shop pays $%d%s. Your own car is waiting where you left it." % [price, " (extra for the plates)" if plated else ""])
 	return price

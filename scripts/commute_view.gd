@@ -3,6 +3,7 @@ extends Node2D
 ## Draws the named residents on their way (rules in Commute): a villager sprite with a name tag.
 ## Visual only. Positions come straight from the clock, so arriving mid-trip finds them mid-trip.
 
+const ROUND_PACE := 64.0   # px/s: briskest walk round a parked car
 const TAG_REACH := 110.0   # px: name tags show this close (always with --commute-demo)
 
 signal message(text: String)
@@ -14,6 +15,8 @@ var car: Node2D           # residents dive out of its way (CarDodge)
 signal near_miss(who: String, pos: Vector2)
 var tags_always := false
 var props_cb: Callable    # (pos) -> loose street props nearby to walk round (StreetPropsView.obstacles_near)
+var cars_cb: Callable     # () -> footprints of the cars standing still (CarTheftView.car_rects), walked round (FolkCars)
+var _cars: Array = []     # this frame's footprints
 var bodies: Dictionary = {}   # name -> {node, sprite, tag, outfit, face, t, info}
 var _held: Dictionary = {}    # name -> seconds they keep standing to chat
 
@@ -36,6 +39,7 @@ func _process(delta: float) -> void:
 		clear()
 		return
 	var seen := {}
+	_cars = cars_cb.call() if cars_cb.is_valid() else []
 	for info in Commute.outside(NpcSchedule.hour_of(GameState.clock.minutes)):
 		var who := String(info["name"])
 		seen[who] = true
@@ -68,7 +72,7 @@ func _spawn(info: Dictionary) -> Dictionary:
 	l.position = Vector2(-80, -60)
 	l.z_index = 20
 	body.add_child(l)
-	body.position = info["pos"]
+	body.position = FolkCars.nearest_outside(info["pos"], _cars, _solid_free)
 	world.add_child(body)
 	return {"node": body, "sprite": s, "tag": l, "outfit": outfit, "face": 0, "t": 0.0, "info": info}
 
@@ -91,24 +95,40 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	var before := body.position
 	var stride := Vector2.ZERO
 	var hold := float(_held.get(who, 0.0)) - delta
+	var cars := FolkCars.near(_cars, before)
 	if hold > 0.0:   # stopped to chat; they catch up with their timetable afterwards
 		_held[who] = hold
+		if FolkCars.inside(before, cars):   # a car was just parked on them
+			b["off"] = Vector2.ZERO
+			body.position = FolkCars.step(before, before, cars, FolkCars.EJECT * delta, _solid_free)
 	else:
 		_held.erase(who)
 		var target: Vector2 = info["pos"]
 		var off: Vector2 = b.get("off", Vector2.ZERO)
 		var base := before - off   # on the timetable's line; only the drawn body steps round loose props
+		var way: Vector2 = info.get("dir", Vector2.ZERO)
+		target = FolkCars.clear_goal(target, way, cars, _solid_free)
+		var round_car := FolkCars.blocked(before, target, cars)
+		if round_car:   # walk from where they are drawn, so folding the sidestep in is no jump
+			base = before
+			b["off"] = Vector2.ZERO
 		var gap := base.distance_to(target)
 		var jumped := gap > 160.0
-		var next := target if jumped else base.move_toward(target, maxf(gap * 2.0, 40.0) * delta)
+		var pace := maxf(gap * 2.0, 40.0)
+		if round_car:
+			pace = minf(pace, ROUND_PACE)
+		var next := target if jumped else FolkCars.step(base, target, cars, pace * delta, _solid_free)
 		if jumped:
 			b["off"] = Vector2.ZERO
 		stride = next - base
 		var heading: Vector2 = info.get("dir", Vector2.ZERO)
 		heading = heading.normalized() if heading != Vector2.ZERO else stride.normalized()
 		var obstacles: Array = props_cb.call(next) if props_cb.is_valid() else []
-		if stride.length() > 0.05:
-			off = PropAvoid.steer(b, next, heading, obstacles, delta, _pavement_px)
+		if round_car:
+			off = Vector2.ZERO
+		elif stride.length() > 0.05:
+			var free := func(p: Vector2) -> bool: return _pavement_px(p) and not FolkCars.inside(p, cars)
+			off = PropAvoid.steer(b, next, heading, obstacles, delta, free)
 		else:
 			off = b.get("off", Vector2.ZERO)
 		body.position = next + off
@@ -125,10 +145,14 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 var _blocked: Dictionary = {}
 
 func _pavement_px(p: Vector2) -> bool:
-	_free_px(p)   # fills _blocked
+	_solid_free(p)   # fills _blocked
 	return CityFolk.walkable(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)), _blocked)
 
 func _free_px(p: Vector2) -> bool:
+	## Somewhere to leap to: no building or furniture, and not into a parked car.
+	return _solid_free(p) and not FolkCars.inside(p, _cars)
+
+func _solid_free(p: Vector2) -> bool:
 	if _blocked.is_empty():
 		_blocked = CityFolk.blocked_cells()
 	return not _blocked.has(Vector2i(floori(p.x / 32.0), floori(p.y / 32.0)))
