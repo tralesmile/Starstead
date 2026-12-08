@@ -5,7 +5,8 @@
       "wood": 2
     },
     "solid": false,
-    "sprite": "build_floor"
+    "sprite": "build_floor",
+    "flat": true
   },
   "wall": {
     "name": "Wood Wall",
@@ -144,5 +145,75 @@
     "sprite": "room_tub",
     "furniture": true,
     "room": "smithy"
+  },
+  "court_floor": {
+    "name": "Court Floor",
+    "cost": {
+      "stone": 1,
+      "wood": 1
+    },
+    "solid": false,
+    "sprite": "venue_court",
+    "flat": true
+  },
+  "turf": {
+    "name": "Pitch Turf",
+    "cost": {
+      "fibre": 1
+    },
+    "solid": false,
+    "sprite": "venue_turf",
+    "flat": true
+  },
+  "ring_mat": {
+    "name": "Gym Mat",
+    "cost": {
+      "fibre": 2,
+      "wood": 1
+    },
+    "solid": false,
+    "sprite": "venue_mat",
+    "flat": true
+  },
+  "hoop": {
+    "name": "Basketball Hoop",
+    "cost": {
+      "wood": 12,
+      "stone": 8
+    },
+    "solid": true,
+    "sprite": "venue_hoop",
+    "furniture": true,
+    "venue": "court"
+  },
+  "goal": {
+    "name": "Goal",
+    "cost": {
+      "wood": 16
+    },
+    "solid": true,
+    "sprite": "venue_goal",
+    "furniture": true,
+    "venue": "pitch"
+  },
+  "punch_bag": {
+    "name": "Punch Bag",
+    "cost": {
+      "wood": 10,
+      "fibre": 6
+    },
+    "solid": true,
+    "sprite": "venue_bag",
+    "furniture": true,
+    "venue": "ring"
+  },
+  "bleacher": {
+    "name": "Bleacher",
+    "cost": {
+      "wood": 14
+    },
+    "solid": true,
+    "sprite": "venue_bleacher",
+    "furniture": true
   }
 }

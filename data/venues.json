@@ -1,0 +1,8 @@
+{
+ "rules": {"max_seats": 6, "stand_range": 3, "show_bonus": 0.6, "cooldown_days": 7, "open_hour": 9, "dusk_hour": 18, "late_hour": 23, "lamps_for_night": 2, "match_minutes": 180, "energy": 15},
+ "types": {
+  "court": {"name": "Home Court", "station": "hoop", "surface": "court_floor", "min_tiles": 9, "game": "hoops", "base": 40, "per_seat": 25, "ball": 0, "practise": "Shoot free throws"},
+  "pitch": {"name": "Backyard Pitch", "station": "goal", "surface": "turf", "min_tiles": 12, "game": "penalty", "base": 50, "per_seat": 30, "ball": 1, "practise": "Take penalties"},
+  "ring": {"name": "Training Ring", "station": "punch_bag", "surface": "ring_mat", "min_tiles": 6, "game": "boxing", "base": 40, "per_seat": 25, "ball": -1, "practise": "Spar"}
+ }
+}

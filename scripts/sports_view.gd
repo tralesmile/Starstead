@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal closed
 signal message(msg: String)
+signal played(score: float)   # a round on your own venue is over (0..1)
+var practice := false   # on your own court, pitch or ring: no fee, no prize, no records
 
 var canvas: Control
 var mode := ""
@@ -49,10 +51,11 @@ func open(m: String) -> bool:
 	last_text = ""
 	pause_t = 0.0
 	if m == "boxing":
-		if GameState.money < SportsModel.BOUT_FEE:
-			message.emit("The ring entry fee is $%d" % SportsModel.BOUT_FEE)
-			return false
-		GameState.money -= SportsModel.BOUT_FEE
+		if not practice:
+			if GameState.money < SportsModel.BOUT_FEE:
+				message.emit("The ring entry fee is $%d" % SportsModel.BOUT_FEE)
+				return false
+			GameState.money -= SportsModel.BOUT_FEE
 		tier = mini(3, int(GameState.sport_best.get("bouts_won", 0)) / 2)
 		you_hp = 40
 		opp = SportsModel.opp_hp(tier)
@@ -165,6 +168,18 @@ func _punch(action: int) -> void:
 
 func _finish(result: String = "") -> void:
 	finished = true
+	if practice:
+		var score := 0.0
+		if mode == "boxing":
+			score = 1.0 if result == "win" else 0.25
+			last_text = "You win the spar" if result == "win" else "Your partner takes it"
+		else:
+			score = float(results.count(true)) / float(maxi(1, results.size()))
+			last_text = "%d / %d %s" % [results.count(true), results.size(), "made" if mode == "hoops" else "goals"]
+		message.emit(last_text)
+		last_text += "  (%s to leave)" % KeyBinds.label("interact")
+		played.emit(score)
+		return
 	var best: Dictionary = GameState.sport_best
 	if mode == "hoops":
 		var made := results.count(true)

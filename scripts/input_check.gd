@@ -377,6 +377,7 @@ func _run() -> void:
 	await _ship_steps()
 	await _moon_steps()
 	await _legend_steps()
+	await _venue_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -384,6 +385,71 @@ func _run() -> void:
 	else:
 		printerr("SCRIPT ERROR: input check: %d of %d steps failed" % [failed, total])
 	get_tree().quit()
+
+## A court you built: E practises (no fee, no prize), Shift+E sells the seats once a week, walking knocks the ball on.
+func _venue_steps() -> void:
+	var back: Vector2 = m.player.position
+	var money: int = GameState.money
+	var minutes: float = GameState.clock.minutes
+	var energy: float = GameState.energy.value
+	var bm: BuildModel = GameState.build
+	var o := Vector2i(floori(back.x / 32.0), floori(back.y / 32.0))
+	var at := o + Vector2i(-2, -1)
+	for y in 6:
+		for x in 5:
+			GameState.nodes.nodes.erase(at + Vector2i(x, y))
+	m.world.sync_props(GameState.nodes)
+	for id in bm.blueprint_cost("court"):
+		GameState.bag.add(id, int(bm.blueprint_cost("court")[id]))
+	var built := bm.stamp("court", at, GameState.bag)
+	for e in BuildModel.BLUEPRINTS["court"].cells:
+		var c := at + Vector2i(int(e[0]), int(e[1]))
+		m.build_view._spawn(c, bm.placed[c])
+	GameState.clock.minutes = 6.0 * 60.0
+	GameState.energy.value = 100.0
+	GameState.venue_days = {}
+	m.mouse_aim = false
+	m.player.position = Vector2(at + Vector2i(2, 1)) * 32.0 + Vector2(16, 20)
+	m.player.facing = PlayerMath.Facing.UP
+	await _frames(8)
+	await _tap(KEY_E)
+	_expect(built == BuildModel.BLUEPRINTS["court"].cells.size() and m.sports.visible and m.sports.practice, "E at your own hoop starts free throws")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.sports.visible and not m.sports.practice and not m.pause_view.active and GameState.money == money, "Esc leaves practice, nothing paid")
+	var shift := InputEventKey.new()
+	shift.keycode = KEY_E
+	shift.physical_keycode = KEY_E
+	shift.shift_pressed = true
+	shift.pressed = true
+	Input.parse_input_event(shift)
+	await _frames(1)
+	_key(KEY_E, false)
+	await _frames(2)
+	_expect(m.sports.visible and GameState.money == money + VenueModel.takings("court", 2, 0.0) and GameState.venue_days.has("court"), "Shift+E holds a match day and sells the seats")
+	await _tap(KEY_ESCAPE)
+	var ball: KickBall = null
+	for e in m.venues._balls:
+		ball = e.b
+	if ball != null:
+		ball.reset(m.player.position + Vector2(0, 14))
+		var was := ball.pos
+		_key(KEY_S, true)
+		await _frames(8)
+		_key(KEY_S, false)
+		await _frames(4)
+		_expect(ball.pos.y > was.y + 8.0, "walking into the ball knocks it on")
+	else:
+		_expect(false, "a finished court has a ball")
+	for e in BuildModel.BLUEPRINTS["court"].cells:
+		var c := at + Vector2i(int(e[0]), int(e[1]))
+		bm.remove_piece(c, GameState.bag)
+		m.build_view._unspawn(c)
+	GameState.venue_days = {}
+	GameState.money = money
+	GameState.clock.minutes = minutes
+	GameState.energy.value = energy
+	m.player.position = back
+	await _frames(4)
 
 func _saddle_steps() -> void:
 	if m.interior.active:

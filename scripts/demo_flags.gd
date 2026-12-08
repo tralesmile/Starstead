@@ -23,6 +23,8 @@ func on_ready() -> void:
 			_landing_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "earth")
 		if a.begins_with("--moon-demo"):
 			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
+		if a.begins_with("--venue-demo"):
+			_venue_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "court")
 		if a.begins_with("--finale-demo"):
 			_finale_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "launch")
 	for a in OS.get_cmdline_user_args():
@@ -139,6 +141,57 @@ func on_ready() -> void:
 	if "--perk-demo" in OS.get_cmdline_user_args():   # screenshot helper: the level-5 farming perk chooser
 		GameState.skill_xp["farming"] = SkillModel.THRESHOLDS[PerkModel.UNLOCK_LEVEL]
 		m.perk_view.open("farming")
+
+## --venue-demo[=court|pitch|ring|match|goal|kick|game]: your own court, pitch and ring built through the real placement
+## rules. =match holds a match day (crowd in the seats), =goal rolls the ball into your goal, =kick runs into it.
+func _venue_demo(mode: String) -> void:
+	var bm: BuildModel = GameState.build
+	var o := _dry_lot(_clear_patch(Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))))
+	for y in range(-5, 8):
+		for x in range(-10, 12):
+			GameState.nodes.nodes.erase(o + Vector2i(x, y))
+	m.world.sync_props(GameState.nodes)
+	for id in ["wood", "stone", "fibre"]:
+		GameState.bag.add(id, 300)
+	var at := {"court": o + Vector2i(-8, -3), "pitch": o + Vector2i(-2, -3), "ring": o + Vector2i(5, -3)}
+	for name in at:
+		if bm.stamp(name, at[name], GameState.bag) != BuildModel.BLUEPRINTS[name].cells.size():
+			printerr("SCRIPT ERROR: venue demo could not stamp " + name)
+		bm.place(at[name] + Vector2i(-1, 0), "lamp", 9.0, false, GameState.bag)
+	for c in bm.placed:
+		m.build_view._spawn(c, bm.placed[c])
+	m.mouse_aim = false
+	m.player.facing = PlayerMath.Facing.UP
+	m.car.position = Vector2(o + Vector2i(9, 6)) * 32.0
+	var stand: Vector2i = at["pitch"] + Vector2i(2, 1)   # right in front of the goal
+	if mode == "court":
+		stand = at["court"] + Vector2i(2, 1)
+	elif mode == "ring":
+		stand = at["ring"] + Vector2i(1, 2)
+	elif mode == "kick" or mode == "goal":
+		stand = at["pitch"] + Vector2i(3, 5)
+	m.player.position = Vector2(stand) * 32.0 + Vector2(16, 20)
+	await m.get_tree().create_timer(0.3).timeout
+	if mode == "match" or mode == "game":
+		GameState.clock.minutes = 6.0 * 60.0
+		var used: bool = m.venues.interact(stand + Vector2i(0, -1), true)
+		print("VENUE match used=", used, " money=", GameState.money, " seated=", m.venues._crowd.size())
+		if not used or m.venues._crowd.is_empty():
+			printerr("SCRIPT ERROR: venue demo: no match day")
+		if mode == "match":
+			m.sports.close()
+			m.player.set_physics_process(true)
+			m.player.position = Vector2(at["pitch"] + Vector2i(3, 3)) * 32.0 + Vector2(16, 20)
+	elif mode == "goal":
+		for e in m.venues._balls:
+			if e.b.kind == 1:
+				e.b.reset(Vector2(at["pitch"] + Vector2i(2, 3)) * 32.0 + Vector2(16, 16))
+				e.b.vel = Vector2(0, -190)
+				e.b.vz = 90.0
+	elif mode == "kick":
+		for e in m.venues._balls:
+			e.b.vel = Vector2(40 if e.b.kind == 0 else -60, 30)
+			e.b.vz = 140.0
 
 ## --rooms-demo: a Farm Shop, Bedroom and Garage built through the real placement rules on clear ground.
 ## =shop opens the counter, =garage the discounted garage menu, =missing shows an unfinished room, =walkin shows the room-name toast, =night sleeps in the built bed.
@@ -417,6 +470,7 @@ func save_roundtrip() -> void:
 	g.nodes.hit(pc + Vector2i(4, 3), "axe")
 	g.hoops.record(21, 12, 11)
 	g.requests.accept(11)
+	g.venue_days = {"court": 9}
 	g.build.place(pc + Vector2i(5, 0), "floor", 9.0, false, g.bag)
 	g.bag.add("wood", 40)
 	g.build.place(pc + Vector2i(5, 0), "bed", 9.0, false, g.bag)

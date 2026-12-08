@@ -48,7 +48,7 @@ func _spawn(cell: Vector2i, piece_id: String) -> void:
 	var s := Sprite2D.new()
 	s.texture = _tex(piece_id)
 	s.centered = false
-	s.offset = Vector2(-16, -s.texture.get_height())
+	s.offset = Vector2(-s.texture.get_width() / 2, -s.texture.get_height())
 	if bool(GameState.build.defs[piece_id].get("roof", false)):
 		s.z_index = 40  # over the player; faded while you are inside
 		s.offset = Vector2(-16, -32 - 8)
@@ -63,9 +63,8 @@ func _spawn(cell: Vector2i, piece_id: String) -> void:
 		s.region_rect = Rect2(0, 0, 32, 48)
 		s.offset = Vector2(-16, -48)
 		_doors[cell] = {"s": s, "open": 0.0, "want": false}
-	if piece_id == "floor":
+	if GameState.build.is_flat(piece_id):
 		s.z_index = -8  # under props and the player
-		body.position = Vector2(cell.x * 32 + 16, cell.y * 32 + 32)
 	body.add_child(s)
 	if GameState.build.under.has(cell):
 		var fl := Sprite2D.new()
@@ -171,8 +170,8 @@ func stamp_blueprint(name: String) -> void:
 		if why == "Occupied" or why == "Too close to water" or why == "Something is in the way":
 			message.emit("No room: " + why)
 			return
-	if not GameState.bag.count("wood") >= int(bm.blueprint_cost(name).get("wood", 0)):
-		message.emit("Need %d wood" % int(bm.blueprint_cost(name).get("wood", 0)))
+	if bm.blueprint_short(name, GameState.bag) != "":
+		message.emit("Need " + bm.blueprint_short(name, GameState.bag))
 		return
 	var n := bm.stamp(name, o, GameState.bag)
 	for e in BuildModel.BLUEPRINTS[name].cells:
@@ -190,7 +189,7 @@ func _process(_d: float) -> void:
 	var c := target()
 	var pid := piece()
 	ghost.texture = _tex(pid)
-	ghost.offset = Vector2(0, -(ghost.texture.get_height() - 32))
+	ghost.offset = Vector2((32 - ghost.texture.get_width()) / 2, -(ghost.texture.get_height() - 32))
 	ghost.position = Vector2(c) * 32.0
 	reason = GameState.build.check(c, pid, gen.sdf_at(c.x, c.y), _blocked(c), GameState.bag)
 	if reason == "":
@@ -203,17 +202,17 @@ func handle_key(e: InputEvent) -> bool:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_B:
 			active = not active
-			message.emit(KeyBinds.fill("Build mode ON (Q piece, {use_tool} place, R blueprint, H build it, X demolish)") if active else "Build mode off")
+			message.emit(KeyBinds.fill("Build mode ON (Q / Shift+Q piece, {use_tool} place, R blueprint, H build it, X demolish)") if active else "Build mode off")
 			return true
 		if not active:
 			return false
 		if e.keycode == KEY_Q:
-			idx = (idx + 1) % BuildModel.PIECES.size()
+			idx = posmod(idx + (-1 if e.shift_pressed else 1), BuildModel.PIECES.size())
 			message.emit(RoomModel.piece_label(GameState.build.defs, DataDB.load_json("rooms"), piece()))
 			return true
 		if e.keycode == KEY_R:
 			blueprint = BuildModel.next_blueprint(blueprint)
-			message.emit("Blueprint: %s (H to build, %d wood)" % [BuildModel.BLUEPRINTS[blueprint].name, int(GameState.build.blueprint_cost(blueprint).get("wood", 0))])
+			message.emit("Blueprint: %s (H builds: %s)" % [BuildModel.BLUEPRINTS[blueprint].name, GameState.build.cost_text(blueprint)])
 			return true
 		if e.keycode == KEY_H:
 			stamp_blueprint(blueprint)

@@ -11,6 +11,7 @@ var banner := ""
 var banner_t := 0.0
 var _poll_t := 0.0
 var _was_drawing := false
+var top_busy: Callable   # true while the wanted badge or the race line holds the top of the screen
 var page := 0
 
 func _init() -> void:
@@ -104,10 +105,8 @@ func _draw_all() -> void:
 	var font := ThemeDB.fallback_font
 	if banner_t > 0.0 and banner != "" and not _log:
 		var a := clampf(banner_t, 0.0, 1.0)
-		var w := minf(canvas.size.x - 40.0, 520.0)
-		var lines := Dialogue.wrap(banner, int(w / 5.6))
-		var h := 18.0 + lines.size() * 13.0
-		var r := Rect2((canvas.size.x - w) * 0.5, 44, w, h)
+		var lines := Dialogue.wrap(banner, BannerLayout.chars(canvas.size.x))
+		var r := BannerLayout.rect(canvas.size.x, lines.size(), top_busy.is_valid() and bool(top_busy.call()))
 		canvas.draw_rect(r.grow(2), Color(0.35, 0.22, 0.08, 0.95 * a))
 		canvas.draw_rect(r, Color(0.12, 0.1, 0.16, 0.93 * a))
 		canvas.draw_string(font, r.position + Vector2(8, 12), "STORY", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1.0, 0.8, 0.35, a))

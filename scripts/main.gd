@@ -89,6 +89,7 @@ var bankjob: BankJobView
 var hoof_t := 0.0
 var garage_view: GarageView
 var rooms: RoomsView   # player-built rooms with a purpose
+var venues: VenueView   # sports venues you built
 var drops_view: DropsView
 var tree_fall: TreeFallView
 var forestry_view: ForestryView
@@ -413,6 +414,7 @@ func _ready() -> void:
 	map_view.locked_cb = func() -> Dictionary: return MapModel.locked_regions(gate_keeper.gates if gate_keeper.enabled else {}, GameState.story.done)
 	add_child(map_view)
 	story_view = StoryView.new()
+	story_view.top_busy = func() -> bool: return police.heat > 0.0 or (race.label.visible and race.label.text != "")
 	story_view.said.connect(func(_t): toast.text = "")   # the banner shows the words; a toast only repeated them off both edges
 	story_view.closed.connect(func(): player.set_physics_process(true))
 	finale = FinaleView.new().setup(player)
@@ -506,6 +508,9 @@ func _ready() -> void:
 	sports.closed.connect(func(): player.set_physics_process(true))
 	sports.message.connect(_say)
 	add_child(sports)
+	venues = VenueView.new()
+	add_child(venues)
+	venues.setup(self)
 	football_view = FootballView.new()
 	football_view.closed.connect(func(): player.set_physics_process(true))
 	football_view.message.connect(_say)
@@ -1177,7 +1182,7 @@ func _process(delta: float) -> void:
 	if not _indoors() and not car.driving and animals.riding == null and house_view.prompt(player.position) != "":
 		prompt.text = house_view.prompt(player.position)
 	prompt.text = KeyBinds.fill(prompt.text)
-	prompt.text = rooms.prompt_or(prompt.text, _target_cell())
+	prompt.text = venues.prompt_or(rooms.prompt_or(prompt.text, _target_cell()), _target_cell())
 	player.indoors = _indoors()
 	hud.legend_mode = KeyLegend.mode_for(car.driving, animals.riding != null, _indoors())
 	_hoof_dust(delta)
@@ -1443,6 +1448,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				_say(m)
 		return
 	if e.is_action_pressed("interact") and not _indoors() and animals.riding == null and rooms.interact(_target_cell()):   # a bed, counter or workbench you built
+		return
+	if e.is_action_pressed("interact") and not _indoors() and animals.riding == null and venues.interact(_target_cell(), e is InputEventKey and e.shift_pressed):
 		return
 	if e.is_action_pressed("interact") and car.can_enter():
 		car.enter()

@@ -2,13 +2,18 @@ class_name BuildModel
 extends RefCounted
 ## Pure build-mode rules: placement validity, cost, refund. Cells are Vector2i tile coords.
 
-const PIECES := ["floor", "wall", "door", "fence", "roof", "lamp", "bed", "shop_counter", "shelf", "workbench", "tool_rack", "stove", "table", "anvil", "quench_tub"]
+const PIECES := ["floor", "wall", "door", "fence", "roof", "lamp", "bed", "shop_counter", "shelf", "workbench", "tool_rack", "stove", "table", "anvil", "quench_tub",
+	"court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher"]
 var defs: Dictionary
 var placed: Dictionary = {}  # Vector2i -> piece id
-var under: Dictionary = {}   # Vector2i -> "floor" kept beneath a piece of furniture
+var under: Dictionary = {}   # Vector2i -> floor or court surface kept beneath a piece of furniture
 
 func is_furniture(piece: String) -> bool:
 	return defs.has(piece) and bool(defs[piece].get("furniture", false))
+
+func is_flat(piece: String) -> bool:
+	## Floors and playing surfaces: walked over, and furniture may stand on them.
+	return piece == "floor" or (defs.has(piece) and bool(defs[piece].get("flat", false)))
 
 func _init(d: Dictionary = {}) -> void:
 	defs = d
@@ -29,7 +34,7 @@ func check(cell: Vector2i, piece: String, sdf: float, blocked: bool, bag: Invent
 		return "Too close to water"
 	if blocked:
 		return "Something is in the way"
-	if placed.has(cell) and not (is_furniture(piece) and placed[cell] == "floor"):
+	if placed.has(cell) and not (is_furniture(piece) and is_flat(placed[cell])):
 		return "Occupied"
 	if not can_afford(piece, bag):
 		return "Need materials"
@@ -77,7 +82,7 @@ func from_dict(d: Dictionary) -> void:
 		if p.size() == 2 and defs.has(v[0]):
 			var c := Vector2i(int(p[0]), int(p[1]))
 			placed[c] = v[0]
-			if v.size() > 1 and v[1] == "floor":
+			if v.size() > 1 and is_flat(v[1]):
 				under[c] = v[1]
 
 # --- Blueprints and rooms -------------------------------------------------
@@ -110,8 +115,20 @@ const BLUEPRINTS := {
 			[4, 4, "fence"], [5, 4, "fence"],
 		],
 	},
+	"court": {
+		"name": "Home Court",
+		"cells": [[2, 0, "hoop"], [0, 1, "court_floor"], [1, 1, "court_floor"], [2, 1, "court_floor"], [3, 1, "court_floor"], [0, 2, "court_floor"], [1, 2, "court_floor"], [2, 2, "court_floor"], [3, 2, "court_floor"], [0, 3, "court_floor"], [1, 3, "court_floor"], [2, 3, "court_floor"], [3, 3, "court_floor"], [0, 4, "bleacher"], [1, 4, "bleacher"]],
+	},
+	"pitch": {
+		"name": "Backyard Pitch",
+		"cells": [[2, 0, "goal"], [0, 1, "turf"], [1, 1, "turf"], [2, 1, "turf"], [3, 1, "turf"], [0, 2, "turf"], [1, 2, "turf"], [2, 2, "turf"], [3, 2, "turf"], [0, 3, "turf"], [1, 3, "turf"], [2, 3, "turf"], [3, 3, "turf"], [0, 4, "turf"], [1, 4, "turf"], [2, 4, "turf"], [3, 4, "turf"], [0, 5, "bleacher"], [1, 5, "bleacher"]],
+	},
+	"ring": {
+		"name": "Training Ring",
+		"cells": [[1, 0, "punch_bag"], [0, 1, "ring_mat"], [1, 1, "ring_mat"], [2, 1, "ring_mat"], [0, 2, "ring_mat"], [1, 2, "ring_mat"], [2, 2, "ring_mat"], [0, 3, "bleacher"], [1, 3, "bleacher"]],
+	},
 }
-const BLUEPRINT_ORDER := ["hut", "house", "pen"]
+const BLUEPRINT_ORDER := ["hut", "house", "pen", "court", "pitch", "ring"]
 
 static func next_blueprint(cur: String) -> String:
 	return BLUEPRINT_ORDER[(BLUEPRINT_ORDER.find(cur) + 1) % BLUEPRINT_ORDER.size()]
@@ -122,6 +139,21 @@ func blueprint_cost(name: String) -> Dictionary:
 		for id in defs[e[2]].cost:
 			total[id] = int(total.get(id, 0)) + int(defs[e[2]].cost[id])
 	return total
+
+func blueprint_short(name: String, bag: Inventory) -> String:
+	## The first material you lack for a blueprint, as "12 wood" (how many it needs in all), or "".
+	var cost := blueprint_cost(name)
+	for id in cost:
+		if bag.count(id) < int(cost[id]):
+			return "%d %s" % [int(cost[id]), id]
+	return ""
+
+func cost_text(name: String) -> String:
+	var parts: PackedStringArray = []
+	var cost := blueprint_cost(name)
+	for id in cost:
+		parts.append("%d %s" % [int(cost[id]), id])
+	return ", ".join(parts)
 
 func stamp(name: String, origin: Vector2i, bag: Inventory) -> int:
 	## Places every affordable, free piece of the blueprint (no water/blocked data here,

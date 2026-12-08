@@ -40,7 +40,8 @@ func test_demolish_refund_and_save_roundtrip() -> void:
 
 func test_blueprints_cycle_and_cost() -> void:
 	check_eq(BuildModel.next_blueprint("hut"), "house")
-	check_eq(BuildModel.next_blueprint("pen"), "hut")
+	check_eq(BuildModel.next_blueprint("pen"), "court")
+	check_eq(BuildModel.next_blueprint("ring"), "hut")
 	var bm := BuildModel.new(DataDB.load_json("build"))
 	for k in BuildModel.BLUEPRINTS:
 		var seen := {}

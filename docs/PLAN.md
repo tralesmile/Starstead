@@ -261,9 +261,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 90 queue (PLAYTEST run)
-- [ ] Run 90 playtest fix: the story banner covers the HUD and energy bar (CLAIMED 2026-12-08)
-- [ ] Run 90 Phase 3 slice (building system): player-built sports venues (court, pitch, ring, bleachers, weekly match day) (CLAIMED 2026-12-08)
-- [ ] Run 90 graphics + physics: venue art and crowd; kickable loose balls on your court and pitch (CLAIMED 2026-12-08)
+- [x] Run 90 playtest fix: the story banner hangs right of the date/energy panel instead of over it, and drops below the wanted badge or race line (BannerLayout, tested)
+- [x] Run 90 Phase 3 slice (building system): player-built Home Court, Backyard Pitch and Training Ring (data/venues.json, VenueModel, VenueView): surfaces + hoop/goal/punch bag, three new blueprints (R/H), {interact} practises, Shift+{interact} holds a weekly match day that sells bleacher seats, lamps allow evening matches, Shift+Q cycles pieces backwards
+- [x] Run 90 graphics: tools/gen_venue.py (surfaces, hoop, goal, bag, bleachers, crowd, balls), painted court and pitch lines, ring ropes. Physics/feel: loose balls you dribble, kick and score with (KickBall, tested)
+- [ ] Run 90 next: villagers who walk to match day instead of appearing in the seats, venue league against named neighbours, a way to shoot the loose ball at your own hoop, protection for your own buildings (locks, dog, safe) with a rare night thief, freight post-game goals
 
 ## Run 89 queue
 - [x] Run 89 Act 5 second slice: Starstead Freight (data/freight.json, FreightModel, FreightView): an outpost on each of the six worlds (built from your house module there), standing orders that ship a crate or the home chest to any board overnight, a freight account; quest "Act 5: Starstead Freight"
@@ -683,3 +684,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-12-08 run 89, research; search returned titles/links only)
 - Post-story goals in the games we compare with: https://www.palworld.tools/guides/post-game , https://pcgamer.com/what-to-do-in-stardew-valleys-endgame , https://www.palmods.gg/blog/palworld-1-0-endgame-problem (title says endgame is a problem). Ideas (ours, pages not read): outpost upgrade tiers, rotating freight contracts, a post-ending goal list in the K log (every outpost, every legendary fish, every mount).
+
+## Backlog additions (2026-12-08 run 90, research; search returned titles/links only)
+- Renovating sports grounds as its own loop: https://www.thesixthaxis.com/2025/01/15/want-to-renovate-a-basketball-court-sports-renovations-is-the-wholesome-sports-sim-for-you/ , https://store.steampowered.com/app/948880/Stadium_Renovator/ , https://forum.playinzoi.com/t/topic/8608 (players asking a life sim for live games and stadiums). Ideas (ours, pages not read): venue wear that you rake and repaint, a named home team, a season trophy shelf in the farmhouse.
