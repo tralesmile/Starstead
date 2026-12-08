@@ -260,6 +260,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 92 queue
+- [ ] Run 92 building system: protect your own buildings (lock, guard dog, strongbox) against a rare night thief (CLAIMED 2026-12-08)
+- [ ] Run 92 feel: drag to lay several floor/wall/fence tiles, recent pieces row in the palette (CLAIMED 2026-12-08)
+- [ ] Run 92 match day: neighbours walk home after the game (CLAIMED 2026-12-08)
+- [ ] Run 92 graphics + physics polish (CLAIMED 2026-12-08)
+
 ## Run 91 queue
 - [x] Run 91 build palette: in build mode Q opens a window with Structure / Rooms / Sports / Blueprints (BuildPalette, tested), unaffordable pieces dimmed, a chip shows the piece in hand; Shift+Q still steps back
 - [x] Run 91 match day: the neighbours walk in from all sides round walls and water and sit down before the game (MatchWalk, tested; E starts at once)
