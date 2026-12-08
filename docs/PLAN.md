@@ -264,7 +264,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 88 Act 5 first slice: grandmother's lantern lit beside the farmhouse door; E there refits the house as a rocket module (HomeModule: wood, stone, bars, $2500) that stands by the lander on every other world with your bed (once a day), home chest and kitchen; quest "Act 5: Home Goes With You" (CLAIMED 2026-12-07)
 - [x] Run 88 jungle predator: fern stalkers at Verdance Basin creep only while unwatched, coil, pounce in a straight line, skid and lie winded; a strider at your side keeps them off (CLAIMED 2026-12-07)
 - [x] Run 88 graphics (tools/gen_act5.py: stalker, house module, lantern) + physics/feel (pounce arc and frame-rate independent landing skid, maul knockback; tested) (CLAIMED 2026-12-07)
-- [ ] Run 88 next: Act 5 second slice (trade routes: standing orders between worlds that pay while you are away; businesses on other worlds), stalker and wind sounds, hands-on balance of module cost and stalker speed, decorate the module inside
+- [ ] Run 88 next: Act 5 second slice (trade routes: standing orders between worlds that pay while you are away; businesses on other worlds) (CLAIMED 2026-12-08, run 89: also the story ending; Sirocco tumbleweeds as graphics+physics), stalker and wind sounds, hands-on balance of module cost and stalker speed, decorate the module inside
 
 ## Run 87 queue
 - [x] Run 87 Phase 4: desert planet Sirocco Reach (7 trips + booster; water instead of air, noon heat, shade and 3 wells; rose salt, sun glass, star iron; export board, fence, greenhouse, buggy lap; sand maws that hunt footfalls; quest "Act 4: Sirocco Reach", the end of grandmother's trail) (CLAIMED 2026-12-07)
