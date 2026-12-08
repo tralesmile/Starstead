@@ -261,7 +261,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 91 queue
-- [ ] Run 91: build palette instead of Q cycling; villagers walk to match day; shoot the loose ball at your own hoop; elastic ring ropes (graphics + physics); parallel tools/check.sh (CLAIMED 2026-12-08)
+- [x] Run 91 build palette: in build mode Q opens a window with Structure / Rooms / Sports / Blueprints (BuildPalette, tested), unaffordable pieces dimmed, a chip shows the piece in hand; Shift+Q still steps back
+- [x] Run 91 match day: the neighbours walk in from all sides round walls and water and sit down before the game (MatchWalk, tested; E starts at once)
+- [x] Run 91 physics/feel: hold {use_tool} at your loose ball to shoot your own hoop or strike at your goal (power meter, rim, backboard, bank shots; KickBall, tested)
+- [x] Run 91 graphics + physics: training ring ropes with three sagging outlined strands and padded posts that bend and fling a sprinter back (RopeMath/RingRopes, tested)
+- [x] Run 91 process: tools/check.sh runs screens in parallel with a clean save folder each
+- [ ] Run 91 next: drag to lay several floor or wall tiles, recent pieces row in the palette, neighbours walking home after the match, protection for your own buildings (locks, dog, safe), freight contract board
 
 ## Run 90 queue (PLAYTEST run)
 - [x] Run 90 playtest fix: the story banner hangs right of the date/energy panel instead of over it, and drops below the wanted badge or race line (BannerLayout, tested)
@@ -504,6 +509,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 44 physics/feel: footfalls splash in puddles; cars throw spray, drag in water and aquaplane above 130 px/s (PuddleMath, tested). [ ] next: hands-on check of the aquaplane strength
 
 ## Backlog (ideas found by research; promote into phases)
+- 2026-12-08 run 91 (titles/links only): building comfort like Terraria/Core Keeper: drag to place a line, recently used pieces, a pick-up tool that returns the whole piece soon after placing (https://www.thegamer.com/core-keeper-terraria-similarities/ , https://tomgia.artstation.com/projects/aYPb0X)
 
 ## Backlog additions (2026-12-02 run 67, research; search returned titles/links only)
 - Smuggling and customs in space games: https://fractalsoftworks.com/2014/08/25/trade-smuggling (Starsector: contraband is legal somewhere and scanned elsewhere), https://www.gosunoob.com/starfield/smuggling-cargo-system/ , https://charlieintel.com/starfield/starfield-players-call-for-changes-to-terrible-smuggling-mechanic-273424 (players call a scan-or-nothing smuggling system dull: give the player a real choice and cost). Applied: declare-or-gamble customs with odds shown. Ideas (ours): shielded crates that cut the search odds, a bribe row, inspectors who remember you.

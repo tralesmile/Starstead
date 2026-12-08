@@ -16,6 +16,15 @@ var _match_stands := 0
 var _cheer := 0.0
 var _t := 0.0
 var _shown_day := -1
+var _walkers: Array = []   # neighbours on their way in: {"path", "len", "wait", "d", "node", "sprite", "outfit", "seats"}
+var _pending := ""         # game that starts once they have sat down
+var _wait_t := 0.0
+var _charge := {}          # the loose ball being lined up: {"e": ball entry, "t": seconds held}
+var _meter: Node2D
+
+const WALK_MAX := 9.0      # the game starts after this even if somebody is still on the way
+const SHOT_REACH := 26.0
+const RIM_Z := 38.0
 
 func setup(main: Node) -> void:
 	m = main
@@ -23,6 +32,11 @@ func setup(main: Node) -> void:
 	m.sports.closed.connect(func():
 		m.sports.practice = false
 		_match = "")
+	_meter = Node2D.new()
+	_meter.z_index = 60
+	_meter.visible = false
+	_meter.draw.connect(_draw_meter)
+	m.world.add_child(_meter)
 
 func _cell_of(p: Vector2) -> Vector2i:
 	return Vector2i(floori(p.x / 32.0), floori(p.y / 32.0))
@@ -46,7 +60,14 @@ func _hour() -> float:
 func prompt_or(current: String, target: Vector2i) -> String:
 	if m.car.driving or m.animals.riding != null or m._indoors():
 		return current
+	if waiting():
+		return KeyBinds.fill("{interact}: Start now")
+	if not _charge.is_empty():
+		return KeyBinds.fill("Let go of {use_tool} in the green")
+	var e := _ball_at_feet()
 	var c := station_near(target)
+	if not e.is_empty() and c == Vector2i.MAX:
+		return KeyBinds.fill("{use_tool}: Hold to %s" % ("shoot" if e.b.kind == 0 else "strike"))
 	if c == Vector2i.MAX:
 		return current
 	var v := _judge(c)
@@ -72,13 +93,9 @@ func interact(target: Vector2i, host: bool) -> bool:
 		if why != "":
 			m.rooms.show_banner(String(def["name"]), VenueModel.why_text(why, day, last), false, 4.5)
 			return true
-	m.sports.practice = true
-	if not m.sports.open(def["game"]):
-		return true
 	m.player.velocity = Vector2.ZERO
 	m.player.move_v = Vector2.ZERO
-	m.player.set_physics_process(false)
-	if host:   # booked as soon as the crowd sits down: walking off sells the seats but no show bonus
+	if host:   # booked as soon as the gate opens: walking off sells the seats but no show bonus
 		_match = v["type"]
 		_match_stands = v["stands"].size()
 		GameState.venue_days[_match] = GameState.clock.day
@@ -88,8 +105,161 @@ func interact(target: Vector2i, host: bool) -> bool:
 		GameState.money += gate
 		GameState.bump("match_days")
 		_refresh_crowd()
-		m.rooms.show_banner("Match day! Gate takings +$%d" % gate, "Play well and the crowd pays a bonus.", true, 4.0)
+		_call_neighbours(v)
+		m.rooms.show_banner("Match day! Gate takings +$%d" % gate, "The neighbours are walking over. Play well for a bonus." if waiting() else "Play well and the crowd pays a bonus.", true, 4.0)
+		if waiting():
+			_pending = def["game"]
+			m.player.set_physics_process(false)
+			return true
+	_start_game(def["game"])
 	return true
+
+func _start_game(game: String) -> void:
+	m.sports.practice = true
+	if not m.sports.open(game):
+		return
+	m.player.velocity = Vector2.ZERO
+	m.player.move_v = Vector2.ZERO
+	m.player.set_physics_process(false)
+
+func waiting() -> bool:
+	return not _walkers.is_empty()
+
+## E (or a click) while the neighbours walk in seats them at once and starts; other keys wait.
+func handle_wait(e: InputEvent) -> void:
+	if e.is_action_pressed("interact") or e.is_action_pressed("use_tool") or e.is_action_pressed("pause"):
+		_seat_all()
+
+func _call_neighbours(v: Dictionary) -> void:
+	_wait_t = 0.0
+	var n := 0
+	for stand: Vector2i in v["stands"].slice(0, int(VenueModel.rules()["max_seats"])):
+		var seats := _crowd.filter(func(c): return c.stand == stand)
+		var to := MatchWalk.seat_cell(stand, _solid)
+		for half in 2:   # two neighbours to a bench, each takes a back and a front place
+			var mine := seats.filter(func(c): return c.i % 2 == half)
+			if mine.is_empty():
+				continue
+			var path := MatchWalk.route(to, n, _solid)
+			var outfit: int = NpcLook.CITIZENS[(n * 5 + stand.x) % NpcLook.CITIZENS.size()]
+			var node := Node2D.new()
+			var sprite := NpcLook.make_sprite(outfit)
+			node.add_child(sprite)
+			node.add_child(World.make_shadow(20))
+			node.position = path[0]
+			m.world.add_child(node)
+			for c in mine:
+				c.s.visible = false
+			_walkers.append({"path": path, "len": MatchWalk.length(path), "wait": n * MatchWalk.STAGGER, "d": 0.0,
+				"node": node, "sprite": sprite, "outfit": outfit, "seats": mine})
+			n += 1
+
+func _sit_down(w: Dictionary) -> void:
+	for c in w.seats:
+		c.s.visible = true
+	w.node.queue_free()
+
+func _seat_all() -> void:
+	for w in _walkers:
+		_sit_down(w)
+	_walkers.clear()
+	if _pending != "":
+		var game := _pending
+		_pending = ""
+		m.player.set_physics_process(true)
+		_start_game(game)
+
+func _step_walkers(delta: float) -> void:
+	if _walkers.is_empty():
+		return
+	_wait_t += delta
+	for w in _walkers.duplicate():
+		if w.wait > 0.0:
+			w.wait -= delta
+			(w.node as Node2D).visible = false
+			continue
+		(w.node as Node2D).visible = true
+		var before: Vector2 = w.node.position
+		w.d += MatchWalk.SPEED * delta
+		w.node.position = MatchWalk.point_at(w.path, w.d)
+		var step: Vector2 = w.node.position - before
+		if step.length() > 0.01:
+			w.sprite.frame = NpcLook.frame(w.outfit, NpcSchedule.facing_of(step, 0), PlayerMath.walk_frame_hd(w.d / MatchWalk.SPEED, true))
+		if w.d >= w.len:
+			_sit_down(w)
+			_walkers.erase(w)
+	if _walkers.is_empty() or _wait_t >= WALK_MAX:
+		_seat_all()
+
+# --- Lining up the loose ball -------------------------------------------
+
+func _ball_at_feet() -> Dictionary:
+	for e in _balls:
+		if (e.b as KickBall).z < 22.0 and e.b.pos.distance_to(m.player.position + Vector2(0, -4)) < SHOT_REACH:
+			return e
+	return {}
+
+## F / click with a ball at your feet: hold to fill the meter. True when it took the press.
+func charge() -> bool:
+	if not _charge.is_empty():
+		return true
+	var e := _ball_at_feet()
+	if e.is_empty() or m.car.driving or m._indoors() or m.animals.riding != null:
+		return false
+	_charge = {"e": e, "t": 0.0}
+	m.player.velocity = Vector2.ZERO
+	m.player.move_v = Vector2.ZERO
+	m.player.set_physics_process(false)
+	var b: KickBall = e.b
+	b.reset(m.player.position + Vector2(0, -4) + (b.pos - m.player.position).limit_length(14.0))
+	_meter.visible = true
+	_meter.position = m.player.position + Vector2(18, -26)
+	_meter.queue_redraw()
+	return true
+
+func _hoop_point(station: Vector2i) -> Vector2:
+	return Vector2(station) * 32.0 + Vector2(16, 34)
+
+func release() -> void:
+	if _charge.is_empty():
+		return
+	var e: Dictionary = _charge.e
+	var power := KickBall.meter(_charge.t)
+	var b: KickBall = e.b
+	_end_charge()
+	if b.kind == 0:
+		var hoop := _hoop_point(e.station)
+		var to: Vector2 = hoop - m.player.position
+		m.player.facing = (PlayerMath.Facing.UP if to.y < 0.0 else PlayerMath.Facing.DOWN) if absf(to.y) > absf(to.x) else (PlayerMath.Facing.LEFT if to.x < 0.0 else PlayerMath.Facing.RIGHT)
+		b.shoot(hoop, RIM_Z, power)
+	else:
+		var face := Vector2(PlayerMath.facing_tile(Vector2(16, 16), m.player.facing))
+		var goal: Vector2 = _hoop_point(e.station) - b.pos
+		b.strike(goal if face.dot(goal.normalized()) > 0.6 else face, power)   # facing the goal aims at it
+	m.sfx_director.play("ball_kick", 0.4 + 0.3 * power)
+
+func _end_charge() -> void:
+	_charge = {}
+	_meter.visible = false
+	m.player.set_physics_process(true)
+
+func _sweet() -> Vector2:
+	var b: KickBall = _charge.e.b
+	if b.kind != 0:
+		return Vector2(0.5, 0.85)
+	var need := KickBall.need_power(_hoop_point(_charge.e.station).distance_to(b.pos))
+	var half := KickBall.SWISH / KickBall.OVERSHOOT
+	return Vector2(need - half, need + half)
+
+func _draw_meter() -> void:
+	if _charge.is_empty():
+		return
+	var p := KickBall.meter(_charge.t)
+	var sweet := _sweet()
+	_meter.draw_rect(Rect2(-1, -1, 8, 34), Color(0.13, 0.08, 0.04))
+	_meter.draw_rect(Rect2(0, 0, 6, 32), Color(0.36, 0.21, 0.10))
+	_meter.draw_rect(Rect2(0, roundf(32.0 * (1.0 - sweet.y)), 6, roundf(32.0 * (sweet.y - sweet.x))), Color(0.3, 0.75, 0.25))
+	_meter.draw_rect(Rect2(-2, roundf(31.0 - 31.0 * p), 10, 2), Color(1.0, 0.94, 0.72))
 
 func _on_played(score: float) -> void:
 	if _match == "":
@@ -106,6 +276,12 @@ func _process(delta: float) -> void:
 	if m == null:
 		return
 	_t += delta
+	_step_walkers(delta)
+	if not _charge.is_empty():
+		_charge.t += delta
+		_meter.queue_redraw()
+		if _charge.t > 5.0:
+			_end_charge()   # held too long: put it down
 	_cheer = maxf(0.0, _cheer - delta)
 	var h: int = GameState.build.placed.hash()
 	if h != _hash:
@@ -120,6 +296,15 @@ func _process(delta: float) -> void:
 		var up: bool = _cheer > 0.0 and fposmod(_t * 3.0 + c.phase, 1.0) < 0.55 or fposmod(_t * 0.23 + c.phase, 1.0) < 0.06
 		(c.s as Sprite2D).region_rect = Rect2(c.col * 16, 20 if up else 0, 16, 20)
 	_step_balls(delta)
+	_step_ropes(delta)
+
+func _step_ropes(delta: float) -> void:
+	var walking: bool = not m.car.driving and not m._indoors() and m.player.is_physics_processing()
+	for ropes: RingRopes in _ropes:
+		var back := ropes.step(delta, m.player.position, m.player.velocity, walking)
+		if back != Vector2.ZERO:
+			m.player.move_v = back
+			m.sfx_director.play("step_wood", 0.6, 0.6)
 
 func _solid(c: Vector2i) -> bool:
 	return GameState.build.is_solid(c) or GameState.nodes.is_solid(c) or m.world.gen.sdf_at(c.x, c.y) < 0.9
@@ -138,6 +323,10 @@ func _step_balls(delta: float) -> void:
 			var ev := b.step(delta, _solid, _is_goal)
 			if ev == "goal":
 				_scored(e)
+			elif ev == "basket":
+				_basket()
+			elif ev == "rim":
+				m.sfx_director.play("ball_post", 0.5)
 			elif ev == "wall":
 				m.sfx_director.play("ball_post", 0.25)
 			elif ev == "bounce" and b.kind == 0 and b.vz > 40.0:
@@ -154,6 +343,12 @@ func _scored(e: Dictionary) -> void:
 	m._say("GOAL! (%d at home)" % int(GameState.stats.get("home_goals", 0)))
 	b.reset(e.home)
 
+func _basket() -> void:
+	m.sfx_director.play("crowd_cheer", 0.35)
+	_cheer = 3.0
+	GameState.bump("home_baskets")
+	m._say("BASKET! (%d at home)" % int(GameState.stats.get("home_baskets", 0)))
+
 func _place_ball(e: Dictionary) -> void:
 	var b: KickBall = e.b
 	(e.node as Node2D).position = b.pos.round()
@@ -164,12 +359,17 @@ func _place_ball(e: Dictionary) -> void:
 	shadow.scale = Vector2.ONE * clampf(1.0 - b.z / 90.0, 0.5, 1.0)
 
 var _lines: Array = []
+var _ropes: Array = []   # RingRopes, one per finished training ring
 
 ## Painted markings over each finished surface, and ropes round the training ring.
 func _refresh_lines() -> void:
 	for n in _lines:
 		n.queue_free()
 	_lines.clear()
+	for ropes: RingRopes in _ropes:
+		ropes.clear()
+		ropes.queue_free()
+	_ropes.clear()
 	for v in VenueModel.find_venues(GameState.build.placed, GameState.build.under):
 		if not v["valid"]:
 			continue
@@ -177,8 +377,10 @@ func _refresh_lines() -> void:
 		var type: String = v["type"]
 		var sx: float = v["station"].x * 32.0 + 16.0
 		if type == "ring":
-			_painter(Vector2(r.get_center().x, r.position.y + 2), 0, _draw_ropes.bind(r, true))
-			_painter(Vector2(r.get_center().x, r.end.y - 1), 0, _draw_ropes.bind(r, false))
+			var ropes := RingRopes.new()
+			add_child(ropes)
+			ropes.setup(m.world, r)
+			_ropes.append(ropes)
 		else:
 			_painter(Vector2.ZERO, -7, _draw_marks.bind(r, type, sx))
 
@@ -205,22 +407,6 @@ func _draw_marks(n: Node2D, r: Rect2, type: String, sx: float) -> void:
 		n.draw_rect(Rect2(top + Vector2(-38, 0), Vector2(76, 36)), chalk, false, 2.0)
 		n.draw_circle(top + Vector2(0, 52), 2.0, chalk)
 		n.draw_arc(top + Vector2(0, 52), 20.0, 0.65, PI - 0.65, 12, chalk, 2.0)
-
-func _draw_ropes(n: Node2D, r: Rect2, back: bool) -> void:
-	var o := -n.position
-	var y := (r.position.y + 2.0) if back else (r.end.y - 1.0)
-	var a := Vector2(r.position.x + 2, y) + o
-	var b := Vector2(r.end.x - 2, y) + o
-	for h in [9.0, 17.0]:
-		var rope := Color(0.82, 0.2, 0.16) if h > 10.0 else Color(0.9, 0.9, 0.86)
-		n.draw_line(a - Vector2(0, h), b - Vector2(0, h), rope, 2.0)
-		if back:   # the side ropes run down to the front posts
-			n.draw_line(a - Vector2(0, h), a + Vector2(0, r.size.y - 3.0 - h), rope, 1.0)
-			n.draw_line(b - Vector2(0, h), b + Vector2(0, r.size.y - 3.0 - h), rope, 1.0)
-	for p in [a, b]:
-		n.draw_rect(Rect2(p + Vector2(-3, -21), Vector2(6, 22)), Color(0.12, 0.08, 0.06))
-		n.draw_rect(Rect2(p + Vector2(-2, -20), Vector2(4, 20)), Color(0.55, 0.6, 0.68))
-		n.draw_rect(Rect2(p + Vector2(-2, -20), Vector2(4, 4)), Color(0.9, 0.78, 0.3))
 
 func _refresh_balls() -> void:
 	var kept := {}
@@ -268,6 +454,9 @@ func _refresh_balls() -> void:
 		kept[k].node.queue_free()
 
 func _refresh_crowd() -> void:
+	for w in _walkers:
+		w.node.queue_free()
+	_walkers.clear()
 	for c in _crowd:
 		c.s.queue_free()
 	_crowd.clear()
@@ -290,4 +479,4 @@ func _refresh_crowd() -> void:
 				s.offset = Vector2(-8, -42 if not front else -30)
 				s.position = Vector2(stand.x * 32 + 8 + (i % 2) * 16, stand.y * 32 + (32.4 if not front else 32.8))
 				m.world.add_child(s)
-				_crowd.append({"s": s, "col": col, "phase": fposmod(i * 0.37 + stand.x * 0.19, 1.0)})
+				_crowd.append({"s": s, "col": col, "phase": fposmod(i * 0.37 + stand.x * 0.19, 1.0), "stand": stand, "i": i})

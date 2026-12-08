@@ -1,6 +1,6 @@
 class_name BuildView
 extends Node2D
-## Build mode: B toggles, Q cycles the piece, F places, X demolishes. The ghost is green when valid, red when not.
+## Build mode: B toggles, Q opens the build palette (Shift+Q steps back a piece), F places, X demolishes. The ghost is green when valid, red when not.
 ## Placed pieces are sprites in the y-sorted world; solid ones get a collider.
 
 const WALL_SHEET: Texture2D = preload("res://assets/sprites/build_wall_auto.png")
@@ -11,6 +11,8 @@ var gen: WorldGen
 var player: Player
 var active := false
 var idx := 0
+var palette: BuildPaletteView
+var blueprint_in_hand := false   # the last thing chosen was a blueprint: the chip shows it
 var ghost: Sprite2D
 var label: Label
 var reason := ""
@@ -30,11 +32,31 @@ func setup(w: Node2D, g: WorldGen, p: Player) -> void:
 	ghost.centered = false
 	add_child(ghost)
 	ghost.visible = false
+	if palette == null:   # demos call setup again to redraw
+		palette = BuildPaletteView.new(self)
+		add_child(palette)
 	for c in GameState.build.placed:
 		_spawn(c, GameState.build.placed[c])
 
 func piece() -> String:
 	return BuildModel.PIECES[idx]
+
+func choose(id: String, is_blueprint: bool) -> void:
+	## A pick from the palette: build mode on, with that piece (or blueprint) in hand.
+	active = true
+	blueprint_in_hand = is_blueprint
+	if is_blueprint:
+		blueprint = id
+		_say_blueprint()
+	else:
+		idx = BuildModel.PIECES.find(id)
+		_say_piece()
+
+func _say_piece() -> void:
+	message.emit(RoomModel.piece_label(GameState.build.defs, DataDB.load_json("rooms"), piece()))
+
+func _say_blueprint() -> void:
+	message.emit("Blueprint: %s (H builds: %s)" % [BuildModel.BLUEPRINTS[blueprint].name, GameState.build.cost_text(blueprint)])
 
 func _tex(piece_id: String) -> Texture2D:
 	return load("res://assets/sprites/%s.png" % GameState.build.defs[piece_id].sprite)
@@ -202,17 +224,22 @@ func handle_key(e: InputEvent) -> bool:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_B:
 			active = not active
-			message.emit(KeyBinds.fill("Build mode ON (Q / Shift+Q piece, {use_tool} place, R blueprint, H build it, X demolish)") if active else "Build mode off")
+			message.emit(KeyBinds.fill("Build mode ON (Q all pieces, Shift+Q previous, {use_tool} place, R blueprint, H build it, X demolish)") if active else "Build mode off")
 			return true
 		if not active:
 			return false
 		if e.keycode == KEY_Q:
-			idx = posmod(idx + (-1 if e.shift_pressed else 1), BuildModel.PIECES.size())
-			message.emit(RoomModel.piece_label(GameState.build.defs, DataDB.load_json("rooms"), piece()))
+			if e.shift_pressed:
+				idx = posmod(idx - 1, BuildModel.PIECES.size())
+				blueprint_in_hand = false
+				_say_piece()
+			elif player.is_physics_processing():   # not from the driver's seat: the walk keys drive the car
+				palette.open()
 			return true
 		if e.keycode == KEY_R:
 			blueprint = BuildModel.next_blueprint(blueprint)
-			message.emit("Blueprint: %s (H builds: %s)" % [BuildModel.BLUEPRINTS[blueprint].name, GameState.build.cost_text(blueprint)])
+			blueprint_in_hand = true
+			_say_blueprint()
 			return true
 		if e.keycode == KEY_H:
 			stamp_blueprint(blueprint)

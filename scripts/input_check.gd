@@ -378,6 +378,7 @@ func _run() -> void:
 	await _moon_steps()
 	await _legend_steps()
 	await _venue_steps()
+	await _palette_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -385,6 +386,49 @@ func _run() -> void:
 	else:
 		printerr("SCRIPT ERROR: input check: %d of %d steps failed" % [failed, total])
 	get_tree().quit()
+
+## The build palette with real keys: B, Q, arrows and walk keys, Enter, a click, Esc.
+func _palette_steps() -> void:
+	var view: BuildView = m.build_view
+	var back: Vector2 = m.player.position
+	var idx: int = view.idx
+	var bp: String = view.blueprint
+	var in_hand: bool = view.blueprint_in_hand
+	var slot: int = m.hotbar.selected
+	view.active = false
+	view.idx = 0
+	view.blueprint_in_hand = false
+	await _tap(KEY_B)
+	await _tap(KEY_Q)
+	_expect(view.active and view.palette.visible and view.palette.selected == 0, "palette: B then Q opens it on the piece in hand")
+	await _tap(KEY_RIGHT)
+	await _tap(KEY_S)
+	_expect(view.palette.selected == BuildPalette.index_of("shop_counter", false), "palette: arrows and walk keys move the cursor")
+	var stood: Vector2 = m.player.position
+	_key(KEY_D, true)
+	await _frames(4)
+	_key(KEY_D, false)
+	await _tap(KEY_C)
+	await _tap(KEY_3)
+	_expect(m.player.position == stood and not m.craft_view.visible and m.hotbar.selected == slot and view.palette.visible, "palette: nobody walks, crafts or switches tools under it")
+	var want: int = view.palette.selected
+	await _tap(KEY_ENTER)
+	_expect(not view.palette.visible and view.active and view.piece() == BuildPalette.entries()[want]["id"] and m.player.is_physics_processing(), "palette: Enter picks the piece and you can walk")
+	await _tap(KEY_Q)
+	await _click(BuildPalette.cell_rect(BuildPalette.index_of("fence", false)).get_center())
+	_expect(not view.palette.visible and view.piece() == "fence" and not m.swing_hit.busy(), "palette: a click picks a piece without swinging a tool")
+	await _tap(KEY_Q)
+	await _click(BuildPalette.cell_rect(BuildPalette.index_of("house", true)).get_center())
+	_expect(view.blueprint == "house" and view.blueprint_in_hand and view.piece() == "fence", "palette: a click picks a blueprint")
+	await _tap(KEY_Q)
+	await _tap(KEY_ESCAPE)
+	_expect(not view.palette.visible and view.active and not m.pause_view.active and m.player.is_physics_processing(), "palette: Esc closes it without pausing")
+	view.active = false
+	view.idx = idx
+	view.blueprint = bp
+	view.blueprint_in_hand = in_hand
+	m.player.position = back
+	await _frames(4)
 
 ## A court you built: E practises (no fee, no prize), Shift+E sells the seats once a week, walking knocks the ball on.
 func _venue_steps() -> void:
@@ -425,7 +469,10 @@ func _venue_steps() -> void:
 	await _frames(1)
 	_key(KEY_E, false)
 	await _frames(2)
-	_expect(m.sports.visible and GameState.money == money + VenueModel.takings("court", 2, 0.0) and GameState.venue_days.has("court"), "Shift+E holds a match day and sells the seats")
+	_expect(m.venues.waiting() and not m.sports.visible and GameState.money == money + VenueModel.takings("court", 2, 0.0) and GameState.venue_days.has("court"), "Shift+E sells the seats and the neighbours set off")
+	await _tap(KEY_C)
+	await _tap(KEY_E)
+	_expect(m.sports.visible and not m.venues.waiting() and not m.craft_view.visible, "E seats everyone and starts the match; other keys wait")
 	await _tap(KEY_ESCAPE)
 	var ball: KickBall = null
 	for e in m.venues._balls:
@@ -438,6 +485,13 @@ func _venue_steps() -> void:
 		_key(KEY_S, false)
 		await _frames(4)
 		_expect(ball.pos.y > was.y + 8.0, "walking into the ball knocks it on")
+		ball.reset(m.player.position + Vector2(8, -4))
+		_key(KEY_F, true)
+		await _frames(4)
+		var held: bool = not m.venues._charge.is_empty() and not m.player.is_physics_processing()
+		_key(KEY_F, false)
+		await _frames(2)
+		_expect(held and ball.z > 0.0 and m.venues._charge.is_empty() and m.player.is_physics_processing(), "hold F and let go: the ball is shot at your hoop")
 	else:
 		_expect(false, "a finished court has a ball")
 	for e in BuildModel.BLUEPRINTS["court"].cells:

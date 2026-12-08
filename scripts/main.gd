@@ -370,6 +370,8 @@ func _ready() -> void:
 	add_child(build_view)
 	build_view.setup(world, world.gen, player)
 	build_view.message.connect(_say)
+	build_view.palette.hidden_cb = func() -> bool: return _indoors() or car.driving or _overlay_open()
+	build_view.palette.toggled.connect(func(open: bool): hotbar.locked = open)
 	rooms = RoomsView.new()
 	add_child(rooms)
 	rooms.setup(self)
@@ -801,14 +803,14 @@ func _open_house(mode: String) -> void:
 	house_view.open(mode)
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -1230,6 +1232,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_released("use_tool") or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		_rod_released()
 		bow.release()
+		venues.release()
+	if venues.waiting():   # neighbours walking in on match day
+		venues.handle_wait(e)
+		get_viewport().set_input_as_handled()
+		return
+	if build_view.palette.visible:   # the build palette takes every key and click (WASD, E, C, Esc stay in it)
+		build_view.palette.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("pause") and not _overlay_was_open and not _overlay_open():
 		_open_pause()
 		get_viewport().set_input_as_handled()
@@ -1612,6 +1623,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if it.is_empty() and rc != ContextAction.NONE:
 			_context_harvest(rc)  # E on a ripe crop: pick it with any tool in hand
 			return
+	if e.is_action_pressed("use_tool") and not _indoors() and venues.charge():   # a loose ball at your feet
+		return
 	if e.is_action_pressed("use_tool") and not ToolKit.owns(GameState.tools_owned, hotbar.current()):
 		_say("You have no %s yet - press {craft} to craft it from wood" % hotbar.current().replace("_", " "))
 	elif e.is_action_pressed("use_tool") and hotbar.current() == SmokeView.ID:

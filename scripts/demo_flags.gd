@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --palette-demo[=chip] --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -138,12 +138,25 @@ func on_ready() -> void:
 		for fy in range(2, 5):
 			bm.place(o + Vector2i(9, fy), "fence", 9.0, false, GameState.bag)
 		m.build_view.setup(m.world, m.world.gen, m.player)
+	for a in OS.get_cmdline_user_args():   # screenshot helper: build mode with the palette open (=chip: shut, the chip showing)
+		if a.begins_with("--palette-demo"):
+			_palette_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "open")
 	if "--perk-demo" in OS.get_cmdline_user_args():   # screenshot helper: the level-5 farming perk chooser
 		GameState.skill_xp["farming"] = SkillModel.THRESHOLDS[PerkModel.UNLOCK_LEVEL]
 		m.perk_view.open("farming")
 
-## --venue-demo[=court|pitch|ring|match|goal|kick|game]: your own court, pitch and ring built through the real placement
-## rules. =match holds a match day (crowd in the seats), =goal rolls the ball into your goal, =kick runs into it.
+## --palette-demo[=chip]: some materials in the bag, so part of the palette is affordable and part is not.
+func _palette_demo(mode: String) -> void:
+	GameState.bag.add("wood", 18)
+	GameState.bag.add("stone", 8)
+	GameState.bag.add("fibre", 4)
+	m.build_view.active = true
+	if mode != "chip":
+		m.build_view.palette.open()
+
+## --venue-demo[=court|pitch|ring|ropes|match|goal|kick|game]: your own court, pitch and ring built through the real placement
+## rules. =match holds a match day (crowd in the seats), =goal rolls the ball into your goal, =kick runs into it,
+## =ropes leans on the east ring rope.
 func _venue_demo(mode: String) -> void:
 	var bm: BuildModel = GameState.build
 	var o := _dry_lot(_clear_patch(Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))))
@@ -166,19 +179,28 @@ func _venue_demo(mode: String) -> void:
 	var stand: Vector2i = at["pitch"] + Vector2i(2, 1)   # right in front of the goal
 	if mode == "court":
 		stand = at["court"] + Vector2i(2, 1)
-	elif mode == "ring":
+	elif mode == "ring" or mode == "ropes":
 		stand = at["ring"] + Vector2i(1, 2)
 	elif mode == "kick" or mode == "goal":
 		stand = at["pitch"] + Vector2i(3, 5)
 	m.player.position = Vector2(stand) * 32.0 + Vector2(16, 20)
 	await m.get_tree().create_timer(0.3).timeout
-	if mode == "match" or mode == "game":
+	if mode == "ropes":
+		if m.venues._ropes.is_empty():
+			printerr("SCRIPT ERROR: venue demo: no ring ropes")
+			return
+		var ropes: RingRopes = m.venues._ropes[0]
+		m.player.position = Vector2(ropes.rect.end.x - 1.0, ropes.rect.position.y + 30.0)   # 10 px into the east rope
+		m.player.facing = PlayerMath.Facing.RIGHT
+		ropes.pose(RingRopes.EAST, m.player.position, 10.0)
+	elif mode == "match" or mode == "game":
 		GameState.clock.minutes = 6.0 * 60.0
 		var used: bool = m.venues.interact(stand + Vector2i(0, -1), true)
 		print("VENUE match used=", used, " money=", GameState.money, " seated=", m.venues._crowd.size())
 		if not used or m.venues._crowd.is_empty():
 			printerr("SCRIPT ERROR: venue demo: no match day")
 		if mode == "match":
+			m.venues._seat_all()
 			m.sports.close()
 			m.player.set_physics_process(true)
 			m.player.position = Vector2(at["pitch"] + Vector2i(3, 3)) * 32.0 + Vector2(16, 20)
@@ -188,6 +210,24 @@ func _venue_demo(mode: String) -> void:
 				e.b.reset(Vector2(at["pitch"] + Vector2i(2, 3)) * 32.0 + Vector2(16, 16))
 				e.b.vel = Vector2(0, -190)
 				e.b.vz = 90.0
+	elif mode == "walkin":
+		GameState.clock.minutes = 6.0 * 60.0
+		m.player.position = Vector2(at["court"] + Vector2i(2, 1)) * 32.0 + Vector2(16, 20)
+		m.venues.interact(at["court"], true)
+		if not m.venues.waiting():
+			printerr("SCRIPT ERROR: venue demo: nobody walked over")
+	elif mode == "shot" or mode == "meter":
+		m.player.position = Vector2(at["court"] + Vector2i(2, 4)) * 32.0 + Vector2(16, 0)
+		await m.get_tree().physics_frame
+		for e in m.venues._balls:
+			if e.b.kind == 0:
+				e.b.reset(m.player.position + Vector2(10, -4))
+				if not m.venues.charge():
+					printerr("SCRIPT ERROR: venue demo: no shot")
+				var need := KickBall.need_power(m.venues._hoop_point(e.station).distance_to(e.b.pos))
+				m.venues._charge.t = need * KickBall.FILL
+				if mode == "shot":
+					m.venues.release()
 	elif mode == "kick":
 		for e in m.venues._balls:
 			e.b.vel = Vector2(40 if e.b.kind == 0 else -60, 30)
