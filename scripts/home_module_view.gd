@@ -7,11 +7,12 @@ signal story_event(name: String)
 signal said(msg: String)
 signal chest_wanted
 signal cook_wanted
+signal freight_wanted
 signal slept
 signal closed
 signal sound(name: String, gain: float, pitch: float)
 
-const PANEL := Rect2(150, 84, 340, 168)
+const PANEL := Rect2(150, 84, 340, 184)
 
 var mode := "fit"               # "fit" at the farmhouse, "camp" in the module on another world
 var msg := ""
@@ -65,7 +66,14 @@ func at_lantern(pos: Vector2) -> bool:
 func prompt(pos: Vector2) -> String:
 	if not at_lantern(pos):
 		return ""
-	return "Grandmother's lantern" if GameState.module.fitted else "{interact}: Grandmother's lantern (take the house with you)"
+	if not GameState.module.fitted:
+		return "{interact}: Grandmother's lantern (take the house with you)"
+	return "{interact}: Light the lantern for everyone" if ending_ready() else "{interact}: Freight ledger"
+
+## The last step of the story is waiting at the lantern.
+func ending_ready() -> bool:
+	var a: Dictionary = GameState.story.active()
+	return not a.is_empty() and String(a["step"]["id"]) == "starstead_end"
 
 func open(mode_: String) -> void:
 	mode = mode_
@@ -102,7 +110,7 @@ func sleep() -> void:
 	story_event.emit("module_rest")
 
 func rows() -> Array:
-	return ["Sleep (once a day)", "Home chest", "Kitchen"]
+	return ["Sleep (once a day)", "Home chest", "Kitchen", "Freight ledger"]
 
 func pick(i: int) -> void:
 	if mode == "fit":
@@ -118,12 +126,15 @@ func pick(i: int) -> void:
 		2:
 			visible = false
 			cook_wanted.emit()
+		3:
+			visible = false
+			freight_wanted.emit()
 
 static func row_rect(i: int) -> Rect2:
 	return Rect2(PANEL.position + Vector2(16, 40 + i * 28), Vector2(PANEL.size.x - 32, 24))
 
 func row_at(p: Vector2) -> int:
-	var n := 1 if mode == "fit" else 3
+	var n := 1 if mode == "fit" else rows().size()
 	for i in n:
 		var r := row_rect(i) if mode == "camp" else fit_button()
 		if r.has_point(p):

@@ -63,20 +63,22 @@ func from_dict(d: Dictionary) -> void:
 
 ## Where the module sets down on a site: the free footprint closest to the lander (top-left cell), clear of
 ## everything fixed there. Rocks and ore are not counted: they are swept from under it.
-static func spot(m: MoonModel) -> Vector2i:
+static func spot(m: MoonModel, size: Vector2i = SIZE, avoid: Rect2i = Rect2i()) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var bd := INF
-	for y in range(m.rift_y + 3, m.h - SIZE.y - 1):
-		for x in range(2, m.w - SIZE.x - 2):
-			var d := Vector2(x + 1.5, y + 1.0).distance_to(Vector2(m.lander) + Vector2(0.5, 0.5))
-			if d < bd and fits(m, Vector2i(x, y)):
+	for y in range(m.rift_y + 3, m.h - size.y - 1):
+		for x in range(2, m.w - size.x - 2):
+			var d := Vector2(x + size.x * 0.5, y + 1.0).distance_to(Vector2(m.lander) + Vector2(0.5, 0.5))
+			if d < bd and fits(m, Vector2i(x, y), size, avoid):
 				bd = d
 				best = Vector2i(x, y)
 	return best
 
-static func fits(m: MoonModel, at: Vector2i) -> bool:
-	var area := Rect2i(at, SIZE + Vector2i(0, 1))      # the footprint and the doorstep
+static func fits(m: MoonModel, at: Vector2i, size: Vector2i = SIZE, avoid: Rect2i = Rect2i()) -> bool:
+	var area := Rect2i(at, size + Vector2i(0, 1))      # the footprint and the doorstep
 	var apron := area.grow(1)
+	if avoid.has_area() and apron.intersects(Rect2i(avoid.position, avoid.size + Vector2i(0, 1))):
+		return false
 	if apron.intersects(Rect2i(m.lander - Vector2i(2, 4), Vector2i(5, 8))):
 		return false
 	if apron.intersects(m.dome) or area.has_point(m.arrive) or apron.has_point(m.dome_door):

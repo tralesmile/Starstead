@@ -81,3 +81,4 @@
 - Adding a recipe/row to a data list can overflow a fixed menu: run the artisan/deep_mine fit tests (tools/run_tests.sh artisan) right after editing data/forge.json.
 - 2026-12-07: a GDScript parse error in a NEW class shows up as dozens of 'Nil' errors in main.gd; run the headless launch and read the first SCRIPT ERROR (use `var x: bool = ...` when a Dictionary value types the expression).
 - Run 86: demo setups mark every story step done, so a new quest's banner never shows unless the demo erases that quest's steps first. And "show it as a banner" plus "show it as a toast" doubles the text: one message, one place.
+- Run 89: a new window with letter keys must be routed at the TOP of Main._unhandled_input (C opened crafting under the freight ledger); give each window key a real-input step. Demo helpers in demo_flags mark every story step done first: erase the new quest's steps or the screen silently shows the wrong thing.

@@ -632,7 +632,43 @@ func _moon_steps() -> void:
 	await _tap(KEY_F)
 	await _frames(30)
 	_expect(prowler["state"] == "gone", "F strikes a winded fern stalker")
+	# Act 5 freight: build an outpost from the module, give it a standing order, then end the story at the lantern
+	m.player.position = MoonView.ORIGIN + GameState.moon.module_door_px()
+	await _frames(6)
+	GameState.money = 20000
+	await _tap(KEY_E)
+	await _tap(KEY_4)
+	_expect(m.freight_view.visible and m.freight_view.here == "verdance", "4 in your house opens the freight ledger")
+	await _tap(KEY_B)
+	_expect(GameState.freight.has_outpost("verdance") and GameState.moon.depot_built, "B builds the outpost where you stand")
+	await _tap(KEY_R)
+	_expect(GameState.freight.route_of("verdance") == "halden", "R gives it a standing order")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.freight_view.visible and m.player.is_physics_processing(), "Esc closes the ledger")
 	m.moon.leave_site()
+	var paid := GameState.freight.day_tick(GameState.chest)
+	for q in GameState.story.quests:   # everything but the last step is behind you
+		for st in q["steps"]:
+			if q["id"] != "starstead":
+				GameState.story.done[str(st["id"])] = true
+	m.player.position = HomeModuleView.lantern_base(m._home_door()) + Vector2(8, 16)
+	await _frames(6)
+	await _tap(KEY_E)
+	_expect(m.ending_view.running, "E at the lantern begins the ending")
+	await _frames(12)
+	for i in 4:
+		await _tap(KEY_E)
+		await _frames(8)
+	_expect(not m.ending_view.running and GameState.story.done.has("starstead_end") and m.player.is_physics_processing(), "the last page hands the world back")
+	await _tap(KEY_E)
+	_expect(m.freight_view.visible, "E at the lantern is the ledger from then on")
+	var cash: int = GameState.money
+	await _tap(KEY_C)
+	_expect(paid > 0 and GameState.money == cash + paid, "C collects what the freighters earned")
+	await _tap(KEY_ESCAPE)
+	GameState.freight.from_dict({})
+	for k in ["outposts", "routes", "freight"]:
+		GameState.stats.erase(k)
 	GameState.bag.remove(FernStalker.LOOT, GameState.bag.count(FernStalker.LOOT) - meat)
 	for id in HomeModule.COST:
 		GameState.bag.remove(id, GameState.bag.count(id))

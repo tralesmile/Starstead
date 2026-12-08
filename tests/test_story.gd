@@ -73,6 +73,10 @@ func test_full_run_and_save() -> void:
 	check_eq(m.active()["step"]["id"], "moon_land", "then the Moon")
 	for e in ["moon_land", "moon_flag", "moon_home", "tycho_land", "tycho_mast", "tycho_home", "shackle_land", "shackle_mast", "shackle_home", "signal_heard", "kryos_land", "kryos_mast", "kryos_home", "verdance_land", "verdance_mast", "verdance_home", "sirocco_land", "sirocco_mast", "sirocco_home", "module_fit", "module_rest"]:
 		m.notify(e)
+	check_eq(m.active()["step"]["id"], "freight_outpost", "then freight")
+	ctx["stats"] = {"outposts": 3, "routes": 1, "freight": 6000}
+	m.poll(ctx)
+	m.notify("ending")
 	check(m.finished(), "all quests done")
 	check_eq(m.goal_text(), "")
 	var m2 := _m()

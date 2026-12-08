@@ -107,3 +107,6 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 
 2026-12-07 | Run 87 screenshots + real-input check: Sirocco Reach arrival, well, gust, maw burst, last camp, strider front/back, paddock | The desert reads as its own world and the maw is unmistakable; the gust streaks are faint in a still frame | Needs hands-on: gust strength and rhythm (every 9 s may annoy), whether creeping past maws feels fair, water budget at noon, riding up (the animal is mostly hidden behind the rider).
 2026-12-07 | Run 88 screenshots + real keys: lantern at night, fit panel, house module on Moon/jungle/desert, its menu, stalker coil and winded | Playable. By hand still to judge: module cost, stalker creep speed (74 px/s) and whether the coil warning (0.5 s) is long enough.
+
+2026-12-08 | Run 89 screenshots + real-input check: outpost works on three worlds, freight ledger, freighter lift-off, ending pages, desert tumbleweeds | The whole story can now be finished. Works read as yours (lamp sign) and the ending picture is the best frame in the game; the story banner still covers the top of the works on arrival | Needs hands-on: outpost prices and payback (about 2-3 weeks), whether 'R cycles the board' is clear with nine boards (a pick list may be better), ending pace, tumbleweeds in motion.
+

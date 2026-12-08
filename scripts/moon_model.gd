@@ -259,6 +259,9 @@ var _stalkers: FernStalker
 var _stalkers_key := ""
 var carried := false            # the farmhouse module rides along (HomeModule)
 var module_rect := Rect2i()     # where it stands on this site (empty = not carried)
+const DEPOT_SIZE := Vector2i(5, 2)     # the outpost works (3 cells) and its freighter's pad (2)
+var depot_rect := Rect2i()      # the ground kept for your outpost (FreightModel); empty until the house flies
+var depot_built := false        # the outpost stands there (solid)
 
 ## Sets the carried house down by the lander and sweeps rocks and ore from under it.
 func place_module() -> void:
@@ -269,7 +272,24 @@ func place_module() -> void:
 	if at.x < 0:
 		return
 	module_rect = Rect2i(at, HomeModule.SIZE)
-	var sweep := Rect2i(at, HomeModule.SIZE + Vector2i(0, 1)).grow(1)
+	_sweep(Rect2i(at, HomeModule.SIZE + Vector2i(0, 1)).grow(1))
+
+## The outpost plot is kept clear from the day the house flies, built or not.
+func place_depot() -> void:
+	depot_rect = Rect2i()
+	if not carried or not module_rect.has_area():
+		return
+	var at := HomeModule.spot(self, DEPOT_SIZE, module_rect)
+	if at.x < 0:
+		return
+	depot_rect = Rect2i(at, DEPOT_SIZE)
+	_sweep(Rect2i(at, DEPOT_SIZE + Vector2i(0, 1)).grow(1))
+
+## The loading hatch of the outpost, site-local px.
+func depot_door_px() -> Vector2:
+	return Vector2(depot_rect.position.x + 1.5, depot_rect.end.y) * 32.0 + Vector2(0, 8)
+
+func _sweep(sweep: Rect2i) -> void:
 	for c in rocks.keys():
 		if sweep.has_point(c):
 			rocks.erase(c)
@@ -472,6 +492,7 @@ func set_day(d: int) -> void:
 	for c in mined:
 		ores.erase(c)
 	place_module()
+	place_depot()
 
 func _has_open_side(c: Vector2i) -> bool:
 	for dir in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
@@ -503,7 +524,7 @@ func fauna_save() -> Dictionary:
 	return o
 
 func solid(c: Vector2i) -> bool:
-	return not bounds(c) or module_rect.has_point(c) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
+	return not bounds(c) or module_rect.has_point(c) or (depot_built and depot_rect.has_point(c)) or rocks.has(c) or ores.has(c) or dome.has_point(c) or c == lander or post_solid(c) or c == fence_cell or c == mast_cell or c == board_cell or is_cliff(c)
 
 ## The rover scoops a whole deposit at once (no pickaxe). {} when nothing is there.
 func scoop_ore(c: Vector2i) -> Dictionary:

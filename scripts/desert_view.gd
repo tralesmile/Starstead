@@ -1,7 +1,8 @@
 class_name DesertView
 extends RefCounted
 ## Sirocco Reach in play: its sky and scrub, the wells, the gusts that shove you (DesertMath) with streaming
-## sand to warn you, and the sand maws that hunt your footfalls (SandMaw). MoonView builds the shared set.
+## sand to warn you, tumbleweeds that ride them (Tumbleweed), and the sand maws that hunt your footfalls
+## (SandMaw). MoonView builds the shared set.
 
 const LIGHT := Color(1.0, 0.94, 0.84)
 const SPACE := Color(0.2, 0.09, 0.08)
@@ -16,6 +17,9 @@ var _wind: Node2D
 var _sprites: Array = []
 var _maw_tex: Texture2D
 var _warned := false
+var weeds: Array[Tumbleweed] = []
+var _weed_sprites: Array[Sprite2D] = []
+var _weed_shadows: Node2D
 
 func _init(v: MoonView, m: MoonModel) -> void:
 	view = v
@@ -27,6 +31,9 @@ func active() -> bool:
 func build() -> void:
 	_wind = null
 	_sprites.clear()
+	weeds.clear()
+	_weed_sprites.clear()
+	_weed_shadows = null
 	t = 0.0
 	_warned = false
 	if not active():
@@ -47,11 +54,15 @@ func build() -> void:
 			s.offset = Vector2(0, -17)
 			view._add(s)
 			_sprites.append(s)
+	_build_weeds()
 	_wind = view._layer(28, _draw_wind)
 
 func leave() -> void:
 	view.player.drift = Vector2.ZERO
 	_sprites.clear()
+	weeds.clear()
+	_weed_sprites.clear()
+	_weed_shadows = null
 	_wind = null
 
 func gust() -> Dictionary:
@@ -81,6 +92,7 @@ func process(delta: float) -> void:
 	if g["phase"] == "blow" and not lee and p.drift.length() > 30.0 and randf() < delta * 14.0:
 		view.kick(p.position + Vector2(0, 1), 3, p.drift, 20.0)
 	_maw_step(delta, at)
+	_weed_step(delta, at)
 	_wind.queue_redraw()
 
 func _maw_step(delta: float, at: Vector2) -> void:
@@ -120,6 +132,53 @@ func _maw_step(delta: float, at: Vector2) -> void:
 		if state == "hunt" and randf() < delta * 12.0:
 			view.kick(s.position, 2, Vector2.ZERO, 12.0)
 
+## Tumbleweeds are scenery with physics: no bodies, so they never block or hurt.
+func _build_weeds() -> void:
+	weeds = Tumbleweed.scatter(91, [model.arrive, Vector2i(25, 27)], 3, 2, Vector2i(model.w, model.h), _weed_blocked)
+	_weed_shadows = view._layer(-13, _draw_weed_shadows)
+	var tex: Texture2D = load("res://assets/sprites/tumbleweed.png")
+	for w in weeds:
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0, 20, 20)
+		view._add(s)
+		_weed_sprites.append(s)
+	_place_weeds()
+
+## The rim is left open so they can blow off one side and come back on the other.
+func _weed_blocked(c: Vector2i) -> bool:
+	return model.rift(c) or (model.bounds(c) and model.solid(c))
+
+func _weed_step(delta: float, at: Vector2) -> void:
+	var size := Vector2(model.w, model.h) * 32.0
+	for w in weeds:
+		w.advance(delta, t, size, _weed_blocked)
+		if not view.walk.airborne and w.bump(at, view.player.move_v):
+			view.kick(MoonView.ORIGIN + w.pos, 4, view.player.move_v, 14.0)
+	_place_weeds()
+	_weed_shadows.queue_redraw()
+
+func _place_weeds() -> void:
+	for i in weeds.size():
+		var w := weeds[i]
+		var s := _weed_sprites[i]
+		s.position = (MoonView.ORIGIN + w.pos).round()
+		s.offset = Vector2(0, -8.0 - roundf(w.z))
+		s.region_rect.position.x = 20.0 * Tumbleweed.frame_of(w.angle)
+		s.modulate.a = w.fade
+
+## A whole-pixel oval under each one, shrinking and paling as it hops.
+func _draw_weed_shadows() -> void:
+	for w in weeds:
+		var at := (MoonView.ORIGIN + w.pos).round()
+		var lift := clampf(w.z / 30.0, 0.0, 1.0)
+		var half := roundf(8.0 - 3.0 * lift)
+		var c := Color(0.3, 0.12, 0.22, (0.4 - 0.18 * lift) * w.fade)
+		_weed_shadows.draw_rect(Rect2(at + Vector2(-half, 0), Vector2(half * 2.0, 2)), c)
+		_weed_shadows.draw_rect(Rect2(at + Vector2(-half + 3, -1), Vector2(half * 2.0 - 6.0, 1)), c)
+		_weed_shadows.draw_rect(Rect2(at + Vector2(-half + 3, 2), Vector2(half * 2.0 - 6.0, 1)), c)
+
 ## Sheet frame of a maw: 0 mound, 1 breaching, 2 jaws up, 3 sinking.
 static func frame_of(state: String, at: float) -> int:
 	if state != "up":
@@ -142,22 +201,50 @@ func strike(reach_at: Vector2) -> bool:
 	view.message.emit("The maw shrieks and dives deep, leaving a fang")
 	return true
 
-## Streaks of airborne sand across the view: faint while the gust builds, thick while it blows.
+## Airborne sand over the visible part of the site: comet-shaped streaks with a shadow under each (so they read
+## against the bright ground), wavy ribbons and loose grains. Faint while the gust builds, thick while it blows,
+## and thinned out round the player.
 func _draw_wind() -> void:
 	var g := gust()
 	if g["phase"] == "calm":
 		return
 	var k := float(g["k"]) * 0.45 if g["phase"] == "warn" else 0.45 + 0.55 * float(g["k"])
 	var dir: float = (g["dir"] as Vector2).x
-	var mid := view.player.position
-	for i in 190:
-		var speed := 260.0 + 190.0 * fposmod(i * 0.618, 1.0)
-		var x := fposmod(i * 97.31 + dir * speed * t, 760.0) - 380.0
-		var y := fposmod(i * 53.77 + sin(t * 2.0 + i) * 6.0, 460.0) - 230.0
-		var at := (mid + Vector2(x, y)).round()
-		var ln := 5.0 + 14.0 * fposmod(i * 0.755, 1.0) * k
-		_wind.draw_line(at, at + Vector2(dir * ln, 0), Color(1.0, 0.9, 0.7, 0.75 * k), 2.0 if i % 5 == 0 else 1.0)
-	_wind.draw_rect(Rect2(mid - Vector2(700, 450), Vector2(1400, 900)), Color(0.9, 0.6, 0.35, 0.14 * k))
+	var seen: Rect2 = _wind.get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, _wind.get_viewport_rect().size)
+	var r := seen.grow(48.0)
+	var area := r.get_area()
+	_wind.draw_rect(r, Color(0.9, 0.6, 0.35, 0.14 * k))
+	var body := view.player.position + Vector2(0, -16)
+	# ribbons: long snaking trails that show which way it blows even in a still frame
+	for i in int(area / 14000.0):
+		var head := _blown(r, i * 211.7, i * 131.3, dir * (230.0 + 60.0 * fposmod(i * 0.618, 1.0)))
+		var a := k * _clear(head, body)
+		for n in 9:
+			var q := head + Vector2(-dir * n * 7.0 - (7.0 if dir > 0.0 else 0.0), roundf(sin(n * 0.7 + i - t * 9.0) * 2.0))
+			var fall := 1.0 - n / 10.0
+			_wind.draw_rect(Rect2(q + Vector2(0, 2), Vector2(7, 1)), Color(0.45, 0.2, 0.18, 0.35 * a * fall))
+			_wind.draw_rect(Rect2(q, Vector2(7, 2 if n < 4 else 1)), Color(1.0, 0.9, 0.66, 0.8 * a * fall))
+	for i in int(area / 2200.0 * (0.4 + 0.6 * k)):
+		var head := _blown(r, i * 97.31, i * 53.77 + sin(t * 2.0 + i) * 6.0, dir * (260.0 + 190.0 * fposmod(i * 0.618, 1.0)))
+		var seg := roundf(3.0 + 5.0 * fposmod(i * 0.755, 1.0) * k)
+		var a := k * _clear(head, body)
+		var tall := 2.0 if i % 3 == 0 else 1.0
+		for n in 3:
+			var q := head + Vector2(-dir * seg * n - (seg if dir > 0.0 else 0.0), 0)
+			_wind.draw_rect(Rect2(q + Vector2(0, tall), Vector2(seg, 1)), Color(0.45, 0.2, 0.18, [0.45, 0.3, 0.15][n] * a))
+			_wind.draw_rect(Rect2(q, Vector2(seg, tall)), Color(1.0, 0.94, 0.76, [0.95, 0.65, 0.35][n] * a))
+	for i in int(area / 1100.0 * k):
+		var at := _blown(r, i * 71.9, i * 37.3 + sin(t * 7.0 + i) * 3.0, dir * (190.0 + 150.0 * fposmod(i * 0.414, 1.0)))
+		var c := Color(0.5, 0.22, 0.18) if i % 3 == 0 else Color(1.0, 0.88, 0.6)
+		_wind.draw_rect(Rect2(at, Vector2(2, 1)), Color(c, 0.8 * k * _clear(at, body)))
+
+## Where a wind-blown speck is now: anchored to the world, wrapped to the visible rect, on whole pixels.
+func _blown(r: Rect2, x: float, y: float, speed: float) -> Vector2:
+	return (r.position + Vector2(fposmod(x + speed * t - r.position.x, r.size.x), fposmod(y - r.position.y, r.size.y))).round()
+
+## 0.15 over the player rising to 1 a little way off, so the sand never hides them.
+static func _clear(at: Vector2, body: Vector2) -> float:
+	return clampf((((at - body) * Vector2(0.8, 1.0)).length() - 16.0) / 28.0, 0.15, 1.0)
 
 ## A stone-ringed well: dark water, a glint and a little green round the lip.
 func _draw_well(n: Node2D) -> void:

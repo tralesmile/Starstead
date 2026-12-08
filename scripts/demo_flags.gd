@@ -1807,6 +1807,9 @@ func _moon_setup(mode: String) -> void:
 	if mode.begins_with("desert"):
 		_desert_setup(mode)
 		return
+	if mode.begins_with("freight") or mode.begins_with("ending"):
+		_freight_setup(mode)
+		return
 	if mode.begins_with("home") or mode == "stalker" or mode == "stalkerwinded":
 		_act5_setup(mode)
 		return
@@ -2126,6 +2129,56 @@ func _act5_setup(mode: String) -> void:
 		st.list[1]["home"] = at + Vector2(-120, -50)
 		m.player.facing = PlayerMath.Facing.RIGHT
 	print("MOONDEMO ", mode, " site=", site, " module=", model.module_rect)
+
+## Freight QA: --moon-demo=freightsite[-<world>] (your outpost on that world)|freightledger (the ledger there)|
+## freightlaunch (the freighter lifting)|freighthome (the ledger at the lantern)|ending[=title] (the last pages).
+func _freight_setup(mode: String) -> void:
+	for q in GameState.story.quests:
+		for st in q["steps"]:
+			if q["id"] in ["freight", "starstead"]:   # _moon_setup marked everything done
+				GameState.story.done.erase(str(st["id"]))
+			else:
+				GameState.story.done[str(st["id"])] = true
+	GameState.moon.trips = 7
+	GameState.money = 20000
+	GameState.module.fitted = true
+	GameState.chest.add("turnip", 30)
+	GameState.chest.add("jam", 6)
+	var site := "verdance"
+	if mode.begins_with("freightsite-"):
+		site = mode.trim_prefix("freightsite-")
+	for s in [site, "marius", "kryos"]:
+		GameState.freight.build(s, 99999)
+	GameState.freight.day_tick(GameState.chest)
+	GameState.freight.cycle_route("marius", 99999)
+	GameState.freight.cycle_route(FreightModel.HOME, 99999)
+	GameState.freight.day_tick(GameState.chest)
+	m.freight_view.sync_stats()
+	if mode == "freighthome" or mode.begins_with("ending"):
+		m.player.position = HomeModuleView.lantern_base(m._home_door()) + Vector2(8, 16)
+		m.player.cam_focus = m.player.position
+		if mode == "freighthome":
+			m._use_lantern()
+			return
+		for id in ["freight_outpost", "freight_route", "freight_network"]:
+			GameState.story.done[id] = true
+		m._use_lantern()
+		m.ending_view.t = EndingView.FADE
+		if mode == "endingtitle":
+			m.ending_view.page = m.ending_view.pages.size() - 1
+		print("MOONDEMO ", mode, " running=", m.ending_view.running)
+		return
+	m.moon.model.switch_site(site)
+	m.moon.enter(GameState.clock.day, m.player.position)
+	var model: MoonModel = m.moon.model
+	m.player.position = MoonView.ORIGIN + model.depot_door_px() + Vector2(40, 44)
+	m.player.cam_focus = m.player.position
+	if mode == "freightledger":
+		m._open_freight()
+	elif mode == "freightlaunch":
+		await m.get_tree().create_timer(0.3).timeout
+		m.moon.launch_freighter()
+	print("MOONDEMO ", mode, " site=", site, " plot=", model.depot_rect)
 
 ## Act 2 finale QA: =tin stands you by grandmother's tin at the lighthouse; =launch puts you at the yard gate at night.
 func _finale_setup(mode: String) -> void:

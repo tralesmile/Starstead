@@ -65,6 +65,8 @@ var ship_view: ShipView
 var moon: MoonView
 var moon_dest: MoonDestView
 var house_view: HomeModuleView
+var freight_view: FreightView
+var ending_view: EndingView
 var moon_flight: MoonFlightView
 var customs: CustomsView
 var gift_view: GiftView
@@ -475,6 +477,7 @@ func _ready() -> void:
 	house_view.cook_wanted.connect(func(): cook_view.open())
 	moon.house_wanted.connect(func(): _open_house("camp"))
 	add_child(house_view)
+	_ready_freight()
 	moon_flight = MoonFlightView.new()
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)
@@ -751,6 +754,41 @@ func _ready() -> void:
 	demos.on_ready()
 	$HUD.queue_free()
 
+func _ready_freight() -> void:
+	freight_view = FreightView.new()
+	freight_view.story_event.connect(func(n: String): story_view.event(n))
+	freight_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	freight_view.closed.connect(func(): player.set_physics_process(true))
+	freight_view.outpost_built.connect(func(): moon.raise_depot())
+	freight_view.route_set.connect(func(source: String):
+		if moon.active and source == moon.model.site_id:
+			moon.launch_freighter())
+	house_view.freight_wanted.connect(_open_freight)
+	add_child(freight_view)
+	ending_view = EndingView.new()
+	ending_view.finished.connect(func():
+		player.set_physics_process(true)
+		story_view.event("ending"))
+	add_child(ending_view)
+
+func _open_freight() -> void:
+	player.velocity = Vector2.ZERO
+	player.move_v = Vector2.ZERO
+	player.set_physics_process(false)
+	freight_view.open(moon.model.site_id if moon.active else "")
+
+## E under the lantern: the fit panel, then the freight ledger, and at the very end the ending.
+func _use_lantern() -> void:
+	if not GameState.module.fitted:
+		_open_house("fit")
+	elif house_view.ending_ready():
+		player.velocity = Vector2.ZERO
+		player.set_physics_process(false)
+		ending_view.start({"days": GameState.clock.day, "honest": GameState.rep_honest, "street": GameState.rep_street,
+			"outposts": GameState.freight.outpost_count(), "freight": GameState.freight.earned})
+	else:
+		_open_freight()
+
 func _open_house(mode: String) -> void:
 	player.velocity = Vector2.ZERO
 	player.move_v = Vector2.ZERO
@@ -758,14 +796,14 @@ func _open_house(mode: String) -> void:
 	house_view.open(mode)
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, jobs.game_view if jobs != null else null]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, upgrade_view, auction, trade_view, ship_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -1191,6 +1229,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		_open_pause()
 		get_viewport().set_input_as_handled()
 		return
+	if ending_view.running:   # the ending and the freight ledger sit above every other key (C collects, it does not craft)
+		ending_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
+	if freight_view.visible:
+		freight_view.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if rooms.shop_ui.visible:   # your Farm Shop window: above the map, story, journal, bag and the click-to-action rewrite
 		rooms.shop_ui.handle(e)
 		get_viewport().set_input_as_handled()
@@ -1416,8 +1462,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("interact") and not _indoors() and finale.try_interact():
 		return
-	if e.is_action_pressed("interact") and not _indoors() and not GameState.module.fitted and house_view.at_lantern(player.position):
-		_open_house("fit")
+	if e.is_action_pressed("interact") and not _indoors() and house_view.at_lantern(player.position):
+		_use_lantern()
+		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("interact") and not _indoors() and ship_site.prompt() != "":
 		player.set_physics_process(false)
@@ -2364,6 +2411,10 @@ func _end_day() -> void:
 	var cafe_add := GameState.business.day_tick(GameState.clock.day, rain_today > 0.0)
 	if cafe_add > 0:
 		_say("Your cafe took $%d last night" % cafe_add)
+	var freight_add := GameState.freight.day_tick(GameState.chest)
+	if freight_add > 0:
+		GameState.stats["freight"] = GameState.freight.earned
+		_say("Your freighters earned $%d overnight" % freight_add)
 	animals.day_tick()
 	GameState.ranger.new_day()
 	GameState.bank_balance += CityServices.daily_interest(GameState.bank_balance)

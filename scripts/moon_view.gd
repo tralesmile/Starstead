@@ -273,6 +273,7 @@ func _build() -> void:
 	desert_view.build()
 	stalker_view.build()
 	_build_module()
+	_build_depot()
 	buggy.build()   # a rover bay at every site (the timed lap stays at Crater Marius)
 	for cl in model.cliffs:   # Tycho ridge outcrops: solid rock faces, alternate shapes
 		var cb := px(cl) + Vector2(32, 34)
@@ -321,6 +322,64 @@ func _build_module() -> void:
 	lamp.texture_scale = 1.3
 	lamp.energy = 0.6
 	_add(lamp)
+
+## Your outpost works and its freighter (FreightModel), once built on this world.
+var _freighter: Sprite2D
+var _lift_t := -1.0
+
+func _build_depot() -> void:
+	_freighter = null
+	_lift_t = -1.0
+	model.depot_built = model.depot_rect.has_area() and GameState.freight.has_outpost(model.site_id)
+	if not model.depot_built:
+		return
+	var r := model.depot_rect
+	var base := ORIGIN + Vector2(r.position.x + 1.5, r.end.y) * 32.0
+	_shadow(base, 84.0)
+	_prop(load("res://assets/sprites/freight_depot.png"), base, Vector2(96, 80), FreightModel.outpost_ids().find(model.site_id))
+	_body(Rect2(Vector2(r.position) * 32.0 + Vector2(2, 10), Vector2(r.size) * 32.0 - Vector2(4, 12)))
+	var pad := ORIGIN + Vector2(r.position.x + 4.0, r.end.y) * 32.0
+	_shadow(pad, 44.0)
+	_freighter = _prop(load("res://assets/sprites/freighter.png"), pad, Vector2(64, 64), 0)
+	var lamp := PointLight2D.new()
+	lamp.texture = Lantern.light_texture()
+	lamp.position = base + Vector2(-20, -30)
+	lamp.color = Color(1.0, 0.76, 0.42)
+	lamp.texture_scale = 1.1
+	lamp.energy = 0.5
+	_add(lamp)
+
+## Raises the works where you stand (just bought in the ledger), with a burst of dust.
+func raise_depot() -> void:
+	if not active or model.depot_built or not model.depot_rect.has_area():
+		return
+	_build_depot()
+	var r := model.depot_rect
+	for i in 5:
+		kick(ORIGIN + Vector2(r.position.x + 0.5 + i, r.end.y) * 32.0, 10, Vector2.ZERO, 34.0)
+
+## The freighter leaves on its new standing order.
+func launch_freighter() -> void:
+	if _freighter != null and _lift_t < 0.0:
+		_lift_t = 0.0
+
+func _fly_freighter(delta: float) -> void:
+	if _freighter == null or _lift_t < 0.0:
+		return
+	var r := model.depot_rect
+	var pad := ORIGIN + Vector2(r.position.x + 4.0, r.end.y) * 32.0
+	var before := _lift_t
+	_lift_t += delta
+	var h := FreightModel.lift_height(_lift_t)
+	_freighter.region_rect.position.x = 64.0 if _lift_t < FreightModel.SPOOL else 128.0
+	_freighter.position.x = pad.x + FreightModel.spool_shake(_lift_t)
+	_freighter.offset.y = -32.0 - roundf(h)
+	if before < FreightModel.SPOOL and h < 40.0:
+		kick(pad, 2, Vector2.ZERO, 46.0)
+	if h > 420.0:   # gone over the rim; the next one is already on the pad
+		_lift_t = -1.0
+		_freighter.region_rect.position.x = 0.0
+		_freighter.offset.y = -32.0
 
 func near_module() -> bool:
 	return model.module_rect.has_area() and local().distance_to(model.module_door_px()) < 34.0
@@ -618,6 +677,7 @@ func _process(delta: float) -> void:
 		_touchdown()
 	buggy.process(delta)
 	fauna_view.process(delta)
+	_fly_freighter(delta)
 	desert_view.process(delta)
 	stalker_view.process(delta)
 	if model.mast_cell.x >= 0 and not _mast_seen and local().distance_to(MoonModel.cell_px(model.mast_cell)) < 64.0:
