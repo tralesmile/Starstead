@@ -262,6 +262,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 102 queue
+- [ ] Run 102 ice you can slide on: winter ice shelf on lake banks lowers grip (PlayerMath.ice_grip, tested) (CLAIMED 2026-12-09)
+- [ ] Run 102 children hunting eggs at the festival (CLAIMED 2026-12-09)
+- [ ] Run 102 tug mates sprites spaced wider (CLAIMED 2026-12-09)
+- [ ] Run 102 graphics: ice shelf look + skate puffs (CLAIMED 2026-12-09)
+
 ## Run 101 queue
 - [x] Run 101 tug team: neighbours who like you (a heart or more) grab the rope behind you (TugGame.team_size/team_force, tested; the rival brings more weight per neighbour)
 - [x] Run 101 name tags indoors: residents at home carry name tags (asleep / home / awake, angry)
