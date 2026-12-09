@@ -267,7 +267,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 100 festival music: 'fair' mood (MusicSynth.fair_on, brisk major loop, plays at the plaza in opening hours)
 - [x] Run 100 graphics: spectator shadows ride with the spectator (they were parented to the world, so apply_sun reset them to the world origin)
 - [x] Run 100 physics/feel: spectators shuffle aside when you push through and drift back (FestivalMath.crowd_shuffle, tested)
-- [ ] Run 100 next: a tug team of neighbours, children hunting eggs, name tags indoors for residents, hear the fair tune by hand
+- [ ] Run 100 next: a tug team of neighbours, children hunting eggs, name tags indoors for residents, hear the fair tune by hand (CLAIMED 2026-12-09)
 
 ## Run 99 queue
 - [x] Run 99 trophy shelf (HomeDecor gift piece, FestivalModel.shelf_due/cups, tools/gen_trophy_shelf.py)
