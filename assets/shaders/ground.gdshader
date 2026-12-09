@@ -720,6 +720,19 @@ void fragment() {
 		float lap = 0.22 + 0.16 * sin(TIME * 0.9 + fbm(tile * 1.7) * 6.0);
 		float fz = smoothstep(0.1, 0.0, abs(depth - lap)) * step(0.45, fbm(tile * 4.0 + TIME * 0.1));
 		col = mix(col, vec3(0.90, 0.97, 0.94), fz * 0.8 * (1.0 - smoothstep(0.2, 0.5, depth)));
+		// winter: a ragged shelf of cracked ice grows out from the bank, with a dark rim where the open water starts
+		float shelf = (0.22 + 0.42 * fbm(tile * 1.4 + 3.0)) * smoothstep(0.1, 0.9, season_frost);
+		if (shelf > 0.06 && depth < shelf + 0.05) {
+			vec4 iv = voronoi(tile * vec2(1.4, 1.7) + 11.0);
+			float crack = 1.0 - smoothstep(0.02, 0.07, iv.y);
+			vec3 ice = mix(vec3(0.66, 0.80, 0.90), vec3(0.90, 0.96, 1.0), band(fbm(tile * 3.0 + 7.0), 3.0));
+			ice = mix(ice, vec3(0.46, 0.63, 0.79), crack * 0.8);
+			ice = mix(ice, vec3(0.95, 0.98, 1.0), step(0.93, hash(floor(px / 2.0))) * 0.7);   // frost glints
+			float rim = smoothstep(0.045, 0.0, abs(depth - shelf));
+			ice = mix(ice, vec3(0.38, 0.55, 0.72), rim * 0.8);
+			col = mix(col, ice, step(depth, shelf + 0.02));
+			col = mix(col, vec3(0.38, 0.55, 0.72), rim * 0.6 * step(shelf + 0.02, depth));
+		}
 		col = floor(col * 24.0) / 24.0;
 		if (by_quay) col = quay_water_edge(col, px, here);
 	} else if (sdf < 0.42) {
