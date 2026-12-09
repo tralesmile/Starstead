@@ -262,6 +262,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 100 queue (PLAYTEST run)
+- [ ] Run 100 (CLAIMED 2026-12-09) playtest per docs/PLAYTEST.md; fix the worst 'no'; festival music; one graphics + one physics item
+
 ## Run 99 queue
 - [x] Run 99 trophy shelf (HomeDecor gift piece, FestivalModel.shelf_due/cups, tools/gen_trophy_shelf.py)
 - [x] Run 99 EggHunt runners (neighbours dash from afar, egg stays on the ground until they arrive)
