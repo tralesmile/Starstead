@@ -6,6 +6,7 @@ var fishing: Fishing
 var player: Node2D
 var target := Vector2.ZERO
 var t := 0.0
+var ice_hole := false   # the cast landed on the frozen shallows: a dark hole with a lit rim at the bobber
 var charge := -1.0   # 0..1 while holding the cast button, -1 otherwise
 var cast_age := 99.0
 var bite_age := 99.0
@@ -139,6 +140,12 @@ func _draw() -> void:
 	if fishing.state == Fishing.State.IDLE or fishing.state == Fishing.State.CAUGHT:
 		return
 	var biting := fishing.state == Fishing.State.BITE
+	if ice_hole:
+		draw_set_transform(target + Vector2(0, 3), 0.0, Vector2(1.0, 0.48))
+		draw_circle(Vector2.ZERO, 9.5, Color(0.92, 0.98, 1.0, 0.95))   # lit rim of the cut
+		draw_circle(Vector2.ZERO, 8.0, Color(0.08, 0.16, 0.3, 1.0))
+		draw_circle(Vector2(0, 1.5), 5.2, Color(0.12, 0.26, 0.44, 1.0))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var bp := _bob
 	var red := FishingLine.strain(fishing.progress) if fishing.state == Fishing.State.REELING else 0.0
 	var col := Color(1, 1, 1, 0.75).lerp(Color(1.0, 0.3, 0.2, 0.95), red * (0.65 + 0.35 * sin(t * 24.0)))

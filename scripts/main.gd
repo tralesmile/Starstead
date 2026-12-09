@@ -22,6 +22,7 @@ var folk: CityFolkView
 var commute: CommuteView
 var yard_dogs: YardGuardView
 var prints: PrintView
+var ice_view: IceView
 var vance_pos := Vector2.INF   # Mr. Vance at his yard gate (also the Rocket Yard Tech job spot)
 var dialogue: DialogueView
 var car: CarView
@@ -228,6 +229,11 @@ func _ready() -> void:
 	prints = PrintView.new()   # wet footprints on paved ground in rain
 	prints.setup(player)
 	world.add_child(prints)
+	ice_view = IceView.new()   # thaw cracks + creaks on the winter shelf, skate scrape
+	ice_view.setup(player)
+	world.add_child(ice_view)
+	ice_view.creak.connect(func(l: float): sfx_director.play("rail_crack", 0.25 + 0.35 * l, IceMath.creak_pitch(l)))
+	ice_view.scrape.connect(func(g: float): sfx_director.play("ice_skid", 0.2 + 0.5 * g, 0.9 + 0.3 * g))
 	yard_dogs = YardGuardView.new()   # Vance yard guard dogs
 	yard_dogs.setup(player)
 	yard_dogs.message.connect(_say)
@@ -1945,6 +1951,17 @@ func _update_fade(delta: float) -> void:
 			var target := 0.5 if behind else 1.0
 			s.modulate.a = move_toward(s.modulate.a, target, delta * 4.0)
 
+func _ice_cell() -> Vector2i:
+	## Standing on the frozen shallows: a cast drills a hole through the ice beside your boots (IceMath).
+	var pc := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
+	if IceMath.hole(GameState.clock.season(), world.gen.sdf_at(pc.x, pc.y)):
+		return pc
+	return Vector2i(-1, -1)
+
+func _cast_cell(want: int) -> Vector2i:
+	var ic := _ice_cell()
+	return ic if ic.x >= 0 else _water_cell_ahead(want)
+
 func _water_cell_ahead(want: int = 4) -> Vector2i:
 	## Water cell along the facing line: the farthest within `want` tiles, else the nearest within 7, or (-1,-1).
 	var pc := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
@@ -2010,12 +2027,12 @@ func _fish_ctx() -> Dictionary:
 	for id in GameState.journal.entries:
 		if int(GameState.journal.entries[id].count) > 0:
 			caught.append(id)
-	var cc := _water_cell_ahead(CastMath.distance_tiles(CastMath.power(rod_charge_t)))
+	var cc := _cast_cell(CastMath.distance_tiles(CastMath.power(rod_charge_t)))
 	var hour := fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0)
 	var sighted := ""
 	if event_fish != "" and cc.x >= 0 and FishEvents.hits(fish_events, fish_table[event_fish], cc, fish_event_view.spot, hour):
 		sighted = event_fish
-	return {"event_fish": sighted, "event_boost": float(fish_events.get("boost", 0.4)), "rain": rain_today, "hour": fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0), "caught": caught, "caught_count": GameState.journal.total_caught(), "sea": cc.x >= 0 and HarbourModel.in_sea_area(cc), "hot": cc.x >= 0 and FishSpots.is_hot(cc, GameState.clock.day), "perk_bar": PerkModel.value(GameState.perks, "reel_bar_bonus"), "spooked": cc.x >= 0 and FishStartle.nervous(TargetMath.center_of(cc), FishStartle.now())}
+	return {"event_fish": sighted, "event_boost": float(fish_events.get("boost", 0.4)), "rain": rain_today, "hour": fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0), "caught": caught, "caught_count": GameState.journal.total_caught(), "sea": cc.x >= 0 and HarbourModel.in_sea_area(cc), "hot": cc.x >= 0 and FishSpots.is_hot(cc, GameState.clock.day), "perk_bar": PerkModel.value(GameState.perks, "reel_bar_bonus"), "spooked": cc.x >= 0 and FishStartle.nervous(TargetMath.center_of(cc), FishStartle.now()), "ice": cc.x >= 0 and IceMath.hole(GameState.clock.season(), world.gen.sdf_at(cc.x, cc.y))}
 
 func _rod_pressed() -> void:
 	if fishing.state == Fishing.State.IDLE:
@@ -2032,7 +2049,7 @@ func _rod_released() -> void:
 		return
 	rod_charging = false
 	if fishing.state == Fishing.State.IDLE:
-		var c := _water_cell_ahead(CastMath.distance_tiles(CastMath.power(rod_charge_t)))
+		var c := _cast_cell(CastMath.distance_tiles(CastMath.power(rod_charge_t)))
 		if c.x < 0:
 			_say("Face the water to cast")
 		elif not GameState.energy.can_use("rod"):
@@ -2047,7 +2064,10 @@ func _rod_released() -> void:
 				GameState.bag.remove(bait_id, 1)
 				_say("Used " + bait_id.replace("_", " "))
 			GameState.energy.spend("rod")
-			fish_fx.start_cast(TargetMath.center_of(c))
+			fish_fx.ice_hole = _ice_cell().x >= 0
+			fish_fx.start_cast((player.position + CombatModel.facing_vec(player.facing) * 14.0 + Vector2(0, 8)) if fish_fx.ice_hole else TargetMath.center_of(c))
+			if fish_fx.ice_hole:
+				_say("Fishing through the ice...")
 			if FishStartle.nervous(TargetMath.center_of(c), FishStartle.now()):
 				_say("The fish are skittish here...")
 			sfx_director.play("swing")

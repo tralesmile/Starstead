@@ -263,7 +263,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 103 queue
-- [ ] Run 103: ice fishing through the shelf, thaw-crack warning near the shelf edge, skate scrape sound, graphics + physics polish (CLAIMED 2026-12-09)
+- [x] Run 103 ice fishing: standing on the winter shelf a cast drills a hole beside your boots (IceMath.hole; bites 30% slower, reel bar +0.05; lit-rim hole at the bobber; screen icefish) (CLAIMED 2026-12-09)
+- [x] Run 103 thaw warning: hairline cracks spread under your boots toward the shelf's thin edge and the ice creaks faster (IceMath.crack_level/creak_gap, IceView; screen icecrack, tested)
+- [x] Run 103 skate scrape: a hard turn or reversal at speed scrapes (IceMath.scrape_gain, tested)
+- [ ] Run 103 next: ice-fishing-only winter fish (pike/char), cracks that really break the ice at the edge (fall in = wet + cold), tug spacing with 3 mates, children in other plaza games
 
 ## Run 102 queue
 - [x] Run 102 ice you can slide on: winter ice on the first shallow ring of lake banks has grip 0.3 and speed 0.88 instead of wading 0.6 (PlayerMath.on_ice/ice_grip/ice_speed, tested)

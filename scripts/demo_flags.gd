@@ -87,6 +87,9 @@ func on_ready() -> void:
 	if "--fishevent-demo" in OS.get_cmdline_user_args():   # screenshot helper: today's legendary sighting, camera on its shadow
 		GameState.clock.day = 8
 		GameState.clock.minutes = 13.0 * 60.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--icefish-demo"):
+			_icefish_demo.call_deferred()
 	if "--ice-demo" in OS.get_cmdline_user_args():   # screenshot helper: winter, standing on the frozen shallows, sliding along the bank
 		_ice_demo.call_deferred()
 	if "--mud-demo" in OS.get_cmdline_user_args():   # screenshot helper: boots caked in mud
@@ -2722,3 +2725,35 @@ func _ice_demo() -> void:
 	m.player.position = (Vector2(best) + Vector2(0.5, 0.5)) * 32.0
 	m.player.auto_input = Vector2.RIGHT
 	print("ICEDEMO at ", best)
+
+func _icefish_demo() -> void:
+	## Winter, on the frozen shallows facing the lake, a cast drilled through the ice (screen icefish); pass =crack to show the thaw warning.
+	var c0 := Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))
+	var best := Vector2i(-99999, -99999)
+	var bd := 1.0e9
+	for dy in range(-40, 41):
+		for dx in range(-40, 41):
+			var c := c0 + Vector2i(dx, dy)
+			var d2 := float(dx * dx + dy * dy)
+			if PlayerMath.on_ice(3, m.world.gen.sdf_at(c.x, c.y)) and d2 < bd and d2 > 150 and not (c in m.world.gen.dock):
+				bd = d2
+				best = c
+	if best.x == -99999:
+		print("ICEFISH no ice cell found")
+		return
+	m.player.position = (Vector2(best) + Vector2(0.5, 0.5)) * 32.0
+	m.hotbar.selected = 6
+	# face the open water: the neighbour with the lowest sdf
+	var low := 99.0
+	for f in [[PlayerMath.Facing.UP, Vector2i(0, -1)], [PlayerMath.Facing.DOWN, Vector2i(0, 1)], [PlayerMath.Facing.LEFT, Vector2i(-1, 0)], [PlayerMath.Facing.RIGHT, Vector2i(1, 0)]]:
+		var s: float = m.world.gen.sdf_at(best.x + f[1].x, best.y + f[1].y)
+		if s < low:
+			low = s
+			m.player.facing = f[0]
+	if "crack" in OS.get_cmdline_user_args() or "--icefish-demo=crack" in OS.get_cmdline_user_args():
+		m.ice_view.force_level = 0.9
+		return
+	await m.get_tree().create_timer(0.4).timeout
+	m._rod_pressed()
+	await m.get_tree().create_timer(0.3).timeout
+	m._rod_released()
