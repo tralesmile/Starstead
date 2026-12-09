@@ -964,6 +964,63 @@ func _decor_steps() -> void:
 	m.interior.leave()
 	await _frames(12)
 
+## Each festival's game with real keys: the card, Esc, the egg hunt on foot, a heave, a wound-up throw and launch.
+func _festival_game_steps() -> void:
+	var g: FestivalGameView = m.fest_game
+	for day in [13, 69, 97, 41]:
+		GameState.clock.day = day
+		GameState.clock.minutes = 360.0
+		m.player.position = FestivalGameView.SPOT
+		await _frames(6)
+		await _tap(KEY_E)
+		_expect(g.visible and g.mode == "intro" and not m.player.is_physics_processing(), "E at the centrepiece opens the game card (day %d)" % day)
+		await _tap(KEY_E)
+		_expect(g.mode == "play", "E starts it (day %d)" % day)
+		match g.kind:
+			"egg_hunt":
+				_expect(not g.visible and m.player.is_physics_processing(), "the egg hunt is played on foot")
+				var stood: Vector2 = m.player.position
+				Input.action_press("move_left")
+				await _frames(20)
+				Input.action_release("move_left")
+				_expect(m.player.position.x < stood.x - 4.0, "you walk while the clock runs")
+				m.player.position = g.egg.eggs[0]["pos"]
+				await _frames(4)
+				_expect(g.egg.score() >= 1, "walking over an egg takes it")
+				var money: int = GameState.money
+				g.egg.time_left = 0.01
+				await _frames(10)
+				_expect(g.mode == "done" and GameState.money >= money and GameState.festival.game_day == day, "time up: the result card")
+				await _tap(KEY_E)
+			"tug":
+				var vel: float = g.tug.vel
+				await _tap(KEY_E)
+				_expect(g.tug.last_grade != "" and g.tug.vel != vel, "E heaves on the rope")
+				await _tap(KEY_ESCAPE)
+			"snowballs":
+				_key(KEY_E, true)
+				await _frames(12)
+				var charge: float = g.snow.charge
+				_key(KEY_E, false)
+				await _frames(2)
+				_expect(charge > 0.0 and g.snow.balls_left == 6, "hold E winds up, letting go throws")
+				var angle: float = g.snow.angle
+				await _tap(KEY_W)
+				_expect(g.snow.angle > angle, "W raises the throw")
+				await _tap(KEY_ESCAPE)
+			"lanterns":
+				var aim: float = g.pond.aim
+				await _tap(KEY_D)
+				_expect(g.pond.aim > aim, "D turns the lantern")
+				_key(KEY_E, true)
+				await _frames(12)
+				_key(KEY_E, false)
+				await _frames(2)
+				_expect(g.pond.lanterns.size() == 1, "letting go floats a lantern")
+				await _tap(KEY_ESCAPE)
+		_expect(g.mode == "" and not g.visible and m.player.is_physics_processing() and not m.pause_view.active, "back to the plaza without pausing (day %d)" % day)
+	GameState.clock.day = 69
+
 ## The season festival with real keys: the treat stall, the show window (open, Esc, move, enter) and its prize.
 func _festival_steps() -> void:
 	var back: Vector2 = m.player.position
@@ -994,6 +1051,7 @@ func _festival_steps() -> void:
 	_expect(not m.fest.result.is_empty() and GameState.money == 375 and GameState.festival.entered == 69, "E enters the gold pumpkin and wins $300")
 	await _tap(KEY_E)
 	_expect(not m.fest.visible and m.player.is_physics_processing(), "E closes the standings")
+	await _festival_game_steps()
 	GameState.festival.from_dict({})
 	GameState.clock.day = day
 	GameState.clock.minutes = minutes

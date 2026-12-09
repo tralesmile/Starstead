@@ -262,12 +262,19 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 98 queue
+- [x] Run 98 a game at each festival, played at the plaza centrepiece (EggHunt, LanternFloat, TugGame, SnowToss + FestivalGameView; prize once a fair, best score saved)
+- [x] Run 98 calendar as the journal's last page, neighbours talk about a near fair
+- [x] Run 98 graphics: townsfolk name tags on small plates that fade with distance and never overlap (NameTags/NameTagMath); game art (tools/gen_festival_games.py)
+- [x] Run 98 physics/feel: rope with static friction and surges, snowball drag + wind with swept hits, lanterns carried by the water and bumping each other (tested)
+- [ ] Run 98 next: festival music, neighbours visibly taking part in the games (tug team, children hunting), name tags indoors and for shoppers, a winner's trophy shelf at home
+
 ## Run 97 queue
 - [x] Run 97 season festivals in the Port Halden plaza (day 13 of every season): Seed Fair, Lantern Night, Harvest Fair, Frost Feast; bunting that sags and swings, a show table judged against three neighbours (rosette, prize, friendship), a treat stall, evening fireworks (FestivalModel/Math/Ground/View, data/festivals.json, tools/gen_festival.py; tested + real keys)
 - [x] Run 97 storm warning at 18:00 and bracing an outpost (free on site, $120 from afar)
 - [x] Run 97 graphics: dirt paths with tone patches, bedded stones, tufts and grass standing proud of the edge
 - [x] Run 97 physics/feel: loose pebbles kicked by feet, wheels and hooves on dirt (PebbleMath, tested)
-- [ ] Run 97 next: a game of its own at each festival (egg hunt, lantern floating, tug of war, snowball toss), the calendar in the quest log (CLAIMED 2026-12-09), festival music, residents talking about the fair, decorate the house module inside on other worlds
+- [x] Run 97 next: a game of its own at each festival (egg hunt, lantern floating, tug of war, snowball toss), the calendar in the quest log, residents talking about the fair (run 98); [ ] still open: festival music, decorate the house module inside on other worlds
 
 ## Run 96 queue
 - [x] Run 96 outpost upgrades and local hazards: Bigger rig, Storm shield, Deep rig (U in the freight ledger on that world); six local hazards stop unshielded works until repaired on site ($250) or by a crew ($900) (FreightModel, OutpostFx, tools/gen_outpost.py; tested + real keys)
@@ -749,3 +756,7 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-12-09 run 97, research; search returned titles/links only)
 - Festivals as the beat of the year: https://theboar.org/2025/03/celebrating-the-seasons-a-look-at-festivals-in-farm-life-sims , festival wishes from players https://forums.stardewvalley.net/threads/new-festivals-at-zuzu-city-and-other-festival-suggestions.339/latest and https://forums.stardewvalley.net/threads/new-festival-activities.1773/latest . Weakest versus Stardew/Littlewood: the calendar had no days to look forward to (fixed first slice). Ideas (ours): one mini-game per festival, a ribbon shelf in the farmhouse.
+
+## Backlog additions (2026-12-09 run 98, research; search returned titles/links only)
+- Festival variety and a reason to return each year: https://stardewvalleywiki.com/Festivals , https://www.thegamer.com/stardew-valley-annual-events-ranked/ (idea: a new twist per year, a year-two rule for each game)
+- Player-suggested city festivals: https://forums.stardewvalley.net/threads/new-festivals-at-zuzu-city-and-other-festival-suggestions.339/latest (idea: a night market in Port Halden between the season fairs)

@@ -10,6 +10,8 @@ static var _cfg: Dictionary = {}
 var entered := -1     # the day you last entered the show
 var treat_day := -1   # the day you last had a treat
 var ribbons := 0      # shows won
+var game_day := -1    # the day the festival game last paid out
+var best := {}        # festival id -> your best game score
 
 static func cfg() -> Dictionary:
 	if _cfg.is_empty():
@@ -41,6 +43,18 @@ static func notice(day: int) -> String:
 	if not f.is_empty():
 		return "Tomorrow: %s in the Port Halden plaza. Set aside %s" % [f["name"], f["show"]]
 	return ""
+
+## What a neighbour says about the fair: on the day and up to three days before, else "".
+static func chatter(day: int, who: String) -> String:
+	var n := next_from(day)
+	if n.is_empty() or int(n["in_days"]) > 3:
+		return ""
+	var f: Dictionary = n["festival"]
+	var pick := absi(hash("%s/%d" % [who, day])) % 3
+	if int(n["in_days"]) == 0:
+		return ["The %s is on in the plaza. Come and see!" % f["name"], "Are you in for the %s today? I mean to win it." % f["game"]["name"], "Have you tried the %s at the stall yet?" % f["treat"]][pick]
+	var when: String = "tomorrow" if int(n["in_days"]) == 1 else "in %d days" % n["in_days"]
+	return ["The %s is %s. Bring %s!" % [f["name"], when, f["show"]], "I'm practising for the %s. The fair is %s." % [f["game"]["name"], when], "Only %s till the %s. I can taste the %s already." % [when.trim_prefix("in "), f["name"], f["treat"]] if int(n["in_days"]) > 1 else "The %s tomorrow! I can taste the %s already." % [f["name"], f["treat"]]][pick]
 
 ## Whether the show table takes an item (quality variants count as their base item).
 static func fits(category: String, id: String) -> bool:
@@ -141,10 +155,38 @@ func treat(day: int, minutes: float, money: int) -> Dictionary:
 	treat_day = day
 	return {"ok": true, "why": "", "price": int(f["treat_price"]), "energy": int(f["treat_energy"])}
 
+## A finished festival game. The prize and goodwill come once a festival; later rounds are for the best score.
+## {paid, money, friendship, record}
+func finish_game(day: int, place: int, points: int) -> Dictionary:
+	var f := on(day)
+	if f.is_empty():
+		return {"paid": false, "money": 0, "friendship": 0, "record": false}
+	var id := String(f["id"])
+	var record := points > int(best.get(id, 0))
+	if record:
+		best[id] = points
+	if game_day == day:
+		return {"paid": false, "money": 0, "friendship": 0, "record": record}
+	game_day = day
+	var i := clampi(place - 1, 0, cfg()["game_prizes"].size() - 1)
+	return {"paid": true, "money": int(cfg()["game_prizes"][i]), "friendship": int(cfg()["game_friendship"][i]), "record": record}
+
+## The next festival on or after a day: {festival, day, in_days}.
+static func next_from(day: int) -> Dictionary:
+	for d in range(maxi(1, day), maxi(1, day) + GameClock.DAYS_PER_SEASON * 4 + 1):
+		var f := on(d)
+		if not f.is_empty():
+			return {"festival": f, "day": d, "in_days": d - day}
+	return {}
+
 func to_dict() -> Dictionary:
-	return {"entered": entered, "treat_day": treat_day, "ribbons": ribbons}
+	return {"entered": entered, "treat_day": treat_day, "ribbons": ribbons, "game_day": game_day, "best": best.duplicate()}
 
 func from_dict(d: Dictionary) -> void:
 	entered = int(d.get("entered", -1))
 	treat_day = int(d.get("treat_day", -1))
 	ribbons = maxi(0, int(d.get("ribbons", 0)))
+	game_day = int(d.get("game_day", -1))
+	best = {}
+	for k in d.get("best", {}):
+		best[k] = int(d["best"][k])

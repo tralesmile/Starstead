@@ -5,11 +5,13 @@
  "fireworks_minutes": 840,
  "prizes": [300, 150, 75, 0],
  "friendship": [30, 18, 10, 5],
+ "game_prizes": [200, 100, 50, 0],
+ "game_friendship": [15, 10, 6, 3],
  "rivals": ["Mr. Okafor", "Mrs. Lindqvist", "Odalys"],
  "list": [
-  {"id": "seed_fair", "season": 0, "name": "Seed Fair", "category": "crop", "show": "your best crop", "treat": "honey bun", "treat_price": 20, "treat_energy": 30},
-  {"id": "lantern_night", "season": 1, "name": "Lantern Night", "category": "fish", "show": "your finest fish", "treat": "iced melon", "treat_price": 20, "treat_energy": 30},
-  {"id": "harvest_fair", "season": 2, "name": "Harvest Fair", "category": "crop", "show": "your best crop", "treat": "roast chestnuts", "treat_price": 25, "treat_energy": 35},
-  {"id": "frost_feast", "season": 3, "name": "Frost Feast", "category": "dish", "show": "a dish you cooked", "treat": "hot cider", "treat_price": 25, "treat_energy": 40}
+  {"id": "seed_fair", "season": 0, "name": "Seed Fair", "category": "crop", "show": "your best crop", "treat": "honey bun", "treat_price": 20, "treat_energy": 30, "game": {"id": "egg_hunt", "name": "egg hunt", "rules": "Twelve painted eggs are hidden about the plaza. 45 seconds: walk over one to take it, and beat the neighbours.", "keys": "{move}: search   {sprint}: run"}},
+  {"id": "lantern_night", "season": 1, "name": "Lantern Night", "category": "fish", "show": "your finest fish", "treat": "iced melon", "treat_price": 20, "treat_energy": 30, "game": {"id": "lanterns", "name": "lantern float", "rules": "Float three lanterns onto the moon in the pond. The water carries them.", "keys": "{move_left}/{move_right}: aim   hold {interact}: push, let go to launch"}},
+  {"id": "harvest_fair", "season": 2, "name": "Harvest Fair", "category": "crop", "show": "your best crop", "treat": "roast chestnuts", "treat_price": 25, "treat_energy": 35, "game": {"id": "tug", "name": "tug of war", "rules": "Heave when the ring closes. Wild pulling wears you out; hold on through their surges.", "keys": "{interact}: heave"}},
+  {"id": "frost_feast", "season": 3, "name": "Frost Feast", "category": "dish", "show": "a dish you cooked", "treat": "hot cider", "treat_price": 25, "treat_energy": 40, "game": {"id": "snowballs", "name": "snowball toss", "rules": "Seven snowballs, four targets. Mind the wind.", "keys": "{move_up}/{move_down}: aim   hold {interact}: wind up, let go to throw"}}
  ]
 }

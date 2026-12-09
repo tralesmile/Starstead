@@ -1,0 +1,228 @@
+extends BaseTest
+
+# Plays a tug: heaves whenever the call is within `window` of the beat.
+func _tug(seed: int, fps: float, window: float) -> TugGame:
+	var g := TugGame.new(seed)
+	var armed := true
+	for i in int(45 * fps):
+		g.step(1.0 / fps)
+		var p := g.beat()
+		var near := minf(p, 1.0 - p) < window
+		if near and armed:
+			g.heave()
+		armed = not near
+		if g.over:
+			break
+	return g
+
+func test_timed_heaves_win_the_tug() -> void:
+	for seed in 12:
+		var g := _tug(seed, 60.0, 0.04)
+		check(g.won, "won seed %d" % seed)
+		check_eq(g.place(), 1, "first place seed %d t %.1f" % [seed, g.time])
+
+func test_mashing_and_idling_lose_the_tug() -> void:
+	for seed in 12:
+		var m := TugGame.new(seed)
+		var idle := TugGame.new(seed)
+		for i in 41 * 60:
+			m.heave()
+			m.step(1.0 / 60.0)
+			idle.step(1.0 / 60.0)
+		check(m.over and not m.won, "mash loses seed %d" % seed)
+		check(idle.over and not idle.won, "idle loses seed %d" % seed)
+		check_eq(idle.place(), 4, "idle last seed %d pos %.2f" % [seed, idle.pos])
+		check_eq(m.place(), 4, "mash last seed %d" % seed)
+
+func test_tug_is_deterministic_and_frame_rate_independent() -> void:
+	var a := TugGame.new(5)
+	var b := TugGame.new(5)
+	for i in 300:
+		a.step(1.0 / 30.0)
+	for i in 1440:
+		b.step(1.0 / 144.0)
+	check(absf(a.pos - b.pos) < 0.005, "same rope")
+	check(absf(a.beat() - b.beat()) < 0.02, "same call")
+	check_eq(_tug(5, 60.0, 0.04).pos, _tug(5, 60.0, 0.04).pos, "repeatable")
+	var slow := _tug(5, 30.0, 0.05)
+	var fast := _tug(5, 144.0, 0.05)
+	check(slow.won and fast.won and absf(slow.time - fast.time) < 2.5, "played alike %.1f %.1f" % [slow.time, fast.time])
+
+func _throw(g: SnowToss, angle: float, ticks: int, fps: float = 120.0) -> void:
+	g.aim(angle - g.angle)
+	g.start_charge()
+	for i in ticks:
+		g.step(1.0 / 120.0)
+	g.release()
+	for i in int(6 * fps):
+		g.step(1.0 / fps)
+		if g.ball.is_empty():
+			return
+
+# Finds a throw that fells target `index` after the earlier throws are replayed.
+func _solve(seed: int, done: Array, index: int) -> Array:
+	for a in range(4, 25):
+		for c in range(8, 134, 3):
+			var g := SnowToss.new(seed)
+			for t in done:
+				_throw(g, t[0], t[1])
+			_throw(g, a * 0.05, c)
+			if g.targets[index]["down"]:
+				return [a * 0.05, c]
+	return []
+
+func test_snow_ball_arcs_and_all_targets_can_be_hit() -> void:
+	var g := SnowToss.new(3)
+	g.aim(5.0)
+	check_eq(g.angle, 1.35, "clamped")
+	g.aim(-0.5)
+	g.start_charge()
+	g.step(0.5)
+	check_eq(g.preview(5).size(), 5, "dots")
+	g.release()
+	check_eq(g.balls_left, 6, "one thrown")
+	var top := 999.0
+	for i in 600:
+		g.step(1.0 / 120.0)
+		if not g.ball.is_empty():
+			top = minf(top, g.ball["pos"].y)
+	check(top < 140.0 and g.ball.is_empty(), "rises then lands")
+	check(g.puffs.is_empty(), "puff fades")
+	var done: Array = []
+	for index in 4:
+		var found := _solve(3, done, index)
+		var hit := SnowToss.new(3)
+		for t in done:
+			_throw(hit, t[0], t[1])
+		if hit.targets[index]["down"]:
+			continue
+		check(not found.is_empty(), "solvable %d" % index)
+		if not found.is_empty():
+			done.append(found)
+	var end := SnowToss.new(3)
+	for t in done:
+		_throw(end, t[0], t[1])
+	check(end.over, "all down ends it")
+	check_eq(end.place(), 1, "winner")
+
+func test_snow_swept_hit_does_not_tunnel() -> void:
+	var g := SnowToss.new(1)
+	var c: Vector2 = g.targets[0]["pos"] + Vector2(0, -18)
+	check(g.sweep(c + Vector2(-90, 0), c + Vector2(90, 0)), "crossed")
+	check(g.targets[0]["down"], "knocked")
+
+func test_snow_idle_and_empty_hands() -> void:
+	var g := SnowToss.new(2)
+	g.release()
+	check_eq(g.balls_left, 7, "no charge no throw")
+	check_eq(g.place(), 4, "idle")
+	for i in 7:
+		_throw(g, 1.35, 1)
+	check(g.over, "out of balls")
+
+func test_snow_frame_rate_independent() -> void:
+	var a := SnowToss.new(9)
+	var b := SnowToss.new(9)
+	for g in [a, b]:
+		g.start_charge()
+		g.step(0.6)
+		g.release()
+	for i in 15:
+		a.step(1.0 / 30.0)
+	for i in 72:
+		b.step(1.0 / 144.0)
+	check(not a.ball.is_empty() and not b.ball.is_empty(), "flying")
+	if not a.ball.is_empty() and not b.ball.is_empty():
+		check(a.ball["pos"].distance_to(b.ball["pos"]) < 5.0, "same arc")
+
+func _float(g: LanternFloat, aim: float, ticks: int, fps: float = 120.0) -> void:
+	g.turn(aim - g.aim)
+	g.start_charge()
+	for i in ticks:
+		g.step(1.0 / 120.0)
+	g.release()
+	for i in int(8 * fps):
+		g.step(1.0 / fps)
+
+func test_lantern_slows_rests_and_can_reach_the_moon() -> void:
+	var best := 999.0
+	var base := LanternFloat.new(4)
+	var angle := atan2(base.target.x - 200.0, 168.0 - base.target.y)
+	var best_shot: Array = []
+	for da in range(-4, 5):
+		for ticks in range(15, 150, 6):
+			var g := LanternFloat.new(4)
+			_float(g, angle + da * 0.08, ticks)
+			var d: float = g.target.distance_to(g.lanterns[0]["pos"])
+			if d < best:
+				best = d
+				best_shot = [angle + da * 0.08, ticks]
+	check(best < 10.0, "near target %.1f" % best)
+	var g := LanternFloat.new(4)
+	g.turn(best_shot[0])
+	g.start_charge()
+	g.step(float(best_shot[1]) / 120.0)
+	g.release()
+	g.step(0.2)
+	var early: float = g.lanterns[0]["vel"].length()
+	g.step(1.5)
+	check(g.lanterns[0]["vel"].length() < early, "water drags it")
+	g.start_charge()
+	check(not g.charging, "one at a time")
+	g.step(7.0)
+	check(g.lanterns[0]["resting"], "rests")
+	var still: Vector2 = g.lanterns[0]["pos"]
+	_float(g, best_shot[0], best_shot[1])
+	check_eq(g.lanterns[0]["pos"], still, "frozen")
+	check(g.lanterns[1]["pos"].distance_to(still) >= 19.9, "no overlap")
+	_float(g, best_shot[0], best_shot[1])
+	check(g.over, "three rested")
+	check(g.place() <= 2, "good score %d" % g.score())
+	check_eq(LanternFloat.new(4).place(), 4, "idle")
+
+func test_lantern_deterministic_and_frame_rate_independent() -> void:
+	var a := LanternFloat.new(8)
+	var b := LanternFloat.new(8)
+	_float(a, 0.4, 70, 30.0)
+	_float(b, 0.4, 70, 144.0)
+	check_eq(a.target, b.target, "seeded")
+	check(a.lanterns[0]["pos"].distance_to(b.lanterns[0]["pos"]) < 0.5, "same rest")
+
+func _spots() -> Array:
+	var out: Array = []
+	for i in 24:
+		out.append(Vector2(100 * (i % 6), 100 * (i / 6)))
+	return out
+
+func test_egg_pickup_and_wobble() -> void:
+	var g := EggHunt.new(1, _spots())
+	check_eq(g.eggs.size(), 12, "twelve")
+	var at: Vector2 = g.eggs[0]["pos"]
+	g.step_at(0.1, at + Vector2(40, 0))
+	check(g.eggs[0]["wobble"] > 0.0, "wobbles")
+	check_eq(g.score(), 0, "out of reach")
+	g.step_at(0.1, at + Vector2(10, 0))
+	check_eq(g.picked, [0], "picked")
+	g.step_at(0.1, at)
+	check_eq(g.picked, [], "cleared")
+	check_eq(g.score(), 1, "one egg")
+	for e in g.eggs.duplicate():
+		g.step_at(0.1, e["pos"])
+	check(g.over, "all found")
+	check_eq(g.place(), 1, "winner")
+
+func test_egg_rivals_deterministic_across_frame_rates() -> void:
+	for seed in 10:
+		var a := EggHunt.new(seed, _spots())
+		var b := EggHunt.new(seed, _spots())
+		for i in 46 * 30:
+			a.step(1.0 / 30.0)
+		for i in 46 * 144:
+			b.step(1.0 / 144.0)
+		check(a.over and b.over, "time up")
+		check_eq(a.eggs, b.eggs, "same hunt %d" % seed)
+		var total := 0
+		for n in a.rival_counts().values():
+			total += int(n)
+		check(total >= 6 and total <= 7, "rivals took %d" % total)
+		check_eq(a.place(), 4, "idle last")

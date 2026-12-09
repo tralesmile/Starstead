@@ -39,12 +39,7 @@ func _spawn(npc: Dictionary) -> void:
 	var sh := World.make_shadow(20)
 	sh.scale = Vector2(0.6, 0.7)
 	body.add_child(sh)
-	var l := Label.new()
-	l.text = str(npc["name"])
-	l.scale = Vector2(0.5, 0.5)
-	l.position = Vector2(-14, -62)
-	l.add_theme_font_size_override("font_size", 12)
-	body.add_child(l)
+	NameTags.of(world).add(body, str(npc["name"]))
 	var h := NpcSchedule.hour_of(GameState.clock.minutes)
 	var start := (Vector2(cell_for(npc, h)) + Vector2(0.5, 0.6)) * 32.0
 	body.position = start
@@ -89,12 +84,7 @@ func add_static(npc: Dictionary, pos: Vector2) -> Node2D:
 	var sh := World.make_shadow(20)
 	sh.scale = Vector2(0.6, 0.7)
 	body.add_child(sh)
-	var l := Label.new()
-	l.text = str(npc["name"])
-	l.scale = Vector2(0.5, 0.5)
-	l.position = Vector2(-18, -62)
-	l.add_theme_font_size_override("font_size", 12)
-	body.add_child(l)
+	NameTags.of(world).add(body, str(npc["name"]))
 	world.add_child(body)
 	statics.append({"npc": npc, "node": body})
 	return body

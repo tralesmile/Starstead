@@ -73,3 +73,43 @@ func test_rope_is_tied_at_both_ends_and_sags() -> void:
 	check_eq(FestivalMath.rope(a, b, 0.0, 12.0, 3.0, 1.0), a, "left knot")
 	check_eq(FestivalMath.rope(a, b, 1.0, 12.0, 3.0, 1.0), b, "right knot")
 	check(FestivalMath.rope(a, b, 0.5, 12.0, 0.0, 0.0).y > 6.0, "belly hangs")
+
+func test_the_game_pays_once_a_festival_and_keeps_the_best() -> void:
+	var m := FestivalModel.new()
+	var r := m.finish_game(13, 1, 9)
+	check(r["paid"] and r["record"], "first round pays")
+	check_eq(r["money"], 200, "first prize")
+	r = m.finish_game(13, 1, 11)
+	check(not r["paid"] and r["record"], "later rounds only count for the record")
+	check(not m.finish_game(14, 1, 50)["paid"], "no fair, no prize")
+	var n := FestivalModel.new()
+	n.from_dict(m.to_dict())
+	check_eq(n.to_dict(), m.to_dict(), "round trip")
+
+func test_every_festival_has_a_game_and_the_next_one_is_found() -> void:
+	for f in FestivalModel.cfg()["list"]:
+		check(String(f["game"]["rules"]).length() > 0, "rules for %s" % f["id"])
+	check_eq(FestivalModel.next_from(1)["day"], 13, "first fair")
+	check_eq(FestivalModel.next_from(14)["day"], 41, "summer next")
+	check_eq(FestivalModel.next_from(13)["in_days"], 0, "today")
+	check_eq(FestivalModel.next_from(98)["day"], 125, "wraps into next year")
+
+func test_the_calendar_marks_today_and_the_fair() -> void:
+	var cells := CalendarPage.cells(40)
+	check_eq(cells.size(), 28, "four weeks")
+	check_eq(cells[0]["day"], 29, "summer starts")
+	check_eq(cells[11]["number"], 12, "numbered from one")
+	check(cells[11]["today"], "day 40 is the 12th")
+	check_eq(cells[12]["festival"], "Lantern Night", "flagged")
+	check(cells[5]["weekend"] and not cells[4]["weekend"], "weekends")
+	check_eq(CalendarPage.heading(113), "Calendar  -  Spring, year 2", "years")
+	check(CalendarPage.note(40).begins_with("Tomorrow"), "eve note")
+	for i in 28:
+		check(JournalPages.WINDOW.encloses(CalendarPage.cell_rect(i)), "cell %d inside the window" % i)
+
+func test_neighbours_talk_about_a_near_fair_only() -> void:
+	check_eq(FestivalModel.chatter(5, "Odalys"), "", "too early")
+	for day in [10, 11, 12, 13]:
+		for who in ["Odalys", "Mr. Okafor", "2", "4", "6"]:
+			var line := FestivalModel.chatter(day, who)
+			check(line.length() > 0 and not line.contains("%"), "%s on day %d" % [who, day])

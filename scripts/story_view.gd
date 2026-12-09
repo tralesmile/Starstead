@@ -1,7 +1,7 @@
 class_name StoryView
 extends CanvasLayer
 ## Story glue: forwards game events to GameState.story, pays rewards, shows a banner when a beat lands, and the K quest
-## journal (a paged wooden window; paging and layout maths are in JournalPages).
+## journal (a paged wooden window; paging and layout maths are in JournalPages, the last page is CalendarPage).
 
 signal said(msg: String)
 signal closed
@@ -48,8 +48,12 @@ func _parsed() -> Dictionary:
 func pages() -> Array:
 	return JournalPages.build(_parsed()["groups"], _measure(JournalPages.FONT_SIZE))
 
+## The quest pages and the calendar after them.
+func page_count() -> int:
+	return pages().size() + 1
+
 func turn(d: int) -> void:
-	page = JournalPages.turn(page, d, pages().size())
+	page = JournalPages.turn(page, d, page_count())
 	canvas.queue_redraw()
 
 var _fee_seen := -1
@@ -124,8 +128,10 @@ func _draw_journal() -> void:
 	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color(0.05, 0.03, 0.02, 0.45))
 	WoodUI.panel(canvas, win, "Journal  -  %s" % GameState.story.current_act(), WoodUI.Trim.SAWDUST)
 	WoodUI.plank_note(canvas, win, "%d/%d beats" % [GameState.story.steps_done(), GameState.story.total_steps()])
-	if not list.is_empty():
-		page = clampi(page, 0, list.size() - 1)
+	page = clampi(page, 0, list.size())
+	if page == list.size():
+		CalendarPage.draw(canvas, GameState.clock.day)
+	else:
 		WoodUI.text(canvas, Vector2(left, win.position.y + JournalPages.HEAD_Y), JournalPages.heading(list[page]), 12, WoodUI.INK, inner)
 		for r in list[page]["rows"]:
 			_draw_step(r)
@@ -135,11 +141,11 @@ func _draw_journal() -> void:
 		WoodUI.text(canvas, Vector2(left, y), line["text"], JournalPages.FOOT_SIZE, WoodUI.PRICE if line["debt"] else WoodUI.GOOD, inner)
 		y += JournalPages.FOOT_LINE_H
 	_draw_arrow(JournalPages.prev_rect(), -1, page > 0)
-	_draw_arrow(JournalPages.next_rect(), 1, page < list.size() - 1)
+	_draw_arrow(JournalPages.next_rect(), 1, page < list.size())
 	var mid := JournalPages.prev_rect().end.x + 6.0
 	var mid_w := JournalPages.next_rect().position.x - 6.0 - mid
 	var base := JournalPages.prev_rect().position.y
-	WoodUI.text(canvas, Vector2(mid, base + 9), "Page %d of %d" % [page + 1, list.size()], 10, WoodUI.INK, mid_w, HORIZONTAL_ALIGNMENT_CENTER)
+	WoodUI.text(canvas, Vector2(mid, base + 9), "Page %d of %d" % [page + 1, list.size() + 1], 10, WoodUI.INK, mid_w, HORIZONTAL_ALIGNMENT_CENTER)
 	WoodUI.text(canvas, Vector2(mid, base + 19), KeyBinds.fill("{move_left}/{move_right} or arrows turn the page.  {quests} or Esc closes."), 8, WoodUI.INK_SOFT, mid_w, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_step(r: Dictionary) -> void:

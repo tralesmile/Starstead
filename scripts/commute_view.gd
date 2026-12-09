@@ -4,7 +4,6 @@ extends Node2D
 ## Visual only. Positions come straight from the clock, so arriving mid-trip finds them mid-trip.
 
 const ROUND_PACE := 64.0   # px/s: briskest walk round a parked car
-const TAG_REACH := 110.0   # px: name tags show this close (always with --commute-demo)
 
 signal message(text: String)
 var gifts: GiftView       # hello first, then presents
@@ -62,19 +61,12 @@ func _spawn(info: Dictionary) -> Dictionary:
 	var sh := World.make_shadow(20)
 	sh.scale = Vector2(0.6, 0.7)
 	body.add_child(sh)
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", 8)
-	l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.8))
-	l.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.03))
-	l.add_theme_constant_override("outline_size", 3)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.size = Vector2(160, 12)
-	l.position = Vector2(-80, -60)
-	l.z_index = 20
-	body.add_child(l)
 	body.position = FolkCars.nearest_outside(info["pos"], _cars, _solid_free)
 	world.add_child(body)
-	return {"node": body, "sprite": s, "tag": l, "outfit": outfit, "face": 0, "t": 0.0, "info": info}
+	var tags := NameTags.of(world)
+	tags.player = player
+	tags.show_all = tags_always
+	return {"node": body, "sprite": s, "tag": tags.add(body, Commute.title(String(info["name"]))), "outfit": outfit, "face": 0, "t": 0.0, "info": info}
 
 func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	var body: Node2D = b["node"]
@@ -83,14 +75,12 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	var dive := CarDodge.drive(b, body, spr, car, _free_px, delta)
 	if bool(dive["busy"]):
 		b["off"] = Vector2.ZERO
-		var tag: Label = b["tag"]
 		if bool(dive["started"]):
 			near_miss.emit(who, body.position)
 		if bool(dive["landed"]) and car != null:
 			b["face"] = NpcSchedule.facing_of(car.position - body.position, int(b["face"]))
 		spr.frame = NpcLook.frame(b["outfit"], b["face"], 0)
-		tag.text = "%s: Hey, watch it!" % Commute.title(who)
-		tag.visible = true
+		b["tag"]["shout"] = "%s: Hey, watch it!" % Commute.title(who)
 		return
 	var before := body.position
 	var stride := Vector2.ZERO
@@ -138,9 +128,8 @@ func _update(b: Dictionary, info: Dictionary, delta: float) -> void:
 	b["t"] = float(b["t"]) + delta if moving else 0.0
 	(b["sprite"] as Sprite2D).frame = NpcLook.frame(b["outfit"], b["face"], PlayerMath.walk_frame_hd(float(b["t"]) * 0.8, true) if moving else 0)
 	b["info"] = info
-	var l: Label = b["tag"]
-	l.text = Commute.tag(info)
-	l.visible = tags_always or player.position.distance_to(body.position) < TAG_REACH
+	b["tag"]["detail"] = Commute.tag(info)
+	b["tag"]["shout"] = ""
 
 var _blocked: Dictionary = {}
 
@@ -199,6 +188,9 @@ func greet() -> bool:
 	var grudge: bool = grudge_cb.is_valid() and bool(grudge_cb.call(String(p["home"])))
 	var held := "" if grudge else GameState.city_memory.remark(who, GameState.clock.day)
 	var line := held if held != "" else Commute.greeting(p, grudge)
+	var fair := FestivalModel.chatter(GameState.clock.day, who)
+	if held == "" and not grudge and fair != "":
+		line = "%s: %s" % [Commute.title(who), fair]
 	if gifts != null:
 		gifts.meet(who, line, grudge)
 	else:

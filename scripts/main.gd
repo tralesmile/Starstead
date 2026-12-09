@@ -67,6 +67,7 @@ var moon: MoonView
 var moon_dest: MoonDestView
 var house_view: HomeModuleView
 var fest: FestivalView
+var fest_game: FestivalGameView
 var decor_view: DecorView
 var freight_view: FreightView
 var freighter_visit: FreighterVisitView
@@ -406,7 +407,9 @@ func _ready() -> void:
 	trade_view.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	add_child(trade_view)
 	dialogue = DialogueView.new()
-	dialogue.gossip_cb = func(n: int) -> String: return Dialogue.gate_gossip(gate_keeper.gates if gate_keeper.enabled else {}, GameState.story.done, n)
+	dialogue.gossip_cb = func(n: int) -> String:
+		var fair := FestivalModel.chatter(GameState.clock.day, str(n))
+		return fair if fair != "" and n % 2 == 0 else Dialogue.gate_gossip(gate_keeper.gates if gate_keeper.enabled else {}, GameState.story.done, n)
 	add_child(dialogue)
 	inv_view = InventoryView.new()
 	inv_view.closed.connect(func(): player.set_physics_process(true))
@@ -504,6 +507,13 @@ func _ready() -> void:
 	fest.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	fest.closed.connect(func(): player.set_physics_process(true))
 	fest.attach(self, world, player, func(): return (0.2 + weather.now) * cos(PlayerMath.wind_angle(GameState.clock.day)))
+	fest_game = FestivalGameView.new()
+	fest_game.said.connect(func(t: String):
+		_say(t)
+		toast_t = 5.0)
+	fest_game.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	fest_game.closed.connect(func(): player.set_physics_process(true))
+	fest_game.attach(self, world, player)
 	moon_flight = MoonFlightView.new()
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)
@@ -845,14 +855,14 @@ func _open_house(mode: String) -> void:
 	house_view.open(mode)
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, fest, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null, jail_view]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, fest, fest_game, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null, jail_view]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, fest, decor_view, jail_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, fest, fest_game, decor_view, jail_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -1235,6 +1245,8 @@ func _process(delta: float) -> void:
 		prompt.text = ship_site.prompt()
 	if not _indoors() and not car.driving and animals.riding == null and fest.prompt(player.position) != "":
 		prompt.text = fest.prompt(player.position)
+	if not _indoors() and not car.driving and animals.riding == null and fest_game.prompt(player.position) != "":
+		prompt.text = fest_game.prompt(player.position)
 	if not _indoors() and not car.driving and animals.riding == null and house_view.prompt(player.position) != "":
 		prompt.text = house_view.prompt(player.position)
 	prompt.text = KeyBinds.fill(prompt.text)
@@ -1306,6 +1318,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("pause") and not _overlay_was_open and not _overlay_open():
 		_open_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if fest_game.visible:   # a festival game takes every key, its releases too (hold to wind up a throw)
+		fest_game.handle(e)
 		get_viewport().set_input_as_handled()
 		return
 	if ending_view.running:   # the ending and the freight ledger sit above every other key (C collects, it does not craft)
@@ -1559,6 +1575,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			player.velocity = Vector2.ZERO
 			player.move_v = Vector2.ZERO
 			player.set_physics_process(false)
+		get_viewport().set_input_as_handled()
+		return
+	if e.is_action_pressed("interact") and not _indoors() and not car.driving and animals.riding == null and fest_game.interact(player.position):
+		player.velocity = Vector2.ZERO
+		player.move_v = Vector2.ZERO
+		player.set_physics_process(false)
 		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("interact") and not _indoors() and house_view.at_lantern(player.position):

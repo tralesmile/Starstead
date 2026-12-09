@@ -2634,8 +2634,57 @@ func _festival_demo(mode: String) -> void:
 	GameState.bag.add("pumpkin_gold", 1)
 	GameState.bag.add("tomato_silver", 2)
 	GameState.bag.add("turnip", 5)
+	if mode == "calendar":
+		GameState.clock.day -= 2
+		m.story_view.toggle_log()
+		m.story_view.turn(99)
+		return
+	if mode.begins_with("game"):
+		_festival_game_demo(mode.trim_prefix("game"))
+		return
 	if mode == "window" or mode == "result":
 		m.fest.open()
 		m.player.set_physics_process(false)
 		if mode == "result":
 			m.fest.enter_selected()
+
+## --festival-demo=game|gameplay|gamedone: the day's festival game, its card, a round in progress, or its result.
+func _festival_game_demo(stage: String) -> void:
+	await m.get_tree().process_frame
+	m.player.position = FestivalGameView.SPOT
+	var g: FestivalGameView = m.fest_game
+	g.open()
+	m.player.set_physics_process(false)
+	if stage == "":
+		return
+	await m.get_tree().physics_frame
+	g.start()
+	if g.kind == "egg_hunt":
+		m.player.position = (g.egg.eggs[0]["pos"] as Vector2) + Vector2(34, 6)
+		g.egg.step(14.0)
+		if stage == "done":
+			for e in g.egg.eggs:
+				if e["taken"] == "":
+					e["taken"] = "you"
+			g.egg.over = true
+		return
+	match g.kind:
+		"tug":
+			for i in 5:
+				g.tug.step((1.0 - g.tug.beat()) * g.tug._period)
+				g.tug.heave()
+		"snowballs":
+			g.snow.angle = 0.62
+			g.snow.start_charge()
+			g.snow.step(0.62)
+			g.snow.release()
+			g.snow.step(0.35)
+		"lanterns":
+			for i in 2:
+				g.pond.aim = -0.35 + 0.5 * i
+				g.pond.start_charge()
+				g.pond.step(0.6 + 0.2 * i)
+				g.pond.release()
+				g.pond.step(8.0 if i == 0 else 0.8)
+	if stage == "done":
+		g._model().over = true
