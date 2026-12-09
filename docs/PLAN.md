@@ -262,6 +262,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 104 queue
+- [ ] Run 104 ice-only winter fish: pike and char bite only through an ice hole in winter (CLAIMED 2026-12-09)
+- [ ] Run 104 ice that breaks: walking past the thin outer edge cracks through, you fall in (wet + cold, energy cost, climb back) (CLAIMED 2026-12-09)
+- [ ] Run 104 graphics + physics polish item (CLAIMED 2026-12-09)
+
 ## Run 103 queue
 - [x] Run 103 ice fishing: standing on the winter shelf a cast drills a hole beside your boots (IceMath.hole; bites 30% slower, reel bar +0.05; lit-rim hole at the bobber; screen icefish) (CLAIMED 2026-12-09)
 - [x] Run 103 thaw warning: hairline cracks spread under your boots toward the shelf's thin edge and the ice creaks faster (IceMath.crack_level/creak_gap, IceView; screen icecrack, tested)
