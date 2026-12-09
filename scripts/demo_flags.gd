@@ -2750,6 +2750,9 @@ func _icefish_demo() -> void:
 		if s < low:
 			low = s
 			m.player.facing = f[0]
+	if "--icefish-demo=break" in OS.get_cmdline_user_args() or "--icefish-demo=hole" in OS.get_cmdline_user_args():   # screens icebreak / icehole: the shelf gives way
+		m.ice_view._break(best)
+		return
 	if "crack" in OS.get_cmdline_user_args() or "--icefish-demo=crack" in OS.get_cmdline_user_args():
 		m.ice_view.force_level = 0.9
 		return

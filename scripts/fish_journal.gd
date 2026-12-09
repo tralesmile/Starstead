@@ -45,7 +45,7 @@ static func rows(table: Dictionary, entries: Dictionary) -> Array:
 		var e: Dictionary = entries.get(id, {})
 		var caught := int(e.get("count", 0)) > 0
 		out.append({"id": id, "name": String(table[id].name) if caught else "???", "caught": caught, "count": int(e.get("count", 0)),
-			"best": int(e.get("best", 0)), "depth": String(table[id].depth), "seasons": season_text(table[id].seasons), "price": int(table[id].price)})
+			"best": int(e.get("best", 0)), "depth": ("ice hole" if bool(table[id].get("ice", false)) else String(table[id].depth)), "seasons": season_text(table[id].seasons), "price": int(table[id].price)})
 	out.sort_custom(func(a, b): return a["price"] < b["price"])
 	return out
 
@@ -55,7 +55,8 @@ const ROW_H := 32.0
 
 static func cell_rect(i: int, n: int) -> Rect2:
 	var per := (n + 1) / 2
-	return Rect2(PANEL.position + Vector2(8 + (i / per) * 298.0, 32 + (i % per) * ROW_H), Vector2(290, ROW_H - 3.0))
+	var h := minf(ROW_H, floorf((PANEL.size.y - 54.0) / float(per)))   # rows tighten as species are added, footer stays clear
+	return Rect2(PANEL.position + Vector2(8 + (i / per) * 298.0, 32 + (i % per) * h), Vector2(290, h - 3.0))
 
 static func season_text(seasons: Array) -> String:
 	var names := ["Spr", "Sum", "Aut", "Win"]

@@ -263,9 +263,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 104 queue
-- [ ] Run 104 ice-only winter fish: pike and char bite only through an ice hole in winter (CLAIMED 2026-12-09)
-- [ ] Run 104 ice that breaks: walking past the thin outer edge cracks through, you fall in (wet + cold, energy cost, climb back) (CLAIMED 2026-12-09)
-- [ ] Run 104 graphics + physics polish item (CLAIMED 2026-12-09)
+- [x] Run 104 ice-only winter fish: Frost Char and Burbot bite only through a hole drilled in the winter shelf (fish.json "ice", Fishing.pick_fish ice flag; journal says 'Ice hole'; icons by subagent in tools/gen_items.py) (CLAIMED 2026-12-09)
+- [x] Run 104 ice that breaks: linger where the cracks are worst and the shelf gives way (IceMath.stress_step ~1.1 s at the very edge, heals on safe ice); you drop in, bob, scramble out onto the nearest bank, -12 energy, cast lost (CLAIMED 2026-12-09)
+- [x] Run 104 graphics: open hole with a jagged lit rim, darker deep water, bobbing shards and a ripple ring until the night refreezes it; waist-deep body hidden by the hole's near half, splash crown; drips while soaked (screens icebreak, icehole)
+- [x] Run 104 physics/feel: plunge is a damped drop-and-bob (IceMath.plunge_sink), hop arc out (climb_height), soaked walking 0.82x easing back over 45 s with a 1px shiver (chill_mult/shiver), all tested
+- [x] Run 104 fish journal rows tighten to fit 17 species (FishJournal.cell_rect)
+- [ ] Run 104 next: children in other plaza games, warm up at a fire/stove to dry faster, a winter-only legendary under the ice, ice holes you can reuse for fishing
 
 ## Run 103 queue
 - [x] Run 103 ice fishing: standing on the winter shelf a cast drills a hole beside your boots (IceMath.hole; bites 30% slower, reel bar +0.05; lit-rim hole at the bobber; screen icefish) (CLAIMED 2026-12-09)

@@ -35,3 +35,69 @@ func test_ice_hole_slows_bites() -> void:
 	check(f.cast(-0.5, t, 3, {}, {"hour": 12.0, "ice": true}))
 	check(absf(f.timer - base.timer * IceMath.BITE_MULT) < 0.001)
 	check(f.bar_size > base.bar_size)
+
+func test_ice_fish_only_through_a_hole() -> void:
+	var t: Dictionary = DataDB.load_json("fish")
+	var open_water := {}
+	var hole := {}
+	for i in 40:
+		open_water[Fishing.pick_fish(t, "shallow", 3, i / 40.0, false, false)] = true
+		hole[Fishing.pick_fish(t, "shallow", 3, i / 40.0, false, true)] = true
+	check(not open_water.has("frost_char") and not open_water.has("burbot"), "no ice fish without a hole")
+	check(hole.has("frost_char") and hole.has("burbot"), "both ice fish bite through a hole")
+	check(hole.has("minnow"), "minnows still bite")
+	for i in 20:   # not in summer even with ice flagged
+		var f := Fishing.pick_fish(t, "shallow", 1, i / 20.0, false, true)
+		check(f != "frost_char" and f != "burbot")
+	check(DataDB.load_json("items").has("frost_char") and DataDB.load_json("items").has("burbot"), "sellable items exist")
+
+func test_stress_breaks_only_at_the_edge() -> void:
+	var s := 0.0
+	for i in 100:   # 10 s on the middle of the shelf: never breaks
+		s = IceMath.stress_step(s, 0.5, 0.1)
+	check_eq(s, 0.0)
+	var t := 0.0
+	while not IceMath.breaks(s) and t < 5.0:
+		s = IceMath.stress_step(s, 1.0, 0.05)
+		t += 0.05
+	check(t > 0.9 and t < 1.3, "about STRESS_TIME at the very edge (%f)" % t)
+	s = 0.6
+	s = IceMath.stress_step(s, 0.3, 0.5)   # stepping back heals
+	check(s < 0.6)
+	# frame-rate independent: same time to break at 30 vs 120 fps
+	var a := 0.0
+	var ta := 0.0
+	while not IceMath.breaks(a):
+		a = IceMath.stress_step(a, 0.9, 1.0 / 30.0)
+		ta += 1.0 / 30.0
+	var b := 0.0
+	var tb := 0.0
+	while not IceMath.breaks(b):
+		b = IceMath.stress_step(b, 0.9, 1.0 / 120.0)
+		tb += 1.0 / 120.0
+	check(absf(ta - tb) < 0.05)
+
+func test_plunge_drops_bobs_and_settles() -> void:
+	check_eq(IceMath.plunge_sink(0.0), 0.0)
+	var peak := 0.0
+	for i in 60:
+		peak = maxf(peak, IceMath.plunge_sink(i * 0.02))
+	check(peak > IceMath.SINK * 0.95 and peak < IceMath.SINK * 1.1, "first overshoot near SINK (%f)" % peak)
+	var end := IceMath.plunge_sink(IceMath.PLUNGE_T)
+	check(absf(end - IceMath.SINK / 1.1) < 0.5, "floats at the settle depth")
+	check(absf(IceMath.climb_height(0.0) + end) < 0.01, "climb starts from the sunk depth")
+	check_eq(IceMath.climb_height(1.0), 0.0)
+	check(IceMath.climb_height(0.6) > 0.0, "hops up over the lip")
+
+func test_chill_slows_then_dries() -> void:
+	check(absf(IceMath.chill_mult(IceMath.CHILL_T) - IceMath.CHILL_SLOW) < 0.001)
+	check_eq(IceMath.chill_mult(0.0), 1.0)
+	check(IceMath.chill_mult(IceMath.CHILL_T * 0.5) > IceMath.CHILL_SLOW)
+	check_eq(IceMath.shiver(0.0, 1.234), 0.0)
+	check(absf(IceMath.shiver(IceMath.CHILL_T, 0.04)) <= 1.0)
+
+func test_bank_cell_is_nearest_dry_land() -> void:
+	var sdf := func(c: Vector2i) -> float: return 1.0 if c.x >= 3 else -0.5
+	check_eq(IceMath.bank_cell(Vector2i(1, 0), sdf), Vector2i(3, 0))
+	var wet := func(_c: Vector2i) -> float: return -1.0
+	check_eq(IceMath.bank_cell(Vector2i(5, 5), wet), Vector2i(5, 5))

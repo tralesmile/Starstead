@@ -234,6 +234,11 @@ func _ready() -> void:
 	world.add_child(ice_view)
 	ice_view.creak.connect(func(l: float): sfx_director.play("rail_crack", 0.25 + 0.35 * l, IceMath.creak_pitch(l)))
 	ice_view.scrape.connect(func(g: float): sfx_director.play("ice_skid", 0.2 + 0.5 * g, 0.9 + 0.3 * g))
+	ice_view.fell_in.connect(func(_at: Vector2):
+		sfx_director.play("splash", 1.0, 0.7)
+		fishing.reset()   # the rod comes out with you; the cast is lost
+		GameState.energy.value = maxf(0.0, GameState.energy.value - IceMath.FALL_ENERGY)
+		_say("The ice gave way! Soaked and freezing (-%d energy)" % int(IceMath.FALL_ENERGY)))
 	yard_dogs = YardGuardView.new()   # Vance yard guard dogs
 	yard_dogs.setup(player)
 	yard_dogs.message.connect(_say)

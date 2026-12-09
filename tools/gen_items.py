@@ -214,6 +214,64 @@ def pike():
     return i
 icons['pike'] = pike
 
+def frost_char():
+    """Arctic char: slim, blue-grey back with pale spots, orange-red belly, white-edged lower fins, frost sparkle."""
+    i = Ic()
+    back, flank, belly, fin = "#3e5a74", "#5a7890", "#e8582c", "#c84028"
+    i.ell(7, 8, 6, 2.5, flank)
+    for x in range(2, 12):
+        i.px(x, 6, back)
+    for x in range(3, 11):
+        i.px(x, 9, belly)
+    for x in range(4, 10):
+        i.px(x, 10, "#f07848")
+    for (x, y) in ((5, 7), (7, 6), (8, 8), (10, 7), (6, 8)):
+        i.px(x, y, "#c8dce8")  # pale spots
+    i.px(7, 5, back); i.px(8, 5, back)  # dorsal
+    # lower fins: orange with a white leading edge
+    i.px(5, 11, "#ffffff"); i.px(6, 11, fin)
+    i.px(9, 11, "#ffffff"); i.px(10, 11, fin)
+    # forked tail
+    i.px(12, 7, flank); i.px(12, 8, flank); i.px(12, 9, flank)
+    for y in range(6, 11):
+        i.px(13, y, back)
+    i.px(14, 5, back); i.px(14, 11, back)
+    i.px(3, 7, "#fff8e8"); i.px(3, 8, "#2a1a10")  # eye
+    # frost sparkle (kept clear of the body outline)
+    for (x, y) in ((1, 2), (3, 2), (2, 1)):
+        i.px(x, y, "#c8ecff")
+    i.px(2, 2, "#ffffff")
+    return i
+icons['frost_char'] = frost_char
+
+def burbot():
+    """Burbot: long eel-like mottled olive-brown body, pale belly, chin barbel, long low dorsal/anal fins to a rounded tail."""
+    i = Ic()
+    body, dark, belly, fin = "#7a6c3c", "#4e4426", "#e0d4a0", "#9a8a52"
+    i.ell(7.5, 8, 6.5, 1.8, body)
+    i.ell(4, 8, 3, 2.3, body)  # broad flat head
+    for x in range(3, 12):
+        i.px(x, 9, belly)
+    for x in range(3, 7):
+        i.px(x, 10, belly)
+    for (x, y) in ((5, 7), (7, 8), (8, 7), (10, 7), (11, 8), (4, 6), (9, 8), (12, 7)):
+        i.px(x, y, dark)  # mottling
+    # long low dorsal and anal fins running into the tail
+    for x in range(7, 13):
+        i.px(x, 6, fin)
+    for x in range(8, 13):
+        i.px(x, 10, fin)
+    # rounded tail
+    for y in range(6, 11):
+        i.px(13, y, fin)
+    for y in range(7, 10):
+        i.px(14, y, fin)
+    i.px(2, 7, "#fff0a0"); i.px(3, 7, "#2a1a10")  # eye
+    i.px(2, 11, "#d8c890")  # chin barbel
+    i.px(3, 6, "#a89a60")  # highlight
+    return i
+icons['burbot'] = burbot
+
 def koi():
     i = fish("#f4a028", "#fff4d8", "#ffd860", big=True)
     for (x, y) in ((6, 6), (7, 6), (8, 6), (9, 7), (8, 9)):

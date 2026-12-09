@@ -51,6 +51,7 @@ signal skid(amount: int)
 var _sprint := 1.0
 var mud_view: MudBootsView
 var _mud := 0.0    # mud on the boots (PlayerMath.mud_load)
+var chill := 0.0   # seconds still soaked after falling through the ice (IceMath)
 var aim_slow := 1.0   # bow drawn (BowView, PlayerMath.draw_slow)
 var _surf := 1.0   # eased ground speed multiplier (PlayerMath.surface_ease)
 var _sprint_lvl := 0.0
@@ -159,7 +160,8 @@ func _physics_process(delta: float) -> void:
 	elif _skid_cd <= 0.0 and PlayerMath.slide_dust_amount(move_v.length(), input.length()) > 0:
 		skid.emit(PlayerMath.slide_dust_amount(move_v.length(), input.length()))
 		_skid_cd = 0.12
-	var top_speed := PlayerMath.SPEED * mult * sp * PlayerMath.sneak_mult(sneaking) * PlayerMath.boots_mult(GameState.bag.count("leather_boots")) * PlayerMath.tired_mult(GameState.energy.value) * PlayerMath.load_mult(GameState.bag.fill_fraction()) * speed_mult * PlayerMath.swing_slow(tool_t, PlayerMath.tool_plant(held_tool)) * PlayerMath.stagger_mult(_stagger_left, _stagger_total) * aim_slow
+	var top_speed := PlayerMath.SPEED * mult * sp * PlayerMath.sneak_mult(sneaking) * PlayerMath.boots_mult(GameState.bag.count("leather_boots")) * PlayerMath.tired_mult(GameState.energy.value) * PlayerMath.load_mult(GameState.bag.fill_fraction()) * speed_mult * PlayerMath.swing_slow(tool_t, PlayerMath.tool_plant(held_tool)) * PlayerMath.stagger_mult(_stagger_left, _stagger_total) * aim_slow * IceMath.chill_mult(chill)
+	chill = maxf(chill - delta, 0.0)
 	if lunar != null:
 		move_v = lunar.step(move_v, input, delta, top_speed)
 		hop_h = lunar.height()
@@ -202,6 +204,7 @@ func _physics_process(delta: float) -> void:
 		col = 2   # legs tucked mid-leap
 	sprite.frame = facing * PlayerMath.SHEET_COLS + col
 	sprite.offset.y = -22.0 - hop_h
+	sprite.offset.x = IceMath.shiver(chill, _anim_clock()) if chill > 0.0 and lunar == null else 0.0
 	if moving and tool_t <= 0.0 and (lunar == null or not lunar.airborne):
 		if PlayerMath.footstep_due(_last_frame, col):
 			footstep.emit()
@@ -299,3 +302,6 @@ func _update_held() -> void:
 	held.z_index = -1 if facing == PlayerMath.Facing.UP else 1
 	var a := 0.0 if held_tool == "bow" else HitMath.swing_angle(tool_t, swing_total)
 	held.rotation = -a if held.flip_h else a
+
+func _anim_clock() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0

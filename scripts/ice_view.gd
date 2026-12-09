@@ -5,6 +5,18 @@ extends Node2D
 
 signal creak(level: float)
 signal scrape(gain: float)
+signal fell_in(at: Vector2)     # the ice gave way under you (run 104)
+signal hauled_out()
+
+var stress := 0.0
+var holes := {}            # Vector2i -> day broken: open water with floating shards until the night refreezes it
+var plunge_t := -1.0       # >= 0 while in the water / scrambling out
+var _from := Vector2.ZERO
+var _to := Vector2.ZERO
+var _anim := 0.0
+var _drips: Array = []     # [pos, vel, life] water falling off a soaked player
+var _drip_cd := 0.0
+var hole_layer: Node2D
 
 var player: CharacterBody2D
 var level := 0.0
@@ -17,8 +29,22 @@ var force_level := -1.0   # demo/screens: pin the warning level
 func setup(p: CharacterBody2D) -> void:
 	player = p
 	z_index = 1
+	hole_layer = Node2D.new()
+	hole_layer.z_index = -3   # under the player, over the ground
+	hole_layer.draw.connect(_draw_holes)
+	add_child(hole_layer)
 
 func _process(delta: float) -> void:
+	_anim += delta
+	_tick_plunge(delta)
+	_tick_drips(delta)
+	if not holes.is_empty():
+		for k in holes.keys():
+			if int(holes[k]) != GameState.clock.day or GameState.clock.season() % 4 != 3:
+				holes.erase(k)   # refrozen overnight (or thawed with the season)
+		hole_layer.queue_redraw()
+	if plunge_t >= 0.0:
+		return
 	if player == null or player.gen == null or player.indoors or GameState.clock.season() % 4 != 3:
 		if level != 0.0:
 			level = 0.0
@@ -31,6 +57,13 @@ func _process(delta: float) -> void:
 	var nl := IceMath.crack_level(GameState.clock.season(), cs, ps)
 	if force_level >= 0.0 and PlayerMath.on_ice(3, cs):
 		nl = force_level
+	if PlayerMath.on_ice(3, cs) and not player.held_still:
+		stress = IceMath.stress_step(stress, nl, delta)
+		if IceMath.breaks(stress) or holes.has(c):
+			_break(c)
+			return
+	else:
+		stress = 0.0
 	if absf(nl - level) > 0.01 or c != cell:
 		level = nl
 		cell = c
@@ -54,6 +87,30 @@ func _process(delta: float) -> void:
 		_last_dir = Vector2.ZERO
 
 func _draw() -> void:
+	if plunge_t >= 0.0 and plunge_t < IceMath.PLUNGE_T + IceMath.CLIMB_T * 0.5:
+		# the near half of the hole's water, drawn over the body: hides what has sunk below the surface
+		var c := Vector2i(floori(_from.x / 32.0), floori(_from.y / 32.0))
+		var hc := _hole_centre(c) - global_position
+		var front := PackedVector2Array()
+		for i in 13:
+			var ang := PI * float(i) / 12.0
+			front.append(_hole_pt(c, hc, ang))
+		draw_colored_polygon(front, WATER_DEEP)
+		var lit := PackedVector2Array()
+		for i in 13:
+			lit.append(_hole_pt(c, hc, PI * float(i) / 12.0).lerp(hc + Vector2(0, 3), 0.4).round())
+		draw_colored_polygon(lit, WATER_LIT)
+		for i in 12:   # lit ice lip along the near rim
+			draw_line(_hole_pt(c, hc, PI * float(i) / 12.0, 1.5) + Vector2(0, 1), _hole_pt(c, hc, PI * float(i + 1) / 12.0, 1.5) + Vector2(0, 1), RIM, 1.0)
+		var bob := sin(plunge_t * 7.0)
+		draw_line(hc + Vector2(-9, round(bob * 0.6)), hc + Vector2(9, round(-bob * 0.6)), Color(0.75, 0.92, 1.0, 0.8), 1.0)   # waterline on the body
+		var sp := 1.0 - clampf(plunge_t / 0.5, 0.0, 1.0)
+		if sp > 0.0:   # splash crown on impact
+			for i in 7:
+				var a := -PI * float(i + 0.5) / 7.0
+				draw_line(Vector2(hc.x + cos(a) * 8, hc.y), Vector2(hc.x + cos(a) * (10 + 6 * (1 - sp)), hc.y + sin(a) * 16.0 * sp), Color(0.85, 0.96, 1.0, sp), 1.0)
+	for d in _drips:
+		draw_rect(Rect2((d[0] - global_position).round(), Vector2(1, 2)), Color(0.6, 0.85, 1.0, 0.85))
 	var n := IceMath.crack_segments(level)
 	if n <= 0:
 		return
@@ -72,3 +129,106 @@ func _draw() -> void:
 			draw_line(p.round(), q, col_lit, 1.0)
 			a += rng.randf_range(-0.9, 0.9)
 			p = q
+
+func _break(c: Vector2i) -> void:
+	## The shelf gives way: drop into the water, bob, then scramble out onto the nearest bank.
+	stress = 0.0
+	level = 0.0
+	holes[c] = GameState.clock.day
+	plunge_t = 0.0
+	_from = (Vector2(c) + Vector2(0.5, 0.5)) * 32.0
+	var gen = player.gen
+	var bank := IceMath.bank_cell(c, func(v: Vector2i) -> float: return gen.sdf_at(v.x, v.y))
+	_to = (Vector2(bank) + Vector2(0.5, 0.5)) * 32.0
+	if bank != c:
+		_to = _from + (_to - _from).normalized() * maxf((_to - _from).length() - 10.0, 0.0)   # land on the bank's near edge
+	player.position = _from
+	player.move_v = Vector2.ZERO
+	player.held_still = true
+	queue_redraw()
+	hole_layer.queue_redraw()
+	fell_in.emit(_from)
+
+func _tick_plunge(delta: float) -> void:
+	if plunge_t < 0.0:
+		return
+	plunge_t += delta
+	if plunge_t < IceMath.PLUNGE_T:
+		player.hop_h = -IceMath.plunge_sink(plunge_t)
+		player.position = _from
+	else:
+		var u := (plunge_t - IceMath.PLUNGE_T) / IceMath.CLIMB_T
+		player.hop_h = IceMath.climb_height(u)
+		player.position = _from.lerp(_to, clampf(u, 0.0, 1.0)).round()
+		if u >= 1.0:
+			plunge_t = -1.0
+			player.hop_h = 0.0
+			player.held_still = false
+			player.chill = IceMath.CHILL_T
+			player.squash_left = 0.18
+			hauled_out.emit()
+	queue_redraw()
+
+func _tick_drips(delta: float) -> void:
+	if player == null:
+		return
+	var wet: bool = player.chill > 0.0 and plunge_t < 0.0
+	_drip_cd -= delta
+	if wet and _drip_cd <= 0.0:
+		_drip_cd = lerpf(0.35, 0.08, clampf(player.chill / IceMath.CHILL_T, 0.0, 1.0))
+		_drips.append([player.position + Vector2(randf_range(-6, 6), -randf_range(8, 30)), Vector2(randf_range(-6, 6), 10.0), 0.0])
+	if _drips.is_empty():
+		return
+	for d in _drips:
+		d[2] += delta
+		d[1].y += 260.0 * delta
+		d[0] += d[1] * delta
+	_drips = _drips.filter(func(d) -> bool: return d[0].y < player.position.y + 2.0 and d[2] < 1.0)
+	queue_redraw()
+
+const WATER_DEEP := Color(0.06, 0.2, 0.3)
+const WATER_LIT := Color(0.1, 0.34, 0.45)
+const RIM := Color(0.86, 0.95, 1.0, 0.95)
+
+func _hole_centre(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * 32.0 + Vector2(0, 2)   # at the feet
+
+func _hole_pt(c: Vector2i, hc: Vector2, ang: float, grow: float = 0.0) -> Vector2:
+	## Jagged hole edge: 12 seeded radii, interpolated round the ellipse.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(c) + 913
+	var rs: Array = []
+	for i in 12:
+		rs.append(rng.randf_range(11.0, 14.0))
+	var f := fposmod(ang / TAU * 12.0, 12.0)
+	var i0 := int(f) % 12
+	var r: float = lerpf(rs[i0], rs[(i0 + 1) % 12], f - floorf(f)) + grow
+	return (hc + Vector2(cos(ang) * r, sin(ang) * r * 0.72)).round()
+
+func _draw_holes() -> void:
+	## Broken ice: dark open water with a jagged lit rim and shards bobbing in it.
+	for c in holes:
+		var o := _hole_centre(c) - hole_layer.global_position
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(c) + 31
+		var pts := PackedVector2Array()
+		var rim := PackedVector2Array()
+		var lo := PackedVector2Array()
+		for i in 24:
+			var ang := TAU * float(i) / 24.0
+			pts.append(_hole_pt(c, o, ang))
+			rim.append(_hole_pt(c, o, ang, 1.5) + Vector2(0, 1))
+			lo.append(_hole_pt(c, o, ang).lerp(o + Vector2(0, 3), 0.45).round())
+		hole_layer.draw_colored_polygon(rim, RIM)
+		hole_layer.draw_colored_polygon(pts, WATER_DEEP)
+		hole_layer.draw_colored_polygon(lo, WATER_LIT)
+		# floating shards
+		for k in 4:
+			var sp := o + Vector2(rng.randf_range(-7, 7), rng.randf_range(-3, 3)) + IceMath.floe_offset(k, _anim)
+			var w := rng.randf_range(3.0, 5.0)
+			var sh := PackedVector2Array([sp + Vector2(-w, 0), sp + Vector2(-w * 0.3, -2), sp + Vector2(w, -1), sp + Vector2(w * 0.5, 1.5)])
+			hole_layer.draw_colored_polygon(sh, Color(0.8, 0.92, 0.98))
+			hole_layer.draw_line(sp + Vector2(-w * 0.3, -2), sp + Vector2(w, -1), Color(1, 1, 1), 1.0)
+		# ripple ring
+		var rr := 6.0 + fmod(_anim * 5.0, 6.0)
+		hole_layer.draw_arc(o + Vector2(0, 1), rr, 0.0, TAU, 16, Color(0.7, 0.88, 0.95, 0.5 * (1.0 - (rr - 6.0) / 6.0)), 1.0)

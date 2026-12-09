@@ -50,13 +50,16 @@ static func depth_for(sdf: float) -> String:
 	## sdf < 0 is water; deeper (more negative) water holds deep fish.
 	return "deep" if sdf < -3.0 else "shallow"
 
-static func pick_fish(table: Dictionary, depth: String, season: int, roll: float, sea: bool = false) -> String:
+static func pick_fish(table: Dictionary, depth: String, season: int, roll: float, sea: bool = false, ice: bool = false) -> String:
 	## Weighted pick among fish that live at this depth in this season. roll in 0..1. "" if none.
+	## "ice" fish (frost char, burbot) only bite through a hole drilled in the winter shelf.
 	var ids := []
 	var total := 0.0
 	for id in table:
 		var f = table[id]
 		if f.depth != depth or bool(f.get("legendary", false)) or bool(f.get("sea", false)) != sea:
+			continue
+		if bool(f.get("ice", false)) and not ice:
 			continue
 		var ok := false
 		for s in f.seasons:
@@ -98,7 +101,7 @@ func cast(sdf: float, table: Dictionary, season: int, bait: Dictionary = {}, ctx
 	## Only on water. Picks the fish now so bite time and difficulty are fixed per cast.
 	if state != State.IDLE or sdf >= 0.0:
 		return false
-	fish_id = pick_fish(table, depth_for(sdf), season, rng.randf(), bool(ctx.get("sea", false)))
+	fish_id = pick_fish(table, depth_for(sdf), season, rng.randf(), bool(ctx.get("sea", false)), bool(ctx.get("ice", false)))
 	var lg := legendary_for(table, depth_for(sdf), ctx.merged({"season": season}, true), rng.randf())
 	if lg != "":
 		fish_id = lg

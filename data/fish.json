@@ -49,6 +49,28 @@
   "difficulty": 0.6,
   "price": 90
  },
+ "frost_char": {
+  "name": "Frost Char",
+  "depth": "shallow",
+  "seasons": [
+   3
+  ],
+  "weight": 22,
+  "difficulty": 0.5,
+  "price": 110,
+  "ice": true
+ },
+ "burbot": {
+  "name": "Burbot",
+  "depth": "shallow",
+  "seasons": [
+   3
+  ],
+  "weight": 28,
+  "difficulty": 0.4,
+  "price": 70,
+  "ice": true
+ },
  "golden_koi": {
   "name": "Golden Koi",
   "depth": "deep",

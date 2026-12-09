@@ -54,6 +54,18 @@
   "stack": 99,
   "rarity": "silver"
  },
+ "frost_char": {
+  "name": "Frost Char",
+  "price": 110,
+  "stack": 99,
+  "rarity": "silver"
+ },
+ "burbot": {
+  "name": "Burbot",
+  "price": 70,
+  "stack": 99,
+  "rarity": "silver"
+ },
  "golden_koi": {
   "name": "Golden Koi",
   "price": 400,

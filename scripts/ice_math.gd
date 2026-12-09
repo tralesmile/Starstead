@@ -34,3 +34,66 @@ static func scrape_gain(speed: float, turn_dot: float) -> float:
 	## Skate scrape grows with slide speed and a sharp turn (turn_dot = cos of heading change; 1 straight, -1 reversal).
 	var s := clampf((speed - 60.0) / 120.0, 0.0, 1.0)
 	return s * (0.35 + 0.65 * clampf((1.0 - turn_dot) * 0.5, 0.0, 1.0))
+
+# --- Ice that breaks (run 104): linger on the thin outer edge and it gives way under you ---
+const STRESS_FROM := 0.8      # crack level where the ice starts to fail
+const STRESS_TIME := 1.1      # seconds standing right at the edge (level 1) before it breaks
+const STRESS_HEAL := 0.9      # stress lost per second on safer ice
+const PLUNGE_T := 1.3         # seconds in the water before you haul yourself out
+const SINK := 11.0            # px the body drops into the hole
+const CLIMB_T := 0.45         # seconds of the scramble onto the bank
+const CLIMB_H := 9.0          # px height of the scramble hop
+const FALL_ENERGY := 12.0     # energy the cold water costs
+const CHILL_T := 45.0         # seconds you stay soaked and shivering
+const CHILL_SLOW := 0.82      # walking speed while soaked through (eases back as you dry)
+
+static func stress_step(stress: float, level: float, dt: float) -> float:
+	## Builds while you stand where the cracks are at >= STRESS_FROM (faster nearer the edge), heals on safe ice.
+	if level >= STRESS_FROM:
+		var k := (level - STRESS_FROM) / (1.0 - STRESS_FROM)
+		return stress + maxf(k, 0.25) * dt / STRESS_TIME
+	return maxf(stress - STRESS_HEAL * dt, 0.0)
+
+static func breaks(stress: float) -> bool:
+	return stress >= 1.0
+
+static func plunge_sink(t: float) -> float:
+	## px below the surface t seconds after breaking through: a quick drop with a damped bob (overshoot, then float).
+	if t <= 0.0:
+		return 0.0
+	var settle := SINK / 1.1   # the first overshoot peaks near SINK, then it floats at settle
+	return settle * (1.0 - exp(-6.0 * t) * cos(8.0 * t))
+
+static func climb_height(u: float) -> float:
+	## Scramble onto the bank: a hop arc over the climb (u 0..1), starting from the sunk depth so the body rises out.
+	u = clampf(u, 0.0, 1.0)
+	return 4.0 * CLIMB_H * u * (1.0 - u) - plunge_sink(PLUNGE_T) * (1.0 - u)
+
+static func chill_mult(chill: float) -> float:
+	## Speed multiplier while soaked: CHILL_SLOW right after the fall, back to 1 as you dry (chill counts down from CHILL_T).
+	return lerpf(1.0, CHILL_SLOW, clampf(chill / CHILL_T, 0.0, 1.0))
+
+static func shiver(chill: float, t: float) -> float:
+	## Horizontal body shake in px while soaked (whole pixels, fades as you dry).
+	var a := clampf(chill / CHILL_T, 0.0, 1.0)
+	return round(sin(t * 38.0) * a * 1.4)
+
+static func bank_cell(cell: Vector2i, sdf_fn: Callable, radius: int = 4) -> Vector2i:
+	## Nearest dry land (sdf >= 0) to haul out onto; the cell itself when none is in reach.
+	var best := cell
+	var bd := 1.0e9
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			var c := cell + Vector2i(dx, dy)
+			if float(sdf_fn.call(c)) < 0.0:
+				continue
+			var d2 := float(dx * dx + dy * dy)
+			if d2 < bd:
+				bd = d2
+				best = c
+	return best
+
+static func floe_offset(i: int, t: float) -> Vector2:
+	## Broken ice shards bobbing and slowly turning in the hole (graphics), i = shard index.
+	var ph := float(i) * 2.1
+	return Vector2(sin(t * 0.7 + ph) * 1.5, sin(t * 1.9 + ph * 1.3) * 0.8).round()
