@@ -262,6 +262,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 97 queue
+- [ ] Run 97 season festivals in the Port Halden plaza: calendar, decorations, a produce show judged against neighbours, evening fireworks (CLAIMED 2026-12-09)
+- [ ] Run 97 storm warning the evening before, with a way to brace an outpost (CLAIMED 2026-12-09)
+- [ ] Run 97 graphics: dirt paths with pebbles, ruts and soft edges instead of a flat orange blob (CLAIMED 2026-12-09)
+- [ ] Run 97 physics/feel: loose pebbles kicked up by feet and wheels on dirt (CLAIMED 2026-12-09)
+
 ## Run 96 queue
 - [x] Run 96 outpost upgrades and local hazards: Bigger rig, Storm shield, Deep rig (U in the freight ledger on that world); six local hazards stop unshielded works until repaired on site ($250) or by a crew ($900) (FreightModel, OutpostFx, tools/gen_outpost.py; tested + real keys)
 - [x] Run 96 criminal record: court surcharge and longer sentence for repeat offenders, wiped one per clean week; cellmate Old Piet gives one real tip per booking
