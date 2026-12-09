@@ -12,5 +12,6 @@
  {"id": "piano", "name": "Upright piano", "sprite": "int_piano", "kind": "solid", "w": 2, "h": 1, "price": 900, "wood": 30, "comfort": 8},
  {"id": "painting", "name": "Painting", "sprite": "decor_painting", "kind": "wall", "w": 1, "h": 1, "price": 150, "wood": 2, "comfort": 3},
  {"id": "clock", "name": "Pendulum clock", "sprite": "decor_clock", "kind": "wall", "w": 1, "h": 1, "price": 220, "wood": 6, "comfort": 3},
- {"id": "fish", "name": "Trophy fish", "sprite": "decor_fish", "kind": "wall", "w": 1, "h": 1, "price": 180, "wood": 6, "comfort": 3}
+ {"id": "fish", "name": "Trophy fish", "sprite": "decor_fish", "kind": "wall", "w": 1, "h": 1, "price": 180, "wood": 6, "comfort": 3},
+ {"id": "trophy_shelf", "name": "Festival trophy shelf", "sprite": "decor_trophy_0", "kind": "wall", "w": 1, "h": 1, "price": 0, "wood": 0, "comfort": 3, "gift": true}
 ]

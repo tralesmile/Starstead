@@ -8,6 +8,10 @@ const REACH := 40   # search limit in steps
 
 var next_in := -1.0   # game minutes until the next caller; -1 = not scheduled yet. Not saved: the quota is.
 
+## Which of `count` neighbours calls: varies day by day and caller by caller, always in range.
+static func caller(day: int, serial: int, count: int) -> int:
+	return posmod(day * 3 + serial, maxi(1, count))
+
 static func is_open(rule: Dictionary, hour: float) -> bool:
 	return hour >= float(rule.open) and hour < float(rule.close)
 

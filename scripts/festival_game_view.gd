@@ -243,6 +243,9 @@ func _finish() -> void:
 			GameState.friendship.add(who, int(result["friendship"]))
 		if m.place() == 1:
 			GameState.bump("festival_wins")
+	if GameState.festival.shelf_due(m.place()):
+		GameState.decor.give("trophy_shelf")
+		result["shelf"] = true
 	sound.emit("coin" if m.place() < 4 else "drop", 0.8, 1.0)
 	var walking := hunting()
 	mode = "done"
@@ -318,12 +321,35 @@ func _draw_eggs() -> void:
 			var g := at + Vector2(4, -12)
 			eggs_node.draw_rect(Rect2(g - Vector2(0, 2), Vector2(1, 5)), Color(1, 1, 0.85))
 			eggs_node.draw_rect(Rect2(g - Vector2(2, 0), Vector2(5, 1)), Color(1, 1, 0.85))
+	_draw_runners()
 	var font := ThemeDB.fallback_font
 	for p in _popups:
 		var at: Vector2 = p["pos"] + Vector2(-40, -14.0 - 16.0 * p["t"])
 		var a := clampf((1.4 - p["t"]) * 2.0, 0.0, 1.0)
 		eggs_node.draw_string_outline(font, at, p["text"], HORIZONTAL_ALIGNMENT_CENTER, 80, 9, 3, Color(0.1, 0.06, 0.04, a))
 		eggs_node.draw_string(font, at, p["text"], HORIZONTAL_ALIGNMENT_CENTER, 80, 9, Color(1.0, 0.94, 0.6, a) if p["text"] == "+1" else Color(0.92, 0.9, 0.86, a))
+
+## Neighbours dashing for an egg: their own villager frames, a puff of dust at the feet, a shrug when beaten.
+func _draw_runners() -> void:
+	var sheet_tex: Texture2D = load(NpcLook.SHEET)
+	for r in egg.runners:
+		var pos := egg.runner_pos(r)
+		var target: Vector2 = egg.eggs[r["egg"]]["pos"]
+		var moving: bool = float(r["t"]) < float(r["dur"])
+		var dir := target - pos
+		var col := 0
+		if moving:
+			col = 1 + int(t * 12.0 + float(r["from"].x)) % 6
+		var outfit := NpcLook.outfit_of(String(r["who"]))
+		var frame := NpcLook.frame(outfit, EggHunt.facing_of(dir if dir.length() > 1.0 else Vector2.DOWN), col)
+		var fw := sheet_tex.get_width() / 8
+		var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
+		var src := Rect2((frame % 8) * fw, (frame / 8) * fh, fw, fh)
+		var bob := -absf(sin(t * 18.0)) * 1.5 if moving else 0.0
+		eggs_node.draw_circle(pos + Vector2(0, 1), 6.0, Color(0, 0, 0, 0.22))
+		eggs_node.draw_texture_rect_region(sheet_tex, Rect2(pos + Vector2(-fw * 0.5, -22.0 - fh * 0.5 + bob), Vector2(fw, fh)), src)
+		if moving and fmod(t * 9.0 + float(r["from"].y), 1.0) < 0.5:
+			eggs_node.draw_circle(pos - dir.normalized() * 6.0 + Vector2(0, -1), 2.0, Color(0.9, 0.85, 0.7, 0.35))
 
 func _draw_strip() -> void:
 	if not hunting():
@@ -357,6 +383,8 @@ func _draw_window() -> void:
 		var place := int(result["place"])
 		WoodUI.text(canvas, CARD.position + Vector2(0, 54), ["First prize!", "Second place", "Third place", "No ribbon this time"][place - 1], 16, WoodUI.INK, CARD.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		var points := "%d eggs" % result["score"] if kind == "egg_hunt" else "%d points" % result["score"]
+		if result.get("shelf", false):
+			WoodUI.text(canvas, CARD.position + Vector2(0, 132), "You are given a trophy shelf for the farmhouse.", 10, WoodUI.INK_SOFT, CARD.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		WoodUI.text(canvas, CARD.position + Vector2(0, 80), points + ("  (your best)" if result["record"] else ""), 12, WoodUI.INK, CARD.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		var pay := "A round for fun: the prize was already won"
 		if result["paid"]:

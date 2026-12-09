@@ -2584,9 +2584,10 @@ static func _decor_demo(m: Node) -> void:
 	var f := Engine.get_process_frames()
 	if f == 3:
 		GameState.money = 2000
+		GameState.festival.best = {"seed_fair": 6, "lantern_night": 2, "harvest_fair": 40}
 		GameState.decor.from_dict({"placed": [{"id": "rug_runner", "x": 6, "y": 3}, {"id": "sofa", "x": 6, "y": 2}, {"id": "plant", "x": 2, "y": 4},
 			{"id": "lamp", "x": 8, "y": 2}, {"id": "aquarium", "x": 0, "y": 5}, {"id": "catbed", "x": 6, "y": 4}, {"id": "flowers", "x": 8, "y": 5},
-			{"id": "bookcase", "x": 1, "y": 0}, {"id": "painting", "x": 3, "y": -1}, {"id": "clock", "x": 5, "y": -1}, {"id": "fish", "x": 7, "y": -1}], "owned": {"armchair": 1}})
+			{"id": "bookcase", "x": 1, "y": 0}, {"id": "painting", "x": 3, "y": -1}, {"id": "clock", "x": 5, "y": -1}, {"id": "fish", "x": 7, "y": -1}, {"id": "trophy_shelf", "x": 1, "y": -1}], "owned": {"armchair": 1}})
 		GameState.energy.rested = float(GameState.decor.rested_bonus())
 		for b in m.town.buildings:
 			if b["id"] == "farmhouse":
@@ -2662,6 +2663,11 @@ func _festival_game_demo(stage: String) -> void:
 	if g.kind == "egg_hunt":
 		m.player.position = (g.egg.eggs[0]["pos"] as Vector2) + Vector2(34, 6)
 		g.egg.step(14.0)
+		var guard := 0
+		while g.egg.runners.is_empty() and guard < 4000:   # catch a neighbour mid-dash
+			g.egg.step_at(0.01, m.player.position)
+			guard += 1
+		g.egg.step_at(0.55, m.player.position)
 		if stage == "done":
 			for e in g.egg.eggs:
 				if e["taken"] == "":

@@ -226,3 +226,68 @@ func test_egg_rivals_deterministic_across_frame_rates() -> void:
 			total += int(n)
 		check(total >= 6 and total <= 7, "rivals took %d" % total)
 		check_eq(a.place(), 4, "idle last")
+
+func test_neighbours_run_to_their_egg_before_taking_it() -> void:
+	var g := EggHunt.new(3, _spots())
+	var saw := false
+	for i in 60 * 120:
+		g.step(1.0 / 60.0)
+		for r in g.runners:
+			saw = true
+			var e: Dictionary = g.eggs[r["egg"]]
+			if not r["done"]:
+				check_eq(e["taken"], "", "egg stays on the ground while the neighbour runs")
+				check(g.runner_pos(r).distance_to(e["pos"]) <= (r["from"] as Vector2).distance_to(e["pos"]) + 0.01, "runner closes in")
+		if g.over:
+			break
+	check(saw, "a neighbour ran")
+	check(g.rival_counts().values().any(func(n): return n > 0), "and took an egg")
+
+func test_player_can_beat_a_runner_to_the_egg() -> void:
+	var g := EggHunt.new(3, _spots())
+	var guard := 0
+	while g.runners.is_empty() and guard < 60 * 20:
+		g.step(1.0 / 60.0)
+		guard += 1
+	var r: Dictionary = g.runners[0]
+	var at: Vector2 = g.eggs[r["egg"]]["pos"]
+	g.step_at(1.0 / 60.0, at)   # you stand on it first
+	check_eq(g.eggs[r["egg"]]["taken"], "you", "yours")
+	for i in 60 * 3:
+		g.step_at(1.0 / 60.0, at)
+	check(g.eggs[r["egg"]]["taken"] == "you", "still yours")
+	check(not g.runners.any(func(x): return x["egg"] == r["egg"] and not x["beaten"] and x["done"] and g.eggs[x["egg"]]["taken"] != "you"), "runner did not steal it")
+
+func test_facing_of_matches_the_sheet_rows() -> void:
+	check_eq(EggHunt.facing_of(Vector2(5, 1)), 3, "right")
+	check_eq(EggHunt.facing_of(Vector2(-5, 1)), 1, "left")
+	check_eq(EggHunt.facing_of(Vector2(0, -3)), 2, "up")
+	check_eq(EggHunt.facing_of(Vector2(0, 3)), 0, "down")
+
+func test_dash_profile_starts_and_stops_from_rest() -> void:
+	check(absf(EggHunt.dash(0.0)) < 1e-6, "starts at 0")
+	check(absf(EggHunt.dash(1.0) - 1.0) < 1e-6, "ends at 1")
+	var last := 0.0
+	var top := 0.0
+	for i in 101:
+		var k := i / 100.0
+		var d := EggHunt.dash(k)
+		check(d >= last - 1e-9, "never backs up at %.2f" % k)
+		check(d <= 1.0 + 1e-9, "never overshoots at %.2f" % k)
+		top = maxf(top, d - last)
+		last = d
+	var v0 := EggHunt.dash(0.01) - EggHunt.dash(0.0)
+	var v1 := EggHunt.dash(1.0) - EggHunt.dash(0.99)
+	var vmid := EggHunt.dash(0.55) - EggHunt.dash(0.54)
+	check(v0 < vmid * 0.2 and v1 < vmid * 0.25, "slow at both ends, fast between")
+	check(absf(EggHunt.dash(0.2501) - EggHunt.dash(0.2499)) < 0.002 and absf(EggHunt.dash(0.8001) - EggHunt.dash(0.7999)) < 0.002, "continuous at the joins")
+
+func test_shop_caller_is_in_range_and_varies() -> void:
+	var seen := {}
+	for day in 20:
+		for n in 3:
+			var c := ShopVisit.caller(day, n, 6)
+			check(c >= 0 and c < 6, "in range")
+			seen[c] = true
+	check(seen.size() >= 5, "different neighbours call")
+	check_eq(ShopVisit.caller(5, 1, 0), 0, "no neighbours is safe")

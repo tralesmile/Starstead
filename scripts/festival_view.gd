@@ -119,6 +119,9 @@ func enter_selected() -> void:
 		GameState.friendship.add(who, int(r["friendship"]))
 	if int(r["place"]) == 1:
 		GameState.bump("festival_wins")
+	if GameState.festival.shelf_due(int(r["place"])):
+		GameState.decor.give("trophy_shelf")
+		result["shelf"] = true
 	sound.emit("coin" if int(r["place"]) < 4 else "drop", 0.8, 1.0)
 
 func name_of(id: String) -> String:
@@ -192,6 +195,8 @@ func _draw_all() -> void:
 		var who: String = "You: " + name_of(result["id"]) if rows[i]["you"] else String(rows[i]["name"])
 		WoodUI.text(canvas, r.position + Vector2(8, 14), "%d.  %s" % [i + 1, who], 11, WoodUI.INK, r.size.x - 50)
 		WoodUI.text(canvas, r.position + Vector2(0, 14), "%d" % rows[i]["score"], 11, WoodUI.INK_SOFT, r.size.x - 8, HORIZONTAL_ALIGNMENT_RIGHT)
+	if result.get("shelf", false):
+		WoodUI.text(canvas, Vector2(x, y + PANEL.size.y - 32), "A trophy shelf for the farmhouse is yours.", 10, WoodUI.PRICE, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var prize := "$%d, " % result["money"] if int(result["money"]) > 0 else ""
 	WoodUI.text(canvas, Vector2(x, y + PANEL.size.y - 18), "%severy neighbour likes you more (+%d)" % [prize, result["friendship"]], 10, WoodUI.INK_SOFT, PANEL.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 

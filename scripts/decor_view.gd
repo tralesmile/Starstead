@@ -50,7 +50,7 @@ func in_farmhouse() -> bool:
 	return room != null and room.active and String(room.building.get("id", "")) == "farmhouse"
 
 func ids() -> Array:
-	return HomeDecor.catalog().map(func(d): return d["id"])
+	return HomeDecor.catalog().filter(func(d): return GameState.decor.listed(d["id"])).map(func(d): return d["id"])
 
 func current() -> String:
 	return String(ids()[pick])
@@ -91,7 +91,7 @@ static func spot_of(id: String, at: Vector2i) -> Vector2:
 func _sprite(id: String, at: Vector2i) -> Sprite2D:
 	var d := HomeDecor.def(id)
 	var s := Sprite2D.new()
-	s.texture = tex(d["sprite"])
+	s.texture = tex(HomeDecor.sprite_for(id, GameState.festival.cups()))
 	s.hframes = int(d.get("frames", 1))
 	s.offset = Vector2(0, -s.texture.get_height() / 2.0)
 	s.position = spot_of(id, at)

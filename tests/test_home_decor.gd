@@ -12,7 +12,7 @@ func test_catalogue_pieces_all_have_art() -> void:
 	for d in HomeDecor.catalog():
 		check(ResourceLoader.exists("res://assets/sprites/%s.png" % d["sprite"]), "art for %s" % d["id"])
 		check(String(d["kind"]) in ["solid", "rug", "wall"], "kind of %s" % d["id"])
-		check(int(d["comfort"]) > 0 and int(d["price"]) > 0, "numbers of %s" % d["id"])
+		check(int(d["comfort"]) > 0 and (int(d["price"]) > 0 or bool(d.get("gift", false))), "numbers of %s" % d["id"])
 
 func test_place_buys_then_pick_up_keeps_and_replaces_free() -> void:
 	var h := HomeDecor.new()

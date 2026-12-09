@@ -9,7 +9,7 @@ const HEAD := Vector2(0, -47)
 
 var player: Node2D
 var show_all := false      # QA: tags at any distance
-var entries: Array = []    # {body, name, detail, shout}
+var entries: Array = []    # {body, name, detail, shout, hidden}
 
 static func of(world: Node) -> NameTags:
 	var n := world.get_node_or_null("NameTags") as NameTags
@@ -47,7 +47,7 @@ func _draw() -> void:
 	var live: Array = []
 	for e in entries:
 		var body: Node2D = e["body"]
-		if not body.is_visible_in_tree() or not seen.has_point(body.position):
+		if not body.is_visible_in_tree() or not seen.has_point(body.position) or bool(e.get("hidden", false)):
 			continue
 		var dist := body.position.distance_to(from)
 		var shout: String = e["shout"]

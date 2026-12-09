@@ -262,12 +262,21 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 99 queue
+- [x] Run 99 trophy shelf (HomeDecor gift piece, FestivalModel.shelf_due/cups, tools/gen_trophy_shelf.py)
+- [x] Run 99 EggHunt runners (neighbours dash from afar, egg stays on the ground until they arrive)
+- [x] Run 99 shopper name tags (hidden while the sale bubble shows)
+- [x] Run 99 graphics: trophy cups on the shelf, neighbours' running frames and dust in the egg hunt
+- [x] Run 99 physics/feel: neighbour dash is a speed trapezoid (EggHunt.dash: push off, run, brake; tested)
+- [ ] Run 99 next: festival music, a tug team of neighbours, children hunting eggs, name tags indoors for residents
+
 ## Run 98 queue
 - [x] Run 98 a game at each festival, played at the plaza centrepiece (EggHunt, LanternFloat, TugGame, SnowToss + FestivalGameView; prize once a fair, best score saved)
 - [x] Run 98 calendar as the journal's last page, neighbours talk about a near fair
 - [x] Run 98 graphics: townsfolk name tags on small plates that fade with distance and never overlap (NameTags/NameTagMath); game art (tools/gen_festival_games.py)
 - [x] Run 98 physics/feel: rope with static friction and surges, snowball drag + wind with swept hits, lanterns carried by the water and bumping each other (tested)
-- [ ] (CLAIMED 2026-12-09) Run 98 next: festival music, neighbours visibly taking part in the games (tug team, children hunting), name tags indoors and for shoppers, a winner's trophy shelf at home
+- [x] Run 99 (CLAIMED 2026-12-09) winner's trophy shelf (free wall piece after your first festival win, one cup per game you hold a best in), neighbours visibly run for the eggs (you can beat them to one), shoppers wear name tags
+- [ ] Run 99 next: festival music, a tug team of neighbours, children hunting eggs, name tags indoors for residents
 
 ## Run 97 queue
 - [x] Run 97 season festivals in the Port Halden plaza (day 13 of every season): Seed Fair, Lantern Night, Harvest Fair, Frost Feast; bunting that sags and swings, a show table judged against three neighbours (rosette, prize, friendship), a treat stall, evening fireworks (FestivalModel/Math/Ground/View, data/festivals.json, tools/gen_festival.py; tested + real keys)

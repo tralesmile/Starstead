@@ -21,6 +21,7 @@ var icons: Dictionary = DataDB.load_json("item_icons")
 var item_tex: Texture2D = load("res://assets/sprites/items.png")
 var body: Node2D
 var sprite: Sprite2D
+var tag: Dictionary   # the shopper's name tag entry (hidden while the sale bubble is up)
 var bubble: Node2D
 var outfit := 0
 var state := ""   # "", "in", "browse", "pay", "out"
@@ -101,6 +102,11 @@ func start_visit(depth: int = DEPTH) -> bool:
 	bubble.draw.connect(_draw_bubble)
 	body.add_child(bubble)
 	m.world.add_child(body)
+	var folk: Array = Friendship.cfg()["residents"].keys()
+	var tags := NameTags.of(m.world)
+	tags.player = m.player
+	tag = tags.add(body, String(folk[ShopVisit.caller(GameState.clock.day, _serial, folk.size())]))
+	tag["detail"] = "Shopping at your farm shop"
 	state = "in"
 	at = 1
 	walk_t = 0.0
@@ -148,6 +154,7 @@ func _step(delta: float) -> void:
 	if bubble_t > 0.0:
 		bubble_t -= delta
 		bubble.visible = bubble_t > 0.0
+		tag["hidden"] = bubble.visible
 		bubble.queue_redraw()
 	var moving := false
 	match state:

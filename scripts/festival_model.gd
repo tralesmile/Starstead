@@ -12,6 +12,7 @@ var treat_day := -1   # the day you last had a treat
 var ribbons := 0      # shows won
 var game_day := -1    # the day the festival game last paid out
 var best := {}        # festival id -> your best game score
+var shelf_given := false   # the winner's trophy shelf was handed over
 
 static func cfg() -> Dictionary:
 	if _cfg.is_empty():
@@ -171,6 +172,21 @@ func finish_game(day: int, place: int, points: int) -> Dictionary:
 	var i := clampi(place - 1, 0, cfg()["game_prizes"].size() - 1)
 	return {"paid": true, "money": int(cfg()["game_prizes"][i]), "friendship": int(cfg()["game_friendship"][i]), "record": record}
 
+## Festival games you have a best score in (the cups on the shelf).
+func cups() -> int:
+	var n := 0
+	for k in best:
+		if int(best[k]) > 0:
+			n += 1
+	return n
+
+## True once, the first time you win a game or the show: the winner's shelf is yours to hang.
+func shelf_due(place: int) -> bool:
+	if shelf_given or place != 1:
+		return false
+	shelf_given = true
+	return true
+
 ## The next festival on or after a day: {festival, day, in_days}.
 static func next_from(day: int) -> Dictionary:
 	for d in range(maxi(1, day), maxi(1, day) + GameClock.DAYS_PER_SEASON * 4 + 1):
@@ -180,7 +196,7 @@ static func next_from(day: int) -> Dictionary:
 	return {}
 
 func to_dict() -> Dictionary:
-	return {"entered": entered, "treat_day": treat_day, "ribbons": ribbons, "game_day": game_day, "best": best.duplicate()}
+	return {"entered": entered, "treat_day": treat_day, "ribbons": ribbons, "game_day": game_day, "best": best.duplicate(), "shelf_given": shelf_given}
 
 func from_dict(d: Dictionary) -> void:
 	entered = int(d.get("entered", -1))
@@ -188,5 +204,6 @@ func from_dict(d: Dictionary) -> void:
 	ribbons = maxi(0, int(d.get("ribbons", 0)))
 	game_day = int(d.get("game_day", -1))
 	best = {}
+	shelf_given = bool(d.get("shelf_given", false))
 	for k in d.get("best", {}):
 		best[k] = int(d["best"][k])

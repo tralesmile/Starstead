@@ -105,6 +105,27 @@ func _reachable_all(layout: Dictionary, solid: Dictionary, door: Vector2i) -> bo
 			return false
 	return true
 
+## Whether a gift piece (festival trophy shelf) is shown in the piece list: only once you own or have hung it.
+func listed(id: String) -> bool:
+	if not bool(def(id).get("gift", false)):
+		return true
+	if int(owned.get(id, 0)) > 0:
+		return true
+	return placed.any(func(p: Dictionary) -> bool: return p["id"] == id)
+
+## Hands over a gift piece once (the caller remembers it was given). True when it was added.
+func give(id: String) -> bool:
+	if def(id).is_empty() or listed(id):
+		return false
+	owned[id] = 1
+	return true
+
+## Sprite to draw for a piece: the trophy shelf shows one cup per festival game with a best score.
+static func sprite_for(id: String, cups: int) -> String:
+	if id == "trophy_shelf":
+		return "decor_trophy_%d" % clampi(cups, 0, 4)
+	return String(def(id).get("sprite", ""))
+
 ## Money and wood still needed: free when you own one.
 func cost(id: String) -> Dictionary:
 	if int(owned.get(id, 0)) > 0:
