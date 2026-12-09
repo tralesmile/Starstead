@@ -267,7 +267,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 97 storm warning at 18:00 and bracing an outpost (free on site, $120 from afar)
 - [x] Run 97 graphics: dirt paths with tone patches, bedded stones, tufts and grass standing proud of the edge
 - [x] Run 97 physics/feel: loose pebbles kicked by feet, wheels and hooves on dirt (PebbleMath, tested)
-- [ ] Run 97 next: a game of its own at each festival (egg hunt, lantern floating, tug of war, snowball toss), the calendar in the quest log, festival music, residents talking about the fair, decorate the house module inside on other worlds
+- [ ] Run 97 next: a game of its own at each festival (egg hunt, lantern floating, tug of war, snowball toss), the calendar in the quest log (CLAIMED 2026-12-09), festival music, residents talking about the fair, decorate the house module inside on other worlds
 
 ## Run 96 queue
 - [x] Run 96 outpost upgrades and local hazards: Bigger rig, Storm shield, Deep rig (U in the freight ledger on that world); six local hazards stop unshielded works until repaired on site ($250) or by a crew ($900) (FreightModel, OutpostFx, tools/gen_outpost.py; tested + real keys)
