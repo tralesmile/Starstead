@@ -16,6 +16,18 @@ static func snow(season: int, paved: bool) -> bool:
 	## Winter ground outside the paved city is covered in snow: it keeps your tracks.
 	return season % 4 == 3 and not paved
 
+const ICE_LIFE := 9.0   # s a skate scratch stays on the ice
+
+static func ice_alpha(age: float) -> float:
+	## Scratches are bright at first and frost over.
+	if age >= ICE_LIFE:
+		return 0.0
+	return 0.8 * (1.0 - smoothstep(0.2, 1.0, age / ICE_LIFE))
+
+static func scratch_len(speed: float) -> float:
+	## Faster slides cut longer scratches (3..11 px).
+	return clampf(speed / 18.0, 3.0, 11.0)
+
 static func life_of(p: Dictionary) -> float:
 	return float(p.get("life", LIFE))
 

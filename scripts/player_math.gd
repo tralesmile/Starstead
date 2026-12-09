@@ -99,6 +99,20 @@ static func snow_grip(season: int, on_path: bool) -> float:
 		return 1.0
 	return 0.8 if on_path else 0.93
 
+const ICE_DEPTH := 0.55   # the first shallow ring (cells sit at sdf -0.5 / -0.9); the shader shelf grows 0.22..0.64 tiles out
+
+static func on_ice(season: int, sdf: float) -> bool:
+	## Winter ice shelf on the shallows beside a lake bank (ground.gdshader grows it from 0.22 tiles out).
+	return season % 4 == 3 and sdf < 0.0 and sdf >= -ICE_DEPTH
+
+static func ice_grip(season: int, sdf: float) -> float:
+	## Slippery: slow to start and slow to stop (compare icy paths 0.8, powder 0.93).
+	return 0.3 if on_ice(season, sdf) else 1.0
+
+static func ice_speed(season: int, sdf: float) -> float:
+	## Frozen shallows are firm ground, not wading (0.6): a brisk but careful 0.88.
+	return 0.88 if on_ice(season, sdf) else 1.0
+
 const SPRINT_MULT := 1.45
 const SPRINT_DRAIN := 3.0   # energy per second
 

@@ -17,3 +17,19 @@ func test_stumble_scales_and_eases() -> void:
 	check_eq(PlayerMath.stagger_mult(0.4, 0.4), 0.55)
 	var mid := PlayerMath.stagger_mult(0.2, 0.4)
 	check(mid > 0.55 and mid < 1.0)
+
+func test_ice_shelf_grip_and_speed() -> void:
+	check(PlayerMath.on_ice(3, -0.1))
+	check(not PlayerMath.on_ice(3, 0.5))          # land
+	check(not PlayerMath.on_ice(3, -1.0))         # beyond the guaranteed shelf
+	check(not PlayerMath.on_ice(1, -0.1))         # summer water is just water
+	check(PlayerMath.ice_grip(3, -0.1) < PlayerMath.snow_grip(3, true))   # slipperier than an icy path
+	check_eq(PlayerMath.ice_grip(0, -0.1), 1.0)
+	check(PlayerMath.ice_speed(3, -0.1) > PlayerMath.terrain_factor(-0.1, false))   # firmer than wading
+
+func test_ice_scratch_fades_and_scales() -> void:
+	check(PrintMath.ice_alpha(0.0) > 0.7)
+	check_eq(PrintMath.ice_alpha(PrintMath.ICE_LIFE), 0.0)
+	check(PrintMath.ice_alpha(6.0) < PrintMath.ice_alpha(1.0))
+	check(PrintMath.scratch_len(200.0) > PrintMath.scratch_len(40.0))
+	check(PrintMath.scratch_len(1000.0) <= 11.0)

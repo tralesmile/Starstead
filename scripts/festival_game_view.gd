@@ -193,12 +193,13 @@ func _play(delta: float) -> void:
 				quit()
 				return
 			var before := egg.rival_counts()
+			var kbefore := egg.kid_counts()
 			var held: Array = egg.eggs.map(func(e: Dictionary): return e["taken"])
 			egg.step_at(delta, player.position)
 			for i in egg.picked:
 				_popups.append({"pos": egg.eggs[i]["pos"], "text": "+1", "t": 0.0})
 				sound.emit("pickup", 0.8, 1.0 + 0.04 * egg.score())
-			if egg.rival_counts() != before:
+			if egg.rival_counts() != before or egg.kid_counts() != kbefore:
 				for i in egg.eggs.size():
 					if held[i] == "" and egg.eggs[i]["taken"] != "you" and egg.eggs[i]["taken"] != "":
 						_popups.append({"pos": egg.eggs[i]["pos"], "text": egg.eggs[i]["taken"], "t": 0.0})
@@ -346,8 +347,9 @@ func _draw_runners() -> void:
 		var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
 		var src := Rect2((frame % 8) * fw, (frame / 8) * fh, fw, fh)
 		var bob := -absf(sin(t * 18.0)) * 1.5 if moving else 0.0
-		eggs_node.draw_circle(pos + Vector2(0, 1), 6.0, Color(0, 0, 0, 0.22))
-		eggs_node.draw_texture_rect_region(sheet_tex, Rect2(pos + Vector2(-fw * 0.5, -22.0 - fh * 0.5 + bob), Vector2(fw, fh)), src)
+		var sc: float = EggHunt.KID_SCALE if r.get("kid", false) else 1.0
+		eggs_node.draw_circle(pos + Vector2(0, 1), 6.0 * sc, Color(0, 0, 0, 0.22))
+		eggs_node.draw_texture_rect_region(sheet_tex, Rect2(pos + Vector2(-fw * 0.5 * sc, (-22.0 - fh * 0.5) * sc + 22.0 * (1.0 - sc) + bob), Vector2(fw, fh) * sc), src)
 		if moving and fmod(t * 9.0 + float(r["from"].y), 1.0) < 0.5:
 			eggs_node.draw_circle(pos - dir.normalized() * 6.0 + Vector2(0, -1), 2.0, Color(0.9, 0.85, 0.7, 0.35))
 
@@ -421,9 +423,9 @@ func _meter(r: Rect2, fill: float, col: Color) -> void:
 func _draw_tug() -> void:
 	canvas.draw_texture(bg["tug"], Vector2.ZERO)
 	var shift := -tug.pos * 62.0
-	var mine := Vector2(92 + shift, 160)
-	var theirs := Vector2(308 + shift, 160)
-	for x in [138.0, 262.0]:   # the two chalk lines the red rag must cross
+	var mine := Vector2(108 + shift, 160)
+	var theirs := Vector2(324 + shift, 160)
+	for x in [154.0, 278.0]:   # the two chalk lines the red rag must cross
 		canvas.draw_line(Vector2(x, 154), Vector2(x - 6, 180), Color(0.96, 0.95, 0.9, 0.85), 2.0)
 	var pull := 1 if flash_t > 0.65 and tug.last_grade != "miss" else 0
 	var strain := 1 if tug.surge > 0.35 else 0
@@ -439,10 +441,10 @@ func _draw_tug() -> void:
 	var mid := line[8]
 	canvas.draw_colored_polygon(PackedVector2Array([mid + Vector2(-5, 0), mid + Vector2(5, 0), mid + Vector2(sin(t * 5.0) * 2.0, 14)]), Color(0.85, 0.18, 0.15))
 	for i in tug.mates.size():   # neighbours lean on the rope behind you, in step with your heave
-		var at := Vector2(maxf(mine.x - 30.0 * (i + 1), 30.0 + 22.0 * (1 - i)), mine.y + 3.0 * (i + 1))
+		var at := Vector2(maxf(mine.x - 44.0 * (i + 1), 22.0 + 22.0 * (2 - i)), mine.y + 9.0 * (i + 1))
 		var lean := sin(t * 9.0 + i * 2.0) * 1.2 + (2.0 if pull == 1 else 0.0)
 		_mate(at + Vector2(lean, 0), String(tug.mates[i]["who"]), strain == 1)
-		canvas.draw_line(at + Vector2(10, -22), a + Vector2(2, 6.0 * (i + 1)), Color(0.82, 0.66, 0.38), 1.5)
+		canvas.draw_line(at + Vector2(10, -22), a + Vector2(2, 9.0 * (i + 1)), Color(0.82, 0.66, 0.38), 1.5)
 	_cell(canvas, 10 + pull, mine, 2.0)
 	_cell(canvas, 12 + strain, theirs, 2.0)
 	if tug.surge > 0.35:

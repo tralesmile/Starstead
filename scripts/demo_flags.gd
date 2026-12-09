@@ -87,6 +87,8 @@ func on_ready() -> void:
 	if "--fishevent-demo" in OS.get_cmdline_user_args():   # screenshot helper: today's legendary sighting, camera on its shadow
 		GameState.clock.day = 8
 		GameState.clock.minutes = 13.0 * 60.0
+	if "--ice-demo" in OS.get_cmdline_user_args():   # screenshot helper: winter, standing on the frozen shallows, sliding along the bank
+		_ice_demo.call_deferred()
 	if "--mud-demo" in OS.get_cmdline_user_args():   # screenshot helper: boots caked in mud
 		m.player._mud = 1.0
 	if "--fleet-demo" in OS.get_cmdline_user_args():   # screenshot helper: every body style at four headings on a Port Halden street (--at= moves it)
@@ -2670,6 +2672,11 @@ func _festival_game_demo(stage: String) -> void:
 			g.egg.step_at(0.01, m.player.position)
 			guard += 1
 		g.egg.step_at(0.55, m.player.position)
+		guard = 0
+		while not g.egg.runners.any(func(r): return r.get("kid", false)) and guard < 6000 and not g.egg.over:   # and a child toddling after one
+			g.egg.step_at(0.01, m.player.position)
+			guard += 1
+		g.egg.step_at(0.5, m.player.position)
 		if stage == "done":
 			for e in g.egg.eggs:
 				if e["taken"] == "":
@@ -2696,3 +2703,22 @@ func _festival_game_demo(stage: String) -> void:
 				g.pond.step(8.0 if i == 0 else 0.8)
 	if stage == "done":
 		g._model().over = true
+
+
+func _ice_demo() -> void:
+	## Finds a cell of the guaranteed winter ice shelf near the start, stands there and pushes along the bank.
+	var c0 := Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))
+	var best := Vector2i(-99999, -99999)
+	var bd := 1.0e9
+	for dy in range(-40, 41):
+		for dx in range(-40, 41):
+			var c := c0 + Vector2i(dx, dy)
+			if PlayerMath.on_ice(3, m.world.gen.sdf_at(c.x, c.y)) and float(dx * dx + dy * dy) < bd and dx * dx + dy * dy > 150 and not (c in m.world.gen.dock):
+				bd = float(dx * dx + dy * dy)
+				best = c
+	if best.x == -99999:
+		print("ICEDEMO no ice cell found")
+		return
+	m.player.position = (Vector2(best) + Vector2(0.5, 0.5)) * 32.0
+	m.player.auto_input = Vector2.RIGHT
+	print("ICEDEMO at ", best)

@@ -324,3 +324,31 @@ func _tug_team(seed: int, team: int) -> TugGame:
 		if g.over:
 			break
 	return g
+
+func test_children_chase_eggs_but_are_not_rivals() -> void:
+	var spots: Array = []
+	for i in 14:
+		spots.append(Vector2(100 + i * 40, 200))
+	var g := EggHunt.new(5, spots)
+	var saw_kid := false
+	for i in 120 * 40:
+		g.step_at(1.0 / 120.0, Vector2(-5000, -5000))
+		for r in g.runners:
+			if r.get("kid", false):
+				saw_kid = true
+				check(float(r["dur"]) >= EggHunt.KID_TIME.x, "toddles slower than a neighbour's dash")
+				check((r["from"] as Vector2).distance_to(g.eggs[r["egg"]]["pos"]) <= EggHunt.KID_FROM.y + 0.01, "starts close")
+		if g.over:
+			break
+	check(saw_kid, "a child ran for an egg")
+	check(not g.rival_counts().has("Pip"), "not a rival")
+	check_eq(g.place(), 4, "kids never push you down the table")
+
+func test_children_leave_eggs_near_you_alone() -> void:
+	var g := EggHunt.new(5, [Vector2(0, 0), Vector2(30, 0), Vector2(60, 0), Vector2(90, 0)])
+	var player := Vector2(40, 0)
+	for i in 120 * 30:
+		g.step_at(1.0 / 120.0, player)
+		check(g.kid_counts().values().all(func(n): return n == 0), "polite")
+		if g.over:
+			break

@@ -39,6 +39,10 @@ static func step_puffs(season: int, sprinting: bool) -> int:
 	return n
 
 ## Colour of the dust a footstep kicks up by ground: green flecks on grass, tan on dirt and paths, grey on asphalt, white in winter snow.
+static func ice_dust_color() -> Color:
+	## Skate puffs: pale blue-white ice shavings.
+	return Color(0.82, 0.92, 1.0, 0.85)
+
 static func step_dust_color(tile: int, season: int) -> Color:
 	if season % 4 == 3 and tile <= 2:
 		return Color(0.93, 0.96, 1.0, 0.75)

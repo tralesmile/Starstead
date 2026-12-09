@@ -14,6 +14,10 @@ func setup(p: Node2D) -> void:
 func _on_step() -> void:
 	var c := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
 	var paved := PrintMath.paved_cell(c)
+	if player.gen != null and PlayerMath.on_ice(GameState.clock.season(), player.gen.sdf_at(c.x, c.y)):
+		var v: Vector2 = player.velocity
+		prints.append({"pos": player.position + Vector2(0, -2), "age": 0.0, "ice": true, "life": PrintMath.ICE_LIFE, "dir": v.normalized() if v.length() > 1.0 else Vector2.RIGHT, "len": PrintMath.scratch_len(v.length())})
+		return
 	var snowy := PrintMath.snow(GameState.clock.season(), paved)
 	if not snowy and not PrintMath.wet(player.rain, paved):
 		return
@@ -43,6 +47,13 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for p in prints:
+		if p.has("ice"):
+			var ia := PrintMath.ice_alpha(float(p["age"]))
+			var d: Vector2 = p["dir"]
+			var l := float(p["len"])
+			draw_line(p["pos"], p["pos"] - d * l, Color(0.30, 0.46, 0.64, ia * 0.8), 1.0)
+			draw_line(p["pos"] + Vector2(0, -1), p["pos"] - d * l + Vector2(0, -1), Color(0.96, 0.99, 1.0, ia), 1.0)
+			continue
 		if p.has("snow"):
 			var a := PrintMath.snow_alpha(float(p["age"]))
 			draw_set_transform(p["pos"], 0.0, Vector2(0.75, 1.2))

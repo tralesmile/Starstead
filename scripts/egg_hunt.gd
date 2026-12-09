@@ -11,6 +11,11 @@ const RUN_FROM := Vector2(90.0, 140.0)   # how far off a neighbour starts its da
 const RUN_TIME := Vector2(1.0, 1.5)
 const LINGER := 0.7   # a beaten neighbour stands about for a moment
 const RIVALS := ["Mr. Okafor", "Mrs. Lindqvist", "Odalys"]
+const KIDS := ["Pip", "Wren"]            # children toddle after eggs too: slower, start close, never count as rivals
+const KID_FROM := Vector2(40.0, 75.0)
+const KID_TIME := Vector2(1.7, 2.4)
+const KID_EVERY := Vector2(8.0, 11.0)
+const KID_SCALE := 0.78
 
 var eggs: Array = []
 var picked: Array = []
@@ -24,6 +29,9 @@ var _time := 0.0
 var _next_take := 0.0
 var _order: Array = []
 var _turn := 0
+var _krng := RandomNumberGenerator.new()   # its own stream, so the neighbours' plan never shifts
+var _kid_next := 0.0
+var _kid_turn := 0
 
 func _init(seed: int, spots: Array) -> void:
 	_rng.seed = seed
@@ -32,6 +40,8 @@ func _init(seed: int, spots: Array) -> void:
 		eggs.append({"pos": pool[i], "colour": _rng.randi_range(0, 2), "taken": "", "wobble": 0.0})
 	_order = _shuffled(RIVALS)
 	_next_take = _rng.randf_range(4.0, 6.0)
+	_krng.seed = seed + 77
+	_kid_next = _krng.randf_range(KID_EVERY.x, KID_EVERY.y)
 
 func step(delta: float) -> void:
 	step_at(delta, FAR)
@@ -61,6 +71,12 @@ func place() -> int:
 		if _count(r) > mine:
 			p += 1
 	return p
+
+func kid_counts() -> Dictionary:
+	var out := {}
+	for k in KIDS:
+		out[k] = _count(k)
+	return out
 
 func rival_counts() -> Dictionary:
 	var out := {}
@@ -110,6 +126,18 @@ func _tick(player: Vector2) -> void:
 			runners.append({"who": _order[_turn % _order.size()], "from": eggs[i]["pos"] + Vector2.from_angle(ang) * far, "egg": i, "t": 0.0,
 				"dur": _rng.randf_range(RUN_TIME.x, RUN_TIME.y), "beaten": false, "done": false})
 			_turn += 1
+	if _time >= _kid_next:
+		_kid_next += _krng.randf_range(KID_EVERY.x, KID_EVERY.y)
+		# Children are polite: they only chase eggs well away from you.
+		var kfree: Array = []
+		for i in eggs.size():
+			if eggs[i]["taken"] == "" and player.distance_to(eggs[i]["pos"]) > NOTICE * 1.5 and not _reserved(i):
+				kfree.append(i)
+		if not kfree.is_empty():
+			var ki: int = kfree[_krng.randi_range(0, kfree.size() - 1)]
+			runners.append({"who": KIDS[_kid_turn % KIDS.size()], "kid": true, "from": eggs[ki]["pos"] + Vector2.from_angle(_krng.randf_range(0.0, TAU)) * _krng.randf_range(KID_FROM.x, KID_FROM.y), "egg": ki, "t": 0.0,
+				"dur": _krng.randf_range(KID_TIME.x, KID_TIME.y), "beaten": false, "done": false})
+			_kid_turn += 1
 	for r in runners:
 		r["t"] += DT
 		if r["t"] >= r["dur"] and not r["done"]:

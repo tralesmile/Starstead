@@ -127,6 +127,10 @@ func _physics_process(delta: float) -> void:
 		mult = PlayerMath.terrain_factor(8.0 if deck else gen.sdf_at(c.x, c.y), on_path) * PlayerMath.wet_speed(rain, on_path)
 		grip = PlayerMath.wet_grip(rain, on_path) * PlayerMath.snow_grip(GameState.clock.season(), on_path)
 		mult *= PlayerMath.snow_speed(GameState.clock.season(), on_path)
+		var isdf := gen.sdf_at(c.x, c.y)
+		if PlayerMath.on_ice(GameState.clock.season(), isdf):
+			mult = PlayerMath.ice_speed(GameState.clock.season(), isdf) * PlayerMath.wet_speed(rain, false)
+			grip = PlayerMath.ice_grip(GameState.clock.season(), isdf)
 	_surf = PlayerMath.surface_ease(_surf, mult, delta)
 	mult = _surf
 	if gen != null and not indoors:

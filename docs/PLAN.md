@@ -263,10 +263,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 102 queue
-- [ ] Run 102 ice you can slide on: winter ice shelf on lake banks lowers grip (PlayerMath.ice_grip, tested) (CLAIMED 2026-12-09)
-- [ ] Run 102 children hunting eggs at the festival (CLAIMED 2026-12-09)
-- [ ] Run 102 tug mates sprites spaced wider (CLAIMED 2026-12-09)
-- [ ] Run 102 graphics: ice shelf look + skate puffs (CLAIMED 2026-12-09)
+- [x] Run 102 ice you can slide on: winter ice on the first shallow ring of lake banks has grip 0.3 and speed 0.88 instead of wading 0.6 (PlayerMath.on_ice/ice_grip/ice_speed, tested)
+- [x] Run 102 children hunting eggs: Pip and Wren toddle after eggs far from you (EggHunt.KIDS, own rng stream, never rivals; tested)
+- [x] Run 102 tug mates sprites staggered into a queue, scene moved 16px right so they fit
+- [x] Run 102 graphics: skate scratches on ice (PrintMath.ice_alpha/scratch_len, tested) and pale ice-shaving puffs (screen iceslide)
+- [ ] Run 102 next: ice fishing through the shelf, a thaw crack warning near the shelf edge, hear skate scrape, children in the plaza games beyond egg hunt, tug spacing with 3 mates still overlaps
 
 ## Run 101 queue
 - [x] Run 101 tug team: neighbours who like you (a heart or more) grab the rope behind you (TugGame.team_size/team_force, tested; the rival brings more weight per neighbour)

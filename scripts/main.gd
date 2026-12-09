@@ -203,7 +203,7 @@ func _ready() -> void:
 	ambient = AmbientView.new()
 	ambient.player = player
 	world.add_child(ambient)
-	player.footstep.connect(func(): ambient.puff(player.position, AmbientMath.step_puffs(GameState.clock.season(), player.sprinting), 60.0, AmbientMath.step_dust_color(world.gen.tile_at(floori(player.position.x / 32.0), floori(player.position.y / 32.0)), GameState.clock.season())))
+	player.footstep.connect(func(): ambient.puff(player.position, AmbientMath.step_puffs(GameState.clock.season(), player.sprinting), 60.0, _step_color()))
 	player.skid.connect(func(n: int): ambient.puff(player.position + Vector2(0, 2), n, 120.0))
 	var fp := FootprintView.new()
 	fp.player = player
@@ -2722,3 +2722,9 @@ func _workshop_door() -> Vector2i:
 		if b.get("id", "") == "workshop":
 			return b["door"]
 	return Vector2i(20, 30)
+
+func _step_color() -> Color:
+	var c := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
+	if PlayerMath.on_ice(GameState.clock.season(), world.gen.sdf_at(c.x, c.y)):
+		return AmbientMath.ice_dust_color()
+	return AmbientMath.step_dust_color(world.gen.tile_at(c.x, c.y), GameState.clock.season())
