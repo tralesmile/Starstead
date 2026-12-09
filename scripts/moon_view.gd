@@ -680,7 +680,7 @@ func _touchdown() -> void:
 		message.emit("You dropped into the rift and scrambled out. Scraped suit: air leaked. Take a run at it")
 		return
 	kick(player.position, 22, player.move_v, 34.0)
-	player.squash_left = 0.2
+	player.squash_left = MoonWalk.land_squash(walk.land_speed)
 	player.shake(0.8, 0.12)
 	sound.emit("step_wood", 0.9, 0.45)
 

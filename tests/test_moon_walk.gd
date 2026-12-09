@@ -72,3 +72,22 @@ func test_ice_grip_and_sliding() -> void:
 		v1 = rego.step(v1, Vector2.ZERO, 1.0 / 60.0, 100.0)
 		v2 = ice.step(v2, Vector2.ZERO, 1.0 / 60.0, 100.0)
 	check(v2.length() > v1.length(), "you slide further on ice")
+
+func test_landing_digs_in_harder_at_speed() -> void:
+	check(absf(MoonWalk.land_brake(0.0) - MoonWalk.LAND_SOFT) < 0.001, "still hop")
+	check(absf(MoonWalk.land_brake(500.0) - MoonWalk.LAND_HARD) < 0.001, "flat out")
+	var last := 2.0
+	for sp in range(0, 160, 10):
+		var k := MoonWalk.land_brake(float(sp))
+		check(k <= last + 1e-6, "monotonic at %d" % sp)
+		last = k
+	check(MoonWalk.land_squash(120.0) > MoonWalk.land_squash(20.0), "harder landing crouches longer")
+	var w := MoonWalk.new()
+	w.leap(Vector2(120, 0), Vector2.RIGHT)
+	var v := Vector2(120, 0)
+	for i in 400:
+		v = w.step(v, Vector2.ZERO, 1.0 / 60.0, 100.0)
+		if w.landed:
+			break
+	check(w.landed and w.land_speed > 60.0, "records landing speed %.0f" % w.land_speed)
+	check(v.length() < w.land_speed * 0.8, "kept less than 80% of the speed")

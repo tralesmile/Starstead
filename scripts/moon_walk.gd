@@ -13,13 +13,18 @@ const AIR_ACCEL := 36.0      # px/s^2 from the suit jets while airborne
 const BOB := 3.0             # px of bounce while walking
 const BOB_RATE := 2.2        # bounds per second at full pace
 const RECOVER := 0.22        # after landing, before the next leap
-const LAND_BRAKE := 0.82     # speed kept on touchdown
+const LAND_BRAKE := 0.82     # speed kept on touchdown (a flat-footed landing); see land_brake()
+const LAND_SOFT := 0.92      # speed kept after a gentle hop
+const LAND_HARD := 0.66      # speed kept after a full-speed leap: the boots dig in and the dust drags
+const LAND_SLOW := 40.0
+const LAND_FAST := 130.0
 
 var h := 0.0                 # height of the leap, px
 var vz := 0.0
 var airborne := false
 var rest := 0.0
 var bob_t := 0.0
+var land_speed := 0.0         # ground speed at the last touchdown
 var landed := false          # true for the one step on which the boots touch down
 var took_off := false
 var grip_mult := 1.0         # boot grip on this site's ground (MoonWalk.ice_grip(slick), set once on entering)
@@ -99,6 +104,15 @@ static func leap_dust(ground_mult: float) -> Dictionary:
 	var k := clampf((1.0 - ground_mult) / (1.0 - DUST_MIN), 0.0, 1.0)
 	return {"n": 12 + roundi(10.0 * k), "strength": 26.0 * (1.0 + 0.7 * k)}
 
+## Share of ground speed kept on touchdown: a gentle hop barely slows you, a full-speed leap digs the boots in.
+static func land_brake(speed: float) -> float:
+	var k := clampf((speed - LAND_SLOW) / (LAND_FAST - LAND_SLOW), 0.0, 1.0)
+	return lerpf(LAND_SOFT, LAND_HARD, k * k * (3.0 - 2.0 * k))
+
+## Sprite squash (seconds of recovery) for a touchdown at `speed`: harder landings crouch longer.
+static func land_squash(speed: float) -> float:
+	return lerpf(0.14, 0.3, clampf((speed - LAND_SLOW) / (LAND_FAST - LAND_SLOW), 0.0, 1.0))
+
 static func air_time(v0: float = LEAP_V, g: float = GRAVITY) -> float:
 	return 2.0 * v0 / g
 
@@ -137,7 +151,8 @@ func step(v: Vector2, input: Vector2, delta: float, speed: float) -> Vector2:
 			airborne = false
 			landed = true
 			rest = RECOVER
-			out *= LAND_BRAKE
+			land_speed = v.length()
+			out *= land_brake(land_speed)
 		return out
 	rest = maxf(0.0, rest - delta)
 	var top := speed * WALK_MULT * ground_mult

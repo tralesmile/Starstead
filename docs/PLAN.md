@@ -262,12 +262,19 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 101 queue
+- [x] Run 101 tug team: neighbours who like you (a heart or more) grab the rope behind you (TugGame.team_size/team_force, tested; the rival brings more weight per neighbour)
+- [x] Run 101 name tags indoors: residents at home carry name tags (asleep / home / awake, angry)
+- [x] Run 101 graphics: winter ice shelf with cracks and a dark rim grows out from lake banks (ground.gdshader, check screen iceshore)
+- [x] Run 101 physics/feel: moon touchdown digs in by landing speed (MoonWalk.land_brake/land_squash, tested)
+- [ ] Run 101 next: children hunting eggs, hear the fair tune by hand, ice you can slide on / fish through, mates tug sprites spaced wider
+
 ## Run 100 queue (PLAYTEST run)
 - [x] Run 100 playtest (docs/PLAYTEST.md; worst 'no' = ghost/misplaced crowd shadows, fixed)
 - [x] Run 100 festival music: 'fair' mood (MusicSynth.fair_on, brisk major loop, plays at the plaza in opening hours)
 - [x] Run 100 graphics: spectator shadows ride with the spectator (they were parented to the world, so apply_sun reset them to the world origin)
 - [x] Run 100 physics/feel: spectators shuffle aside when you push through and drift back (FestivalMath.crowd_shuffle, tested)
-- [ ] Run 100 next: a tug team of neighbours, children hunting eggs, name tags indoors for residents, hear the fair tune by hand (CLAIMED 2026-12-09)
+- [x] Run 100 next: tug team and indoor name tags done run 101; [ ] children hunting eggs, hear the fair tune by hand
 
 ## Run 99 queue
 - [x] Run 99 trophy shelf (HomeDecor gift piece, FestivalModel.shelf_due/cups, tools/gen_trophy_shelf.py)
