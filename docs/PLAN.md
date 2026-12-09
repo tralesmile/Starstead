@@ -267,7 +267,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 98 calendar as the journal's last page, neighbours talk about a near fair
 - [x] Run 98 graphics: townsfolk name tags on small plates that fade with distance and never overlap (NameTags/NameTagMath); game art (tools/gen_festival_games.py)
 - [x] Run 98 physics/feel: rope with static friction and surges, snowball drag + wind with swept hits, lanterns carried by the water and bumping each other (tested)
-- [ ] Run 98 next: festival music, neighbours visibly taking part in the games (tug team, children hunting), name tags indoors and for shoppers, a winner's trophy shelf at home
+- [ ] (CLAIMED 2026-12-09) Run 98 next: festival music, neighbours visibly taking part in the games (tug team, children hunting), name tags indoors and for shoppers, a winner's trophy shelf at home
 
 ## Run 97 queue
 - [x] Run 97 season festivals in the Port Halden plaza (day 13 of every season): Seed Fair, Lantern Night, Harvest Fair, Frost Feast; bunting that sags and swings, a show table judged against three neighbours (rosette, prize, friendship), a treat stall, evening fireworks (FestivalModel/Math/Ground/View, data/festivals.json, tools/gen_festival.py; tested + real keys)
