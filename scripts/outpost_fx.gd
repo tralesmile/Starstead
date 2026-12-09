@@ -28,6 +28,20 @@ static func news(sites: Array) -> String:
 	var more := "" if sites.size() == 1 else " (and %d more)" % (sites.size() - 1)
 	return "%s stopped your %s%s. Repair on site, or send a crew from the ledger" % [o["hazard"], o["name"], more]
 
+const WARN_HOUR := 18.0
+
+## The evening warning: the toast to show now, or "" (before 18:00, already said today, or a quiet night).
+static func evening_warning(f: FreightModel, day: int, hour: float) -> String:
+	if hour < WARN_HOUR or f.warned_day == day:
+		return ""
+	var due := f.forecast()
+	if due.is_empty():
+		return ""
+	f.warned_day = day
+	var o := FreightModel.outpost(String(due[0]))
+	var more := "" if due.size() == 1 else " (and %d more)" % (due.size() - 1)
+	return "%s is due at your %s tonight%s. Brace it from the freight ledger: free on that world, $%d from elsewhere" % [o["hazard"], o["name"], more, FreightModel.brace_cost(false)]
+
 func build(view: Object, base: Vector2, lvl: int, is_down: bool) -> void:
 	shielded = lvl >= FreightModel.SHIELD_LEVEL
 	broken = is_down

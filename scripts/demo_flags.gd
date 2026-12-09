@@ -3,6 +3,7 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
+## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
@@ -16,6 +17,8 @@ func _init(main) -> void:
 func on_ready() -> void:
 	WindowLifeView.demo = "--windowlife-demo" in OS.get_cmdline_user_args()   # residents up stand still in their lit windows
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--festival-demo"):
+			_festival_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "plaza")
 		if a == "--copcar-demo":
 			_copcar_demo.call_deferred()
 		if a.begins_with("--freighter-demo"):
@@ -28,6 +31,8 @@ func on_ready() -> void:
 			_landing_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "earth")
 		if a.begins_with("--moon-demo"):
 			_moon_setup.call_deferred(a.get_slice("=", 1) if "=" in a else "site")
+		if a == "--forecast-demo":
+			_forecast_demo.call_deferred()
 		if a.begins_with("--contracts-demo"):
 			_contracts_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "board")
 		if a.begins_with("--security-demo"):
@@ -1220,6 +1225,8 @@ func on_process() -> void:
 		if mode == "boxing":
 			m.sports.tele = 1
 			m.sports.tele_t = 0.2
+	if "--pebble-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 3:
+		_pebble_demo()
 	if m._arg_prefix("--ride-demo") and Engine.get_process_frames() == 3:   # screenshot helper: gallop a tamed horse (=cow: a cow; --ride-face=up|left|right; --ride-gear)
 		var kind := "cow" if "--ride-demo=cow" in OS.get_cmdline_user_args() else "horse"
 		var way := "down"
@@ -2374,6 +2381,23 @@ func _act5_setup(mode: String) -> void:
 		m.player.facing = PlayerMath.Facing.RIGHT
 	print("MOONDEMO ", mode, " site=", site, " module=", model.module_rect)
 
+## Storm warning QA: --forecast-demo (18:00, the ledger with storms due: one free to brace here, one by fee, one braced).
+func _forecast_demo() -> void:
+	var f: FreightModel = GameState.freight
+	for s in FreightModel.outpost_ids():
+		f.build(s, 999999)
+		f.calm[s] = 20
+	while f.forecast().size() < 3:
+		f.nights += 1
+	var due := f.forecast()
+	f.brace(due[2], 999999, false)
+	GameState.money = 5000
+	GameState.clock.minutes = (OutpostFx.WARN_HOUR - 6.0) * 60.0
+	m._open_freight()
+	m.freight_view.here = String(due[0])
+	m.freight_view.cursor = FreightModel.source_ids().find(due[0])
+	print("FORECASTDEMO due=", f.forecast(), " braced=", f.braced.keys())
+
 ## Contract board QA: --contracts-demo (three offers, one part-filled order)|ledger (the ledger with its T button).
 func _contracts_demo(mode: String) -> void:
 	for q in GameState.story.quests:   # post-game: every page turned
@@ -2580,3 +2604,38 @@ static func _decor_demo(m: Node) -> void:
 	if f == 18 and "--decor-demo=rock" in OS.get_cmdline_user_args():
 		for wb in m.decor_view.wobbles:
 			wb["spring"].kick(90.0, 1.0, wb["mass"])
+
+## --pebble-demo: find the nearest open east-west run of dirt or path and sprint along it.
+func _pebble_demo() -> void:
+	var from := Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))
+	var best := from
+	var best_d := INF
+	for y in range(-30, 31):
+		for x in range(-30, 31):
+			var c := from + Vector2i(x, y)
+			var d := Vector2(x, y).length()
+			if d < best_d and range(10).all(func(k: int) -> bool:
+					var q := c + Vector2i(k, 0)
+					return PebbleMath.loose(m.world.gen.tile_at(q.x, q.y), 0) and m.world.open_ground(Vector2(q) * 32.0 + Vector2(16, 18))):
+				best = c
+				best_d = d
+	m.player.position = Vector2(best) * 32.0 + Vector2(16, 18)
+	Input.action_press("move_right")
+	Input.action_press("sprint")
+
+
+## --festival-demo[=plaza|window|result|night] (use with --day=13|41|69|97): the dressed Halden plaza.
+func _festival_demo(mode: String) -> void:
+	if FestivalModel.on(GameState.clock.day).is_empty():
+		GameState.clock.day = 69
+	GameState.clock.minutes = 900.0 if mode == "night" else 360.0
+	m.player.position = FestivalGround.TABLE + Vector2(0, 30)
+	m.car.position = FestivalGround.TABLE + Vector2(-420, 20)
+	GameState.bag.add("pumpkin_gold", 1)
+	GameState.bag.add("tomato_silver", 2)
+	GameState.bag.add("turnip", 5)
+	if mode == "window" or mode == "result":
+		m.fest.open()
+		m.player.set_physics_process(false)
+		if mode == "result":
+			m.fest.enter_selected()

@@ -64,6 +64,42 @@ static func strikes(site: String, night: int, calm: int, lvl: int) -> bool:
 	var h: Dictionary = data()["hazard"]
 	return lvl < SHIELD_LEVEL and calm > int(h["calm_nights"]) and hazard_roll(site, night) < int(h["chance_pct"])
 
+## The local weather by name, for lines like "Moonquake due tonight".
+static func hazard_name(site: String) -> String:
+	var h := String(outpost(site).get("hazard", "")).trim_prefix("A ")
+	return h.left(1).to_upper() + h.substr(1)
+
+# --- the evening before: forecast and bracing ---
+## Sites the next day_tick will hit. The roll is fixed per site and night, so this is exact. Braced sites are safe.
+func forecast() -> Array:
+	var out := []
+	for site in built:
+		if not is_down(site) and not is_braced(site) and strikes(site, nights + 1, int(calm.get(site, 0)) + 1, level(site)):
+			out.append(site)
+	return out
+
+func is_braced(site: String) -> bool:
+	return braced.has(site)
+
+## Tying things down yourself is free; talking someone through it from elsewhere costs a fee.
+static func brace_cost(on_site: bool) -> int:
+	return 0 if on_site else int(data()["hazard"]["brace_cost"])
+
+## {ok, cost, why}; why: "braced", "fine" (no storm due there) or "money".
+func brace(site: String, money: int, on_site: bool) -> Dictionary:
+	var cost := brace_cost(on_site)
+	var why := ""
+	if is_braced(site):
+		why = "braced"
+	elif not site in forecast():
+		why = "fine"
+	elif cost > 0 and money < cost:
+		why = "money"
+	if why != "":
+		return {"ok": false, "cost": 0, "why": why}
+	braced[site] = true
+	return {"ok": true, "cost": cost, "why": ""}
+
 func level(site: String) -> int:
 	return int(levels.get(site, 1)) if built.has(site) else 0
 
@@ -126,6 +162,8 @@ var levels: Dictionary = {}    # site -> works level (missing = 1)
 var down: Dictionary = {}      # site -> true while storm damage stops the works
 var calm: Dictionary = {}      # site -> nights since built or repaired
 var nights := 0                # nights run since the first outpost
+var braced: Dictionary = {}    # site -> true: tied down for tonight (used up by day_tick)
+var warned_day := -1           # the day of the last evening storm warning (not saved)
 var struck: Array = []         # sites hit last night (not saved)
 var account := 0
 var earned := 0                # lifetime takings
@@ -227,7 +265,7 @@ func day_tick(chest: Inventory) -> int:
 		if is_down(site):
 			continue
 		calm[site] = int(calm.get(site, 0)) + 1
-		if strikes(site, nights, calm[site], level(site)):
+		if not is_braced(site) and strikes(site, nights, calm[site], level(site)):
 			down[site] = true
 			struck.append(site)
 			continue
@@ -236,6 +274,7 @@ func day_tick(chest: Inventory) -> int:
 		for id in y:
 			c[id] = mini(int(c.get(id, 0)) + int(y[id]), int(y[id]) * int(data()["crate_nights"]))
 		crates[site] = c
+	braced = {}
 	var total := 0.0
 	var sold := {}   # "market:item" already sold tonight
 	for source in source_ids():
@@ -280,7 +319,7 @@ static func spool_shake(t: float) -> float:
 func to_dict() -> Dictionary:
 	return {"built": built.duplicate(), "crates": crates.duplicate(true), "routes": routes.duplicate(),
 		"haulers": haulers.duplicate(), "account": account, "earned": earned, "last": last_night, "visit": visit_day,
-		"levels": levels.duplicate(), "down": down.duplicate(), "calm": calm.duplicate(), "nights": nights}
+		"levels": levels.duplicate(), "down": down.duplicate(), "calm": calm.duplicate(), "nights": nights, "braced": braced.duplicate()}
 
 func from_dict(d: Dictionary) -> void:
 	built = {}
@@ -306,7 +345,11 @@ func from_dict(d: Dictionary) -> void:
 	down = {}
 	calm = {}
 	struck = []
+	braced = {}
+	warned_day = -1
 	for s in built:
+		if d.get("braced", {}).has(s) and not d.get("down", {}).has(s):
+			braced[s] = true
 		if d.get("levels", {}).has(s):
 			levels[s] = clampi(int(d["levels"][s]), 1, max_level())
 		if d.get("down", {}).has(s):

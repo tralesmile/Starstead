@@ -74,3 +74,4 @@
 2026-12-08 | Run 94 claimed 'animals leap clear of fast cars' and 'puddle reflections of props' from old "[ ] next" notes; both already exist (AnimalDodge, PuddleView) | built window light + indoor wall camera (graphics) and rocking furniture (physics/feel) instead
 2026-12-08 | Run 94 pushed its slices together after one full check (as in runs 91-93) | one push after the full check
 2026-12-08 | Run 95 slices were built in one working tree (two subagents) and pushed together after one full check, as in runs 91-94 | one push after the full check
+2026-12-09 | Run 97: the machine restarted mid check.sh (and slices were built together in one tree, as in runs 91-96) | committed locally, re-ran the full check (PASS), one push

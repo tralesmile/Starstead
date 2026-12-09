@@ -66,6 +66,7 @@ var ship_view: ShipView
 var moon: MoonView
 var moon_dest: MoonDestView
 var house_view: HomeModuleView
+var fest: FestivalView
 var decor_view: DecorView
 var freight_view: FreightView
 var freighter_visit: FreighterVisitView
@@ -207,6 +208,10 @@ func _ready() -> void:
 	fp.player = player
 	fp.gen = world.gen
 	world.add_child(fp)
+	var pebbles := PebbleView.new()   # loose stones kicked off dirt paths
+	pebbles.player = player
+	pebbles.gen = world.gen
+	world.add_child(pebbles)
 	weather = WeatherView.new()
 	weather.player = player
 	weather.gen = world.gen
@@ -492,6 +497,13 @@ func _ready() -> void:
 	moon.house_wanted.connect(func(): _open_house("camp"))
 	add_child(house_view)
 	_ready_freight()
+	fest = FestivalView.new()
+	fest.said.connect(func(t: String):
+		_say(t)
+		toast_t = 5.0)
+	fest.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
+	fest.closed.connect(func(): player.set_physics_process(true))
+	fest.attach(self, world, player, func(): return (0.2 + weather.now) * cos(PlayerMath.wind_angle(GameState.clock.day)))
 	moon_flight = MoonFlightView.new()
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)
@@ -833,14 +845,14 @@ func _open_house(mode: String) -> void:
 	house_view.open(mode)
 
 func _overlay_open() -> bool:
-	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null, jail_view]:
+	for v in [shop, dealer, auction, trade_view, ship_view, dialogue, inv_view, craft_view, chest_view, cook_view, bus_view, moon_dest, house_view, freight_view, ending_view, ferry_view, forge_view, butcher_view, cafe_view, smelt_view, upgrade_view, garage_view, journal_view, gift_view, friends_page, rooms.shop_ui if rooms != null else null, bike_view, football_view, hoop_view, sports, derby, hangar, bankjob, fest, decor_view, jobs.game_view if jobs != null else null, build_view.palette if build_view != null else null, jail_view]:
 		if v != null and v.visible:
 			return true
 	return map_view.is_open() or story_view.log_open() or (finale != null and finale.running) or (ship_site != null and ship_site.running) or (moon_flight != null and moon_flight.running) or (customs != null and customs.running) or perk_view.visible or (welcome != null and welcome.active)
 
 ## Menus that read mouse clicks themselves; while one is open a click must not become a tool swing or "use".
 func _click_menu_open() -> bool:
-	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, decor_view, jail_view]:
+	for v in [inv_view, chest_view, cook_view, garage_view, bus_view, moon_dest, house_view, freight_view, ending_view, upgrade_view, auction, trade_view, ship_view, build_view.palette, fest, decor_view, jail_view]:
 		if v != null and v.visible:
 			return true
 	return story_view.log_open()   # the journal's page arrows
@@ -1105,6 +1117,10 @@ func _process(delta: float) -> void:
 		_pass_out("exhausted", false)
 	else:
 		_late_warning()
+	var storm := OutpostFx.evening_warning(GameState.freight, GameState.clock.day, NpcSchedule.hour_of(GameState.clock.minutes))
+	if storm != "":
+		_say(storm)
+		toast_t = 6.0
 	if rain_day != GameState.clock.day:
 		rain_day = GameState.clock.day
 		rain_today = WeatherMath.rain_for_day(1, rain_day, GameState.clock.season())
@@ -1217,6 +1233,8 @@ func _process(delta: float) -> void:
 		prompt.text = finale.prompt()
 	if not _indoors() and not car.driving and animals.riding == null and not ship_view.visible and ship_site.prompt() != "":
 		prompt.text = ship_site.prompt()
+	if not _indoors() and not car.driving and animals.riding == null and fest.prompt(player.position) != "":
+		prompt.text = fest.prompt(player.position)
 	if not _indoors() and not car.driving and animals.riding == null and house_view.prompt(player.position) != "":
 		prompt.text = house_view.prompt(player.position)
 	prompt.text = KeyBinds.fill(prompt.text)
@@ -1446,6 +1464,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		upgrade_view.handle(e)
 		get_viewport().set_input_as_handled()
 		return
+	if fest.visible:
+		fest.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if house_view.visible:
 		house_view.handle(e)
 		get_viewport().set_input_as_handled()
@@ -1531,6 +1553,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		_open_bus(bus_stops.near())
 		return
 	if e.is_action_pressed("interact") and not _indoors() and finale.try_interact():
+		return
+	if e.is_action_pressed("interact") and not _indoors() and not car.driving and animals.riding == null and fest.interact(player.position):
+		if fest.visible:
+			player.velocity = Vector2.ZERO
+			player.move_v = Vector2.ZERO
+			player.set_physics_process(false)
+		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("interact") and not _indoors() and house_view.at_lantern(player.position):
 		_use_lantern()
@@ -2555,6 +2584,8 @@ func _end_day() -> void:
 	var late := GameState.contracts.night(GameState.clock.day, GameState.freight)
 	if late != "":
 		_say(late)
+	if FestivalModel.notice(GameState.clock.day) != "":
+		_say(FestivalModel.notice(GameState.clock.day))
 	animals.day_tick()
 	security.night(GameState.clock.day)
 	GameState.ranger.new_day()

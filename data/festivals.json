@@ -1,0 +1,15 @@
+{
+ "day_in_season": 13,
+ "open_minutes": 240,
+ "close_minutes": 960,
+ "fireworks_minutes": 840,
+ "prizes": [300, 150, 75, 0],
+ "friendship": [30, 18, 10, 5],
+ "rivals": ["Mr. Okafor", "Mrs. Lindqvist", "Odalys"],
+ "list": [
+  {"id": "seed_fair", "season": 0, "name": "Seed Fair", "category": "crop", "show": "your best crop", "treat": "honey bun", "treat_price": 20, "treat_energy": 30},
+  {"id": "lantern_night", "season": 1, "name": "Lantern Night", "category": "fish", "show": "your finest fish", "treat": "iced melon", "treat_price": 20, "treat_energy": 30},
+  {"id": "harvest_fair", "season": 2, "name": "Harvest Fair", "category": "crop", "show": "your best crop", "treat": "roast chestnuts", "treat_price": 25, "treat_energy": 35},
+  {"id": "frost_feast", "season": 3, "name": "Frost Feast", "category": "dish", "show": "a dish you cooked", "treat": "hot cider", "treat_price": 25, "treat_energy": 40}
+ ]
+}

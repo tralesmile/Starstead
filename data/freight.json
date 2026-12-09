@@ -79,7 +79,8 @@
   "chance_pct": 16,
   "calm_nights": 6,
   "repair_cost": 250,
-  "crew_cost": 900
+  "crew_cost": 900,
+  "brace_cost": 120
  },
  "upgrades": [
   {

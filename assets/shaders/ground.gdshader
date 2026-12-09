@@ -37,6 +37,9 @@ vec3 sg(vec3 c) {
 }
 
 
+// winter dusts the paths with frost, less than it whitens the grass
+vec3 sg_dirt(vec3 c) { return mix(c, vec3(0.88, 0.90, 0.96), season_frost * 0.35); }
+
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -648,7 +651,8 @@ vec3 quay_water_edge(vec3 col, vec2 px, ivec2 here) {
 void fragment() {
 	vec2 px = floor(UV * chunk_px) + 0.5 + origin_tiles * 32.0;      // world pixel centre
 	vec2 tile = px / 32.0;                       // tile units
-	vec4 d = texture(data, (tile - origin_tiles + data_pad + (vec2(fbm(tile * 0.9), fbm(tile * 0.9 + 17.3)) - 0.5) * 0.9) / data_size);
+	vec2 duv = (tile - origin_tiles + data_pad + (vec2(fbm(tile * 0.9), fbm(tile * 0.9 + 17.3)) - 0.5) * 0.9) / data_size;
+	vec4 d = texture(data, duv);
 	float sdf = sdf_at(tile);
 	// 3/4 view bank: where land lies just NORTH of shore/water we see the bank's vertical stone face
 	float sN = sdf_at(tile - vec2(0.0, 0.55));
@@ -763,13 +767,49 @@ void fragment() {
 		bool city_cell = cc.g > 0.5 && cc.a < 0.75;
 		if (d.a < 0.98 && d.g > 0.02) pe = city_cell ? 1.0 : 0.0;
 		if (pe > 0.5) {
-			float ds = band(fbm(tile * 0.9 + 2.0), 3.0);
-			vec3 dc = mix(mix(DIRT_D, DIRT_M, 0.7), DIRT_M, smoothstep(0.2, 0.55, ds));
-			dc = mix(dc, DIRT_L, smoothstep(0.55, 0.9, ds));
-			vec4 pv = voronoi(tile * 7.0);
-			float peb = step(pv.x, 0.13) * step(0.88, hash(pv.zw));
-			dc = mix(dc, mix(STONE_M, STONE_L, step(pv.x, 0.07)), peb);
+			// packed earth: dithered tone patches, trodden streaks, grit, bedded stones with a cast shadow, a few tufts,
+			// and the turf standing a little proud of the path (shade under its south side, a lit lip on the north side)
+			vec2 g2 = floor(px / 2.0);
+			float dither = (hash(g2 + 5.0) - 0.5) * 0.09;
+			float ds = fbm(tile * 0.9 + 2.0) + dither;
+			vec3 dc = mix(DIRT_D, DIRT_M, 0.72);
+			if (ds > 0.40) dc = DIRT_M;
+			if (ds > 0.62) dc = mix(DIRT_M, DIRT_L, 0.6);
+			float worn = fbm(tile * vec2(0.7, 2.6) + 31.0) + dither * 0.6;       // long flat streaks where feet and wheels go
+			if (worn > 0.60) dc = mix(dc, DIRT_L, 0.45);
+			else if (worn < 0.34) dc = mix(dc, DIRT_D, 0.35);
+			float grit = hash(g2 + 19.0);
+			if (grit > 0.955) dc = mix(dc, DIRT_L, 0.5);
+			else if (grit < 0.045) dc = mix(dc, DIRT_D, 0.55);
+			// stones on an 11px lattice, jittered, 2-5px wide: lit top-left, dark underside
+			vec2 sc = floor(px / 11.0);
+			float sh = hash(sc + 47.0);
+			if (sh > 0.64 && fbm(sc * 0.23 + 3.0) > 0.36) {                       // stones gather in drifts, not evenly
+				vec2 at = sc * 11.0 + 3.0 + floor(hash2(sc) * 5.0);
+				vec2 r = vec2(1.2, 0.9) + vec2(1.4, 0.9) * hash(sc + 7.0) * step(0.80, sh);
+				vec2 q = (px - at) / r;
+				vec2 qs = (px - at - vec2(1.0, 1.5)) / r;
+				if (dot(q, q) < 1.0) {
+					vec3 st = mix(vec3(0.70, 0.60, 0.48), vec3(0.62, 0.60, 0.55), step(0.5, hash(sc + 2.0)));
+					if (q.x + q.y < -0.55) st = vec3(0.88, 0.80, 0.66);
+					else if (q.y > 0.35) st *= 0.74;
+					dc = st;
+				} else if (dot(qs, qs) < 1.0) dc = mix(dc, DIRT_D * 0.72, 0.75);
+			}
+			// a rare tuft that has taken root in the path
+			vec2 tc = floor(px / 9.0);
+			if (hash(tc + 203.0) > 0.975 && pe < 0.78) {
+				vec2 q = floor(px - tc * 9.0);
+				if ((q.x == 2.0 && q.y >= 3.0 && q.y <= 5.0) || (q.x == 4.0 && q.y >= 2.0 && q.y <= 5.0) || (q.x == 6.0 && q.y >= 4.0 && q.y <= 5.0)) dc = q.y < 4.0 ? sg(GRASS_L) : sg(GRASS_M);
+				else if (q.y == 6.0 && q.x >= 1.0 && q.x <= 6.0) dc = mix(dc, DIRT_D * 0.7, 0.7);
+			}
+			vec2 up = vec2(0.0, -5.0 / 32.0);
+			float pm_up = max(texture(data, duv + up / data_size).g, texture(data, duv + up / data_size).b * 0.9) + (fbm((tile + up) * 3.0 + 9.0) - 0.5) * 0.35;
+			float pm_dn = max(texture(data, duv - up / data_size).g, texture(data, duv - up / data_size).b * 0.9) + (fbm((tile - up) * 3.0 + 9.0) - 0.5) * 0.35;
+			if (pm_up <= 0.5) dc *= vec3(0.70, 0.68, 0.74);
+			else if (pm_dn <= 0.5) dc = mix(dc, DIRT_L * 1.08, 0.6);
 			dc = mix(dc, DIRT_D, (1.0 - smoothstep(0.5, 0.54, pe)) * 0.45);  // soft darker rim
+			dc = sg_dirt(dc);
 			col = dc;
 			if (!city_cell && wet > 0.05) {
 				// rain on dirt paths: darker mud and glossy sky-coloured puddles in the ruts, with a bright rim and a few ripple glints

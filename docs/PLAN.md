@@ -263,10 +263,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 97 queue
-- [ ] Run 97 season festivals in the Port Halden plaza: calendar, decorations, a produce show judged against neighbours, evening fireworks (CLAIMED 2026-12-09)
-- [ ] Run 97 storm warning the evening before, with a way to brace an outpost (CLAIMED 2026-12-09)
-- [ ] Run 97 graphics: dirt paths with pebbles, ruts and soft edges instead of a flat orange blob (CLAIMED 2026-12-09)
-- [ ] Run 97 physics/feel: loose pebbles kicked up by feet and wheels on dirt (CLAIMED 2026-12-09)
+- [x] Run 97 season festivals in the Port Halden plaza (day 13 of every season): Seed Fair, Lantern Night, Harvest Fair, Frost Feast; bunting that sags and swings, a show table judged against three neighbours (rosette, prize, friendship), a treat stall, evening fireworks (FestivalModel/Math/Ground/View, data/festivals.json, tools/gen_festival.py; tested + real keys)
+- [x] Run 97 storm warning at 18:00 and bracing an outpost (free on site, $120 from afar)
+- [x] Run 97 graphics: dirt paths with tone patches, bedded stones, tufts and grass standing proud of the edge
+- [x] Run 97 physics/feel: loose pebbles kicked by feet, wheels and hooves on dirt (PebbleMath, tested)
+- [ ] Run 97 next: a game of its own at each festival (egg hunt, lantern floating, tug of war, snowball toss), the calendar in the quest log, festival music, residents talking about the fair, decorate the house module inside on other worlds
 
 ## Run 96 queue
 - [x] Run 96 outpost upgrades and local hazards: Bigger rig, Storm shield, Deep rig (U in the freight ledger on that world); six local hazards stop unshielded works until repaired on site ($250) or by a crew ($900) (FreightModel, OutpostFx, tools/gen_outpost.py; tested + real keys)
@@ -745,3 +746,6 @@ Houses, buildings, graphics (5, 10)
 ## Backlog additions (2026-12-08 run 92, research; search returned titles/links only)
 - Players of survival/farm sims ask for threats to stores that are rare and answerable, not punishing: keep the thief capped and always say what would have stopped them (https://www.vintagestory.at/forums/topic/21610-more-threats-to-harvests-stores/)
 - "Reasons to thrive, not only survive": give the protected homestead something to show off (guest visits, a rating for your place) (https://www.vintagestory.at/forums/topic/15587-it-feels-like-we-dont-have-enough-reasons-to-thrive-as-opposed-to-just-survive/)
+
+## Backlog additions (2026-12-09 run 97, research; search returned titles/links only)
+- Festivals as the beat of the year: https://theboar.org/2025/03/celebrating-the-seasons-a-look-at-festivals-in-farm-life-sims , festival wishes from players https://forums.stardewvalley.net/threads/new-festivals-at-zuzu-city-and-other-festival-suggestions.339/latest and https://forums.stardewvalley.net/threads/new-festival-activities.1773/latest . Weakest versus Stardew/Littlewood: the calendar had no days to look forward to (fixed first slice). Ideas (ours): one mini-game per festival, a ribbon shelf in the farmhouse.

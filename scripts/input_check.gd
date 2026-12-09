@@ -382,6 +382,7 @@ func _run() -> void:
 	await _drag_steps()
 	await _decor_steps()
 	await _jail_steps()
+	await _festival_steps()
 
 	var total := passed + failed
 	if failed == 0:
@@ -962,6 +963,43 @@ func _decor_steps() -> void:
 	_expect(not m.decor_view.visible and m.player.is_physics_processing(), "Esc leaves decorating")
 	m.interior.leave()
 	await _frames(12)
+
+## The season festival with real keys: the treat stall, the show window (open, Esc, move, enter) and its prize.
+func _festival_steps() -> void:
+	var back: Vector2 = m.player.position
+	var money: int = GameState.money
+	var day: int = GameState.clock.day
+	var minutes: float = GameState.clock.minutes
+	GameState.clock.day = 69
+	GameState.clock.minutes = 360.0
+	GameState.money = 100
+	GameState.energy.value = 40.0
+	GameState.bag.add("pumpkin_gold", 1)
+	GameState.bag.add("turnip", 1)
+	m.player.position = FestivalGround.STALL + Vector2(0, 14)
+	await _frames(6)
+	await _tap(KEY_E)
+	_expect(GameState.money == 75 and GameState.energy.value > 40.0, "E at the festival stall buys a treat")
+	m.player.position = FestivalGround.TABLE + Vector2(0, 14)
+	await _frames(6)
+	await _tap(KEY_E)
+	_expect(m.fest.visible and not m.player.is_physics_processing(), "E at the show table opens the entry list")
+	await _tap(KEY_ESCAPE)
+	_expect(not m.fest.visible and not m.pause_view.active and m.player.is_physics_processing(), "Esc leaves it without pausing")
+	await _tap(KEY_E)
+	await _tap(KEY_S)
+	_expect(m.fest.selected == 1, "S moves down the entries")
+	await _tap(KEY_W)
+	await _tap(KEY_E)
+	_expect(not m.fest.result.is_empty() and GameState.money == 375 and GameState.festival.entered == 69, "E enters the gold pumpkin and wins $300")
+	await _tap(KEY_E)
+	_expect(not m.fest.visible and m.player.is_physics_processing(), "E closes the standings")
+	GameState.festival.from_dict({})
+	GameState.clock.day = day
+	GameState.clock.minutes = minutes
+	GameState.money = money
+	m.player.position = back
+	await _frames(4)
 
 ## The Halden cells with real keys: no way out but the cell's choices, Esc pauses, the lock, then bail.
 func _jail_steps() -> void:
