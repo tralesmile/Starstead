@@ -250,6 +250,10 @@ func _spawn_residents() -> void:
 			sh.position = Vector2(0, -2)
 			n.add_child(sh)
 		_add(n)
+		var tags := NameTags.of(world)
+		tags.player = player
+		r["tag"] = tags.add(n, String(m["name"]))
+		(r["tag"] as Dictionary)["detail"] = "%s (asleep)" % m["name"] if String(m["state"]) == "sleep" else "%s (home)" % m["name"]
 		residents.append(r)
 
 func resident_awake_positions() -> Array:
@@ -264,6 +268,8 @@ func _wake_residents() -> void:
 		if r["state"] != "sleep" or not is_instance_valid(r["node"]):
 			continue
 		r["state"] = "woke"
+		if r.has("tag"):
+			(r["tag"] as Dictionary)["detail"] = "%s (awake, angry)" % r["name"]
 		var n: Node2D = r["node"]
 		(r["zzz"] as Sprite2D).queue_free()
 		(r["sprite"] as Sprite2D).queue_free()

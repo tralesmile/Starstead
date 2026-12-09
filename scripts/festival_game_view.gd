@@ -120,7 +120,7 @@ func start() -> void:
 			strip_layer.visible = true
 			closed.emit()   # hands the player back: this one is played on foot
 		"tug":
-			tug = TugGame.new(rng_seed)
+			tug = TugGame.new(rng_seed, TugGame.team_size(GameState.friendship.hearts))
 		"snowballs":
 			snow = SnowToss.new(rng_seed)
 		"lanterns":
@@ -438,6 +438,11 @@ func _draw_tug() -> void:
 	canvas.draw_polyline(line, Color(0.82, 0.66, 0.38), 2.0)
 	var mid := line[8]
 	canvas.draw_colored_polygon(PackedVector2Array([mid + Vector2(-5, 0), mid + Vector2(5, 0), mid + Vector2(sin(t * 5.0) * 2.0, 14)]), Color(0.85, 0.18, 0.15))
+	for i in tug.mates.size():   # neighbours lean on the rope behind you, in step with your heave
+		var at := Vector2(maxf(mine.x - 30.0 * (i + 1), 30.0 + 22.0 * (1 - i)), mine.y + 3.0 * (i + 1))
+		var lean := sin(t * 9.0 + i * 2.0) * 1.2 + (2.0 if pull == 1 else 0.0)
+		_mate(at + Vector2(lean, 0), String(tug.mates[i]["who"]), strain == 1)
+		canvas.draw_line(at + Vector2(10, -22), a + Vector2(2, 6.0 * (i + 1)), Color(0.82, 0.66, 0.38), 1.5)
 	_cell(canvas, 10 + pull, mine, 2.0)
 	_cell(canvas, 12 + strain, theirs, 2.0)
 	if tug.surge > 0.35:
@@ -453,6 +458,15 @@ func _draw_tug() -> void:
 	_outlined(Vector2(14, 20), "Breath", 10, Color(0.97, 0.95, 0.88), 80, HORIZONTAL_ALIGNMENT_LEFT)
 	_meter(Rect2(14, 24, 84, 7), tug.stamina, Color(0.45, 0.75, 0.3) if tug.stamina > 0.35 else Color(0.85, 0.35, 0.2))
 	_outlined(Vector2(286, 20), "%d s" % ceili(TugGame.LIMIT - tug.time), 10, Color(0.97, 0.95, 0.88), 100, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _mate(at: Vector2, who: String, slipping: bool) -> void:
+	var sheet_tex: Texture2D = load(NpcLook.SHEET)
+	var frame := NpcLook.frame(NpcLook.outfit_of(who), EggHunt.facing_of(Vector2.RIGHT), 0)
+	var fw := sheet_tex.get_width() / 8
+	var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
+	var src := Rect2((frame % 8) * fw, (frame / 8) * fh, fw, fh)
+	canvas.draw_circle(at + Vector2(0, 2), 9.0, Color(0, 0, 0, 0.22))
+	canvas.draw_texture_rect_region(sheet_tex, Rect2(at + Vector2(-fw * 1.2, -fh * 2.4 + 2.0 + (1.5 if slipping else 0.0)), Vector2(fw, fh) * 2.4), src)
 
 func _draw_snow() -> void:
 	canvas.draw_texture(bg["snow"], Vector2.ZERO)

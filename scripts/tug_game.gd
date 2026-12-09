@@ -12,6 +12,10 @@ const SURGE_FORCE := 0.2
 const STATIC := 0.14
 const KINETIC := 0.08
 const DAMP := 2.0
+const TEAM := ["Mr. Okafor", "Mrs. Lindqvist"]   # neighbours who grab the rope behind you
+const MATE_PULL := 0.04     # steady pull per neighbour
+const MATE_RIVAL := 0.15    # the rival side brings more weight for every neighbour on yours
+const MATE_BRACE := 0.18    # share of a rival surge a neighbour soaks up
 
 var pos := 0.0
 var vel := 0.0
@@ -21,6 +25,7 @@ var time := 0.0
 var over := false
 var won := false
 var last_grade := ""
+var mates: Array = []   # neighbours on your rope: {who, grit}
 
 var _rng := RandomNumberGenerator.new()
 var _acc := 0.0
@@ -32,8 +37,10 @@ var _surge_at := 0.0
 var _surge_len := 1.4
 var _surge_peak := 1.0
 
-func _init(seed: int) -> void:
+func _init(seed: int, team: int = 0) -> void:
 	_rng.seed = seed
+	for i in clampi(team, 0, TEAM.size()):
+		mates.append({"who": TEAM[i], "grit": _rng.randf_range(0.8, 1.2)})
 	_period = PERIOD + _rng.randf_range(-0.08, 0.08)
 	_plan_surge(1.5)
 
@@ -98,7 +105,7 @@ func _tick() -> void:
 	surge = sin(u * PI) * _surge_peak if u > 0.0 and u < 1.0 else 0.0
 	if u >= 1.0:
 		_plan_surge(time)
-	var force := -(RIVAL + SURGE_FORCE * surge)
+	var force := team_force(surge)
 	# A resting rope holds until the pull beats static friction.
 	if absf(vel) > 0.001 or absf(force) > STATIC:
 		var dir := signf(vel) if absf(vel) > 0.001 else signf(force)
@@ -119,3 +126,20 @@ func _check_end() -> void:
 		over = true
 		won = pos > 0.0
 		pos = clampf(pos, -1.0, 1.0)
+
+## Net rope force on the red rag (negative = towards the rival) for a given rival surge 0..1.
+func team_force(surge_now: float) -> float:
+	var n := mates.size()
+	var pull := 0.0
+	for m in mates:
+		pull += MATE_PULL * float(m["grit"]) * (1.0 - 0.6 * surge_now)   # they slip a little when the rival heaves
+	var brace := 1.0 - MATE_BRACE * n
+	return pull - RIVAL * (1.0 + MATE_RIVAL * n) - SURGE_FORCE * surge_now * brace
+
+## How many neighbours join your rope: one per neighbour who already likes you (a heart or more).
+static func team_size(hearts_of: Callable) -> int:
+	var n := 0
+	for who in TEAM:
+		if int(hearts_of.call(who)) >= 1:
+			n += 1
+	return n

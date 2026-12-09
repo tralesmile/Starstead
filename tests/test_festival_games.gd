@@ -291,3 +291,36 @@ func test_shop_caller_is_in_range_and_varies() -> void:
 			seen[c] = true
 	check(seen.size() >= 5, "different neighbours call")
 	check_eq(ShopVisit.caller(5, 1, 0), 0, "no neighbours is safe")
+
+func test_tug_team_helps_but_never_wins_alone() -> void:
+	var solo := TugGame.new(3, 0)
+	var duo := TugGame.new(3, 2)
+	check_eq(duo.mates.size(), 2, "two neighbours")
+	check(duo.team_force(1.0) > solo.team_force(1.0), "team softens a surge")
+	check(duo.team_force(0.0) < 0.0 and duo.team_force(1.0) < 0.0, "rival is still stronger")
+	for seed in 12:
+		var g := _tug_team(seed, 2)
+		check(g.won, "team + timed heaves wins seed %d" % seed)
+		var idle := TugGame.new(seed, 2)
+		for i in 41 * 60:
+			idle.step(1.0 / 60.0)
+		check(not idle.won, "idle team does not win seed %d" % seed)
+
+func test_tug_team_size_counts_liked_neighbours() -> void:
+	var f := func(who: String) -> int: return 1 if who == "Mr. Okafor" else 0
+	check_eq(TugGame.team_size(f), 1, "one friend")
+	check_eq(TugGame.team_size(func(_w: String) -> int: return 0), 0, "none")
+
+func _tug_team(seed: int, team: int) -> TugGame:
+	var g := TugGame.new(seed, team)
+	var armed := true
+	for i in 45 * 60:
+		g.step(1.0 / 60.0)
+		var p := g.beat()
+		var near := minf(p, 1.0 - p) < 0.04
+		if near and armed:
+			g.heave()
+		armed = not near
+		if g.over:
+			break
+	return g

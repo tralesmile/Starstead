@@ -2659,6 +2659,8 @@ func _festival_game_demo(stage: String) -> void:
 	if stage == "":
 		return
 	await m.get_tree().physics_frame
+	for who in TugGame.TEAM:   # the neighbours who like you join the rope
+		GameState.friendship.add(who, 200)
 	g.start()
 	if g.kind == "egg_hunt":
 		m.player.position = (g.egg.eggs[0]["pos"] as Vector2) + Vector2(34, 6)
