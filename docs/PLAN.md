@@ -263,7 +263,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 100 queue (PLAYTEST run)
-- [ ] Run 100 (CLAIMED 2026-12-09) playtest per docs/PLAYTEST.md; fix the worst 'no'; festival music; one graphics + one physics item
+- [x] Run 100 playtest (docs/PLAYTEST.md; worst 'no' = ghost/misplaced crowd shadows, fixed)
+- [x] Run 100 festival music: 'fair' mood (MusicSynth.fair_on, brisk major loop, plays at the plaza in opening hours)
+- [x] Run 100 graphics: spectator shadows ride with the spectator (they were parented to the world, so apply_sun reset them to the world origin)
+- [x] Run 100 physics/feel: spectators shuffle aside when you push through and drift back (FestivalMath.crowd_shuffle, tested)
+- [ ] Run 100 next: a tug team of neighbours, children hunting eggs, name tags indoors for residents, hear the fair tune by hand
 
 ## Run 99 queue
 - [x] Run 99 trophy shelf (HomeDecor gift piece, FestivalModel.shelf_due/cups, tools/gen_trophy_shelf.py)

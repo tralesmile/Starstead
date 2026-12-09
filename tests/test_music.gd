@@ -56,3 +56,13 @@ func test_rests_and_fades() -> void:
 	check_eq(MusicPlayer.target_gain("spring", "spring", 0.0), 1.0)
 	check_eq(MusicPlayer.target_gain("spring", "night", 0.0), 0.0, "fade out before the change")
 	check_eq(MusicPlayer.target_gain("spring", "spring", 5.0), 0.0, "quiet while resting")
+
+func test_the_fair_plays_at_the_plaza_in_opening_hours() -> void:
+	check_eq(MusicSynth.mood_for(0, 12.0, false, false, false, true), "fair")
+	check_eq(MusicSynth.mood_for(0, 22.0, false, false, false, true), "fair", "even after dark")
+	check_eq(MusicSynth.mood_for(0, 12.0, true, false, false, true), "mine", "caves win")
+	check(MusicSynth.fair_on(true, 400.0, true))
+	check(not MusicSynth.fair_on(true, 100.0, true), "before opening")
+	check(not MusicSynth.fair_on(true, 400.0, false), "away from the plaza")
+	check(not MusicSynth.fair_on(false, 400.0, true), "no festival today")
+	check(MusicSynth.loop_seconds("fair") < MusicSynth.loop_seconds("spring"), "brisker than the farm tune")

@@ -77,7 +77,8 @@ func _update_music(hour: float) -> void:
 	var boss: Object = m.cave.boss if m.cave.active else null
 	var fight: bool = boss != null and is_instance_valid(boss) and not (boss.model.state in ["sleep", "dead"])
 	var on_title: bool = m.welcome != null and m.welcome.active
-	music.set_mood(MusicSynth.mood_for(GameState.clock.season(), hour, m.cave.active, fight, on_title))
+	var fair := MusicSynth.fair_on(not FestivalModel.on(GameState.clock.day).is_empty(), GameState.clock.minutes, m.fest.ground.near_plaza())
+	music.set_mood(MusicSynth.mood_for(GameState.clock.season(), hour, m.cave.active, fight, on_title, fair))
 	music.duck = 1.0 - 0.4 * clampf(m.weather.now, 0.0, 1.0)
 
 func _process(delta: float) -> void:

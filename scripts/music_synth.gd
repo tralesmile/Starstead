@@ -20,27 +20,35 @@ const MOODS := {
 	"winter": {"root": 65, "scale": LYDIAN, "bpm": 72, "prog": [0, 1, 0, 4, 5, 1, 4, 0], "density": 0.25, "drums": false},
 	"night": {"root": 57, "scale": MINOR, "bpm": 62, "prog": [0, 5, 3, 4, 0, 5, 6, 0], "density": 0.18, "drums": false},
 	"mine": {"root": 50, "scale": MINOR, "bpm": 66, "prog": [0, 0, 5, 5, 3, 3, 4, 0], "density": 0.12, "drums": false},
+	"fair": {"root": 55, "scale": MAJOR, "bpm": 124, "prog": [0, 3, 4, 0, 5, 3, 4, 0], "density": 0.7, "drums": false},
 	"boss": {"root": 52, "scale": MINOR, "bpm": 132, "prog": [0, 0, 5, 6, 0, 0, 3, 4], "density": 0.6, "drums": true},
 }
 ## Moods that keep playing; the others leave quiet gaps so the world's own sounds can breathe.
-const CONSTANT := ["boss", "title"]
+const CONSTANT := ["boss", "title", "fair"]
 const PLAYS_BEFORE_REST := 2
 const REST_SECS := 45.0
 
 static func recipe(mood: String) -> Dictionary:
 	return MOODS.get("spring" if mood == "title" else mood, MOODS["spring"])
 
-static func mood_for(season: int, hour: float, underground: bool, boss_fight: bool, on_title: bool) -> String:
+## `fair`: the player is at the plaza while a festival is open (see fair_on).
+static func mood_for(season: int, hour: float, underground: bool, boss_fight: bool, on_title: bool, fair: bool = false) -> String:
 	if on_title:
 		return "title"
 	if boss_fight:
 		return "boss"
 	if underground:
 		return "mine"
+	if fair:
+		return "fair"
 	var h := fposmod(hour, 24.0)
 	if h >= 19.5 or h < 5.5:
 		return "night"
 	return ["spring", "summer", "autumn", "winter"][posmod(season, 4)]
+
+## The fair plays only on a festival day, during opening hours, with the player at the plaza.
+static func fair_on(festival_day: bool, minutes: float, near_plaza: bool) -> bool:
+	return festival_day and near_plaza and FestivalModel.open_at(minutes)
 
 ## MIDI pitch of a scale step (steps run on past the octave, negative ones below it).
 static func degree_pitch(r: Dictionary, step: int) -> int:

@@ -41,3 +41,22 @@ static func rope(a: Vector2, b: Vector2, u: float, sag: float, time: float, wind
 	var belly := 4.0 * u * (1.0 - u)
 	var swing := sin(time * 2.1 + a.x * 0.05) * (0.6 + 2.4 * wind)
 	return a.lerp(b, u) + Vector2(wind * 5.0 * belly + swing * 0.5 * belly, sag * belly + swing * belly)
+
+const CROWD_REACH := 26.0   # a spectator gives way when you come this close
+const CROWD_MAX := 12.0     # ...by at most this far from their spot
+const CROWD_BACK := 4.0     # 1/s: how fast they drift back once you pass
+
+## A spectator's offset from their spot after dt seconds: shuffled away from the player (never further than
+## CROWD_MAX), then easing home. Frame-rate independent.
+static func crowd_shuffle(offset: Vector2, home: Vector2, player: Vector2, dt: float) -> Vector2:
+	var at := home + offset
+	var gap := at - player
+	var d := gap.length()
+	if d < CROWD_REACH:
+		var dir := gap / d if d > 0.01 else Vector2.RIGHT
+		offset += dir * (CROWD_REACH - d) * minf(1.0, 10.0 * dt)
+		if offset.length() > CROWD_MAX:
+			offset = offset.normalized() * CROWD_MAX
+	else:
+		offset *= exp(-CROWD_BACK * dt)
+	return offset

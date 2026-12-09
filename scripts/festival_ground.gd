@@ -78,10 +78,11 @@ func sync(day: int) -> void:
 		var s := NpcLook.make_sprite(int(c[1]))
 		s.position = TABLE + c[0]
 		_keep(s)
-		var shadow := World.make_shadow(20.0)
-		shadow.position = s.position + Vector2(0, -1)
-		_keep(shadow)
-		crowd.append({"sprite": s, "outfit": int(c[1]), "facing": int(c[2]), "phase": float(crowd.size()) * 1.7})
+		var shadow := World.make_shadow(20.0)   # a child, so it follows the spectator and hides with them
+		shadow.position = Vector2(0, -1)
+		shadow.set_meta("base_pos", shadow.position)
+		s.add_child(shadow)
+		crowd.append({"sprite": s, "outfit": int(c[1]), "facing": int(c[2]), "phase": float(crowd.size()) * 1.7, "home": s.position, "shuffle": Vector2.ZERO})
 
 func _keep(n: Node) -> void:
 	world.add_child(n)
@@ -114,6 +115,9 @@ func tick(delta: float, minutes: float) -> void:
 	for c in crowd:
 		var s: Sprite2D = c["sprite"]
 		s.visible = live
+		if live and player != null:
+			c["shuffle"] = FestivalMath.crowd_shuffle(c["shuffle"], c["home"], player.position, delta)
+			s.position = c["home"] + (c["shuffle"] as Vector2).round()
 		var watching := show_t >= 0.0
 		var cheer := maxf(0.0, sin(t * 6.0 + c["phase"])) * 3.0 if watching and fmod(t + c["phase"], 4.0) < 1.0 else 0.0
 		s.offset.y = -22.0 - roundf(cheer)

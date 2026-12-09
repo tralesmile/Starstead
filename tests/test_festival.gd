@@ -113,3 +113,19 @@ func test_neighbours_talk_about_a_near_fair_only() -> void:
 		for who in ["Odalys", "Mr. Okafor", "2", "4", "6"]:
 			var line := FestivalModel.chatter(day, who)
 			check(line.length() > 0 and not line.contains("%"), "%s on day %d" % [who, day])
+
+func test_spectators_shuffle_aside_and_drift_back() -> void:
+	var home := Vector2(100, 100)
+	var off := FestivalMath.crowd_shuffle(Vector2.ZERO, home, Vector2(90, 100), 0.1)
+	check(off.x > 0.0, "pushed away from a player on the left")
+	check(is_zero_approx(off.y), "straight along the line")
+	for i in 60:
+		off = FestivalMath.crowd_shuffle(off, home, Vector2(95, 100), 0.1)
+	check(off.length() <= FestivalMath.CROWD_MAX + 0.001, "never further than the cap")
+	for i in 60:
+		off = FestivalMath.crowd_shuffle(off, home, Vector2(900, 900), 0.1)
+	check(off.length() < 0.1, "back home once the player has left")
+	var a := FestivalMath.crowd_shuffle(Vector2.ZERO, home, Vector2(90, 100), 0.1)
+	var b := FestivalMath.crowd_shuffle(FestivalMath.crowd_shuffle(Vector2.ZERO, home, Vector2(90, 100), 0.05), home, Vector2(90, 100), 0.05)
+	check(absf(a.x - b.x) < 2.0, "similar at 10 and 20 fps")
+	check_eq(FestivalMath.crowd_shuffle(Vector2.ZERO, home, home, 0.1).is_finite(), true, "standing on a spot is safe")
