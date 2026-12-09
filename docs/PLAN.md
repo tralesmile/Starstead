@@ -262,6 +262,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 103 queue
+- [ ] Run 103: ice fishing through the shelf, thaw-crack warning near the shelf edge, skate scrape sound, graphics + physics polish (CLAIMED 2026-12-09)
+
 ## Run 102 queue
 - [x] Run 102 ice you can slide on: winter ice on the first shallow ring of lake banks has grip 0.3 and speed 0.88 instead of wading 0.6 (PlayerMath.on_ice/ice_grip/ice_speed, tested)
 - [x] Run 102 children hunting eggs: Pip and Wren toddle after eggs far from you (EggHunt.KIDS, own rng stream, never rivals; tested)
