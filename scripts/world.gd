@@ -332,6 +332,19 @@ func _build_water_decor() -> void:
 		add_child(f)
 		fish.append(f)
 
+var _hole_hidden: Array = []   # reeds/tufts/flowers hidden because an open ice hole lies under them
+
+func hide_over_holes(centres: Array) -> void:
+	## Keeps props off open ice holes (IceMath.hidden_by_hole); shows them again once the holes refreeze.
+	for s in _hole_hidden:
+		if is_instance_valid(s):
+			s.visible = true
+	_hole_hidden.clear()
+	for s in reed_sprites:
+		if is_instance_valid(s) and s.visible and IceMath.hidden_by_hole(s.position, centres):
+			s.visible = false
+			_hole_hidden.append(s)
+
 func part_reeds(walker: Vector2, dt: float) -> void:
 	## Reeds near the walker bend away and spring back (ReedMath), only those within range are touched.
 	for s in reed_sprites:

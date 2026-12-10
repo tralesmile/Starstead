@@ -6,7 +6,7 @@ extends RefCounted
 const SECTIONS := [
 	["Structure", false, ["floor", "wall", "door", "fence", "roof", "lamp", "door_bolt", "kennel", "strongbox"]],
 	["Rooms", false, ["bed", "shop_counter", "shelf", "workbench", "tool_rack", "stove", "table", "anvil", "quench_tub"]],
-	["Sports", false, ["court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher"]],
+	["Sports & Yard", false, ["court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher", "campfire"]],
 	["Blueprints", true, ["hut", "house", "pen", "court", "pitch", "ring"]],
 ]
 const SHORT := {"floor": "Floor", "wall": "Wall", "door": "Door", "fence": "Fence", "roof": "Roof", "lamp": "Lamp",
@@ -14,7 +14,7 @@ const SHORT := {"floor": "Floor", "wall": "Wall", "door": "Door", "fence": "Fenc
 	"stove": "Stove", "table": "Table", "anvil": "Anvil", "quench_tub": "Tub",
 	"court_floor": "Court", "turf": "Turf", "ring_mat": "Gym Mat", "hoop": "Hoop", "goal": "Goal",
 	"punch_bag": "Punch Bag", "bleacher": "Bleacher",
-	"door_bolt": "Door Bolt", "kennel": "Kennel", "strongbox": "Strongbox"}
+	"door_bolt": "Door Bolt", "kennel": "Kennel", "strongbox": "Strongbox", "campfire": "Campfire"}
 const BP_SHORT := {"hut": "Hut", "house": "House", "pen": "Pen", "court": "Court", "pitch": "Pitch", "ring": "Ring"}
 
 const SCREEN := Vector2(640, 360)

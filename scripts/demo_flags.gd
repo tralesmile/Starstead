@@ -90,6 +90,10 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--icefish-demo"):
 			_icefish_demo.call_deferred()
+	if "--campfire-demo" in OS.get_cmdline_user_args() or "--campfire-demo=wet" in OS.get_cmdline_user_args():   # screens campfire / campfirewet: a built campfire beside you (=wet: soaked, drying)
+		_campfire_demo.call_deferred("--campfire-demo=wet" in OS.get_cmdline_user_args())
+	if "--pike-demo" in OS.get_cmdline_user_args():   # screen pikeshadow: on the winter shelf, the Glacier Pike's shadow glides past
+		_pike_demo.call_deferred()
 	if "--ice-demo" in OS.get_cmdline_user_args():   # screenshot helper: winter, standing on the frozen shallows, sliding along the bank
 		_ice_demo.call_deferred()
 	if "--mud-demo" in OS.get_cmdline_user_args():   # screenshot helper: boots caked in mud
@@ -2764,3 +2768,20 @@ func _icefish_demo() -> void:
 	m._rod_pressed()
 	await m.get_tree().create_timer(0.3).timeout
 	m._rod_released()
+
+func _campfire_demo(wet: bool) -> void:
+	## Builds a campfire two cells right of where you stand and faces it.
+	var c := Vector2i(floori(m.player.position.x / 32.0) + 2, floori(m.player.position.y / 32.0) - 1)
+	GameState.build.placed[c] = "campfire"
+	m.build_view._spawn(c, "campfire")
+	m.player.facing = PlayerMath.Facing.RIGHT
+	if wet:
+		m.player.position = CampfireMath.fire_pos(c) + Vector2(-30, 14)
+		m.player.chill = IceMath.CHILL_T * 0.9
+	print("CAMPFIRE at ", c)
+
+func _pike_demo() -> void:
+	_ice_demo()
+	m.player.auto_input = Vector2.ZERO
+	m.ice_view.force_pike = true
+	m.ice_view._pike_cd = 0.0

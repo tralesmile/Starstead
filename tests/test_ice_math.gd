@@ -155,3 +155,30 @@ func test_glacier_pike_only_under_ice_at_dawn() -> void:
 	check_eq(Fishing.legendary_for(t, "shallow", ctx.merged({"caught": ["glacier_pike"]}, true), 0.01), "", "once")
 	for i in 40:
 		check(Fishing.pick_fish(t, "shallow", 3, i / 40.0, false, true) != "glacier_pike", "never an everyday bite")
+
+func test_pike_shows_only_at_winter_dawn() -> void:
+	check(IceMath.pike_window(3, 6.0))
+	check(not IceMath.pike_window(3, 12.0))
+	check(not IceMath.pike_window(1, 6.0))
+	check(not IceMath.pike_window(3, 9.0))
+
+func test_pike_glide_eases_and_fades() -> void:
+	var s := IceMath.pike_glide(0.0)
+	check_eq(s["a"], 0.0)
+	check_eq(s["along"], -1.0)
+	var e := IceMath.pike_glide(IceMath.PIKE_LIFE)
+	check_eq(e["a"], 0.0)
+	check_eq(e["along"], 1.0)
+	var m := IceMath.pike_glide(IceMath.PIKE_LIFE * 0.5)
+	check_eq(m["a"], 1.0)
+	check(absf(m["along"]) < 0.01)
+	var prev := -2.0
+	for i in 40:   # never doubles back
+		var g: float = IceMath.pike_glide(IceMath.PIKE_LIFE * i / 39.0)["along"]
+		check(g >= prev - 0.0001)
+		prev = g
+
+func test_props_hidden_over_open_holes() -> void:
+	check(IceMath.hidden_by_hole(Vector2(10, 10), [Vector2(20, 14)]))
+	check(not IceMath.hidden_by_hole(Vector2(100, 10), [Vector2(20, 14)]))
+	check(not IceMath.hidden_by_hole(Vector2(10, 10), []))

@@ -244,5 +244,16 @@
     "solid": true,
     "sprite": "build_strongbox",
     "furniture": true
+  },
+  "campfire": {
+    "name": "Campfire",
+    "cost": {
+      "wood": 5,
+      "stone": 4
+    },
+    "solid": true,
+    "sprite": "build_campfire",
+    "furniture": true,
+    "fire": true
   }
 }

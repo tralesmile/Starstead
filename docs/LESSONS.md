@@ -87,3 +87,4 @@
 - Run 93: extra Sprite2D nodes in ChunkView.nodes read as stumps to test_chunk_slices: make decorations that belong to a prop children of the prop body (they hide and free with it).
 - Run 94: a texture load()ed inside a _draw call is freed before it is drawn and shows as a white box: keep textures in a member. Check "[ ] next" notes against the code BEFORE claiming (two claimed items already existed). Player.focus is only followed 3/4 of the way.
 - Run 97: a --write-movie frame is 640x360 (not 1280x720); crop accordingly. Fireworks and other sky effects need a CanvasLayer above 0 or they sit under the world.
+- Run 106: 1px particles vanish against bright lit ground at play zoom; draw a debug-coloured big rect first to confirm where they are, then size hot sparks 2px with a halo. A new PointLight2D near the player: compare the player's colours before/after (1.6 energy blew them out).

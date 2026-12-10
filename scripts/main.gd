@@ -23,6 +23,7 @@ var commute: CommuteView
 var yard_dogs: YardGuardView
 var prints: PrintView
 var ice_view: IceView
+var campfire_view: CampfireView
 var vance_pos := Vector2.INF   # Mr. Vance at his yard gate (also the Rocket Yard Tech job spot)
 var dialogue: DialogueView
 var car: CarView
@@ -231,8 +232,17 @@ func _ready() -> void:
 	world.add_child(prints)
 	ice_view = IceView.new()   # thaw cracks + creaks on the winter shelf, skate scrape
 	ice_view.setup(player)
-	ice_view.heat_cb = func() -> int: return interior.heat_level() if interior != null else 0
+	campfire_view = CampfireView.new()   # built campfires: flames, flickering light, embers, heat (run 106)
+	campfire_view.weather = weather
+	campfire_view.hidden_cb = _indoors
+	world.add_child(campfire_view)
+	ice_view.heat_cb = func() -> int:
+		if interior != null and interior.active:
+			return interior.heat_level()
+		return 0 if _indoors() else campfire_view.heat(player.position)
 	world.add_child(ice_view)
+	ice_view.holes_changed.connect(world.hide_over_holes)
+	ice_view.pike_seen.connect(func(): _say("A long shadow glides under the ice... the Glacier Pike?"))
 	ice_view.creak.connect(func(l: float): sfx_director.play("rail_crack", 0.25 + 0.35 * l, IceMath.creak_pitch(l)))
 	ice_view.scrape.connect(func(g: float): sfx_director.play("ice_skid", 0.2 + 0.5 * g, 0.9 + 0.3 * g))
 	ice_view.fell_in.connect(func(_at: Vector2):

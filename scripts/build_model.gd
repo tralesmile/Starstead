@@ -4,7 +4,7 @@ extends RefCounted
 
 const PIECES := ["floor", "wall", "door", "fence", "roof", "lamp", "bed", "shop_counter", "shelf", "workbench", "tool_rack", "stove", "table", "anvil", "quench_tub",
 	"court_floor", "turf", "ring_mat", "hoop", "goal", "punch_bag", "bleacher",
-	"door_bolt", "kennel", "strongbox"]
+	"door_bolt", "kennel", "strongbox", "campfire"]
 var defs: Dictionary
 var placed: Dictionary = {}  # Vector2i -> piece id
 var under: Dictionary = {}   # Vector2i -> floor or court surface kept beneath a piece of furniture

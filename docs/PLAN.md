@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 106: Graphics: built campfire with looping flames and a flickering warm light pool (strongest at night). Physics/feel: embers on fading buoyancy + exact drag, drifting downwind (CampfireMath.ember_step, tested). [ ] next: rain dims the fire with hiss puffs, campfire smoke column bent by the wind
 - [x] Run 105: Graphics: steam wisps rise off wet clothes, faint outdoors and thick beside a stove (IceMath.steam_puff/steam_rate; screen drystove). Physics/feel: drying rate by heat, 1x outdoors, 2.5x in a room, 6x beside a stove (IceMath.dry_step, tested frame-rate independent). [ ] next: outdoor campfire heat, breath puffs in winter air
 - [x] Run 69: Graphics: race start light gantry + launch/finish banners + win confetti (RaceStartView; before: instant start, plain yellow label). Physics/feel: held grid, false-start penalty and reaction launch bonus that fades (RaceStart, tested). [x] run 70: lap-split gap to your best lap on the race HUD (RaceModel.split_delta, green ahead/red behind, tested). [ ] next: rival brake lights, grid slot marks, rolling-start option
 - [x] Run 58: seated rider and new horse art, mounted hop physics, arrow water splash, weighted arrow push. [x] run 59: standing horse matches the ridden one, new cow art + cow rider rig, rails snap and scatter splinters (RailBreak tested). [x] run 65: rider sleeves tan (gen_mount.py). [ ] next: rider blanket/saddle only when worn, rivals break rails too
@@ -264,11 +265,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 106 queue
-- [ ] Run 106 campfire: a build piece you light outdoors; its heat dries you (6x like a stove) and warms you in the cold (CLAIMED 2026-12-10)
-- [ ] Run 106 graphics: campfire flames, embers and warm light pool at night (CLAIMED 2026-12-10)
-- [ ] Run 106 physics/feel: embers rise on heat with drag and drift with the wind (tested math) (CLAIMED 2026-12-10)
-- [ ] Run 106 Glacier Pike sighting: a big dark shadow glides under the winter shelf at dawn (CLAIMED 2026-12-10)
-- [ ] Run 106 keep reeds/props from hiding an open ice hole (CLAIMED 2026-12-10)
+- [x] Run 106 campfire: a build piece (5 wood, 4 stone, Sports & Yard row of the palette) you build outdoors; within about two cells its heat dries you 6x like a stove (CampfireMath.heat_at, main heat_cb) (CLAIMED 2026-12-10)
+- [x] Run 106 graphics: campfire stone ring and logs, 4-frame looping flame, warm flickering light pool strongest at night (tools/gen_campfire.py by subagent, CampfireView; screens campfire, campfirewet) (CLAIMED 2026-12-10)
+- [x] Run 106 physics/feel: embers rise on buoyancy that fades as they cool, exact linear drag per fixed substep, drift with the day's wind and storms (CampfireMath.ember_step, frame-rate independent, tested) (CLAIMED 2026-12-10)
+- [x] Run 106 Glacier Pike sighting: at winter dawn on the shelf a long dark shadow sometimes glides past under the ice toward open water (IceMath.pike_window/pike_glide, IceView; screen pikeshadow) (CLAIMED 2026-12-10)
+- [x] Run 106 reeds, tufts and flowers over an open ice hole are hidden until it refreezes (IceMath.hidden_by_hole, World.hide_over_holes) (CLAIMED 2026-12-10)
+- [ ] Run 106 next: cook a fish or a skewer over the campfire, sit by the fire to pass the night (rest), rain sizzles/dims the fire, children in other plaza games
 
 ## Run 105 queue (PLAYTEST run)
 - [x] Run 105 playtest (docs/PLAYTEST.md checklist; worst 'no' decides the next items) (CLAIMED 2026-12-10)
@@ -276,7 +278,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 105 graphics: steam wisps rise off a soaked player, thicker by a heat source (CLAIMED 2026-12-10)
 - [x] Run 105 winter legendary under the ice: Glacier Pike bites only through an ice hole at dawn (fish.json, Fishing.legendary_for ice rule, icon, journal fit) (CLAIMED 2026-12-10)
 - [x] Run 105 reuse ice holes: casting into an open broken hole skips the drilling slowdown (CLAIMED 2026-12-10)
-- [ ] Run 105 next: a campfire you can build outdoors to dry off in the cold, keep reeds/props from hiding an open hole, Glacier Pike sighting shadow under the ice
+- [x] Run 105 next: a campfire you can build outdoors to dry off in the cold, keep reeds/props from hiding an open hole, Glacier Pike sighting shadow under the ice (all done run 106)
 
 ## Run 104 queue
 - [x] Run 104 ice-only winter fish: Frost Char and Burbot bite only through a hole drilled in the winter shelf (fish.json "ice", Fishing.pick_fish ice flag; journal says 'Ice hole'; icons by subagent in tools/gen_items.py) (CLAIMED 2026-12-09)

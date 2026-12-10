@@ -135,3 +135,27 @@ static func steam_puff(age: float, life: float, seed_x: float) -> Dictionary:
 	var sway := sin(age * 3.2 + seed_x * 5.0) * (1.0 + 3.0 * u) + seed_x * 6.0 * u
 	var a := minf(u / 0.15, 1.0) * (1.0 - u)
 	return {"off": Vector2(sway, -rise), "r": 1.5 + 3.0 * u, "a": a}
+
+# --- Run 106: Glacier Pike sighting, props kept off open holes ---
+const PIKE_LIFE := 6.5     # s a sighting lasts
+const PIKE_SPAN := 70.0    # px from the path's middle to each end
+
+static func pike_window(season: int, hour: float) -> bool:
+	## The legend's shadow shows where it bites: winter, at dawn (05-09).
+	return season % 4 == 3 and hour >= 5.0 and hour < 9.0
+
+static func pike_glide(age: float) -> Dictionary:
+	## One sighting: drifts the length of its path with a slow-in/slow-out glide, fades in and out, the tail
+	## sweeping faster while it cruises. {along -1..1, a 0..1, tail -1..1}
+	var u := clampf(age / PIKE_LIFE, 0.0, 1.0)
+	var e := u * u * (3.0 - 2.0 * u)
+	var a := minf(u / 0.2, 1.0) * minf((1.0 - u) / 0.25, 1.0)
+	var speed := 6.0 * u * (1.0 - u)   # 0 at both ends, 1.5 mid-glide
+	return {"along": e * 2.0 - 1.0, "a": clampf(a, 0.0, 1.0), "tail": sin(age * (3.0 + 4.0 * speed))}
+
+static func hidden_by_hole(pos: Vector2, hole_centres: Array, r: float = 22.0) -> bool:
+	## Reeds, tufts and flowers standing over an open ice hole are hidden so they never cover the water.
+	for h in hole_centres:
+		if (h as Vector2).distance_to(pos) < r:
+			return true
+	return false

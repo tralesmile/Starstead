@@ -123,6 +123,8 @@ func _spawn(cell: Vector2i, piece_id: String) -> void:
 		l.visible = false
 		l.add_to_group("night_lights")
 		body.add_child(l)
+	if bool(GameState.build.defs[piece_id].get("fire", false)):
+		CampfireView.dress(body)   # flames + flickering warm light; CampfireView animates them
 	if GameState.build.defs[piece_id].solid:
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()

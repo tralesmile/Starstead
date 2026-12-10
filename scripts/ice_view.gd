@@ -7,6 +7,8 @@ signal creak(level: float)
 signal scrape(gain: float)
 signal fell_in(at: Vector2)     # the ice gave way under you (run 104)
 signal hauled_out()
+signal pike_seen()             # a Glacier Pike's shadow glides under the shelf (run 106)
+signal holes_changed(centres: Array)   # World hides reeds/tufts standing over an open hole
 
 var stress := 0.0
 var holes := {}            # Vector2i -> day broken: open water with floating shards until the night refreezes it
@@ -27,6 +29,12 @@ var cell := Vector2i.ZERO
 var _creak_t := 1.0
 var _scrape_t := 0.0
 var _last_dir := Vector2.ZERO
+var pike_age := -1.0        # >= 0 while a sighting glides
+var pike_mid := Vector2.ZERO
+var pike_dir := Vector2.RIGHT
+var _pike_cd := 8.0
+var force_pike := false     # demo/screens: show one now
+var _hole_n := 0
 var force_level := -1.0   # demo/screens: pin the warning level
 
 func setup(p: CharacterBody2D) -> void:
@@ -42,6 +50,10 @@ func _process(delta: float) -> void:
 	_tick_plunge(delta)
 	_tick_drips(delta)
 	_tick_steam(delta)
+	_tick_pike(delta)
+	if holes.size() != _hole_n:
+		_hole_n = holes.size()
+		holes_changed.emit(holes.keys().map(func(c): return _hole_centre(c)))
 	if not holes.is_empty():
 		for k in holes.keys():
 			if int(holes[k]) != GameState.clock.day or GameState.clock.season() % 4 != 3:
@@ -196,6 +208,69 @@ func _tick_steam(delta: float) -> void:
 	_steam = _steam.filter(func(w) -> bool: return w[1] < w[2])
 	queue_redraw()
 
+func _tick_pike(delta: float) -> void:
+	## Winter dawn on the shelf: now and then the legend's long shadow glides under the ice beside you.
+	if pike_age >= 0.0:
+		pike_age += delta
+		if pike_age > IceMath.PIKE_LIFE:
+			pike_age = -1.0
+		hole_layer.queue_redraw()
+		return
+	if player == null or player.gen == null or player.indoors:
+		return
+	_pike_cd -= delta
+	var hour := fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0)
+	var c := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
+	var gen = player.gen
+	var ready := force_pike or (_pike_cd <= 0.0 and IceMath.pike_window(GameState.clock.season(), hour) and PlayerMath.on_ice(3, gen.sdf_at(c.x, c.y)))
+	if not ready:
+		return
+	_pike_cd = 40.0
+	if not force_pike and randf() > 0.5:
+		return
+	force_pike = false
+	var best := Vector2.ZERO   # toward the open water: the direction whose sample is wettest
+	var bs := INF
+	for i in 8:
+		var d := Vector2.RIGHT.rotated(TAU * float(i) / 8.0)
+		var q := player.position + d * 56.0
+		var v: float = gen.sdf_at(floori(q.x / 32.0), floori(q.y / 32.0))
+		if v < bs:
+			bs = v
+			best = d
+	if bs >= 0.0:
+		return
+	pike_dir = Vector2(-best.y, best.x)   # it cruises along the shelf, not into the bank
+	pike_mid = player.position + best * 44.0
+	pike_age = 0.0
+	pike_seen.emit()
+
+func _draw_pike() -> void:
+	## A long dark shape under the ice: body, fins and a sweeping tail, muted, fading where it meets land.
+	var g := IceMath.pike_glide(pike_age)
+	var p: Vector2 = pike_mid + pike_dir * IceMath.PIKE_SPAN * float(g["along"])
+	var gen = player.gen
+	if gen != null and float(gen.sdf_at(floori(p.x / 32.0), floori(p.y / 32.0))) >= 0.0:
+		return
+	var a: float = 0.32 * float(g["a"])
+	var col := Color(0.05, 0.12, 0.18, a)
+	var o := p - hole_layer.global_position
+	var fwd := pike_dir
+	var side := Vector2(-fwd.y, fwd.x)
+	var body := PackedVector2Array()
+	for i in 16:   # spindle: long, narrow, pointed snout
+		var t := float(i) / 15.0
+		body.append(o + fwd * lerpf(13.0, -13.0, t) + side * sin(t * PI) * 4.0)
+	for i in 16:
+		var t := 1.0 - float(i) / 15.0
+		body.append(o + fwd * lerpf(13.0, -13.0, t) - side * sin(t * PI) * 4.0)
+	hole_layer.draw_colored_polygon(body, col)
+	var tb := o - fwd * 13.0
+	var sw: float = float(g["tail"]) * 3.0
+	hole_layer.draw_colored_polygon(PackedVector2Array([tb, tb - fwd * 7.0 + side * (4.0 + sw), tb - fwd * 5.0 + side * sw, tb - fwd * 7.0 - side * (4.0 - sw)]), col)
+	for sgn in [-1.0, 1.0]:   # pectoral fins
+		hole_layer.draw_line(o + fwd * 4.0 + side * 3.0 * sgn, o + fwd * 1.0 + side * 7.0 * sgn, col, 1.0)
+
 func _tick_drips(delta: float) -> void:
 	if player == null:
 		return
@@ -234,6 +309,8 @@ func _hole_pt(c: Vector2i, hc: Vector2, ang: float, grow: float = 0.0) -> Vector
 
 func _draw_holes() -> void:
 	## Broken ice: dark open water with a jagged lit rim and shards bobbing in it.
+	if pike_age >= 0.0:
+		_draw_pike()
 	for c in holes:
 		var o := _hole_centre(c) - hole_layer.global_position
 		var rng := RandomNumberGenerator.new()
