@@ -538,6 +538,7 @@ func _ready() -> void:
 	fest_game.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	fest_game.closed.connect(func(): player.set_physics_process(true))
 	fest_game.attach(self, world, player)
+	fest.ground.game_on_cb = func() -> bool: return fest_game.visible or fest_game.hunting()   # Pip and Wren leave the plaza crowd while the game is on
 	moon_flight = MoonFlightView.new()
 	moon_flight.sound.connect(func(n: String, g: float, p: float): sfx_director.play(n, g, p))
 	moon_flight.arrived.connect(_moon_arrived)

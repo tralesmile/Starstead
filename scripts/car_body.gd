@@ -32,6 +32,29 @@ static func bump(state: Dictionary, strength: float, front: bool) -> Dictionary:
 	out["pitch_v"] = float(out["pitch_v"]) + (-22.0 if front else 22.0) * s
 	return out
 
+const CRUMPLE_MIN := 40.0     # px/s: a nudge below this does not jolt the body
+const CRUMPLE_FULL := 260.0
+const CRUMPLE_KICK := 85.0    # px/s of body velocity thrown toward the wall at a full-speed hit
+const CRUMPLE_HOP := 55.0
+
+static func crumple(speed_into: float) -> float:
+	## 0..1: how hard a hit jolts the body, from the speed into the wall (along its normal).
+	return clampf((speed_into - CRUMPLE_MIN) / (CRUMPLE_FULL - CRUMPLE_MIN), 0.0, 1.0)
+
+static func crash_kick(state: Dictionary, local_normal: Vector2, speed_into: float) -> Dictionary:
+	## Run 111: a wall or car hit throws the body over its wheels toward the impact (it keeps going a moment
+	## while the wheels stop), then the springs pull it back with a rock. local_normal: the collision normal
+	## turned into the car's frame (x along the nose, y to the right), pointing away from the wall.
+	var out := state.duplicate()
+	var s := crumple(speed_into)
+	if s <= 0.0 or local_normal.length() < 0.001:
+		return out
+	var n := local_normal.normalized()
+	out["pitch_v"] = float(out["pitch_v"]) - n.x * CRUMPLE_KICK * s
+	out["roll_v"] = float(out["roll_v"]) - n.y * CRUMPLE_KICK * s
+	out["heave_v"] = float(out.get("heave_v", 0.0)) + CRUMPLE_HOP * s
+	return out
+
 static func heave_offset(state: Dictionary) -> Vector2:
 	return Vector2(0.0, -float(state.get("heave", 0.0)))
 

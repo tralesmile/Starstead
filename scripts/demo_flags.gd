@@ -2,7 +2,7 @@ class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo [--reverse] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
-## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
+## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -19,6 +19,8 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--festival-demo"):
 			_festival_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "plaza")
+		if a.begins_with("--festkids-demo"):
+			_festkids_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "play")
 		if a == "--copcar-demo":
 			_copcar_demo.call_deferred()
 		if a.begins_with("--freighter-demo"):
@@ -57,6 +59,7 @@ func on_ready() -> void:
 		m.car.enter()
 		if "--battered" in OS.get_cmdline_user_args():   # screenshot helper: a smoking engine
 			m.car.health = 18.0
+			m.car.dents.marks = CarDents.seeded(18.0, 7)
 		if "--reverse" in OS.get_cmdline_user_args():   # screenshot helper: back up (brake to a stop, wait, reverse lamps)
 			m.car.heading = -PI * 0.5 - 0.35   # nose up the screen, so the rear lamps face the camera
 			m.car.rotation = m.car.heading
@@ -2707,6 +2710,16 @@ func _festival_demo(mode: String) -> void:
 		m.player.set_physics_process(false)
 		if mode == "result":
 			m.fest.enter_selected()
+
+## --festkids-demo[=play|rest|eve] (use with --day=13): Pip and Wren chasing round the centrepiece in the festival
+## crowd at noon; =rest catches their breather; =eve is 19:00, when they have gone home (none should show).
+func _festkids_demo(mode: String) -> void:
+	if FestivalModel.on(GameState.clock.day).is_empty():
+		GameState.clock.day = 13
+	GameState.clock.minutes = 780.0 if mode == "eve" else 360.0
+	m.player.position = FestKids.CENTRE + Vector2(12, -36)
+	m.car.position = FestivalGround.TABLE + Vector2(-420, 20)
+	m.fest.ground.t = FestKids.RUN - 2.5 if mode == "rest" else -2.4   # 3 s of frames later: resting, or 0.6 s into a run
 
 ## --festival-demo=game|gameplay|gamedone: the day's festival game, its card, a round in progress, or its result.
 func _festival_game_demo(stage: String) -> void:

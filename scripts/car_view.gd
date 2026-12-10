@@ -35,6 +35,7 @@ var _tail: Array[PointLight2D] = []
 var _tail_glow: Array[Sprite2D] = []
 var _braking := false
 var rev_timer := 0.0         # run 110: VehicleMath.reverse_hold: brake to a stop, hold, then reverse
+var dents: CarDents          # run 111: dents, scrapes and a cracked windscreen where it was hit
 var lamps: CarLamps          # run 109: the same drawn tail/brake, head and blinker lamps as the AI cars
 static var _cone: Texture2D = null
 
@@ -108,6 +109,8 @@ func _ready() -> void:
 	_mud_fx.scale_amount_max = 2.2
 	_mud_fx.color = Color(0.25, 0.17, 0.1, 0.9)
 	add_child(_mud_fx)
+	dents = CarDents.new()
+	add_child(dents)
 	lamps = CarLamps.new()
 	add_child(lamps)
 	for sy in [-9.0, 9.0]:
@@ -230,6 +233,10 @@ func _physics_process(delta: float) -> void:
 			if dmg >= 8.0 and driving:
 				crime.emit("hit_and_run", position)
 		var cn := get_slide_collision(0).get_normal()
+		var local_n := cn.rotated(-heading)
+		sprite.crash(local_n, -vel.dot(cn))   # run 111: the body lurches into the hit and rocks back
+		if dmg > 0.0:
+			dents.knock(local_n, dmg)
 		var bits := VehicleMath.crash_dust(vel, cn)
 		if bits > 0:
 			impact.emit(position - cn * 24.0, bits)
@@ -244,6 +251,9 @@ func _physics_process(delta: float) -> void:
 	_braking = driving and VehicleMath.is_braking(-Input.get_axis("move_up", "move_down"), fwd_speed, Input.is_action_pressed("use_tool"))
 	var lv := VehicleMath.light_levels(night if driving or vel.length() > 5.0 else night * 0.0, _braking)
 	lamps.style = sprite.style if sprite.style != "" else VehicleStyles.SEDAN
+	dents.style = lamps.style
+	dents.health = health
+	dents.body_off = sprite.body_offset()
 	lamps.reversing = driving and VehicleMath.is_reversing(-Input.get_axis("move_up", "move_down"), fwd_speed)
 	var steer_in := Input.get_axis("move_left", "move_right") if driving else 0.0
 	lamps.feed(delta, _braking, float(lv["head"]) if driving else 0.0, CarLamps.player_signal(steer_in, vel.length(), health, driving))
@@ -332,6 +342,7 @@ func restore(at: Vector2, h: float, f: float, hp: float) -> void:
 	rotation = h
 	fuel = f
 	health = hp
+	dents.marks = CarDents.seeded(hp, int(at.x) * 31 + int(at.y))
 	vel = Vector2.ZERO
 	_axle_paved = [null, null]
 	sprite.settle()
@@ -344,6 +355,7 @@ func repair(bag: Inventory) -> String:
 	if not bag.remove("wood", cost):
 		return "Car needs %d wood to repair" % cost
 	health = VehicleMath.HEALTH_MAX
+	dents.clear()
 	return "Car repaired (-%d wood)" % cost
 
 var _squeal: AudioStreamPlayer

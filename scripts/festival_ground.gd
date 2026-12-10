@@ -14,8 +14,8 @@ const SPANS := [[0, 1], [1, 2], [3, 0]]
 const KNOT := Vector2(0, -72)
 const NEAR := 760.0
 const CROWD := [   # offset from the table, outfit, facing (0 down, 1 left, 2 up, 3 right)
-	[Vector2(-44, -6), 5, 3], [Vector2(46, -10), 6, 1], [Vector2(-70, 56), 7, 3], [Vector2(40, 66), 1, 2],
-	[Vector2(112, 8), 2, 1], [Vector2(-128, 16), 0, 3], [Vector2(16, -28), 3, 0], [Vector2(-16, 72), 6, 2]]
+	[Vector2(-44, -6), 5, 3], [Vector2(46, -10), 6, 1], [Vector2(-50, 74), 7, 3], [Vector2(40, 66), 1, 2],
+	[Vector2(112, 8), 2, 1], [Vector2(-132, -2), 0, 3], [Vector2(16, -28), 3, 0], [Vector2(-16, 72), 6, 2]]
 const FLAGS := [Color(0.86, 0.26, 0.24), Color(0.96, 0.78, 0.26), Color(0.30, 0.55, 0.82), Color(0.42, 0.68, 0.34), Color(0.93, 0.92, 0.86)]
 const SPARKS := [Color(1.0, 0.55, 0.35), Color(1.0, 0.85, 0.40), Color(0.55, 0.85, 1.0), Color(0.75, 1.0, 0.55), Color(1.0, 0.60, 0.90)]
 
@@ -28,6 +28,9 @@ var wind_cb: Callable    # () -> -1..1
 var built_day := -1
 var nodes: Array = []
 var crowd: Array = []    # {sprite, outfit, facing, phase}
+var kids: Array = []     # Pip and Wren's sprites (FestKids: round the centrepiece by day)
+var kid_tex: Texture2D = load(KidLook.SHEET)
+var game_on_cb: Callable # () -> bool: the festival game is being played (the kids are in it, not out here)
 var sky_layer: CanvasLayer
 var sky: Control
 var t := 0.0
@@ -57,6 +60,7 @@ func sync(day: int) -> void:
 		n.queue_free()
 	nodes.clear()
 	crowd.clear()
+	kids.clear()
 	queue_redraw()
 	if want < 0:
 		return
@@ -83,6 +87,20 @@ func sync(day: int) -> void:
 		shadow.set_meta("base_pos", shadow.position)
 		s.add_child(shadow)
 		crowd.append({"sprite": s, "outfit": int(c[1]), "facing": int(c[2]), "phase": float(crowd.size()) * 1.7, "home": s.position, "shuffle": Vector2.ZERO})
+	for k in KidLook.KIDS.size():
+		var s := Sprite2D.new()
+		s.texture = kid_tex
+		s.hframes = KidLook.COLS
+		s.vframes = 4 * KidLook.KIDS.size()
+		s.offset = Vector2(0, -22)
+		s.scale = Vector2.ONE * FestKids.SCALE
+		s.visible = false
+		var shadow := World.make_shadow(16.0)
+		shadow.position = Vector2(0, -1)
+		shadow.set_meta("base_pos", shadow.position)
+		s.add_child(shadow)
+		_keep(s)
+		kids.append(s)
 
 func _keep(n: Node) -> void:
 	world.add_child(n)
@@ -122,6 +140,15 @@ func tick(delta: float, minutes: float) -> void:
 		var cheer := maxf(0.0, sin(t * 6.0 + c["phase"])) * 3.0 if watching and fmod(t + c["phase"], 4.0) < 1.0 else 0.0
 		s.offset.y = -22.0 - roundf(cheer)
 		s.frame = NpcLook.frame(c["outfit"], 2 if watching else c["facing"], 0)
+	var game_on: bool = game_on_cb.is_valid() and bool(game_on_cb.call())
+	var out := built_day >= 0 and FestKids.out_at(built_day, minutes, game_on)
+	for k in kids.size():
+		var s: Sprite2D = kids[k]
+		s.visible = out
+		if out:
+			s.position = FestKids.pos(k, t).round()
+			s.offset.y = -22.0 - FestKids.bob(k, t)
+			s.frame = KidLook.frame(k, FestKids.facing(k, t), FestKids.column(k, t))
 	var firing := built_day >= 0 and FestivalModel.fireworks_at(minutes) and near_plaza()
 	if firing and show_t < 0.0:
 		show_t = 0.0

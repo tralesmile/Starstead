@@ -202,6 +202,7 @@ func _give_back() -> void:
 	car.heading = own_heading
 	car.rotation = own_heading
 	car.health = VehicleMath.HEALTH_MAX
+	car.dents.clear()
 	car.borrowed = false
 	car.sprite.set_style(VehicleStyles.SEDAN)
 	car.sprite.set_paint(GarageModel.PAINTS[own_paint]["color"])

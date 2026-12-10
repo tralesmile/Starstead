@@ -104,6 +104,7 @@ func _do(i: int) -> void:
 	match i:
 		0:
 			car.health = VehicleMath.HEALTH_MAX
+			car.dents.clear()
 			msg = "Repaired (-$%d)" % cost
 		1:
 			car.fuel = VehicleMath.FUEL_MAX

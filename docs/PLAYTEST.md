@@ -153,3 +153,7 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Battered car at night (carhazard): amber hazards blink at the four corners; the dash ticks. Hands-on: is the tick audible but not annoying at 0.55 gain?
 
 2026-12-10 | PLAYTEST run 110 (checklist via fresh-boot frames at 06:01/06:17, campfire rest, car at night; no hand play) | 1 yes: the goal line. 2 yes by farm tests. 3 yes: the fishing prompt points at crafting a rod, and the road leads to town. 4 unchecked by hand. 5 WORST NO: hotbar slot 4 showed the word "hand" (fixed: glove icon). 6 unchecked by hand (queued a scripted day-1 pacing sim). 7 trailer: seated by the campfire at night; ugliest after the fix: crows standing on the dirt path in front of the car. | Needs hands-on: is 0.35 s before reverse engages too long for parking, and does the breathing read at zoom 2?
+
+## 2026-12-10 run 111 (scripted)
+- Q6 by DayOneSim (tests/test_day_one_pacing.gd): a sensible day 1 earns $55 ($500 -> $535 after buying 2 seeds); energy lasts exactly to 12:00, then the afternoon is idle. Never stuck, but thin after noon: next item is energy-free afternoon things to do.
+- Festival day: Pip and Wren now run round the maypole in the crowd (screen festkids).

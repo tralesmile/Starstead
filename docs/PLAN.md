@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 111: Graphics: dents (dark crease, lit lip, bare metal), paint scrapes and a cracked then shattered windscreen on your car where it was hit, worse with lower health, wiped by repair (CarDents; before /tmp/r111/before pristine at 18% health; screen cardents). Physics/feel: crash crumple, a hit throws the sprung body toward the impact with a hop, then it rocks back (CarBody.crash_kick, tested frame-rate independent). [ ] next: dents on AI cars after knocks, a loose bumper that rattles at speed
 - [x] Run 110: Graphics: white reverse lamps inboard of the tail lamps with a cool light pool behind the bumper at night (CarLamps.reverse_spot; before /tmp revB: only red tail lamps while backing; screen carreverse); a drawn leather-glove icon for the bare-hand slot (was the word "hand"). Physics/feel: brake to a full stop, hold 0.35 s, then reverse (VehicleMath.reverse_hold/reverse_ok, step allow_reverse; tests/test_reverse_gate.gd, frame-rate independent); seated breathing idle and a lean toward the fire (CampfireMath.idle_pose, tested). [ ] next: reversing beeper on vans, city overtaking
 - [x] Run 109: Graphics: child sprite sheet for Pip and Wren (tools/gen_kids.py, KidLook; big heads, short limbs, Pip ginger in a yellow raincoat, Wren dark pigtails in a green dress) replaces shrunken adult villagers; drawn tail/brake, head, blinker and hazard lamps on your own car (CarLamps.player_signal). Physics/feel: sit by the campfire on an under-damped spring (drop, small settle bump, rise) with a new sit column in player_hd.png (CampfireMath.sit_step, tested frame-rate independent). Sound: blinker relay tick from your dash and from blinking cars near you (CarLamps.blink_edge/tick_gain). [ ] next: reverse lamps, seated idle breathing, kids in the plaza crowd
 - [x] Run 108: Graphics: drawn car lamps (tail, head, amber blinkers with a dark rim, hazards) on all AI cars (before /tmp traffic frame had only a red glow cone; screens overtakesignal, fleet). Physics/feel: open-road overtaking on an eased lane-change curve with yaw, sight-distance and bend rules (RoadTraffic pass math, tested frame-rate independent). [ ] next: indicator tick sound, lamps on the player's car, brake-light flicker on the race rivals
@@ -269,10 +270,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 111 queue
-- [ ] Run 111 graphics: dents, scrapes and a cracked windscreen drawn on your car where it was hit, worse with lower health, cleared by repair (CarDents) (CLAIMED 2026-12-10)
-- [ ] Run 111 physics/feel: crash crumple: a wall or car hit kicks the sprung body away from the impact side (CarBody.crash_kick, tested frame-rate independent) (CLAIMED 2026-12-10)
-- [ ] Run 111 balance: a scripted day-1 pacing sim (money and energy over the first day, PLAYTEST Q6) as a test (CLAIMED 2026-12-10)
-- [ ] Run 111 feel: Pip and Wren mingle in the plaza crowd on festival days (CLAIMED 2026-12-10)
+- [x] Run 111 graphics: dents, scrapes and a cracked windscreen drawn on your car where it was hit, worse with lower health, cleared by repair (CarDents) (CLAIMED 2026-12-10)
+- [x] Run 111 physics/feel: crash crumple: a wall or car hit kicks the sprung body away from the impact side (CarBody.crash_kick, tested frame-rate independent) (CLAIMED 2026-12-10)
+- [x] Run 111 balance: a scripted day-1 pacing sim (money and energy over the first day, PLAYTEST Q6) as a test (CLAIMED 2026-12-10)
+- [x] Run 111 feel: Pip and Wren mingle in the plaza crowd on festival days (CLAIMED 2026-12-10)
+
+- [ ] Run 111 next: the day-1 afternoon is idle once energy runs out at noon (sim: a tree costs 20 energy for $15 of wood): add energy-free afternoon things (forage, talk, shop browsing, fishing tuned) or cheaper early chopping; overtaking in the city avenue at speed; smoke over tall props; reversing beeper on vans
 
 ## Run 110 queue (PLAYTEST run)
 - [x] Run 110 graphics (playtest ugliest): a drawn open-hand icon in hotbar slot 4 and the bag instead of the word "hand" (CLAIMED 2026-12-10)

@@ -90,6 +90,12 @@ func feed(vel: Vector2, heading: float, delta: float) -> void:
 func bump(strength: float, front: bool) -> void:
 	_spring = CarBody.bump(_spring, strength, front)
 
+func crash(local_normal: Vector2, speed_into: float) -> void:
+	_spring = CarBody.crash_kick(_spring, local_normal, speed_into)
+
+func body_offset() -> Vector2:
+	return _body.position
+
 func heave() -> float:
 	return float(_spring.get("heave", 0.0))
 
