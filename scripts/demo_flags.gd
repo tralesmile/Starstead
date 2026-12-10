@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo [--reverse] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
@@ -57,8 +57,13 @@ func on_ready() -> void:
 		m.car.enter()
 		if "--battered" in OS.get_cmdline_user_args():   # screenshot helper: a smoking engine
 			m.car.health = 18.0
-		Input.action_press("move_up")
-		Input.action_press("move_right")
+		if "--reverse" in OS.get_cmdline_user_args():   # screenshot helper: back up (brake to a stop, wait, reverse lamps)
+			m.car.heading = -PI * 0.5 - 0.35   # nose up the screen, so the rear lamps face the camera
+			m.car.rotation = m.car.heading
+			Input.action_press("move_down")
+		else:
+			Input.action_press("move_up")
+			Input.action_press("move_right")
 		if "--race-demo" in OS.get_cmdline_user_args():
 			m.race.start()
 			if "--split-demo" in OS.get_cmdline_user_args():   # screenshot helper: the gap to your best lap on the race HUD

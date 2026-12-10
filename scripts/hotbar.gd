@@ -122,4 +122,4 @@ func _icon(t: String, r: Rect2) -> void:
 		var fi := int(icons.get(t, 0))
 		canvas.draw_texture_rect_region(item_tex, dst, Rect2(fi * 16, 0, 16, 16))
 	else:
-		canvas.draw_string(ThemeDB.fallback_font, r.position + Vector2(5, 18), "hand" if t == "hand" else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.3, 0.18, 0.08))
+		canvas.draw_string(ThemeDB.fallback_font, r.position + Vector2(5, 18), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.3, 0.18, 0.08))

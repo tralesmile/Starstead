@@ -18,8 +18,9 @@ static func slip(vel: Vector2, heading: float) -> float:
 	## Sideways speed (px/s); > ~60 reads as a drift.
 	return vel.dot(forward(heading).orthogonal())
 
-static func step(vel: Vector2, heading: float, throttle: float, steer: float, handbrake: bool, delta: float, grip_mul: float = 1.0, top_mult: float = 1.0) -> Dictionary:
+static func step(vel: Vector2, heading: float, throttle: float, steer: float, handbrake: bool, delta: float, grip_mul: float = 1.0, top_mult: float = 1.0, allow_reverse: bool = true) -> Dictionary:
 	## throttle in [-1,1] (negative = brake/reverse), steer in [-1,1]. Returns {vel, heading}.
+	## allow_reverse false (see reverse_hold): holding brake keeps the car stopped instead of backing up.
 	var f := forward(heading)
 	var side := f.orthogonal()
 	var vf := vel.dot(f)
@@ -30,8 +31,10 @@ static func step(vel: Vector2, heading: float, throttle: float, steer: float, ha
 	elif throttle < 0.0:
 		if vf > 1.0:
 			vf = maxf(0.0, vf - BRAKE * -throttle * delta)
-		else:
+		elif allow_reverse or vf < -1.0:
 			vf = maxf(-REVERSE_MAX, vf + ENGINE * 0.5 * throttle * delta)
+		else:
+			vf = move_toward(vf, 0.0, BRAKE * delta)   # stopped on the brake: wait for the reverse gear
 	vf *= maxf(0.0, 1.0 - DRAG * delta)
 	vf = clampf(vf, -REVERSE_MAX, MAX_SPEED * top_mult)
 	if handbrake:
@@ -46,6 +49,27 @@ static func step(vel: Vector2, heading: float, throttle: float, steer: float, ha
 		yaw *= 1.5
 	var h := wrapf(heading + yaw * delta, -PI, PI)
 	return {"vel": f * vf + side * vs, "heading": h}
+
+const REVERSE_DELAY := 0.35   # s: brake to a stop, keep holding this long, then the car backs up
+const STOP_SPEED := 6.0       # px/s: slower than this along the nose counts as stopped
+
+static func reverse_hold(timer: float, throttle: float, forward_speed: float, delta: float) -> float:
+	## Seconds the brake has been held with the car at a standstill. Releasing the brake, or still rolling
+	## forward, resets it; once already backing up it stays full so reversing is never interrupted.
+	if throttle >= 0.0:
+		return 0.0
+	if forward_speed < -1.0:
+		return maxf(timer + delta, REVERSE_DELAY)
+	if forward_speed > STOP_SPEED:
+		return 0.0
+	return timer + delta
+
+static func reverse_ok(timer: float) -> bool:
+	return timer >= REVERSE_DELAY
+
+static func is_reversing(throttle: float, forward_speed: float) -> bool:
+	## Reverse lamps: in reverse gear and moving backwards.
+	return throttle < 0.0 and forward_speed < -2.0
 
 const STEER_LOSS := 0.4   # share of steering lost at top speed (high-speed understeer: nimble in town, stable on the straight)
 

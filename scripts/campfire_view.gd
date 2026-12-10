@@ -26,6 +26,7 @@ var _roast_t := 0.0
 var _roast_fire := Vector2.ZERO
 var _rest_t := -1.0            # >= 0 while the rest fade runs
 var _rest_done := false
+var _sit_t := 0.0              # run 110: seconds seated, drives the breathing idle (CampfireMath.idle_pose)
 var _sit_h := 0.0              # run 109: seated amount on a damped spring (CampfireMath.sit_step)
 var _sit_v := 0.0
 var _sit_target := 0.0
@@ -195,11 +196,18 @@ func _sit_tick(delta: float) -> void:
 		_sit_h = 0.0
 		_sit_v = 0.0
 		spr.offset.y = -22.0
+		spr.skew = 0.0
+		spr.scale = Vector2.ONE
+		_sit_t = 0.0
 		player.set_physics_process(true)   # back on your feet: walking frames take over again
 		return
 	spr.frame = _sit_face * PlayerMath.SHEET_COLS + PlayerMath.SIT_COL
 	spr.offset.y = -22.0 + CampfireMath.sit_offset(_sit_h)
 	spr.scale = Vector2(1.0 + 0.06 * maxf(_sit_h - 1.0, 0.0) * 8.0, 1.0 - 0.06 * maxf(_sit_h - 1.0, 0.0) * 8.0).clamp(Vector2(0.9, 0.9), Vector2(1.1, 1.1))
+	_sit_t += delta
+	var pose: Dictionary = CampfireMath.idle_pose(_sit_t, _sit_h if _sit_target > 0.0 else 0.0, _sit_face)
+	spr.scale.y *= float(pose["scale_y"])
+	spr.skew = float(pose["skew"])
 
 func _finish_roast() -> void:
 	var r: Dictionary = _recipes[_roast_id]

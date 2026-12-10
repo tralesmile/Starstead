@@ -28,6 +28,14 @@ func test_hoe_and_can_data_and_icons() -> void:
 			check(items.has(id))
 			check(icons.has(id))
 
+func test_hand_has_icon_but_is_not_an_item() -> void:
+	var items = JSON.parse_string(FileAccess.open("res://data/items.json", FileAccess.READ).get_as_text())
+	var icons = JSON.parse_string(FileAccess.open("res://data/item_icons.json", FileAccess.READ).get_as_text())
+	var tex := load("res://assets/sprites/items.png") as Texture2D
+	check(icons.has("hand"), "hotbar hand slot has an icon")
+	check(not items.has("hand"), "bare hands are not a sellable item")
+	check(int(icons["hand"]) >= 0 and int(icons["hand"]) < tex.get_width() / 16)
+
 func test_hoe_upgrade_power() -> void:
 	var inv := Inventory.new(30, {"hoe_copper": 1})
 	inv.add("hoe_copper")

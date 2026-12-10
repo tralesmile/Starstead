@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 110: Graphics: white reverse lamps inboard of the tail lamps with a cool light pool behind the bumper at night (CarLamps.reverse_spot; before /tmp revB: only red tail lamps while backing; screen carreverse); a drawn leather-glove icon for the bare-hand slot (was the word "hand"). Physics/feel: brake to a full stop, hold 0.35 s, then reverse (VehicleMath.reverse_hold/reverse_ok, step allow_reverse; tests/test_reverse_gate.gd, frame-rate independent); seated breathing idle and a lean toward the fire (CampfireMath.idle_pose, tested). [ ] next: reversing beeper on vans, city overtaking
 - [x] Run 109: Graphics: child sprite sheet for Pip and Wren (tools/gen_kids.py, KidLook; big heads, short limbs, Pip ginger in a yellow raincoat, Wren dark pigtails in a green dress) replaces shrunken adult villagers; drawn tail/brake, head, blinker and hazard lamps on your own car (CarLamps.player_signal). Physics/feel: sit by the campfire on an under-damped spring (drop, small settle bump, rise) with a new sit column in player_hd.png (CampfireMath.sit_step, tested frame-rate independent). Sound: blinker relay tick from your dash and from blinking cars near you (CarLamps.blink_edge/tick_gain). [ ] next: reverse lamps, seated idle breathing, kids in the plaza crowd
 - [x] Run 108: Graphics: drawn car lamps (tail, head, amber blinkers with a dark rim, hazards) on all AI cars (before /tmp traffic frame had only a red glow cone; screens overtakesignal, fleet). Physics/feel: open-road overtaking on an eased lane-change curve with yaw, sight-distance and bend rules (RoadTraffic pass math, tested frame-rate independent). [ ] next: indicator tick sound, lamps on the player's car, brake-light flicker on the race rivals
 - [x] Run 107: Graphics: grey smoke column off the campfire, leaning further downwind as it climbs; rain beats the flames squat and red, dims the light and hisses steam off the stones (before /tmp/r107b bright fire in rain; screen campfirerain). Physics/feel: smoke puffs on exact-drag substeps with lift that fades and wind shear growing with height (CampfireMath.smoke_step, tested frame-rate independent). [ ] next: smoke over tall props (z), sit pose by the fire, rain puts out an unroofed fire after hours
@@ -268,10 +269,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 110 queue (PLAYTEST run)
-- [ ] Run 110 graphics (playtest ugliest): a drawn open-hand icon in hotbar slot 4 and the bag instead of the word "hand" (CLAIMED 2026-12-10)
-- [ ] Run 110 graphics: white reverse lamps on your car while backing up, with a soft glow on the ground behind at night (CLAIMED 2026-12-10)
-- [ ] Run 110 physics/feel: brake to a full stop, then hold a moment before reverse engages (no instant shoot backwards; VehicleMath.reverse_gate, tested) (CLAIMED 2026-12-10)
-- [ ] Run 110 feel: a seated breathing idle by the campfire (slow chest rise, warming lean toward the fire) (CLAIMED 2026-12-10)
+- [x] Run 110 graphics (playtest ugliest): a drawn open-hand icon in hotbar slot 4 and the bag instead of the word "hand" (CLAIMED 2026-12-10)
+- [x] Run 110 graphics: white reverse lamps on your car while backing up, with a soft glow on the ground behind at night (CLAIMED 2026-12-10)
+- [x] Run 110 physics/feel: brake to a full stop, then hold a moment before reverse engages (no instant shoot backwards; VehicleMath.reverse_gate, tested) (CLAIMED 2026-12-10)
+- [x] Run 110 feel: a seated breathing idle by the campfire (slow chest rise, warming lean toward the fire) (CLAIMED 2026-12-10)
+
+- [ ] Run 110 next: overtaking in the city avenue at speed, smoke over tall props (z), kids in the plaza crowd on festival days, a scripted one-day pacing sim (money/energy over day 1, PLAYTEST Q6 never checked by hand), a reversing beeper on work vans
 
 ## Run 109 queue
 - [x] Run 109 graphics: a proper child sheet for Pip and Wren (tools/gen_kids.py: shorter, rounder kids in their own outfits, Wren with dark hair), used at the egg hunt, snowball toss and lantern float (CLAIMED 2026-12-10)

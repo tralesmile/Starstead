@@ -218,3 +218,23 @@ func test_sit_offset_and_facing() -> void:
 	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(-30, 5)), 1)
 	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(3, -20)), 2)
 	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(3, 20)), 0)
+
+func test_idle_pose_breathes_only_when_seated() -> void:
+	var stand := CampfireMath.idle_pose(0.9, 0.0, 3)
+	check(is_equal_approx(float(stand["scale_y"]), 1.0) and is_equal_approx(float(stand["skew"]), 0.0), "standing: still")
+	var lo := 10.0
+	var hi := 0.0
+	for i in 72:
+		var sy := float(CampfireMath.idle_pose(i * 0.05, 1.0, 0)["scale_y"])
+		lo = minf(lo, sy)
+		hi = maxf(hi, sy)
+	check(hi > 1.02 and lo < 0.98 and hi < 1.04, "about a pixel of chest rise over one breath (%.3f..%.3f)" % [lo, hi])
+	var a := float(CampfireMath.idle_pose(1.3, 1.0, 0)["scale_y"])
+	var b := float(CampfireMath.idle_pose(1.3 + CampfireMath.BREATH_PERIOD, 1.0, 0)["scale_y"])
+	check(is_equal_approx(a, b), "periodic")
+
+func test_idle_pose_leans_toward_the_fire() -> void:
+	check(float(CampfireMath.idle_pose(0.5, 1.0, 3)["skew"]) > 0.03, "fire to the right: lean right")
+	check(float(CampfireMath.idle_pose(0.5, 1.0, 1)["skew"]) < -0.03, "fire to the left: lean left")
+	check(float(CampfireMath.idle_pose(0.5, 1.0, 0)["skew"]) == 0.0, "facing the camera: upright")
+	check(absf(float(CampfireMath.idle_pose(0.5, 1.0, 3)["skew"])) <= CampfireMath.WARM_LEAN + 0.001, "bounded")

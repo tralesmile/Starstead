@@ -1530,7 +1530,26 @@ def maw_fang():
     return i
 icons['maw_fang'] = maw_fang
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang']  # appended after the last old icon, in this order
+def hand():
+    i = Ic()                                          # bare hands: a tan leather work glove, palm out, denim cuff
+    L, M, D, DD = "#f4cf90", "#dca464", "#b07840", "#8a5a30"
+    for x0, top in ((3, 3), (6, 2), (9, 3), (12, 5)):  # four fingers, 1px gaps become outline
+        i.rect(x0, top, x0 + 1, 8, M)
+        i.rect(x0, top, x0, 7, L)
+        i.px(x0 + 1, top, L)
+    i.rect(3, 8, 13, 12, M)                           # palm
+    i.rect(0, 5, 1, 8, M); i.rect(1, 8, 2, 10, M)     # thumb, splayed left
+    i.rect(0, 5, 0, 7, L); i.px(1, 5, L)
+    i.rect(4, 8, 6, 8, L); i.px(4, 9, L)              # top-left light on the palm
+    i.rect(13, 8, 13, 12, D); i.rect(4, 12, 13, 12, D)  # shade right / bottom
+    i.line(6, 10, 10, 10, DD); i.px(11, 9, DD)        # palm crease stitch
+    i.rect(4, 13, 12, 14, "#4a6a9a")                  # cuff
+    i.rect(4, 13, 12, 13, "#6a8cc0"); i.px(4, 13, "#9ab8e0")
+    i.p = {(x + 1, y): c for (x, y), c in i.p.items()}  # nudge right so the thumb keeps its outline
+    return i
+icons['hand'] = hand
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang', 'hand']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""

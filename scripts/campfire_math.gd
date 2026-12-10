@@ -202,3 +202,23 @@ static func facing_to(from: Vector2, to: Vector2) -> int:
 	if absf(d.x) >= absf(d.y):
 		return 3 if d.x > 0.0 else 1
 	return 0 if d.y > 0.0 else 2
+
+# --- run 110: a seated idle by the fire: slow breathing and a lean toward the warmth ----------------------------
+
+const BREATH_PERIOD := 3.6         # s per breath while sitting still (calm, a little slower than walking breath)
+const BREATH_AMP := 0.028          # share of the sprite height the chest rises (about 1 px on the 44 px body)
+const WARM_LEAN := 0.07            # rad of skew toward the fire for a side-on seat, deepening on each exhale
+
+static func idle_pose(t: float, h: float, face: int) -> Dictionary:
+	## Breathing and leaning for the seated sprite. `h` is the seated amount (sit_step), so it fades in as you
+	## settle and is off while standing; `face` is the facing row (1 left, 3 right lean sideways, 0/2 do not).
+	var w := clampf(h, 0.0, 1.0)
+	var ph := sin(TAU * t / BREATH_PERIOD)
+	var sy := 1.0 + BREATH_AMP * w * ph
+	var side := 0.0
+	if face == 1:
+		side = -1.0
+	elif face == 3:
+		side = 1.0
+	var skew := side * WARM_LEAN * w * (0.75 - 0.25 * ph)   # a touch further toward the flames as you breathe out
+	return {"scale_y": sy, "skew": skew}

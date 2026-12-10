@@ -10,10 +10,12 @@ const SQUASH := 0.85         # the ground plane is seen at a slant: depth reads 
 const BLINK_AMBER := Color(1.0, 0.68, 0.12)
 const TAIL_RED := Color(1.0, 0.16, 0.12)
 const HEAD_WARM := Color(1.0, 0.95, 0.72)
+const REVERSE_WHITE := Color(0.96, 0.98, 1.0)
 
 var style := VehicleStyles.SEDAN
 var braking := false
 var night := 0.0
+var reversing := false        # run 110: white reverse lamps beside the tail lamps (your car only)
 var blinker := 0              # -1 left, 1 right, 2 hazards, 0 off
 var clock := 0.0
 
@@ -25,6 +27,12 @@ static func spot(style_id: String, heading: float, front: bool, left: bool) -> V
 	var local := Vector2(half if front else -half, -side if left else side)
 	var r := local.rotated(heading)
 	return Vector2(r.x, r.y * SQUASH - LIFT)
+
+static func reverse_spot(style_id: String, heading: float, left: bool) -> Vector2:
+	## The reverse lamp: on the rear edge, a third of the way from the tail lamp toward the centre line.
+	var tail := spot(style_id, heading, false, left)
+	var centre := (spot(style_id, heading, false, true) + spot(style_id, heading, false, false)) * 0.5
+	return tail.lerp(centre, 0.4)
 
 static func facing_camera(heading: float, front: bool) -> bool:
 	## A lamp end turned away from the viewer (pointing up the screen) is hidden by the roof.
@@ -107,6 +115,15 @@ func _draw() -> void:
 			var tail_glow := 1.0 if braking else (0.45 * night)
 			var tc := TAIL_RED if braking or night > 0.05 else TAIL_RED.darkened(0.45)
 			_lamp(spot(style, h, false, left), tc, tail_glow)
+			if reversing:   # the white reverse lamp sits just inboard of the tail lamp
+				var inboard := reverse_spot(style, h, left).round()
+				if night > 0.05:   # a cool pool of light on the ground behind the bumper
+					var back := Vector2.from_angle(h + PI)
+					var behind := spot(style, h, false, left) + Vector2(back.x, back.y * SQUASH) * 18.0 + Vector2(0, LIFT)
+					draw_circle(behind.round(), 9.0, Color(REVERSE_WHITE, 0.13 * night))
+					draw_circle(behind.round(), 5.0, Color(REVERSE_WHITE, 0.1 * night))
+				draw_circle(inboard, 2.5, Color(REVERSE_WHITE, 0.35))
+				draw_rect(Rect2(inboard - Vector2(1, 1), Vector2(2, 2)), REVERSE_WHITE)
 		if front_ok and night > 0.05:
 			_lamp(spot(style, h, true, left), HEAD_WARM, 0.6 * night)
 		var on: bool = RoadTraffic.blink(blinker, clock) and (blinker == 2 or (blinker == -1) == left)

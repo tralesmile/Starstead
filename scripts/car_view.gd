@@ -34,6 +34,7 @@ var _head: Array[PointLight2D] = []
 var _tail: Array[PointLight2D] = []
 var _tail_glow: Array[Sprite2D] = []
 var _braking := false
+var rev_timer := 0.0         # run 110: VehicleMath.reverse_hold: brake to a stop, hold, then reverse
 var lamps: CarLamps          # run 109: the same drawn tail/brake, head and blinker lamps as the AI cars
 static var _cone: Texture2D = null
 
@@ -209,7 +210,8 @@ func _physics_process(delta: float) -> void:
 				water = maxf(water, puddles.standing_water(wp))
 			grip_m *= PuddleMath.aquaplane_grip(vel.length(), water)
 			_wheel_spray(water, delta)
-		var r := VehicleMath.step(vel, heading, th, st, hb, delta, grip_m * GearModel.grip_mult(GameState.bag) * CarKits.grip_mult(on, vel.length()), GearModel.top_speed_mult(GameState.bag) * launch_mult)
+		rev_timer = VehicleMath.reverse_hold(rev_timer, th, vel.dot(VehicleMath.forward(heading)), delta)
+		var r := VehicleMath.step(vel, heading, th, st, hb, delta, grip_m * GearModel.grip_mult(GameState.bag) * CarKits.grip_mult(on, vel.length()), GearModel.top_speed_mult(GameState.bag) * launch_mult, VehicleMath.reverse_ok(rev_timer))
 		vel = (r["vel"] as Vector2).limit_length(VehicleMath.speed_cap(health) * GearModel.top_speed_mult(GameState.bag) * surf * slip)
 		heading = r["heading"]
 		if _mud > 0.0:
@@ -242,6 +244,7 @@ func _physics_process(delta: float) -> void:
 	_braking = driving and VehicleMath.is_braking(-Input.get_axis("move_up", "move_down"), fwd_speed, Input.is_action_pressed("use_tool"))
 	var lv := VehicleMath.light_levels(night if driving or vel.length() > 5.0 else night * 0.0, _braking)
 	lamps.style = sprite.style if sprite.style != "" else VehicleStyles.SEDAN
+	lamps.reversing = driving and VehicleMath.is_reversing(-Input.get_axis("move_up", "move_down"), fwd_speed)
 	var steer_in := Input.get_axis("move_left", "move_right") if driving else 0.0
 	lamps.feed(delta, _braking, float(lv["head"]) if driving else 0.0, CarLamps.player_signal(steer_in, vel.length(), health, driving))
 	for hl in _head:
