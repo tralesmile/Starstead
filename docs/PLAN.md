@@ -264,6 +264,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 107 queue
+- [ ] Run 107 cook over the campfire: E at a burning fire roasts raw fish/meat from the bag on a skewer (CLAIMED 2026-12-10)
+- [ ] Run 107 rest by the campfire: Shift+E sits you down, an hour passes and energy comes back faster than standing (CLAIMED 2026-12-10)
+- [ ] Run 107 graphics: smoke column off the fire bent by the wind; rain dims the flames and hisses puffs of steam (CLAIMED 2026-12-10)
+- [ ] Run 107 physics/feel: smoke puffs rise, slow, spread and shear downwind with height; rain dimming math (CampfireMath, tested) (CLAIMED 2026-12-10)
+
 ## Run 106 queue
 - [x] Run 106 campfire: a build piece (5 wood, 4 stone, Sports & Yard row of the palette) you build outdoors; within about two cells its heat dries you 6x like a stove (CampfireMath.heat_at, main heat_cb) (CLAIMED 2026-12-10)
 - [x] Run 106 graphics: campfire stone ring and logs, 4-frame looping flame, warm flickering light pool strongest at night (tools/gen_campfire.py by subagent, CampfireView; screens campfire, campfirewet) (CLAIMED 2026-12-10)
