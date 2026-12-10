@@ -30,6 +30,8 @@ var strip: Control
 var eggs_node: Node2D
 var sheet: Texture2D = load("res://assets/sprites/festgame.png")
 var me: Texture2D = load("res://assets/sprites/player_hd.png")
+var kid_tex: Texture2D = load(KidLook.SHEET)   # Pip and Wren's own child frames (loaded once, not per _draw)
+var npc_tex: Texture2D = load(NpcLook.SHEET)
 var bg: Dictionary = {}
 var t := 0.0
 var flash := ""          # short word over the scene: "Great!", "Splash"
@@ -332,7 +334,6 @@ func _draw_eggs() -> void:
 
 ## Neighbours dashing for an egg: their own villager frames, a puff of dust at the feet, a shrug when beaten.
 func _draw_runners() -> void:
-	var sheet_tex: Texture2D = load(NpcLook.SHEET)
 	for r in egg.runners:
 		var pos := egg.runner_pos(r)
 		var target: Vector2 = egg.eggs[r["egg"]]["pos"]
@@ -341,13 +342,15 @@ func _draw_runners() -> void:
 		var col := 0
 		if moving:
 			col = 1 + int(t * 12.0 + float(r["from"].x)) % 6
-		var outfit := NpcLook.outfit_of(String(r["who"]))
-		var frame := NpcLook.frame(outfit, EggHunt.facing_of(dir if dir.length() > 1.0 else Vector2.DOWN), col)
+		var facing := EggHunt.facing_of(dir if dir.length() > 1.0 else Vector2.DOWN)
+		var kid: bool = r.get("kid", false)
+		var sheet_tex: Texture2D = kid_tex if kid else npc_tex
+		var frame := KidLook.frame(KidLook.index_of(String(r["who"])), facing, col) if kid else NpcLook.frame(NpcLook.outfit_of(String(r["who"])), facing, col)
 		var fw := sheet_tex.get_width() / 8
-		var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
+		var fh := sheet_tex.get_height() / (4 * (KidLook.KIDS.size() if kid else NpcLook.OUTFITS.size()))
 		var src := Rect2((frame % 8) * fw, (frame / 8) * fh, fw, fh)
 		var bob := -absf(sin(t * 18.0)) * 1.5 if moving else 0.0
-		var sc: float = EggHunt.KID_SCALE if r.get("kid", false) else 1.0
+		var sc: float = EggHunt.KID_SCALE if kid else 1.0
 		eggs_node.draw_circle(pos + Vector2(0, 1), 6.0 * sc, Color(0, 0, 0, 0.22))
 		eggs_node.draw_texture_rect_region(sheet_tex, Rect2(pos + Vector2(-fw * 0.5 * sc, (-22.0 - fh * 0.5) * sc + 22.0 * (1.0 - sc) + bob), Vector2(fw, fh) * sc), src)
 		if moving and fmod(t * 9.0 + float(r["from"].y), 1.0) < 0.5:
@@ -462,7 +465,7 @@ func _draw_tug() -> void:
 	_outlined(Vector2(286, 20), "%d s" % ceili(TugGame.LIMIT - tug.time), 10, Color(0.97, 0.95, 0.88), 100, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _mate(at: Vector2, who: String, slipping: bool) -> void:
-	var sheet_tex: Texture2D = load(NpcLook.SHEET)
+	var sheet_tex := npc_tex
 	var frame := NpcLook.frame(NpcLook.outfit_of(who), EggHunt.facing_of(Vector2.RIGHT), 0)
 	var fw := sheet_tex.get_width() / 8
 	var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
@@ -470,12 +473,12 @@ func _mate(at: Vector2, who: String, slipping: bool) -> void:
 	canvas.draw_circle(at + Vector2(0, 2), 9.0, Color(0, 0, 0, 0.22))
 	canvas.draw_texture_rect_region(sheet_tex, Rect2(at + Vector2(-fw * 1.2, -fh * 2.4 + 2.0 + (1.5 if slipping else 0.0)), Vector2(fw, fh) * 2.4), src)
 
-## A child (Pip, Wren) in the window: the villager frames the egg hunt uses, shrunk, with a shadow at the feet.
+## A child (Pip, Wren) in the window: their own child frames (kids.png), with a shadow at the feet.
 func _child(feet: Vector2, who: String, facing: int, col: int, sc: float) -> void:
-	var sheet_tex: Texture2D = load(NpcLook.SHEET)
-	var frame := NpcLook.frame(NpcLook.outfit_of(who), facing, col)
+	var sheet_tex := kid_tex
+	var frame := KidLook.frame(KidLook.index_of(who), facing, col)
 	var fw := sheet_tex.get_width() / 8
-	var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
+	var fh := sheet_tex.get_height() / (4 * KidLook.KIDS.size())
 	var src := Rect2((frame % 8) * fw, (frame / 8) * fh, fw, fh)
 	var bob := roundf(sin(t * 2.5 + feet.x) * 0.6) if col == 0 else 0.0
 	canvas.draw_set_transform(VIEW.position + feet + Vector2(0, 1), 0.0, Vector2(1.0, 0.45))

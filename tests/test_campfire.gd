@@ -187,3 +187,34 @@ func test_old_saves_load_lit_and_removal_clears_out() -> void:
 	b.from_dict({"3,4": "campfire|out"})
 	check(b.remove_piece(Vector2i(3, 4), Inventory.new(10)))
 	check(b.doused.is_empty(), "removing the fire forgets it was out")
+
+func test_sit_drops_and_settles_with_a_bounce() -> void:
+	var h := 0.0
+	var v := 0.0
+	var peak := 0.0
+	for i in 60:   # one second of frames
+		var r: Array = CampfireMath.sit_step(h, v, 1.0, 1.0 / 60.0)
+		h = r[0]
+		v = r[1]
+		peak = maxf(peak, h)
+	check(peak > 1.02 and peak < 1.35, "a small settle bump past the ground: %f" % peak)
+	check(CampfireMath.sit_settled(h, v, 1.0), "settled after a second: %f %f" % [h, v])
+
+func test_sit_is_frame_rate_independent() -> void:
+	var one: Array = CampfireMath.sit_step(0.0, 0.0, 1.0, 0.25)
+	var h := 0.0
+	var v := 0.0
+	for i in 23:
+		var r: Array = CampfireMath.sit_step(h, v, 1.0, 0.25 / 23.0)
+		h = r[0]
+		v = r[1]
+	check(absf(h - float(one[0])) < 0.05, "%f vs %f" % [h, one[0]])
+
+func test_sit_offset_and_facing() -> void:
+	check_eq(CampfireMath.sit_offset(1.0), 0.0)
+	check_eq(CampfireMath.sit_offset(0.0), -CampfireMath.SIT_DROP)
+	check(CampfireMath.sit_offset(1.1) > 0.0, "overshoot dips below the seat")
+	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(30, 5)), 3)
+	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(-30, 5)), 1)
+	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(3, -20)), 2)
+	check_eq(CampfireMath.facing_to(Vector2.ZERO, Vector2(3, 20)), 0)

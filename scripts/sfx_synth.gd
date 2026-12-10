@@ -12,7 +12,7 @@ const NAMES: Array[String] = [
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
 	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack", "ice_skid",
 	"dog_bark", "build_thud", "thief_sting", "freight_spool", "freight_liftoff", "stalker_growl",
-	"stalker_thump", "gust_warn", "gust_blow"]
+	"stalker_thump", "gust_warn", "gust_blow", "indicator_tick"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -260,6 +260,12 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 			_noise(b, rng, 0.0, 0.26, 0.55, 0.85 * k, 0.3, 0.02, 1.5)      # hard scrape of tyre on ice
 			_tone(b, 0.0, 0.26, 1250.0 * k, 780.0 * k, 0.16, 0.03, 1.5)     # thin squeal
 			peak = 0.4
+		"indicator_tick":   # the relay of a car's blinker: a short dry plastic click
+			b = _buf(0.035)
+			_noise(b, rng, 0.0, 0.008, 0.9, 0.75, 0.3, 0.0005, 3.0)
+			_tone(b, 0.0, 0.02, 2100.0 * k, 1700.0 * k, 0.3, 0.0005, 4.0)
+			_tone(b, 0.0, 0.025, 380.0 * k, 300.0 * k, 0.25, 0.0005, 3.0)
+			peak = 0.3
 		"reel_click":
 			b = _buf(0.04)
 			_noise(b, rng, 0.0, 0.012, 0.8, 0.6, 0.2, 0.001, 2.0)

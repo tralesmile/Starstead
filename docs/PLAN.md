@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 109: Graphics: child sprite sheet for Pip and Wren (tools/gen_kids.py, KidLook; big heads, short limbs, Pip ginger in a yellow raincoat, Wren dark pigtails in a green dress) replaces shrunken adult villagers; drawn tail/brake, head, blinker and hazard lamps on your own car (CarLamps.player_signal). Physics/feel: sit by the campfire on an under-damped spring (drop, small settle bump, rise) with a new sit column in player_hd.png (CampfireMath.sit_step, tested frame-rate independent). Sound: blinker relay tick from your dash and from blinking cars near you (CarLamps.blink_edge/tick_gain). [ ] next: reverse lamps, seated idle breathing, kids in the plaza crowd
 - [x] Run 108: Graphics: drawn car lamps (tail, head, amber blinkers with a dark rim, hazards) on all AI cars (before /tmp traffic frame had only a red glow cone; screens overtakesignal, fleet). Physics/feel: open-road overtaking on an eased lane-change curve with yaw, sight-distance and bend rules (RoadTraffic pass math, tested frame-rate independent). [ ] next: indicator tick sound, lamps on the player's car, brake-light flicker on the race rivals
 - [x] Run 107: Graphics: grey smoke column off the campfire, leaning further downwind as it climbs; rain beats the flames squat and red, dims the light and hisses steam off the stones (before /tmp/r107b bright fire in rain; screen campfirerain). Physics/feel: smoke puffs on exact-drag substeps with lift that fades and wind shear growing with height (CampfireMath.smoke_step, tested frame-rate independent). [ ] next: smoke over tall props (z), sit pose by the fire, rain puts out an unroofed fire after hours
 - [x] Run 106: Graphics: built campfire with looping flames and a flickering warm light pool (strongest at night). Physics/feel: embers on fading buoyancy + exact drag, drifting downwind (CampfireMath.ember_step, tested). [ ] next: rain dims the fire with hiss puffs, campfire smoke column bent by the wind
@@ -267,17 +268,19 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 109 queue
-- [ ] Run 109 graphics: a proper child sheet for Pip and Wren (tools/gen_kids.py: shorter, rounder kids in their own outfits, Wren with dark hair), used at the egg hunt, snowball toss and lantern float (CLAIMED 2026-12-10)
-- [ ] Run 109 graphics: drawn lamps on the player's car too (tail/brake, warm heads at night, blinkers while steering slowly at junctions, hazards when badly damaged) and brake-light flicker on race rivals (CLAIMED 2026-12-10)
-- [ ] Run 109 physics/feel: sit by the campfire: a sit pose column in player_hd.png, you lower onto the ground on a damped spring (settle bounce) while resting and roasting, and rise the same way (CampfireMath.sit_drop, tested) (CLAIMED 2026-12-10)
-- [ ] Run 109 sound: a soft indicator tick from blinking cars near you, louder the closer (SfxSynth tick, CarLamps) (CLAIMED 2026-12-10)
+- [x] Run 109 graphics: a proper child sheet for Pip and Wren (tools/gen_kids.py: shorter, rounder kids in their own outfits, Wren with dark hair), used at the egg hunt, snowball toss and lantern float (CLAIMED 2026-12-10)
+- [x] Run 109 graphics: drawn lamps on the player's car too (tail/brake, warm heads at night, blinkers while steering slowly at junctions, hazards when badly damaged) and brake-light flicker on race rivals (CLAIMED 2026-12-10)
+- [x] Run 109 physics/feel: sit by the campfire: a sit pose column in player_hd.png, you lower onto the ground on a damped spring (settle bounce) while resting and roasting, and rise the same way (CampfireMath.sit_drop, tested) (CLAIMED 2026-12-10)
+- [x] Run 109 sound: a soft indicator tick from blinking cars near you, louder the closer (SfxSynth tick, CarLamps) (CLAIMED 2026-12-10)
+
+- [ ] Run 109 next: overtaking in the city avenue at speed, smoke over tall props (z), kids in the plaza crowd on festival days, a seated idle (breathing, warming hands) while resting, reverse lamps on your car
 
 ## Run 108 queue
 - [x] Run 108 physics/feel: traffic overtaking, a car stuck behind a slower car swings into the clear oncoming lane on an eased lane-change curve (left blinker first, nose turns with the slope), passes and cuts back in; never on a bend or with someone coming (RoadTraffic.can_overtake/pass_room/lane_shift/lane_yaw/bend_ahead, tests/test_overtake.gd, screen overtake) (CLAIMED 2026-12-10)
 - [x] Run 108 graphics: CarLamps on every AI car: tail lamps (bright when braking), warm head lamps at night, amber blinkers with a dark pixel rim before and after a lane change (open road and city passes), hazards while stalled; far-side lamps hidden (screens overtakesignal, fleet) (CLAIMED 2026-12-10)
 - [x] Run 108 (swapped: the night bus already existed since run 36+, see DEVIATIONS) rain puts out a campfire after about 3 game hours of steady rain; cold wet logs, a wisp, E relights for 1 wood once the rain eases; saved (CampfireMath.soak_step, BuildModel.doused, screen campfireout) (CLAIMED 2026-12-10)
 - [x] Run 108 children in other plaza games: Pip and Wren float their own small lanterns and lob snowballs that never score (own rng stream, tested) (CLAIMED 2026-12-10)
-- [ ] Run 108 next: a proper child outfit for Pip and Wren (Wren reads grey-haired), car sounds (indicator tick near you), overtaking in the city avenue at speed, sit pose by the fire
+- [x] Run 108 next (done run 109 except city-avenue overtaking): a proper child outfit for Pip and Wren (Wren reads grey-haired), car sounds (indicator tick near you), overtaking in the city avenue at speed, sit pose by the fire
 
 ## Run 107 queue
 - [x] Run 107 cook over the campfire: E at a burning fire roasts raw meat, a perch or a potato on a skewer that browns over the flames (CampfireMath.roast_pick/roast_tint, screen campfireroast) (CLAIMED 2026-12-10)

@@ -146,3 +146,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Roasting (campfireroast): the stick reaches from your hands over the flames with the meat on it; 'Roasting...' prompt; the meat browns and pops into the bag as Grilled Meat. The campfire is now worth building: food without the farmhouse.
 - Resting (campfirerest): a warm amber fade, the clock jumps 21:01 -> 22:01, '+18 energy'. Hands-on question: is +18 per hour too generous next to sleeping? It costs an hour of the day, and you can only do it until 01:50.
 - Rain (campfirerain): the flame squats low and red, the light pool shrinks, a grey smoke column leans downwind. The smoke goes under the parked car (car is drawn above z 3): fine at the homestead, watch it near tall props.
+
+## 2026-12-10 run 109 (self-playtest notes, from frames)
+- Resting by the fire (campfirerest): you now sit on the ground facing the flames, knees up; the drop has a small settle bump. Roasting is done seated too, the skewer from your knees. Hands-on: does the 0.3 s rise after roasting feel like lag when you want to walk off?
+- Festival children (egg hunt, snowball, lanterns): Pip (ginger, yellow raincoat) and Wren (dark pigtails, green dress) read as kids at a glance.
+- Battered car at night (carhazard): amber hazards blink at the four corners; the dash ticks. Hands-on: is the tick audible but not annoying at 0.55 gain?

@@ -41,7 +41,39 @@ static func visible(heading: float, front: bool, left: bool) -> bool:
 	var dir := Vector2.from_angle(heading) * (1.0 if front else -1.0)
 	return near or dir.y > 0.45
 
+const SLOW_TURN := 70.0       # px/s: below this a held steer at a junction blinks that way
+const HAZARD_HEALTH := 25.0   # % car health: a badly battered car runs its hazards
+
+static func player_signal(steer: float, speed: float, health: float, driving: bool) -> int:
+	## Indicator state for YOUR car: hazards when it is badly damaged, otherwise a blink toward a slow,
+	## held turn (pulling out of a junction or a drive), off at speed or when you are not at the wheel.
+	if health <= HAZARD_HEALTH:
+		return 2
+	if not driving or speed > SLOW_TURN or speed < 4.0 or absf(steer) < 0.5:
+		return 0
+	return -1 if steer < 0.0 else 1
+
+const TICK_NEAR := 70.0       # px: a blinking car this close ticks at full volume (inside your own car: always)
+const TICK_FAR := 260.0
+
+static func blink_edge(sig: int, before: float, now: float) -> int:
+	## The relay clicks twice per beat: 1 when the lamp comes on, -1 when it goes off, 0 for no change.
+	var a := RoadTraffic.blink(sig, before)
+	var b := RoadTraffic.blink(sig, now)
+	if a == b:
+		return 0
+	return 1 if b else -1
+
+static func tick_gain(dist: float, own_car: bool) -> float:
+	## How loud the indicator tick is: your own car's relay is right in front of you, others fade with distance.
+	if own_car:
+		return 0.55
+	return 0.4 * SfxSynth.distance_gain(dist, TICK_NEAR, TICK_FAR)
+
+var edge := 0                 # blink_edge of the last feed, read by SfxDirector for the tick
+
 func feed(delta: float, is_braking: bool, night_k: float, sig: int) -> void:
+	edge = blink_edge(sig, clock, clock + delta)
 	clock += delta
 	if is_braking != braking or absf(night_k - night) > 0.02 or sig != blinker or sig != 0:
 		braking = is_braking

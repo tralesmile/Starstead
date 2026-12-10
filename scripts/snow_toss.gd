@@ -18,11 +18,11 @@ const SLIDE := 22.0
 const PUFF_LIFE := 0.5
 const KIDS := ["Pip", "Wren"]   # children lob their own little snowballs now and then: short, often wide, never scored
 const KID_SPOTS := [Vector2(96, 186), Vector2(132, 179)]   # their feet, a step in front of you
-const KID_HAND := Vector2(5, -20)
+const KID_HAND := Vector2(8, -26)   # the raised hand of the kids.png release pose at KID_SCALE
 const KID_EVERY := Vector2(2.2, 4.0)
 const KID_FLIGHT := Vector2(0.85, 1.25)   # seconds a lob is meant to take
 const KID_SHORT := Vector2(0.72, 1.04)    # small arms: most lobs fall short
-const KID_SCALE := 0.78
+const KID_SCALE := 0.9    # kids.png is already child-sized (~35 px); 0.9 lands a touch taller than the old shrunk adult
 
 var angle := 0.7
 var charge := 0.0

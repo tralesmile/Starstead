@@ -8,6 +8,29 @@ var sfx := Sfx.new()
 var music := MusicPlayer.new()
 var _money := 0
 var _menu := false
+var ticks := 0   # QA count of indicator ticks heard
+
+func _indicator_ticks() -> void:
+	## Run 109: the click of a blinker relay, from your own car's dash or a blinking car near you.
+	if m._indoors() or _menu_open():
+		return
+	var heard: Array = []
+	if m.car != null and m.car.lamps != null and m.car.driving and m.car.lamps.edge != 0:
+		heard.append([m.car.lamps.edge, CarLamps.tick_gain(0.0, true)])
+	if m.traffic != null:
+		for v in m.traffic.cars:
+			var l = v.get("lamps")
+			if l != null and is_instance_valid(l) and (l as CarLamps).edge != 0:
+				var g := CarLamps.tick_gain((l as CarLamps).global_position.distance_to(m.player.position), false)
+				if g > 0.01:
+					heard.append([(l as CarLamps).edge, g])
+	var best: Array = []
+	for h in heard:   # one tick a frame is plenty: the loudest relay wins
+		if best.is_empty() or float(h[1]) > float(best[1]):
+			best = h
+	if not best.is_empty():
+		ticks += 1
+		play("indicator_tick", float(best[1]), 1.0 if int(best[0]) > 0 else 0.8)
 var _near_water := 0.0
 var _water_t := 0.0
 
@@ -94,6 +117,7 @@ func _process(delta: float) -> void:
 	if GameState.money != _money:
 		play("coin", 0.8, 1.0 if GameState.money > _money else 0.82)
 		_money = GameState.money
+	_indicator_ticks()
 	var open := _menu_open()
 	Sfx.vehicles_hushed = open or m._indoors()
 	if open != _menu:

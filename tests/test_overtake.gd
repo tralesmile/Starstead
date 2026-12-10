@@ -109,3 +109,29 @@ func test_far_side_lamps_hide() -> void:
 	check(CarLamps.visible(PI * 0.5, true, true) and CarLamps.visible(PI * 0.5, true, false), "coming down the screen: both head lamps")
 	check(not CarLamps.visible(PI * 0.5, false, true) and not CarLamps.visible(PI * 0.5, false, false), "...and no tail lamps")
 	check(CarLamps.visible(-PI * 0.5, false, true) and CarLamps.visible(-PI * 0.5, false, false), "driving away: both tail lamps")
+
+func test_player_car_signals() -> void:
+	check_eq(CarLamps.player_signal(0.0, 0.0, 10.0, false), 2, "a wreck runs its hazards, even parked")
+	check_eq(CarLamps.player_signal(-1.0, 30.0, 100.0, true), -1, "slow held left turn blinks left")
+	check_eq(CarLamps.player_signal(1.0, 30.0, 100.0, true), 1)
+	check_eq(CarLamps.player_signal(1.0, 200.0, 100.0, true), 0, "no blinking through a bend at speed")
+	check_eq(CarLamps.player_signal(1.0, 30.0, 100.0, false), 0, "nobody at the wheel")
+	check_eq(CarLamps.player_signal(0.2, 30.0, 100.0, true), 0, "a nudge of the wheel is not a turn")
+
+func test_relay_clicks_twice_a_beat() -> void:
+	var on := 0
+	var off := 0
+	var t := 0.0
+	for i in 140:   # 140 frames of 1/60 s = 2.33 s = 3.33 beats of 0.7 s
+		var e := CarLamps.blink_edge(1, t, t + 1.0 / 60.0)
+		on += 1 if e == 1 else 0
+		off += 1 if e == -1 else 0
+		t += 1.0 / 60.0
+	check(on >= 3 and on <= 4 and off >= 3 and off <= 4, "on %d off %d" % [on, off])
+	check_eq(CarLamps.blink_edge(0, 0.3, 0.4), 0, "no signal, no click")
+
+func test_tick_fades_with_distance() -> void:
+	check(CarLamps.tick_gain(30.0, false) > CarLamps.tick_gain(200.0, false))
+	check_eq(CarLamps.tick_gain(400.0, false), 0.0)
+	check(CarLamps.tick_gain(500.0, true) > 0.3, "your own dash is always heard")
+	check(SfxSynth.samples("indicator_tick").size() > 100)

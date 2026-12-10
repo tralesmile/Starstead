@@ -15,7 +15,7 @@ const KIDS := ["Pip", "Wren"]            # children toddle after eggs too: slowe
 const KID_FROM := Vector2(40.0, 75.0)
 const KID_TIME := Vector2(1.7, 2.4)
 const KID_EVERY := Vector2(8.0, 11.0)
-const KID_SCALE := 0.78
+const KID_SCALE := 0.9    # kids.png is already child-sized (~35 px); 0.9 lands a touch taller than the old shrunk adult
 
 var eggs: Array = []
 var picked: Array = []

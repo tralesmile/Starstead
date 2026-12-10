@@ -17,7 +17,7 @@ const KIDS := ["Pip", "Wren"]   # children set their own small lanterns afloat f
 const KID_SPOTS := [Vector2(150, 194), Vector2(252, 194)]   # their feet on the bank, either side of you
 const KID_LAUNCH := -22.0   # a lantern leaves their hands this far above the feet
 const KID_RADIUS := 6.0
-const KID_SCALE := 0.78
+const KID_SCALE := 0.9    # kids.png is already child-sized (~35 px); 0.9 lands a touch taller than the old shrunk adult
 const KID_SPEED := Vector2(38.0, 78.0)
 
 var target := Vector2.ZERO

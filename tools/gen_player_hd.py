@@ -4,7 +4,7 @@
 Run from repo root:  python3 tools/gen_player_hd.py
 Writes assets/sprites/player_hd.png and a 4x preview to /tmp/player_hd_preview.png.
 
-Layout: 672x192, frames 32 wide x 48 tall, 21 columns x 4 rows.
+Layout: 704x192, frames 32 wide x 48 tall, 22 columns x 4 rows.
   rows:    0 = down (front), 1 = left, 2 = up (back), 3 = right
   columns: 0 = idle, 1-6 = walk (contact, down, passing, contact, down, passing),
            7 = tool swing (arms raised forward/overhead, leaning into the facing direction),
@@ -12,7 +12,7 @@ Layout: 672x192, frames 32 wide x 48 tall, 21 columns x 4 rows.
            in code, scripts/fishing_world_view.gd; its grip is 6px to the side, 13px above the feet),
            12-14 = heavy tool (wind-up overhead, strike bent forward, recover),
            15-17 = hoe (reach, chop down, drag back), 18-19 = watering can (held out, leaning pour),
-           20 = drawn bow. The fist positions of 12-20 are mirrored in scripts/pose_math.gd (GRIPS).
+           20 = drawn bow, 21 = sitting on the ground (knees up, hands on knees). The fist positions of 12-20 are mirrored in scripts/pose_math.gd (GRIPS).
 Feet bottom on y = 46, body centred on x = 16 (the boundary between pixel columns 15 and 16).
 
 Same design as player.png (tools/gen_sprites.py): chunky bearded man, brown hair and beard,
@@ -211,6 +211,9 @@ FISH_POSES = [dict(fish="wind"), dict(fish="cast"), dict(fish="reel_a"), dict(fi
 # columns 12..20, per-tool body poses (see TOOL_FRONT / TOOL_SIDE below)
 TOOL_POSES = [dict(work=k) for k in ("heavy_wind", "heavy_strike", "heavy_recover",
                                      "hoe_reach", "hoe_chop", "hoe_drag", "can_hold", "can_pour", "bow")]
+
+# column 21, player sheet only: sitting on the ground (campfire rest)
+SIT_POSES = [dict(sit=True)]
 
 
 # ================================================================ front / back views
@@ -800,6 +803,103 @@ def draw_side_work(L, kind):
     return cv
 
 
+# ================================================================ sitting (column 21)
+# Sitting on the ground, knees up, hands resting on the knees (warming up at a campfire).
+# The seat sits on the ground line; torso and head drop by SIT_TB / SIT_HB.
+SIT_TB, SIT_HB = 9, 10
+
+
+def pants_cap(lay, L, p0, p1, r, d=0):
+    m, ndx, ndy, nz = segment(p0, p1, r)
+    lay.paint(m, "pants", np.maximum(1, quant(L.dot(ndx, ndy, nz), 1, 3, -0.3, 0.8) + d))
+    return m
+
+
+def boot_blob(lay, L, x0, x1, y0, y1, d=0, sole=True):
+    """Boot as a lit box (inclusive pixels), sole row darker."""
+    bm = rect(x0, y0, x1, y1)
+    bdx = (PX - (x0 + x1 + 1) / 2.0) / max(1.0, (x1 - x0 + 1) / 2.0 + 0.6)
+    bdy = (PY - (y0 + 0.5)) / 3.0
+    bs = quant(L.dot(bdx, bdy, np.sqrt(np.clip(1 - bdx ** 2, 0.05, 1))), 1, 3, -0.3, 0.8)
+    if sole:
+        bs = np.where(YY == y1, 1, bs)
+    lay.paint(bm, "boots", np.maximum(1, bs + d))
+
+
+def knee_cap(lay, L, at, rx=2.6, ry=2.3, d=0):
+    m, ndx, ndy, nz = ellipse(at[0], at[1], rx, ry)
+    lay.paint(m, "pants", np.maximum(1, quant(L.dot(ndx, ndy, nz), 1, 3, -0.3, 0.8) + d))
+
+
+def draw_front_sit(L, back_view):
+    cv = Canvas()
+    tb, hb = SIT_TB, SIT_HB
+    if back_view:
+        # seat spreads on the ground behind the tunic; boots poke out at both sides
+        lay = Layer()
+        for side in (-1, 1):
+            boot_blob(lay, L, (6 if side < 0 else 22), (9 if side < 0 else 25), 43, 46)
+        cv.comp(lay)
+        lay = Layer()
+        pants_cap(lay, L, (11.0, 44.5), (21.0, 44.5), 2.2)
+        cv.comp(lay)
+        # elbows out, hands forward on the (hidden) knees
+        bent_arm(cv, L, (9.0, 26.8 + tb), (6.4, 40.6), None)
+        bent_arm(cv, L, (23.0, 26.8 + tb), (25.6, 40.6), None)
+        torso_front(cv, L, tb, True)
+        head_back(cv, L, hb)
+    else:
+        # seat behind the legs
+        lay = Layer()
+        pants_cap(lay, L, (11.0, 43.5), (21.0, 43.5), 2.3)
+        cv.comp(lay)
+        torso_front(cv, L, tb, False)
+        head_front(cv, L, hb)
+        # legs toward the camera: shins down from the raised knees to boots on the ground line
+        for side in (-1, 1):
+            kx = 10.0 if side < 0 else 22.0
+            lay = Layer()
+            pants_cap(lay, L, (kx, 40.0), (kx + side * 0.5, 42.5), 2.1)
+            bx = int(round(kx + side * 0.5 - 2.5))
+            boot_blob(lay, L, bx, bx + 4, 43, 46)
+            cv.comp(lay)
+            lay = Layer()
+            knee_cap(lay, L, (kx, 39.6), 2.9, 2.5)
+            cv.comp(lay)
+        # hands rest on top of the knees, elbows out at the sides
+        bent_arm(cv, L, (9.0, 26.8 + tb), (5.8, 39.0), (10.2, 37.4), hand_r=1.7)
+        bent_arm(cv, L, (23.0, 26.8 + tb), (26.2, 39.0), (21.8, 37.4), hand_r=1.7)
+    cv.outline()
+    return cv
+
+
+def draw_side_sit(L):
+    """Faces right: seat at the back, thighs rise to the knees, shins drop to the boots."""
+    cv = Canvas()
+    tb, hb = SIT_TB, SIT_HB
+    def leg(far):
+        d = -1 if far else 0
+        o = -1.5 if far else 0.0
+        lay = Layer()
+        hip, knee, ankle = (13.5 + o, 43.5), (23.0 + o, 37.6), (25.0 + o, 43.0)
+        pants_cap(lay, L, hip, knee, 2.1, d)
+        pants_cap(lay, L, knee, ankle, 1.9, d)
+        ax = int(math.floor(ankle[0]))
+        boot_blob(lay, L, ax - 2, ax + 1, 44, 46, d)
+        boot_blob(lay, L, ax + 2, ax + 3, 45, 46, d)
+        cv.comp(lay)
+
+    # far leg and arm behind the body (darker), the near leg crosses in front of the tunic
+    leg(True)
+    bent_arm(cv, L, (16.0, 27.8 + tb), (18.0, 41.0), (22.6, 36.4), far=True)
+    torso_side(cv, L, tb, -2, 0)
+    leg(False)
+    head_side(cv, L, hb, 0)
+    bent_arm(cv, L, (15.0, 27.8 + tb), (17.0, 41.2), (22.6, 37.6), hand_r=1.7)
+    cv.outline()
+    return cv
+
+
 # ================================================================ sheet
 def make_sheet(poses=POSES):
     sheet = Image.new("RGBA", (FW * len(poses), FH * 4), (0, 0, 0, 0))
@@ -807,7 +907,14 @@ def make_sheet(poses=POSES):
         for col, pose in enumerate(poses):
             fish = pose.get("fish")
             work = pose.get("work")
-            if direction in ("down", "up"):
+            if pose.get("sit"):
+                if direction in ("down", "up"):
+                    im = draw_front_sit(Light(), direction == "up").image()
+                else:
+                    im = draw_side_sit(Light(mirror=direction == "left")).image()
+                    if direction == "left":
+                        im = im.transpose(Image.FLIP_LEFT_RIGHT)
+            elif direction in ("down", "up"):
                 back = direction == "up"
                 if work:
                     cv = draw_front_work(Light(), work, back)
@@ -833,7 +940,7 @@ def preview(sheet, path, s=4):
 
 
 def main():
-    sheet = make_sheet(POSES + FISH_POSES + TOOL_POSES)
+    sheet = make_sheet(POSES + FISH_POSES + TOOL_POSES + SIT_POSES)
     sheet.save(OUT)
     print("wrote", os.path.relpath(OUT, ROOT), sheet.size)
     preview(sheet, PREVIEW)

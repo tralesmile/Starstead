@@ -26,6 +26,10 @@ var _roast_t := 0.0
 var _roast_fire := Vector2.ZERO
 var _rest_t := -1.0            # >= 0 while the rest fade runs
 var _rest_done := false
+var _sit_h := 0.0              # run 109: seated amount on a damped spring (CampfireMath.sit_step)
+var _sit_v := 0.0
+var _sit_target := 0.0
+var _sit_face := 0
 var _recipes: Dictionary = DataDB.load_json("recipes")
 var _icons: Dictionary = DataDB.load_json("item_icons")
 var _items_tex: Texture2D = load("res://assets/sprites/items.png")
@@ -116,7 +120,7 @@ func near(pos: Vector2) -> Vector2:
 	return Vector2.INF
 
 func busy() -> bool:
-	return _roast_id != "" or _rest_t >= 0.0
+	return _roast_id != "" or _rest_t >= 0.0 or sitting()
 
 func prompt_or(current: String, pos: Vector2) -> String:
 	if busy():
@@ -144,7 +148,7 @@ func interact(pos: Vector2, shift: bool) -> bool:
 		if CampfireMath.rest_minutes(GameState.clock.minutes) <= 0.0:
 			_tell("Too late to sit out here: go to bed")
 			return true
-		_halt(true)
+		_halt(true, f)
 		_rest_t = 0.0
 		_rest_done = false
 		return true
@@ -152,7 +156,7 @@ func interact(pos: Vector2, shift: bool) -> bool:
 	if r == "":
 		_tell("Nothing to roast: bring raw meat, a perch or a potato")
 		return true
-	_halt(true)
+	_halt(true, f)
 	_roast_id = r
 	_roast_t = 0.0
 	_roast_fire = f
@@ -162,13 +166,40 @@ func _tell(t: String) -> void:
 	if say_cb.is_valid():
 		say_cb.call(t)
 
-func _halt(on: bool) -> void:
+func _halt(on: bool, fire: Vector2 = Vector2.INF) -> void:
+	## Sit down by the fire (on) or get up again: the player stays still until the rise has settled.
 	if player == null:
 		return
 	if on:
 		player.velocity = Vector2.ZERO
 		player.move_v = Vector2.ZERO
-	player.set_physics_process(not on)
+		player.set_physics_process(false)
+		if fire != Vector2.INF:
+			_sit_face = CampfireMath.facing_to(player.position, fire)
+			player.facing = _sit_face
+		_sit_target = 1.0
+	else:
+		_sit_target = 0.0
+
+func sitting() -> bool:
+	return _sit_target > 0.0 or _sit_h > 0.04 or absf(_sit_v) > 0.4
+
+func _sit_tick(delta: float) -> void:
+	if player == null or not ("sprite" in player) or (_sit_target <= 0.0 and _sit_h == 0.0 and _sit_v == 0.0):
+		return
+	var r: Array = CampfireMath.sit_step(_sit_h, _sit_v, _sit_target, delta)
+	_sit_h = r[0]
+	_sit_v = r[1]
+	var spr: Sprite2D = player.sprite
+	if _sit_target <= 0.0 and CampfireMath.sit_settled(_sit_h, _sit_v, 0.0):
+		_sit_h = 0.0
+		_sit_v = 0.0
+		spr.offset.y = -22.0
+		player.set_physics_process(true)   # back on your feet: walking frames take over again
+		return
+	spr.frame = _sit_face * PlayerMath.SHEET_COLS + PlayerMath.SIT_COL
+	spr.offset.y = -22.0 + CampfireMath.sit_offset(_sit_h)
+	spr.scale = Vector2(1.0 + 0.06 * maxf(_sit_h - 1.0, 0.0) * 8.0, 1.0 - 0.06 * maxf(_sit_h - 1.0, 0.0) * 8.0).clamp(Vector2(0.9, 0.9), Vector2(1.1, 1.1))
 
 func _finish_roast() -> void:
 	var r: Dictionary = _recipes[_roast_id]
@@ -329,6 +360,7 @@ func _process(delta: float) -> void:
 			_finish_roast()
 	if _rest_t >= 0.0:
 		_rest_step(delta)
+	_sit_tick(delta)
 	queue_redraw()
 
 func _draw() -> void:
@@ -361,7 +393,7 @@ func _draw() -> void:
 
 func _draw_skewer() -> void:
 	## A stick from your hands out over the flames with the food browning at its tip (CampfireMath.roast_tint).
-	var hand: Vector2 = player.position + Vector2(signf(_roast_fire.x - player.position.x) * 6.0, -10)
+	var hand: Vector2 = player.position + Vector2(signf(_roast_fire.x - player.position.x) * 6.0, -10 + 4.0 * clampf(_sit_h, 0.0, 1.0))   # seated hands rest on the knees
 	var tip: Vector2 = _roast_fire + Vector2(0, -14 + 1.5 * sin(_roast_t * 9.0))
 	draw_line(hand.round(), tip.round(), Color(0.36, 0.22, 0.12), 2.0)
 	draw_line(hand.round() + Vector2(0, -1), tip.round() + Vector2(0, -1), Color(0.6, 0.42, 0.25), 1.0)

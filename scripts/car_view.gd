@@ -34,6 +34,7 @@ var _head: Array[PointLight2D] = []
 var _tail: Array[PointLight2D] = []
 var _tail_glow: Array[Sprite2D] = []
 var _braking := false
+var lamps: CarLamps          # run 109: the same drawn tail/brake, head and blinker lamps as the AI cars
 static var _cone: Texture2D = null
 
 static func cone_texture() -> Texture2D:
@@ -106,6 +107,8 @@ func _ready() -> void:
 	_mud_fx.scale_amount_max = 2.2
 	_mud_fx.color = Color(0.25, 0.17, 0.1, 0.9)
 	add_child(_mud_fx)
+	lamps = CarLamps.new()
+	add_child(lamps)
 	for sy in [-9.0, 9.0]:
 		var hl := PointLight2D.new()
 		hl.texture = cone_texture()
@@ -238,6 +241,9 @@ func _physics_process(delta: float) -> void:
 	var fwd_speed := vel.dot(VehicleMath.forward(heading))
 	_braking = driving and VehicleMath.is_braking(-Input.get_axis("move_up", "move_down"), fwd_speed, Input.is_action_pressed("use_tool"))
 	var lv := VehicleMath.light_levels(night if driving or vel.length() > 5.0 else night * 0.0, _braking)
+	lamps.style = sprite.style if sprite.style != "" else VehicleStyles.SEDAN
+	var steer_in := Input.get_axis("move_left", "move_right") if driving else 0.0
+	lamps.feed(delta, _braking, float(lv["head"]) if driving else 0.0, CarLamps.player_signal(steer_in, vel.length(), health, driving))
 	for hl in _head:
 		hl.energy = 1.7 * float(lv["head"])
 		hl.visible = hl.energy > 0.01

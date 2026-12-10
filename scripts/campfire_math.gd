@@ -169,3 +169,36 @@ static func relight_ok(rain: float) -> bool:
 static func clock_step(prev: float, now: float) -> float:
 	## Game minutes to advance the soak by: a new day (the clock wraps back) counts as nothing, a huge jump is capped.
 	return clampf(now - prev, 0.0, 120.0)
+
+# --- run 109: sitting down by the fire on a damped spring ------------------------------------------------------
+
+const SIT_W := 17.0                # rad/s: how quickly you drop onto the ground
+const SIT_ZETA := 0.42             # under-damped: a small settle bounce at the bottom
+const SIT_DROP := 9.0              # px the body drops from standing to sitting (player_hd sit column is drawn seated)
+
+static func sit_step(h: float, v: float, target: float, dt: float) -> Array:
+	## Seated amount h (0 standing .. 1 sat) and its speed after dt, eased toward `target` by a damped spring.
+	## Fixed 1/60 s substeps (last one partial), so any frame rate lands on the same curve.
+	var left := maxf(dt, 0.0)
+	while left > 0.0:
+		var s := minf(SUB, left)
+		var acc := SIT_W * SIT_W * (target - h) - 2.0 * SIT_ZETA * SIT_W * v
+		v += acc * s
+		h += v * s
+		left -= s
+	return [h, v]
+
+static func sit_offset(h: float) -> float:
+	## Extra sprite lift (px, negative = up) for the sit frame: at h=0 it stands as high as the idle frame,
+	## at h=1 it rests on the ground, an overshoot past 1 dips a pixel or two (the settle bump).
+	return -(1.0 - h) * SIT_DROP
+
+static func sit_settled(h: float, v: float, target: float) -> bool:
+	return absf(h - target) < 0.04 and absf(v) < 0.4
+
+static func facing_to(from: Vector2, to: Vector2) -> int:
+	## Player facing row (down, left, up, right) toward the fire.
+	var d := to - from
+	if absf(d.x) >= absf(d.y):
+		return 3 if d.x > 0.0 else 1
+	return 0 if d.y > 0.0 else 2
