@@ -267,6 +267,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 110 queue (PLAYTEST run)
+- [ ] Run 110 graphics (playtest ugliest): a drawn open-hand icon in hotbar slot 4 and the bag instead of the word "hand" (CLAIMED 2026-12-10)
+- [ ] Run 110 graphics: white reverse lamps on your car while backing up, with a soft glow on the ground behind at night (CLAIMED 2026-12-10)
+- [ ] Run 110 physics/feel: brake to a full stop, then hold a moment before reverse engages (no instant shoot backwards; VehicleMath.reverse_gate, tested) (CLAIMED 2026-12-10)
+- [ ] Run 110 feel: a seated breathing idle by the campfire (slow chest rise, warming lean toward the fire) (CLAIMED 2026-12-10)
+
 ## Run 109 queue
 - [x] Run 109 graphics: a proper child sheet for Pip and Wren (tools/gen_kids.py: shorter, rounder kids in their own outfits, Wren with dark hair), used at the egg hunt, snowball toss and lantern float (CLAIMED 2026-12-10)
 - [x] Run 109 graphics: drawn lamps on the player's car too (tail/brake, warm heads at night, blinkers while steering slowly at junctions, hazards when badly damaged) and brake-light flicker on race rivals (CLAIMED 2026-12-10)
