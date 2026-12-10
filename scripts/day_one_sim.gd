@@ -79,6 +79,8 @@ func run() -> Dictionary:
 		_chop_tree()
 	if energy_out_min < 0.0:
 		energy_out_min = clock.minutes   # the plan stops here because a tree no longer fits
+	# Out of energy: walk the meadow for today's wild finds (WildForage, no energy).
+	_forage()
 	_walk("trees_shop")
 	_shop()
 	_walk("shop_home")
@@ -168,6 +170,19 @@ func _shop() -> void:
 		money = m
 		_count("buy_seed")
 	_log("shop")
+
+const FORAGE_LEG := 14     # tiles between two finds on the meadow
+
+func _forage() -> void:
+	var meadow: Array = []
+	for y in range(8, 57):
+		for x in range(8, 57):
+			meadow.append(Vector2i(x, y))
+	for f in WildForage.spots(clock.day, clock.season(), meadow):
+		_advance(float(FORAGE_LEG) * TILE_PX / PlayerMath.SPEED)
+		if bag.add(String(f["item"]), 1) == 0:
+			_count("forage")
+	_log("forage")
 
 func _count(what: String) -> void:
 	actions[what] = int(actions.get(what, 0)) + 1

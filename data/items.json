@@ -868,5 +868,13 @@
  "sun_amber": {"name": "Sun Amber", "price": 110, "stack": 99, "rarity": "silver"},
  "verdant_crystal": {"name": "Verdant Crystal", "price": 170, "stack": 99, "rarity": "gold"},
  "strider_plume": {"name": "Strider Plume", "price": 130, "stack": 99, "rarity": "silver"},
- "glacier_pike": {"name": "Glacier Pike", "price": 1200, "stack": 1, "rarity": "gold"}
+ "glacier_pike": {"name": "Glacier Pike", "price": 1200, "stack": 1, "rarity": "gold"},
+ "wild_leek": {"name": "Wild Leek", "price": 18, "stack": 99},
+ "dandelion": {"name": "Dandelion", "price": 9, "stack": 99},
+ "wild_berry": {"name": "Blackberry", "price": 14, "stack": 99},
+ "elderflower": {"name": "Elderflower", "price": 12, "stack": 99},
+ "chanterelle": {"name": "Chanterelle", "price": 24, "stack": 99},
+ "hazelnut": {"name": "Hazelnut", "price": 10, "stack": 99},
+ "winter_root": {"name": "Winter Root", "price": 20, "stack": 99},
+ "holly": {"name": "Holly", "price": 12, "stack": 99}
 }

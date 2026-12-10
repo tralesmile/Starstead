@@ -61,6 +61,8 @@ static func player_signal(steer: float, speed: float, health: float, driving: bo
 		return 0
 	return -1 if steer < 0.0 else 1
 
+const BEEP_PERIOD := 0.9      # s between reversing beeps on a work van
+const BEEP_STYLES := ["van"]   # body styles that carry a reversing beeper
 const TICK_NEAR := 70.0       # px: a blinking car this close ticks at full volume (inside your own car: always)
 const TICK_FAR := 260.0
 
@@ -132,3 +134,16 @@ func _draw() -> void:
 				_lamp(spot(style, h, true, left) + Vector2(0, 1), BLINK_AMBER, 1.4, 3.0)
 			if facing_camera(h, false):
 				_lamp(spot(style, h, false, left) + Vector2(0, 1), BLINK_AMBER, 1.4, 3.0)
+
+## Reversing beeper (run 112): has a beep started between `prev` and `now` seconds of continuous reversing? The first
+## beep sounds the moment the van starts backing (prev < 0), then one every BEEP_PERIOD. Frame-rate independent:
+## the number of beeps over a stretch depends only on its length.
+static func beep_due(prev: float, now: float) -> bool:
+	if now < 0.0:
+		return false
+	if prev < 0.0:
+		return true
+	return floorf(now / BEEP_PERIOD) > floorf(prev / BEEP_PERIOD)
+
+static func has_beeper(style: String) -> bool:
+	return style in BEEP_STYLES

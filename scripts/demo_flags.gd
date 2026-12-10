@@ -105,6 +105,8 @@ func on_ready() -> void:
 		_campfire_demo.call_deferred("--campfire-demo=wet" in OS.get_cmdline_user_args())
 	if "--campfire-demo=out" in OS.get_cmdline_user_args():   # screen campfireout: the rain has put it out (run 108)
 		_campfire_out_demo.call_deferred()
+	if "--forage-demo" in OS.get_cmdline_user_args():   # screen forage: today's wild finds on the home meadow, you a step from one (run 112)
+		_forage_demo.call_deferred()
 	if "--pike-demo" in OS.get_cmdline_user_args():   # screen pikeshadow: on the winter shelf, the Glacier Pike's shadow glides past
 		_pike_demo.call_deferred()
 	if "--ice-demo" in OS.get_cmdline_user_args():   # screenshot helper: winter, standing on the frozen shallows, sliding along the bank
@@ -113,8 +115,12 @@ func on_ready() -> void:
 		m.player._mud = 1.0
 	if "--fleet-demo" in OS.get_cmdline_user_args():   # screenshot helper: every body style at four headings on a Port Halden street (--at= moves it)
 		_fleet_demo.call_deferred()
+	if "--fleet-demo=dents" in OS.get_cmdline_user_args():   # screen aidents: AI traffic cars knocked from different sides (dents, scrapes, a cracked screen) plus an old scuffed one
+		_aidents_demo.call_deferred()
 	if "--overtake-demo" in OS.get_cmdline_user_args() or "--overtake-demo=signal" in OS.get_cmdline_user_args():   # screens overtake/overtakesignal: a car pulls out round a crawling taxi on the spine road (=signal: you stand beside the blinking passer)
 		_overtake_demo.call_deferred("--overtake-demo=signal" in OS.get_cmdline_user_args())
+	if "--cityovertake-demo" in OS.get_cmdline_user_args():   # screen cityovertake: a quick car swings out round a slow van on the avenue (run 112)
+		_city_overtake_demo.call_deferred()
 	if "--pass-demo" in OS.get_cmdline_user_args():   # your car left in the northbound avenue lane with a driver coming up behind (--at=189,21)
 		_pass_demo.call_deferred()
 	if "--citytraffic-demo" in OS.get_cmdline_user_args():   # screenshot helper: city cars may appear close to the camera
@@ -622,6 +628,29 @@ func _pass_demo() -> void:
 	m.car.restore(Vector2(CityTraffic.AVE_NORTH_X, CityTraffic.AVE_BOTTOM - 215.0), -PI * 0.5, VehicleMath.FUEL_MAX, VehicleMath.HEALTH_MAX)
 	tv.place(tv.sim.route_index("ave_north"), 20.0)
 
+func _city_overtake_demo() -> void:
+	m.player.position = Vector2(CityTraffic.AVE_NORTH_X + 60.0, CityTraffic.AVE_BOTTOM - 230.0)
+	var tv: CityTrafficView = m.city_traffic
+	await m.get_tree().process_frame
+	tv.clear()
+	tv._was_active = true
+	tv.spawn_cd = 1.0e9
+	var ri := tv.sim.route_index("ave_north")
+	tv.place(ri, 12.0)
+	tv.place(ri, 250.0)
+	if tv.sim.cars.size() < 2:
+		return
+	var fast: Dictionary = tv.sim.cars[0]
+	var slow: Dictionary = tv.sim.cars[1]
+	for pair in [[fast, 76.0, 130.0, 70.0], [slow, 166.0, 58.0, 58.0]]:
+		var c: Dictionary = pair[0]
+		c["s"] = pair[1]
+		c["cruise"] = pair[2]
+		c["speed"] = pair[3]
+		var p := tv.sim.pose(ri, float(pair[1]))
+		c["pos"] = p["pos"]
+		c["heading"] = p["heading"]
+
 func _fleet_demo() -> void:
 	var args := OS.get_cmdline_user_args()
 	var placed := false
@@ -661,6 +690,54 @@ func _fleet_demo() -> void:
 			lamps.blinker = 2 if col == 3 else 0
 			n.add_child(lamps)
 			m.world.add_child(n)
+
+func _aidents_demo() -> void:
+	## Real AI car bodies (RoadTrafficView.make_car) at six headings; each takes knocks as a traffic car would.
+	var placed := false
+	for a in OS.get_cmdline_user_args():
+		placed = placed or a.begins_with("--at=")
+	if not placed:
+		m.player.position = Vector2(182.0, 3.0) * 32.0
+	m.traffic.set_process(false)
+	m.traffic.clear()
+	m.city_traffic.set_process(false)
+	m.city_traffic.clear()
+	m.car_theft.visible = false
+	m.player.visible = false   # nothing in front of the line-up
+	for layer in m.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+	# [offset, heading, [[world dir the striker came FROM, impact px/s], ...]]
+	var line := [
+		[Vector2(-105, -48), 0.0, [[Vector2(0, 1), 190.0], [Vector2(1, 0), 160.0]]],
+		[Vector2(0, -52), PI * 0.5, [[Vector2(1, 0), 210.0]]],
+		[Vector2(105, -48), PI, [[Vector2(0, 1), 150.0], [Vector2(-1, 0.3), 260.0], [Vector2(0.2, 1), 330.0]]],
+		[Vector2(-105, 52), -PI * 0.5 - 0.3, [[Vector2(1, 0.2), 200.0]]],
+		[Vector2(0, 56), PI * 0.25, [[Vector2(0, 1), 70.0]]],   # a nudge: stays clean
+		[Vector2(105, 52), PI * 1.25, []],   # an old scuffed car straight from the depot
+	]
+	for i in line.size():
+		var e: Array = line[i]
+		var v := RoadTrafficView.make_car(3 + i * 2, (m.player.position + e[0]).round(), e[1])
+		m.world.add_child(v["node"])
+		if not v.has("dents"):
+			continue
+		var d: CarDents = v["dents"]
+		if (e[2] as Array).is_empty():
+			var sn := AiDents.first_worn(40)
+			while not AiDents.old_marks(sn).any(func(mk): return CarDents.shows(mk["at"], float(e[1]))):
+				sn = AiDents.first_worn(sn + 1)   # one whose old scrape faces the camera
+			d.marks = AiDents.old_marks(sn)
+		for k in e[2]:
+			RoadTrafficView.knock(v, -(k[0] as Vector2), float(k[1]))
+
+func _forage_demo() -> void:
+	await m.get_tree().process_frame
+	await m.get_tree().process_frame
+	var fv: WildForageView = m.forage_view
+	if fv.finds.is_empty():
+		return
+	m.player.position = WildForageView.spot_px(fv.finds[0]["cell"]) + Vector2(-40, -4)
+	m.player.facing = PlayerMath.Facing.RIGHT
 
 func _clear_patch(from: Vector2i) -> Vector2i:
 	for r in range(0, 28):

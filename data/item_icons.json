@@ -155,5 +155,13 @@
  "franchise_deed": 77,
  "sword": 119,
  "spear": 120,
- "hand": 138
+ "hand": 138,
+ "wild_leek": 139,
+ "dandelion": 140,
+ "wild_berry": 141,
+ "elderflower": 142,
+ "chanterelle": 143,
+ "hazelnut": 144,
+ "winter_root": 145,
+ "holly": 146
 }

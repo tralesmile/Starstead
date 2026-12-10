@@ -157,3 +157,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 ## 2026-12-10 run 111 (scripted)
 - Q6 by DayOneSim (tests/test_day_one_pacing.gd): a sensible day 1 earns $55 ($500 -> $535 after buying 2 seeds); energy lasts exactly to 12:00, then the afternoon is idle. Never stuck, but thin after noon: next item is energy-free afternoon things to do.
 - Festival day: Pip and Wren now run round the maypole in the crowd (screen festkids).
+
+## 2026-12-10 run 112 (self-playtest notes, from frames)
+- Playable: day 1 on a fresh game, five dandelions/wild leeks lie on the home meadow with a glint (screen forage); walking over one pops it to the bag with foraging xp, no energy spent. The leek reads clearly at zoom 3; a dandelion at zoom 2 is close in colour to the meadow flowers, but the glint and shadow set it apart.
+- Avenue traffic: a car stuck behind a slow one swings out, passes and cuts back in before the crossing (screen cityovertake). The yaw on the pull-out still reads a bit sharp at zoom 1.5 (sprite angle steps).
+- Not checked by hand: the reversing beeper volume in a van.

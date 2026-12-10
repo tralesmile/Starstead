@@ -31,6 +31,21 @@ func _indicator_ticks() -> void:
 	if not best.is_empty():
 		ticks += 1
 		play("indicator_tick", float(best[1]), 1.0 if int(best[0]) > 0 else 0.8)
+var _rev_t := -1.0   # s the van has been backing up (-1: not reversing)
+var beeps := 0       # QA count of reversing beeps
+
+func _reverse_beeper(delta: float) -> void:
+	## Run 112: a work van you drive beeps while it backs up.
+	var on: bool = m.car != null and m.car.lamps != null and m.car.driving and m.car.lamps.reversing and CarLamps.has_beeper(String(m.car.lamps.style))
+	if not on:
+		_rev_t = -1.0
+		return
+	var prev := _rev_t
+	_rev_t = maxf(_rev_t, 0.0) + (0.0 if prev < 0.0 else delta)
+	if CarLamps.beep_due(prev, _rev_t):
+		beeps += 1
+		play("reverse_beep", 0.55)
+
 var _near_water := 0.0
 var _water_t := 0.0
 
@@ -55,6 +70,7 @@ func setup(main) -> void:
 			play("step_wood", 0.35 + 0.5 * s, 0.55))
 	m.drops_view.picked.connect(func(_id, _n): play("pickup"))
 	m.isle_view.found.connect(func(_id, _at): play("pickup"))
+	m.forage_view.found.connect(func(_id, _at): play("pickup"))
 
 func play(name: String, gain: float = 1.0, pitch: float = 1.0) -> void:
 	sfx.play(name, gain, pitch)
@@ -118,6 +134,7 @@ func _process(delta: float) -> void:
 		play("coin", 0.8, 1.0 if GameState.money > _money else 0.82)
 		_money = GameState.money
 	_indicator_ticks()
+	_reverse_beeper(delta)
 	var open := _menu_open()
 	Sfx.vehicles_hushed = open or m._indoors()
 	if open != _menu:

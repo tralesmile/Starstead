@@ -18,6 +18,7 @@ var style := VehicleStyles.SEDAN
 var marks: Array = []         # [{"at": Vector2 local -1..1, "depth": 0..1, "seed": int}]
 var health := 100.0
 var body_off := Vector2.ZERO
+var bold := false             # run 112: AI traffic cars, seen at 1-1.5x zoom, get longer, thicker marks
 
 static func edge_point(local_dir: Vector2) -> Vector2:
 	## The point on the footprint outline (-1..1 box) in a local direction from the centre.
@@ -124,21 +125,27 @@ func _draw() -> void:
 		var tan := outward(at).orthogonal().rotated(h)
 		tan = Vector2(tan.x, tan.y * SQUASH).normalized()
 		if dep >= 0.35:   # a dent: a dark crease under its upper rim (light from above), a lit lower lip, bare metal at one end
-			var w := 3 + int(roundf(dep * 4.0))
+			var w := 3 + int(roundf(dep * (6.0 if bold else 4.0)))
+			var th := 3 if bold else 2
 			for k in range(-w, w + 1):
 				var q := (c + tan * float(k)).round()
 				var mid := 1.0 - absf(float(k)) / float(w + 1)
-				draw_rect(Rect2(q, Vector2(1, 2)), Color(0.08, 0.05, 0.05, (0.45 + 0.45 * dep) * (0.5 + 0.5 * mid)))
+				draw_rect(Rect2(q, Vector2(1, th)), Color(0.08, 0.05, 0.05, (0.45 + 0.45 * dep) * (0.5 + 0.5 * mid)))
 				if posmod(k + sd, 4) != 0:
-					draw_rect(Rect2(q + Vector2(0, 2), Vector2(1, 1)), Color(1, 0.92, 0.88, 0.45 * mid + 0.15))
+					draw_rect(Rect2(q + Vector2(0, th), Vector2(1, 1)), Color(1, 0.92, 0.88, 0.45 * mid + 0.15))
 			for k in 3:
 				draw_rect(Rect2((c + tan * float(w + 1 + k) + Vector2(0, 1)).round(), Vector2(1, 1)), Color(0.78, 0.78, 0.76, 0.95 - 0.25 * k))
+			if bold:   # far-off cars: a jagged bare-metal gash over the crease so the hit reads at 1-1.5x zoom
+				for k in range(-w + 1, w):
+					if posmod(k + sd, 3) != 0:
+						var g := (c + tan * float(k) + Vector2(0, -1.0 - float(posmod(k / 2 + sd, 2)))).round()
+						draw_rect(Rect2(g, Vector2(1, 1)), Color(0.86, 0.85, 0.82, 0.9))
 		else:   # a scrape: a bright bare-metal streak through the paint, a dark scuff under it
-			var n := 5 + posmod(sd, 4)
+			var n := 5 + posmod(sd, 4) + (4 if bold else 0)
 			for k in n:
 				var q := (c + tan * float(k - n / 2) + Vector2(0, float(posmod(k / 2 + sd, 2)))).round()
 				draw_rect(Rect2(q, Vector2(1, 1)), Color(0.88, 0.86, 0.82, 0.95))
-				draw_rect(Rect2(q + Vector2(0, 1), Vector2(1, 1)), Color(0.2, 0.16, 0.15, 0.55))
+				draw_rect(Rect2(q + Vector2(0, 1), Vector2(1, 2 if bold else 1)), Color(0.2, 0.16, 0.15, 0.55 if not bold else 0.7))
 	var cr := cracks(health)
 	if cr > 0 and Vector2.from_angle(h).y > -0.6:   # the windscreen faces the camera unless the car points up-screen
 		for i in cr:

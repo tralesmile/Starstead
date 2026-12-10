@@ -128,6 +128,7 @@ func _crashes() -> void:
 		var body: Node2D = v["node"]
 		if float(c["stall"]) <= 0.0 and CarBody.touching(car.position, car.get("heading"), body.position, body.rotation, 3.0, VehicleStyles.extra_len(v["style"])):
 			var hit := RoadTraffic.hit_response(vel.length(), body.position - car.position)
+			RoadTrafficView.knock(v, body.position - car.position, vel.length())   # run 112: a dent where you hit it
 			c["stall"] = hit["stall"]
 			v["shove"] = hit["shove"]
 

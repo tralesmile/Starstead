@@ -47,3 +47,8 @@ func test_deterministic() -> void:
 	check_eq(a.energy, b.energy)
 	check_eq(a.energy_out, b.energy_out)
 	check_eq(JSON.stringify(a.timeline), JSON.stringify(b.timeline))
+
+func test_afternoon_is_not_idle() -> void:
+	# Run 112: after energy runs out there are wild finds on the meadow that cost nothing (WildForage).
+	var r := _sim()
+	check(int(r.actions.get("forage", 0)) >= WildForage.SPOTS - 1, "the tired afternoon forages (%d finds)" % int(r.actions.get("forage", 0)))

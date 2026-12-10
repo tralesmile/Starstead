@@ -148,6 +148,11 @@ static func make_car(serial: int, at: Vector2, rot: float) -> Dictionary:
 	var paint: Color = GarageModel.PAINTS[(serial * 3) % GarageModel.PAINTS.size()]["color"]
 	sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), serial))
 	body.add_child(sp)
+	var dents := CarDents.new()   # run 112: knocks leave dents and scrapes on the side that was hit
+	dents.style = style
+	dents.bold = true
+	dents.marks = AiDents.old_marks(serial)   # a few cars are already a little scuffed
+	body.add_child(dents)
 	var lamps := CarLamps.new()   # tail, head and blinker lamps drawn over the body
 	lamps.style = style
 	body.add_child(lamps)
@@ -182,7 +187,7 @@ static func make_car(serial: int, at: Vector2, rot: float) -> Dictionary:
 	body.add_child(honk)
 	body.rotation = rot
 	honk.rotation = -rot   # keep the label upright
-	return {"node": body, "sprite": sp, "style": style, "light": light, "tail": tail, "honk": honk, "lamps": lamps, "signal": 0}
+	return {"node": body, "sprite": sp, "style": style, "light": light, "tail": tail, "honk": honk, "lamps": lamps, "dents": dents, "signal": 0}
 
 static func dress_car(v: Dictionary, speed: float, delta: float, braking: bool, night_k: float, honking: bool) -> void:
 	## Per-frame looks shared by all AI cars: body lean, BEEP label above the roof, brake and head lights.
@@ -199,6 +204,19 @@ static func dress_car(v: Dictionary, speed: float, delta: float, braking: bool, 
 	light.energy = 1.2 * night_k
 	light.visible = night_k > 0.05
 	(v["lamps"] as CarLamps).feed(delta, braking, night_k, int(v.get("signal", 0)))
+	if v.has("dents"):
+		(v["dents"] as CarDents).body_off = (v["sprite"] as CarSprite).body_offset()   # marks ride the sprung body
+
+static func knock(v: Dictionary, away: Vector2, impact_speed: float) -> void:
+	## An AI car struck at impact_speed px/s; `away` points from the striker to the car. A real crash (not a nudge)
+	## leaves a dent or scrape on the side that was hit, kept for the car's lifetime; hard hits crack the glass.
+	if not v.has("dents") or not AiDents.marks(impact_speed):
+		return
+	var d: CarDents = v["dents"]
+	var body: Node2D = v["node"]
+	var dmg := AiDents.damage(impact_speed)
+	d.knock(AiDents.local_normal(body.rotation, away), dmg)
+	d.health = maxf(0.0, d.health - dmg)
 
 func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	var v := make_car(_serial, lp["pos"], float(lp["heading"]))
@@ -313,6 +331,7 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	var target := RoadTraffic.follow_speed(cruise, gap / RoadTraffic.weather_brake(rain))
 	if car != null and float(v["stall"]) <= 0.0 and CarBody.touching(car.position, car.heading, body.position, body.rotation, 3.0, VehicleStyles.extra_len(style)) and (car.get("vel") as Vector2).length() > 45.0:
 		var hit := RoadTraffic.hit_response((car.get("vel") as Vector2).length(), body.position - car.position)
+		knock(v, body.position - car.position, (car.get("vel") as Vector2).length())
 		v["stall"] = hit["stall"]
 		v["shove"] = hit["shove"]
 		v["speed"] = 0.0

@@ -48,6 +48,7 @@ var butcher_view: ButcherView
 var cafe_view: CafeView
 var bus_view: BusView
 var isle_view: IsleView
+var forage_view: WildForageView
 var ferry_view: FerryView
 var sfx_director: SfxDirector
 var bus_stops: BusStopsView
@@ -451,6 +452,11 @@ func _ready() -> void:
 	isle_view.player = player
 	world.add_child(isle_view)
 	isle_view.found.connect(func(id, at): float_fx.pickup(at, id, 1))
+	forage_view = WildForageView.new()
+	forage_view.player = player
+	forage_view.world = world
+	world.add_child(forage_view)
+	forage_view.found.connect(func(id, at): float_fx.pickup(at, id, 1); _skill_gain("foraging"))
 	ferry_view = FerryView.new()
 	ferry_view.arrived.connect(func(): FerryActions.arrived(self))
 	add_child(ferry_view)
@@ -1195,6 +1201,7 @@ func _process(delta: float) -> void:
 	_update_fishing(delta)
 	_update_bow()
 	isle_view.rain = weather.now
+	forage_view.wind = weather.now
 	isle_view.haze = maxf(weather.now, fog)
 	isle_view.lamp = 0.0 if _indoors() else DayNight.lamp_strength(GameState.clock.minutes)
 	world.set_lamps(DayNight.lamp_strength(GameState.clock.minutes))
@@ -1884,6 +1891,8 @@ func _apply_tool(tool: String, cell: Vector2i) -> void:
 	var msg := ToolUse.apply(tool, cell, GameState.farm, GameState.bag, GameState.clock.season(), world.gen, GameState.nodes, GameState.energy, dl, axe_table)
 	if msg == "" and tool == "hand" and combat.cd <= 0.0 and GameState.energy.can_use("club"):   # bare fists on small game
 		swing_hit.queue(PoseMath.FIST_DELAY, _fist_strike)   # nothing else to do with an empty hand: throw a punch
+	if msg == "Too tired" and not forage_view.finds.is_empty():
+		msg = "Too tired - wild finds on the meadow cost no energy"
 	if msg == "" and tool == "scythe" and world.cut_tuft(cell):   # wild grass -> hay (feeds cows, sheep, horses)
 		dl.append({"id": "hay", "n": 1})
 		msg = "Cut grass"

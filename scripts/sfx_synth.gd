@@ -12,7 +12,7 @@ const NAMES: Array[String] = [
 	"hit", "ui_open", "ui_close", "error", "ship_horn", "ball_kick", "ball_post", "whistle", "crowd_cheer",
 	"door_open", "door_close", "reel_click", "line_snap", "knock", "plop", "rail_crack", "ice_skid",
 	"dog_bark", "build_thud", "thief_sting", "freight_spool", "freight_liftoff", "stalker_growl",
-	"stalker_thump", "gust_warn", "gust_blow", "indicator_tick"]
+	"stalker_thump", "gust_warn", "gust_blow", "indicator_tick", "reverse_beep"]
 const LOOPS: Array[String] = ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_waves"]
 
 # ---------------------------------------------------------------- public
@@ -266,6 +266,11 @@ static func _one_shot(name: String, rng: RandomNumberGenerator, variant: int) ->
 			_tone(b, 0.0, 0.02, 2100.0 * k, 1700.0 * k, 0.3, 0.0005, 4.0)
 			_tone(b, 0.0, 0.025, 380.0 * k, 300.0 * k, 0.25, 0.0005, 3.0)
 			peak = 0.3
+		"reverse_beep":   # a work van backing up: a hard, narrow square-ish beep
+			b = _buf(0.36)
+			_tone(b, 0.0, 0.34, 1040.0 * k, 1040.0 * k, 0.5, 0.004, 0.6)
+			_tone(b, 0.0, 0.34, 3120.0 * k, 3120.0 * k, 0.16, 0.004, 0.6)   # odd harmonic gives it the buzzer edge
+			peak = 0.32
 		"reel_click":
 			b = _buf(0.04)
 			_noise(b, rng, 0.0, 0.012, 0.8, 0.6, 0.2, 0.001, 2.0)

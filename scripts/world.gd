@@ -601,6 +601,20 @@ func _build_reflections() -> void:
 		foam.z_index = -3
 		add_child(foam)
 
+var _forage_cells: Array = []
+
+## Open meadow cells on the home chunk where wild finds may lie (WildForage): dry grass, off paths, clear of props.
+func forage_cells() -> Array:
+	if _forage_cells.is_empty() and gen != null:
+		for y in range(2, WorldGen.SIZE - 2):
+			for x in range(2, WorldGen.SIZE - 2):
+				var c := Vector2i(x, y)
+				if gen.sdf_at(x, y) < 2.2 or gen.tile_at(x, y) >= WorldGen.PATH or c in gen.trees or c in gen.rocks or c in gen.bushes or c in gen.dock:
+					continue
+				if WildForage.near_home(c):
+					_forage_cells.append(c)
+	return _forage_cells
+
 func _build_flowers() -> void:
 	## Clustered meadow flowers: low-frequency noise picks patches, each patch leans to one or two colours.
 	var noise := FastNoiseLite.new()

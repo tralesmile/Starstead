@@ -56,3 +56,24 @@ func test_reverse_lamp_sits_inboard_of_the_tail() -> void:
 	var other := CarLamps.spot(VehicleStyles.SEDAN, 0.4, false, false)
 	var rev := CarLamps.reverse_spot(VehicleStyles.SEDAN, 0.4, true)
 	check(rev.distance_to(tail) > 1.0 and rev.distance_to(tail) < tail.distance_to(other) * 0.5, "between tail and centre")
+
+func _beeps(fps: float, secs: float) -> int:
+	var t := -1.0
+	var n := 0
+	for i in int(secs * fps):
+		var prev := t
+		t = maxf(t, 0.0) + (0.0 if prev < 0.0 else 1.0 / fps)
+		if CarLamps.beep_due(prev, t):
+			n += 1
+	return n
+
+func test_van_reversing_beeper() -> void:
+	# Run 112: a work van beeps the moment it backs up, then once every BEEP_PERIOD, whatever the frame rate.
+	check(CarLamps.beep_due(-1.0, 0.0), "first beep at once")
+	check(not CarLamps.beep_due(0.0, 0.5), "quiet between beeps")
+	check(CarLamps.beep_due(0.85, 0.95), "next beep after one period")
+	check(not CarLamps.beep_due(-1.0, -1.0), "not reversing: silent")
+	var expect := 1 + int(floor(3.0 / CarLamps.BEEP_PERIOD))
+	check(absi(_beeps(30.0, 3.0) - expect) <= 1 and _beeps(30.0, 3.0) == _beeps(144.0, 3.0), "same beeps at 30 and 144 fps (%d, %d)" % [_beeps(30.0, 3.0), _beeps(144.0, 3.0)])
+	check(CarLamps.has_beeper("van") and not CarLamps.has_beeper("sedan"), "vans only")
+	check(SfxSynth.stream("reverse_beep") != null, "the beep is synthesised")

@@ -1549,7 +1549,147 @@ def hand():
     return i
 icons['hand'] = hand
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang', 'hand']  # appended after the last old icon, in this order
+def wild_leek():
+    i = Ic()                                          # forage: slender white bulb, long green leaves, root hairs
+    for x0, x1, top, c, h in ((7, 2, 2, "#3e8a34", "#5aae44"), (8, 8, 0, "#4e9c3c", "#7ac850"), (9, 13, 1, "#3e8a34", "#5aae44")):
+        i.line(x0, 8, x1, top, c); i.line(x0 + 1, 8, x1 + 1, top, c)   # 2px-wide strap leaves
+        i.line(x0, 8, x1, top, h)
+    i.rect(7, 7, 9, 9, "#a8d878"); i.px(7, 7, "#d0eca8")
+    i.rect(7, 10, 9, 11, "#eef4e0")
+    i.ell(8, 12.5, 2.4, 1.8, "#f6f4ec"); i.rect(9, 12, 10, 13, "#d8d4c4"); i.px(7, 11, "#ffffff"); i.px(7, 12, "#ffffff")
+    for x, y in ((6, 15), (8, 15), (10, 15), (7, 15)):
+        i.px(x, y, "#c8b890")
+    return i
+icons['wild_leek'] = wild_leek
+
+def dandelion():
+    i = Ic()                                          # forage: puffy yellow head, green stem, jagged leaf
+    i.line(8, 8, 8, 14, "#4a8a34"); i.px(9, 9, "#6aac44")
+    for x, y in ((3, 14), (4, 13), (5, 13), (5, 12), (6, 12), (6, 11), (7, 12), (7, 13), (4, 14), (5, 14), (6, 14), (7, 14), (3, 12), (5, 11)):
+        i.px(x, y, "#5aa040")
+    i.px(4, 13, "#7ac458"); i.px(6, 12, "#7ac458")
+    for x, y in ((10, 13), (11, 13), (12, 12), (11, 12), (13, 11), (12, 14), (9, 14), (10, 14), (11, 14)):
+        i.px(x, y, "#4a8a34")
+    i.ell(8, 5, 4.2, 3.6, "#f0b020")
+    i.ell(7.5, 4.5, 3, 2.6, "#fcd03c")
+    for x, y in ((4, 5), (12, 5), (8, 1), (5, 2), (11, 2), (6, 8), (10, 8)):
+        i.px(x, y, "#e09a18")
+    i.px(6, 3, "#fff0a0"); i.px(7, 3, "#fff0a0"); i.px(6, 4, "#fff0a0"); i.px(9, 6, "#d88a10"); i.px(10, 5, "#d88a10")
+    return i
+icons['dandelion'] = dandelion
+
+def wild_berry():
+    i = Ic()                                          # forage: two dark purple-black blackberries (bumpy drupelets) + a leaf
+    i.line(8, 4, 12, 1, "#5a7a30")
+    i.ell(12, 3.5, 2.8, 1.6, "#4a9a3a"); i.px(11, 3, "#7ac458"); i.px(12, 2, "#7ac458"); i.px(13, 4, "#2f7a32")  # leaf
+    for cx, cy in ((5, 10), (10, 10)):
+        i.ell(cx, cy, 2.7, 3.4, "#2a1032")
+        for y in range(cy - 3, cy + 4):
+            for x in range(cx - 2, cx + 3):
+                if (x, y) in i.p and (x + y) % 2 == 0:
+                    i.px(x, y, "#5c2c6c")             # drupelet bumps
+        i.px(cx - 1, cy - 2, "#b08ac8"); i.px(cx - 2, cy - 1, "#8a5aa0")
+        i.rect(cx - 1, cy - 4, cx + 1, cy - 4, "#5a9a3a"); i.px(cx, cy - 5, "#5a9a3a")   # green calyx
+    i.line(5, 5, 8, 4, "#5a7a30"); i.line(10, 5, 8, 4, "#5a7a30")
+    return i
+icons['wild_berry'] = wild_berry
+
+def elderflower():
+    i = Ic()                                          # forage: flat umbrella of tiny cream flowers on green stalks
+    for x1, y1 in ((3, 7), (6, 6), (8, 6), (10, 6), (13, 7)):
+        i.line(8, 14, x1, y1, "#5a9a3c")
+    i.line(8, 14, 8, 9, "#3e7a2c")
+    i.ell(8, 5, 6.3, 2.6, "#e8dcae")
+    i.ell(8, 4.5, 5.3, 1.8, "#f8f0d0")
+    for x, y in ((3, 4), (5, 3), (7, 3), (9, 4), (11, 3), (13, 5), (6, 5), (10, 5), (4, 6), (12, 6), (8, 6)):
+        i.px(x, y, "#fff8c0" if (x + y) % 2 else "#d8c888")
+    i.px(5, 4, "#ffffff"); i.px(8, 3, "#ffffff"); i.px(12, 4, "#ffffff")
+    for x, y in ((6, 4), (10, 4), (4, 5), (12, 5)):
+        i.px(x, y, "#e8c850")                         # pollen centres
+    return i
+icons['elderflower'] = elderflower
+
+def chanterelle():
+    i = Ic()                                          # forage: golden-orange funnel mushroom, wavy cap edge
+    for y, x0, x1 in ((3, 2, 13), (4, 2, 13), (5, 3, 12), (6, 4, 11), (7, 5, 10), (8, 6, 10), (9, 6, 9), (10, 6, 9), (11, 7, 9), (12, 7, 9), (13, 7, 9)):
+        for x in range(x0, x1 + 1):
+            i.px(x, y, "#f0a030")
+    for x in (2, 5, 8, 11):                           # wavy rim: dips between lobes
+        i.px(x + 1, 2, "#f6b840"); i.px(x + 2, 2, "#f6b840")
+    i.rect(3, 3, 12, 3, "#ffd070"); i.px(4, 2, "#ffe49a"); i.px(7, 2, "#ffe49a")
+    for x0, x1 in ((4, 7), (8, 8), (11, 9)):          # gill ridges running down the funnel
+        i.line(x0, 5, x1, 9, "#c87818")
+    i.rect(9, 9, 9, 13, "#c87818"); i.px(10, 8, "#c87818")
+    i.rect(6, 14, 10, 14, "#7a5a30"); i.px(5, 14, "#6a4a2a")  # a little soil at the foot
+    return i
+icons['chanterelle'] = chanterelle
+
+def hazelnut():
+    i = Ic()                                          # forage: two brown hazelnuts with a pale husk frill
+    for cx, cy in ((5.5, 10), (10.5, 9)):
+        i.ell(cx, cy, 3.2, 3.4, "#a8682c")
+        i.ell(cx - 0.6, cy - 0.6, 2, 2.2, "#c8843c")
+        i.px(round(cx) - 1, round(cy) - 2, "#f0c080")
+        i.rect(round(cx) - 2, round(cy) + 2, round(cx) + 1, round(cy) + 2, "#7a4a20")
+        i.rect(round(cx) - 1, round(cy) + 3, round(cx), round(cy) + 3, "#e8c890")  # pale scar at the base
+    for x, y in ((3, 6), (4, 5), (5, 6), (6, 5), (7, 6), (8, 5), (9, 4), (10, 5), (11, 4), (12, 5), (13, 4), (8, 4), (10, 4), (12, 4), (6, 6), (4, 6)):
+        i.px(x, y, "#c8c070")                         # husk frill
+    for x, y in ((4, 5), (8, 4), (11, 4), (13, 4)):
+        i.px(x, y, "#e8e098")
+    i.px(10, 3, "#8a9a40"); i.px(9, 3, "#8a9a40")
+    return i
+icons['hazelnut'] = hazelnut
+
+def winter_root():
+    i = Ic()                                          # forage: knobbly pale-tan root with soil dust
+    for t in range(12):                               # tapering diagonal body, thick top-left -> thin bottom-right
+        cx, cy = 4 + t * 0.8, 4 + t * 0.8
+        r = 2.6 - t * 0.2
+        i.ell(cx, cy, max(r, 0.6), max(r, 0.6), "#e2cc9a")
+    for t in range(10):
+        i.px(round(3 + t * 0.8), round(3 + t * 0.8), "#f6e6c0")  # top-left highlight
+    for t in range(9):
+        i.px(round(6 + t * 0.8), round(5 + t * 0.8), "#b89a68")  # lower-right shade
+    for x, y in ((4, 7), (8, 6), (9, 11)):            # knobs
+        i.px(x, y, "#d4bc88"); i.px(x - 1 if x < 8 else x + 1, y, "#b89a68")
+    for x, y in ((5, 5), (8, 8), (10, 10)):           # growth rings
+        i.px(x + 1, y - 1, "#a88a58"); i.px(x - 1, y + 1, "#a88a58")
+    i.rect(2, 1, 3, 2, "#7a9a48"); i.px(1, 1, "#5a7a30")    # leaf stub
+    for x, y in ((6, 3), (3, 6), (7, 9), (11, 9), (12, 13), (9, 12)):
+        i.px(x, y, "#7a5634")                         # soil
+    return i
+icons['winter_root'] = winter_root
+
+def holly():
+    i = Ic()                                          # forage: two spiky glossy dark-green leaves + three red berries
+    def leaf(ax, ay, bx, by, w):
+        dx, dy = bx - ax, by - ay; L2 = dx * dx + dy * dy
+        for y in range(S):
+            for x in range(S):
+                t = ((x - ax) * dx + (y - ay) * dy) / L2
+                if 0 <= t <= 1:
+                    px_, py_ = ax + t * dx, ay + t * dy
+                    d = ((x - px_) ** 2 + (y - py_) ** 2) ** 0.5
+                    half = w * (1 - abs(2 * t - 1) ** 2)
+                    if d <= half + 0.3:
+                        side = (x - px_) * dy - (y - py_) * dx
+                        i.px(x, y, "#2a8040" if side < 0 else "#1a5a2c")
+        nx, ny = -dy / L2 ** 0.5, dx / L2 ** 0.5
+        for t in (0.25, 0.5, 0.75):                   # spikes poke out of both edges
+            half = w * (1 - abs(2 * t - 1) ** 2) + 1.2
+            for sgn in (1, -1):
+                i.px(round(ax + t * dx + sgn * nx * half), round(ay + t * dy + sgn * ny * half), "#1a5a2c")
+        i.line(ax, ay, bx, by, "#103e1e")
+        i.px(round(ax + dx * 0.35 - nx), round(ay + dy * 0.35 - ny), "#8ad890")   # gloss
+    leaf(1, 2, 8, 9, 2.6)
+    leaf(14, 2, 8, 9, 2.6)
+    for cx, cy in ((6, 11), (10, 11), (8, 13)):
+        i.ell(cx, cy, 1.6, 1.6, "#d42a2a")
+        i.px(cx, cy, "#e84a3a"); i.px(cx - 1, cy - 1, "#ffb0a0"); i.px(cx + 1, cy + 1, "#9a1a20")
+    return i
+icons['holly'] = holly
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang', 'hand', 'wild_leek', 'dandelion', 'wild_berry', 'elderflower', 'chanterelle', 'hazelnut', 'winter_root', 'holly']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""
