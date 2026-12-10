@@ -867,5 +867,6 @@
   "vine_fiber": {"name": "Vine Fibre", "price": 40, "stack": 99},
  "sun_amber": {"name": "Sun Amber", "price": 110, "stack": 99, "rarity": "silver"},
  "verdant_crystal": {"name": "Verdant Crystal", "price": 170, "stack": 99, "rarity": "gold"},
- "strider_plume": {"name": "Strider Plume", "price": 130, "stack": 99, "rarity": "silver"}
+ "strider_plume": {"name": "Strider Plume", "price": 130, "stack": 99, "rarity": "silver"},
+ "glacier_pike": {"name": "Glacier Pike", "price": 1200, "stack": 1, "rarity": "gold"}
 }

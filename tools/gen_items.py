@@ -272,6 +272,41 @@ def burbot():
     return i
 icons['burbot'] = burbot
 
+def glacier_pike():
+    """Glacier Pike (legendary winter fish): long torpedo body, steel-blue back, pale ice-silver flank with faint bars, duck-bill snout, forked tail, frost sparkles."""
+    i = Ic()
+    back, flank, belly, bar, fin = "#3a5e86", "#9cc8e4", "#e8f6ff", "#d4ecfa", "#5a86ae"
+    i.ell(7.5, 8, 5.5, 2.4, flank)
+    for x in range(3, 12):
+        i.px(x, 6, back)
+    for x in range(4, 11):
+        i.px(x, 7, "#6e9cc4")
+    for x in range(3, 12):
+        i.px(x, 10, belly)
+    for x in range(4, 11):
+        i.px(x, 9, "#c4e2f4")
+    for x in (5, 7, 9, 11):  # faint pale bars
+        i.px(x, 8, bar); i.px(x, 9, belly)
+    # duck-bill snout
+    i.rect(0, 8, 2, 9, flank)
+    i.px(0, 8, back); i.px(1, 8, back); i.px(0, 9, "#c4e2f4")
+    # dorsal fin set far back like a pike
+    i.px(9, 5, fin); i.px(10, 5, fin); i.px(10, 4, back)
+    i.px(9, 11, fin); i.px(10, 11, fin)  # anal fin
+    # forked tail
+    i.px(13, 7, flank); i.px(13, 8, flank); i.px(13, 9, flank)
+    i.px(14, 6, fin); i.px(14, 7, fin); i.px(14, 9, fin); i.px(14, 10, fin)
+    i.px(15, 5, back); i.px(15, 11, back)
+    i.px(3, 7, "#ffffff"); i.px(4, 7, "#1a2a3a")  # eye
+    i.px(6, 7, "#ffffff")  # highlight
+    # frost crystals, clear of the body outline
+    for (x, y) in ((2, 2), (1, 3), (3, 3), (2, 4)):
+        i.px(x, y, "#c8ecff")
+    i.px(2, 3, "#ffffff")
+    i.px(13, 2, "#c8ecff")
+    return i
+icons['glacier_pike'] = glacier_pike
+
 def koi():
     i = fish("#f4a028", "#fff4d8", "#ffd860", big=True)
     for (x, y) in ((6, 6), (7, 6), (8, 6), (9, 7), (8, 9)):
@@ -990,7 +1025,7 @@ def pumpkin_butter():
     return i
 icons['pumpkin_butter'] = pumpkin_butter
 
-GLOW = {'old_barnacle': (150, 230, 170, 100), 'tidebell_ray': (255, 214, 110, 120), 'warden_core': (255, 170, 50, 110), 'deep_lamp': (110, 255, 230, 100), 'lantern_eel': (170, 255, 110, 100), 'anvil_sturgeon': (255, 200, 80, 100), 'glass_marlin': (190, 240, 255, 110), 'glow_bait': (96, 240, 176, 120), 'golden_koi': (255, 224, 96, 90), 'river_king': (255, 200, 80, 110)}
+GLOW = {'old_barnacle': (150, 230, 170, 100), 'tidebell_ray': (255, 214, 110, 120), 'warden_core': (255, 170, 50, 110), 'deep_lamp': (110, 255, 230, 100), 'lantern_eel': (170, 255, 110, 100), 'anvil_sturgeon': (255, 200, 80, 100), 'glass_marlin': (190, 240, 255, 110), 'glow_bait': (96, 240, 176, 120), 'golden_koi': (255, 224, 96, 90), 'river_king': (255, 200, 80, 110), 'glacier_pike': (190, 235, 255, 110)}
 
 def scarecrow_icon():
     i = Ic()

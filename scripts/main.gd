@@ -231,6 +231,7 @@ func _ready() -> void:
 	world.add_child(prints)
 	ice_view = IceView.new()   # thaw cracks + creaks on the winter shelf, skate scrape
 	ice_view.setup(player)
+	ice_view.heat_cb = func() -> int: return interior.heat_level() if interior != null else 0
 	world.add_child(ice_view)
 	ice_view.creak.connect(func(l: float): sfx_director.play("rail_crack", 0.25 + 0.35 * l, IceMath.creak_pitch(l)))
 	ice_view.scrape.connect(func(g: float): sfx_director.play("ice_skid", 0.2 + 0.5 * g, 0.9 + 0.3 * g))
@@ -2037,7 +2038,7 @@ func _fish_ctx() -> Dictionary:
 	var sighted := ""
 	if event_fish != "" and cc.x >= 0 and FishEvents.hits(fish_events, fish_table[event_fish], cc, fish_event_view.spot, hour):
 		sighted = event_fish
-	return {"event_fish": sighted, "event_boost": float(fish_events.get("boost", 0.4)), "rain": rain_today, "hour": fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0), "caught": caught, "caught_count": GameState.journal.total_caught(), "sea": cc.x >= 0 and HarbourModel.in_sea_area(cc), "hot": cc.x >= 0 and FishSpots.is_hot(cc, GameState.clock.day), "perk_bar": PerkModel.value(GameState.perks, "reel_bar_bonus"), "spooked": cc.x >= 0 and FishStartle.nervous(TargetMath.center_of(cc), FishStartle.now()), "ice": cc.x >= 0 and IceMath.hole(GameState.clock.season(), world.gen.sdf_at(cc.x, cc.y))}
+	return {"event_fish": sighted, "event_boost": float(fish_events.get("boost", 0.4)), "rain": rain_today, "hour": fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0), "caught": caught, "caught_count": GameState.journal.total_caught(), "sea": cc.x >= 0 and HarbourModel.in_sea_area(cc), "hot": cc.x >= 0 and FishSpots.is_hot(cc, GameState.clock.day), "perk_bar": PerkModel.value(GameState.perks, "reel_bar_bonus"), "spooked": cc.x >= 0 and FishStartle.nervous(TargetMath.center_of(cc), FishStartle.now()), "ice": cc.x >= 0 and IceMath.hole(GameState.clock.season(), world.gen.sdf_at(cc.x, cc.y)), "open_hole": cc.x >= 0 and IceMath.near_open_hole(cc, ice_view.holes)}
 
 func _rod_pressed() -> void:
 	if fishing.state == Fishing.State.IDLE:

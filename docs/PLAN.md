@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 105: Graphics: steam wisps rise off wet clothes, faint outdoors and thick beside a stove (IceMath.steam_puff/steam_rate; screen drystove). Physics/feel: drying rate by heat, 1x outdoors, 2.5x in a room, 6x beside a stove (IceMath.dry_step, tested frame-rate independent). [ ] next: outdoor campfire heat, breath puffs in winter air
 - [x] Run 69: Graphics: race start light gantry + launch/finish banners + win confetti (RaceStartView; before: instant start, plain yellow label). Physics/feel: held grid, false-start penalty and reaction launch bonus that fades (RaceStart, tested). [x] run 70: lap-split gap to your best lap on the race HUD (RaceModel.split_delta, green ahead/red behind, tested). [ ] next: rival brake lights, grid slot marks, rolling-start option
 - [x] Run 58: seated rider and new horse art, mounted hop physics, arrow water splash, weighted arrow push. [x] run 59: standing horse matches the ridden one, new cow art + cow rider rig, rails snap and scatter splinters (RailBreak tested). [x] run 65: rider sleeves tan (gen_mount.py). [ ] next: rider blanket/saddle only when worn, rivals break rails too
 - [x] Run 43: Graphics: wooden bag, chest and bus windows; silver/gold ore, rail, cart and Stone Warden art; boss floor warning rings, rock shadows, dust. Physics: mine-cart rail physics (slope, pumping, brake, corner jolt, sprung buffers, ramming monsters; CartMath tested) and falling rocks that speed up. [ ] next: cart spark light, Warden footstep shake, puddle reflections of props, stronger cast wind-up silhouette
@@ -263,11 +264,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 105 queue (PLAYTEST run)
-- [ ] Run 105 playtest (docs/PLAYTEST.md checklist; worst 'no' decides the next items) (CLAIMED 2026-12-10)
-- [ ] Run 105 physics/feel: dry off faster indoors and beside a stove/fire (IceMath.dry_rate, tested) (CLAIMED 2026-12-10)
-- [ ] Run 105 graphics: steam wisps rise off a soaked player, thicker by a heat source (CLAIMED 2026-12-10)
-- [ ] Run 105 winter legendary under the ice: Glacier Pike bites only through an ice hole at dawn (fish.json, Fishing.legendary_for ice rule, icon, journal fit) (CLAIMED 2026-12-10)
-- [ ] Run 105 reuse ice holes: casting into an open broken hole skips the drilling slowdown (CLAIMED 2026-12-10)
+- [x] Run 105 playtest (docs/PLAYTEST.md checklist; worst 'no' decides the next items) (CLAIMED 2026-12-10)
+- [x] Run 105 physics/feel: dry off faster indoors and beside a stove/fire (IceMath.dry_rate, tested) (CLAIMED 2026-12-10)
+- [x] Run 105 graphics: steam wisps rise off a soaked player, thicker by a heat source (CLAIMED 2026-12-10)
+- [x] Run 105 winter legendary under the ice: Glacier Pike bites only through an ice hole at dawn (fish.json, Fishing.legendary_for ice rule, icon, journal fit) (CLAIMED 2026-12-10)
+- [x] Run 105 reuse ice holes: casting into an open broken hole skips the drilling slowdown (CLAIMED 2026-12-10)
+- [ ] Run 105 next: a campfire you can build outdoors to dry off in the cold, keep reeds/props from hiding an open hole, Glacier Pike sighting shadow under the ice
 
 ## Run 104 queue
 - [x] Run 104 ice-only winter fish: Frost Char and Burbot bite only through a hole drilled in the winter shelf (fish.json "ice", Fishing.pick_fish ice flag; journal says 'Ice hole'; icons by subagent in tools/gen_items.py) (CLAIMED 2026-12-09)
@@ -275,7 +277,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 104 graphics: open hole with a jagged lit rim, darker deep water, bobbing shards and a ripple ring until the night refreezes it; waist-deep body hidden by the hole's near half, splash crown; drips while soaked (screens icebreak, icehole)
 - [x] Run 104 physics/feel: plunge is a damped drop-and-bob (IceMath.plunge_sink), hop arc out (climb_height), soaked walking 0.82x easing back over 45 s with a 1px shiver (chill_mult/shiver), all tested
 - [x] Run 104 fish journal rows tighten to fit 17 species (FishJournal.cell_rect)
-- [ ] Run 104 next: children in other plaza games, warm up at a fire/stove to dry faster, a winter-only legendary under the ice, ice holes you can reuse for fishing
+- [ ] Run 104 next: children in other plaza games ([x] stove drying, winter legendary and hole reuse done run 105)
 
 ## Run 103 queue
 - [x] Run 103 ice fishing: standing on the winter shelf a cast drills a hole beside your boots (IceMath.hole; bites 30% slower, reel bar +0.05; lit-rim hole at the bobber; screen icefish) (CLAIMED 2026-12-09)

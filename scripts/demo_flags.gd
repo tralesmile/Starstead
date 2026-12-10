@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
@@ -1360,6 +1360,10 @@ func on_process() -> void:
 			if b["id"] == kind:
 				m.player.position = TownModel.sprite_bottom_center(b) + Vector2(0, 40)
 				m.interior.enter(b)
+	if "--dry-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 40 and m.interior.active:   # screen drystove (with --enter-demo=farmhouse): soaked, steaming beside the stove
+		m.player.position = InteriorView.ORIGIN + Vector2(4.5, 1.7) * 32.0
+		m.player.facing = PlayerMath.Facing.UP
+		m.player.chill = IceMath.CHILL_T * 0.9
 	if "--steal-demo" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 10 and not m.car_theft.slots.is_empty():   # screenshot helper: stand beside the first parked car and hot-wire it
 		var sl: Dictionary = m.car_theft.slots[0]
 		m.player.position = (Vector2(sl["cell"]) + Vector2(0.5, 1.5)) * 32.0

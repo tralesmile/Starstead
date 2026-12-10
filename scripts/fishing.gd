@@ -89,6 +89,8 @@ static func legendary_for(table: Dictionary, depth: String, ctx: Dictionary, rol
 		var f: Dictionary = table[id]
 		if not bool(f.get("legendary", false)) or f.depth != depth or id in ctx.get("caught", []) or bool(f.get("sea", false)) != bool(ctx.get("sea", false)):
 			continue
+		if bool(f.get("ice", false)) and not bool(ctx.get("ice", false)):
+			continue   # an under-ice legend only takes a bait dropped through a hole in the winter shelf
 		if ctx.has("season") and not _in_season(f, int(ctx["season"])):
 			continue
 		var hrs: Array = f.get("hours", [0, 24])
@@ -111,7 +113,7 @@ func cast(sdf: float, table: Dictionary, season: int, bait: Dictionary = {}, ctx
 	if fish_id == "":
 		return false
 	difficulty = float(table[fish_id].difficulty)
-	timer = rng.randf_range(BITE_MIN, BITE_MAX) * float(bait.get("bite_mult", 1.0)) * bite_time_mult(float(ctx.get("hour", 12.0)), float(ctx.get("rain", 0.0))) * (FishSpots.BITE_MULT if bool(ctx.get("hot", false)) else 1.0) * (FishStartle.BITE_MULT if bool(ctx.get("spooked", false)) else 1.0) * (IceMath.BITE_MULT if bool(ctx.get("ice", false)) else 1.0)
+	timer = rng.randf_range(BITE_MIN, BITE_MAX) * float(bait.get("bite_mult", 1.0)) * bite_time_mult(float(ctx.get("hour", 12.0)), float(ctx.get("rain", 0.0))) * (FishSpots.BITE_MULT if bool(ctx.get("hot", false)) else 1.0) * (FishStartle.BITE_MULT if bool(ctx.get("spooked", false)) else 1.0) * IceMath.bite_mult(bool(ctx.get("ice", false)), bool(ctx.get("open_hole", false)))
 	bar_size = BAR_SIZE + float(bait.get("bar_bonus", 0.0)) + (BEGINNER_BONUS if int(ctx.get("caught_count", 99)) < BEGINNER_CATCHES else 0.0) + float(ctx.get("perk_bar", 0.0)) + (IceMath.BAR_BONUS if bool(ctx.get("ice", false)) else 0.0)
 	state = State.WAITING
 	return true

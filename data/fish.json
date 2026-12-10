@@ -250,5 +250,22 @@
   "min_rain": 0.0,
   "chance": 0.03,
   "sea": true
+ },
+ "glacier_pike": {
+  "name": "Glacier Pike",
+  "depth": "shallow",
+  "seasons": [
+   3
+  ],
+  "weight": 0,
+  "difficulty": 0.9,
+  "price": 1200,
+  "legendary": true,
+  "ice": true,
+  "hours": [
+   5,
+   9
+  ],
+  "chance": 0.1
  }
 }

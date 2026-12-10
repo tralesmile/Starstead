@@ -16,6 +16,9 @@ var _to := Vector2.ZERO
 var _anim := 0.0
 var _drips: Array = []     # [pos, vel, life] water falling off a soaked player
 var _drip_cd := 0.0
+var _steam: Array = []     # [base pos, age, life, seed] wisps rising off wet clothes (IceMath.steam_puff)
+var _steam_acc := 0.0
+var heat_cb: Callable      # () -> 0 outdoors, 1 warm room, 2 beside a stove/fire
 var hole_layer: Node2D
 
 var player: CharacterBody2D
@@ -38,6 +41,7 @@ func _process(delta: float) -> void:
 	_anim += delta
 	_tick_plunge(delta)
 	_tick_drips(delta)
+	_tick_steam(delta)
 	if not holes.is_empty():
 		for k in holes.keys():
 			if int(holes[k]) != GameState.clock.day or GameState.clock.season() % 4 != 3:
@@ -109,6 +113,11 @@ func _draw() -> void:
 			for i in 7:
 				var a := -PI * float(i + 0.5) / 7.0
 				draw_line(Vector2(hc.x + cos(a) * 8, hc.y), Vector2(hc.x + cos(a) * (10 + 6 * (1 - sp)), hc.y + sin(a) * 16.0 * sp), Color(0.85, 0.96, 1.0, sp), 1.0)
+	for w in _steam:   # steam: a soft outer puff and a brighter core, pixel-snapped
+		var st := IceMath.steam_puff(w[1], w[2], w[3])
+		var c0: Vector2 = (w[0] + st["off"] - global_position).round()
+		draw_circle(c0, st["r"] + 1.0, Color(0.92, 0.95, 1.0, 0.3 * st["a"]))
+		draw_circle(c0, st["r"] * 0.6, Color(1.0, 1.0, 1.0, 0.55 * st["a"]))
 	for d in _drips:
 		draw_rect(Rect2((d[0] - global_position).round(), Vector2(1, 2)), Color(0.6, 0.85, 1.0, 0.85))
 	var n := IceMath.crack_segments(level)
@@ -167,6 +176,24 @@ func _tick_plunge(delta: float) -> void:
 			player.chill = IceMath.CHILL_T
 			player.squash_left = 0.18
 			hauled_out.emit()
+	queue_redraw()
+
+func _tick_steam(delta: float) -> void:
+	if player == null:
+		return
+	var heat: int = int(heat_cb.call()) if heat_cb.is_valid() else 0
+	player.dry_heat = heat
+	if plunge_t < 0.0:
+		_steam_acc += IceMath.steam_rate(player.chill, heat) * delta
+	while _steam_acc >= 1.0:
+		_steam_acc -= 1.0
+		var sx := randf_range(-1.0, 1.0)
+		_steam.append([player.position + Vector2(sx * 7.0, -randf_range(10, 26)), 0.0, randf_range(1.1, 1.8), sx])
+	if _steam.is_empty():
+		return
+	for w in _steam:
+		w[1] += delta
+	_steam = _steam.filter(func(w) -> bool: return w[1] < w[2])
 	queue_redraw()
 
 func _tick_drips(delta: float) -> void:

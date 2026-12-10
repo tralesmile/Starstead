@@ -52,6 +52,7 @@ var _sprint := 1.0
 var mud_view: MudBootsView
 var _mud := 0.0    # mud on the boots (PlayerMath.mud_load)
 var chill := 0.0   # seconds still soaked after falling through the ice (IceMath)
+var dry_heat := 0   # 0 outdoors, 1 warm room, 2 beside a stove/fire: dries chill faster (IceMath.dry_step)
 var aim_slow := 1.0   # bow drawn (BowView, PlayerMath.draw_slow)
 var _surf := 1.0   # eased ground speed multiplier (PlayerMath.surface_ease)
 var _sprint_lvl := 0.0
@@ -161,7 +162,7 @@ func _physics_process(delta: float) -> void:
 		skid.emit(PlayerMath.slide_dust_amount(move_v.length(), input.length()))
 		_skid_cd = 0.12
 	var top_speed := PlayerMath.SPEED * mult * sp * PlayerMath.sneak_mult(sneaking) * PlayerMath.boots_mult(GameState.bag.count("leather_boots")) * PlayerMath.tired_mult(GameState.energy.value) * PlayerMath.load_mult(GameState.bag.fill_fraction()) * speed_mult * PlayerMath.swing_slow(tool_t, PlayerMath.tool_plant(held_tool)) * PlayerMath.stagger_mult(_stagger_left, _stagger_total) * aim_slow * IceMath.chill_mult(chill)
-	chill = maxf(chill - delta, 0.0)
+	chill = IceMath.dry_step(chill, delta, dry_heat)
 	if lunar != null:
 		move_v = lunar.step(move_v, input, delta, top_speed)
 		hop_h = lunar.height()

@@ -7,6 +7,21 @@ const BAR_BONUS := 0.05       # still water under a hole is easier to hold the r
 const CRACK_FROM := 0.50      # |sdf| at an ice cell centre (safe middle of the shelf)
 const CRACK_TO := 0.72        # |sdf| where the shader shelf ends: full warning
 
+static func bite_mult(ice: bool, open_hole: bool) -> float:
+	## Bite-time multiplier through the ice: a fresh drilled hole scares fish (BITE_MULT); a hole that is already
+	## open (broken ice still floating with shards) needs no drilling, so bites come at the normal pace.
+	if not ice or open_hole:
+		return 1.0
+	return BITE_MULT
+
+static func near_open_hole(cell: Vector2i, holes: Dictionary) -> bool:
+	## A cast that lands on or next to a broken hole (holes: cell -> day) drops straight into open water.
+	for c in holes:
+		var d: Vector2i = (c as Vector2i) - cell
+		if absi(d.x) <= 1 and absi(d.y) <= 1:
+			return true
+	return false
+
 static func hole(season: int, sdf: float) -> bool:
 	## A cast that lands on the frozen shallows drills a hole.
 	return PlayerMath.on_ice(season, sdf)
@@ -97,3 +112,26 @@ static func floe_offset(i: int, t: float) -> Vector2:
 	## Broken ice shards bobbing and slowly turning in the hole (graphics), i = shard index.
 	var ph := float(i) * 2.1
 	return Vector2(sin(t * 0.7 + ph) * 1.5, sin(t * 1.9 + ph * 1.3) * 0.8).round()
+
+# --- Drying off (run 105): heat dries you faster; steam shows it ---
+const DRY_RATE := [1.0, 2.5, 6.0]   # chill seconds lost per second: outdoors, indoors, beside a stove/fire
+
+static func dry_step(chill: float, dt: float, heat: int) -> float:
+	## Soaked time left after dt: outdoors it counts down in real time, a warm room 2.5x, a stove or fire 6x
+	## (45 s soaked -> 18 s indoors -> 7.5 s at the stove). Never below 0.
+	return maxf(chill - dt * float(DRY_RATE[clampi(heat, 0, 2)]), 0.0)
+
+static func steam_rate(chill: float, heat: int) -> float:
+	## Steam wisps per second rising off wet clothes: faint in the cold air, thick beside the heat, none once dry.
+	if chill <= 0.0:
+		return 0.0
+	var wet := clampf(chill / CHILL_T, 0.0, 1.0)
+	return [1.2, 3.5, 9.0][clampi(heat, 0, 2)] * (0.35 + 0.65 * wet)
+
+static func steam_puff(age: float, life: float, seed_x: float) -> Dictionary:
+	## One wisp: rises and slows (ease-out), sways sideways, swells, fades in quickly then out. {off, r, a}
+	var u := clampf(age / life, 0.0, 1.0)
+	var rise := 22.0 * (1.0 - (1.0 - u) * (1.0 - u))
+	var sway := sin(age * 3.2 + seed_x * 5.0) * (1.0 + 3.0 * u) + seed_x * 6.0 * u
+	var a := minf(u / 0.15, 1.0) * (1.0 - u)
+	return {"off": Vector2(sway, -rise), "r": 1.5 + 3.0 * u, "a": a}

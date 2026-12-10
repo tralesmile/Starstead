@@ -101,5 +101,5 @@ func test_legends_keep_their_seasons() -> void:
 		var seasons: Array = f["seasons"].map(func(v) -> int: return int(v))
 		for season in 4:
 			var hrs: Array = f.get("hours", [0, 24])
-			var got := Fishing.legendary_for({id: f}, String(f["depth"]), {"rain": 1.0, "hour": float(hrs[0]), "caught": [], "sea": bool(f.get("sea", false)), "season": season}, 0.0)
+			var got := Fishing.legendary_for({id: f}, String(f["depth"]), {"rain": 1.0, "hour": float(hrs[0]), "caught": [], "sea": bool(f.get("sea", false)), "ice": bool(f.get("ice", false)), "season": season}, 0.0)
 			check_eq(got == id, season in seasons, "%s in season %d" % [id, season])

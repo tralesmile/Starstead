@@ -101,3 +101,57 @@ func test_bank_cell_is_nearest_dry_land() -> void:
 	check_eq(IceMath.bank_cell(Vector2i(1, 0), sdf), Vector2i(3, 0))
 	var wet := func(_c: Vector2i) -> float: return -1.0
 	check_eq(IceMath.bank_cell(Vector2i(5, 5), wet), Vector2i(5, 5))
+
+func test_drying_faster_by_heat() -> void:
+	check_eq(IceMath.dry_step(10.0, 1.0, 0), 9.0)
+	check_eq(IceMath.dry_step(10.0, 1.0, 1), 7.5)
+	check_eq(IceMath.dry_step(10.0, 1.0, 2), 4.0)
+	check_eq(IceMath.dry_step(1.0, 1.0, 2), 0.0)   # never below dry
+	check_eq(IceMath.dry_step(10.0, 1.0, 9), 4.0)  # clamped heat
+	# frame-rate independent: 60 small steps == one big step
+	var a := IceMath.CHILL_T
+	for i in 60:
+		a = IceMath.dry_step(a, 1.0 / 60.0, 2)
+	check(absf(a - IceMath.dry_step(IceMath.CHILL_T, 1.0, 2)) < 0.001)
+	# a full soak dries in under 8 s at the stove, 45 s outside
+	var t := 0.0
+	var c := IceMath.CHILL_T
+	while c > 0.0 and t < 60.0:
+		c = IceMath.dry_step(c, 0.1, 2)
+		t += 0.1
+	check(t < 8.0, "stove dries in %.1f s" % t)
+
+func test_steam_thicker_by_heat_and_gone_when_dry() -> void:
+	check_eq(IceMath.steam_rate(0.0, 2), 0.0)
+	check(IceMath.steam_rate(20.0, 2) > IceMath.steam_rate(20.0, 1))
+	check(IceMath.steam_rate(20.0, 1) > IceMath.steam_rate(20.0, 0))
+	check(IceMath.steam_rate(45.0, 0) > IceMath.steam_rate(5.0, 0))
+
+func test_steam_puff_rises_swells_and_fades() -> void:
+	var a := IceMath.steam_puff(0.1, 1.5, 0.3)
+	var b := IceMath.steam_puff(1.0, 1.5, 0.3)
+	check(b["off"].y < a["off"].y, "rises")
+	check(b["r"] > a["r"], "swells")
+	check_eq(IceMath.steam_puff(1.5, 1.5, 0.3)["a"], 0.0)
+	check_eq(IceMath.steam_puff(0.0, 1.5, 0.3)["a"], 0.0)
+
+func test_open_hole_skips_drilling_slowdown() -> void:
+	check_eq(IceMath.bite_mult(true, false), IceMath.BITE_MULT)
+	check_eq(IceMath.bite_mult(true, true), 1.0)
+	check_eq(IceMath.bite_mult(false, false), 1.0)
+	var holes := {Vector2i(5, 5): 3}
+	check(IceMath.near_open_hole(Vector2i(6, 4), holes))
+	check(not IceMath.near_open_hole(Vector2i(7, 5), holes))
+	check(not IceMath.near_open_hole(Vector2i(5, 5), {}))
+
+func test_glacier_pike_only_under_ice_at_dawn() -> void:
+	var t: Dictionary = DataDB.load_json("fish")
+	check(t.has("glacier_pike") and DataDB.load_json("items").has("glacier_pike") and DataDB.load_json("item_icons").has("glacier_pike"))
+	var ctx := {"hour": 6.0, "caught": [], "season": 3, "ice": true}
+	check_eq(Fishing.legendary_for(t, "shallow", ctx, 0.01), "glacier_pike")
+	check_eq(Fishing.legendary_for(t, "shallow", ctx.merged({"ice": false}, true), 0.01), "", "not in open water")
+	check_eq(Fishing.legendary_for(t, "shallow", ctx.merged({"hour": 12.0}, true), 0.01), "", "dawn only")
+	check_eq(Fishing.legendary_for(t, "shallow", ctx.merged({"season": 0}, true), 0.01), "", "winter only")
+	check_eq(Fishing.legendary_for(t, "shallow", ctx.merged({"caught": ["glacier_pike"]}, true), 0.01), "", "once")
+	for i in 40:
+		check(Fishing.pick_fish(t, "shallow", 3, i / 40.0, false, true) != "glacier_pike", "never an everyday bite")

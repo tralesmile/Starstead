@@ -369,6 +369,19 @@ func _dog_tick(d: float) -> void:
 	elif float(dog_state["timer"]) < DogMath.BARK_EVERY * 0.5:
 		l.text = "grr"
 
+const HEAT_IDS := ["stove", "fireplace", "furnace", "forge", "smelter", "hearth"]
+
+func heat_level() -> int:
+	## 0 outside, 1 in a warm room, 2 within about two cells of a stove or fire (dries you off, IceMath.dry_step).
+	if not active:
+		return 0
+	for f in layout.get("furniture", []):
+		if String(f.get("id", "")) in HEAT_IDS:
+			var c: Vector2 = (Vector2(f["cell"]) + Vector2(f["size"]) * 0.5) * 32.0
+			if c.distance_to(rel()) < 2.2 * 32.0:
+				return 2
+	return 1
+
 func rel() -> Vector2:
 	return player.position - ORIGIN
 
