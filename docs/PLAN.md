@@ -265,6 +265,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 108 queue
+- [ ] Run 108 physics/feel: traffic overtaking, a car stuck behind a slower car or hiker swings into the clear oncoming lane on an eased lane-change curve, passes and cuts back in (RoadTraffic.can_overtake/lane_shift, tested) (CLAIMED 2026-12-10)
+- [ ] Run 108 graphics: traffic brake lights that glow when a car slows, amber blinkers before a lane change, hazards when stalled (CLAIMED 2026-12-10)
+- [ ] Run 108 night bus: hourly night service 23:00-06:00 at a night fare (E12 sub-item) (CLAIMED 2026-12-10)
+- [ ] Run 108 children in other plaza games (lantern float, snowball toss) (CLAIMED 2026-12-10)
+
 ## Run 107 queue
 - [x] Run 107 cook over the campfire: E at a burning fire roasts raw meat, a perch or a potato on a skewer that browns over the flames (CampfireMath.roast_pick/roast_tint, screen campfireroast) (CLAIMED 2026-12-10)
 - [x] Run 107 rest by the campfire: Shift+E, a warm fade, an hour passes (cut short before 02:00), +18 energy and dried off (CampfireMath.rest_minutes/rest_gain, screen campfirerest) (CLAIMED 2026-12-10)
