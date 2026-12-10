@@ -122,3 +122,68 @@ func test_rest_passes_an_hour_and_stops_before_bedtime() -> void:
 	check_eq(CampfireMath.rest_gain(60.0, 10.0), CampfireMath.REST_GAIN)
 	check_eq(CampfireMath.rest_gain(60.0, float(Energy.MAX) - 3.0), 3.0)
 	check_eq(CampfireMath.rest_gain(60.0, float(Energy.MAX)), 0.0)
+
+# --- run 108: rain puts an unroofed fire out ---
+
+func test_full_rain_puts_a_fire_out_in_about_three_hours() -> void:
+	check(not CampfireMath.is_out(CampfireMath.soak_step(0.0, 1.0, 170.0)), "still burning at 2 h 50")
+	check(CampfireMath.is_out(CampfireMath.soak_step(0.0, 1.0, 180.0)), "out at 3 h")
+	check(not CampfireMath.is_out(CampfireMath.soak_step(0.0, 0.6, 180.0)), "a lighter rain takes longer")
+	check(CampfireMath.soak_step(0.0, 0.6, 180.0) > 0.0)
+	check_eq(CampfireMath.soak_step(0.0, 0.3, 600.0), 0.0, "a drizzle under 0.3 never soaks the logs")
+
+func test_soaked_logs_dry_in_two_hours() -> void:
+	check_eq(CampfireMath.soak_step(1.0, 0.0, 120.0), 0.0)
+	check(absf(CampfireMath.soak_step(1.0, 0.1, 60.0) - 0.5) < 0.001)
+	check_eq(CampfireMath.soak_step(0.2, 0.0, 999.0), 0.0, "never below dry")
+	check_eq(CampfireMath.soak_step(0.9, 1.0, 999.0), 1.0, "never above soaked")
+
+func test_soak_step_frame_rate_independent() -> void:
+	for rain in [1.0, 0.7, 0.1]:
+		var one := CampfireMath.soak_step(0.25, rain, 95.0)
+		var s := 0.25
+		for i in 57:
+			s = CampfireMath.soak_step(s, rain, 95.0 / 57.0)
+		check(absf(s - one) < 1e-4, "rain %s: %s vs %s" % [rain, s, one])
+
+func test_soak_clock_step_ignores_day_wrap_and_caps_jumps() -> void:
+	check_eq(CampfireMath.clock_step(100.0, 101.5), 1.5)
+	check_eq(CampfireMath.clock_step(1190.0, 0.0), 0.0, "a new day is not a jump back")
+	check_eq(CampfireMath.clock_step(0.0, 600.0), 120.0)
+
+func test_relight_only_when_the_rain_eases() -> void:
+	check(CampfireMath.relight_ok(0.0))
+	check(CampfireMath.relight_ok(0.45))
+	check(not CampfireMath.relight_ok(0.5))
+	check(not CampfireMath.relight_ok(1.0))
+	check(not CampfireMath.is_out(CampfireMath.RELIGHT_SOAK), "a relit fire burns on damp logs")
+
+func test_doused_flag_saves_and_loads() -> void:
+	var b := BuildModel.new(DataDB.load_json("build"))
+	b.placed[Vector2i(3, 4)] = "campfire"
+	b.placed[Vector2i(5, 4)] = "campfire"
+	b.placed[Vector2i(1, 1)] = "door"
+	b.bolts[Vector2i(1, 1)] = true
+	b.doused[Vector2i(3, 4)] = true
+	var d := b.to_dict()
+	check_eq(String(d["3,4"]), "campfire|out")
+	check_eq(String(d["5,4"]), "campfire")
+	var b2 := BuildModel.new(DataDB.load_json("build"))
+	b2.from_dict(d)
+	check(b2.doused.has(Vector2i(3, 4)))
+	check(not b2.doused.has(Vector2i(5, 4)))
+	check(b2.bolts.has(Vector2i(1, 1)))
+	check_eq(b2.to_dict(), d, "to_dict -> from_dict -> to_dict is identical")
+
+func test_old_saves_load_lit_and_removal_clears_out() -> void:
+	var b := BuildModel.new(DataDB.load_json("build"))
+	b.from_dict({"3,4": "campfire", "1,1": "door|bolt"})
+	check(b.doused.is_empty(), "old saves have no out flag: every fire burns")
+	check_eq(String(b.placed[Vector2i(3, 4)]), "campfire")
+	check(b.bolts.has(Vector2i(1, 1)))
+	b.doused[Vector2i(3, 4)] = true
+	b.from_dict({"1,1": "door|out"})
+	check(b.doused.is_empty(), "only a fire can be out")
+	b.from_dict({"3,4": "campfire|out"})
+	check(b.remove_piece(Vector2i(3, 4), Inventory.new(10)))
+	check(b.doused.is_empty(), "removing the fire forgets it was out")

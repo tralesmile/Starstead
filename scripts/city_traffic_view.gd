@@ -149,6 +149,7 @@ func _show(c: Dictionary, delta: float) -> void:
 		honks += 1
 	var stalled := float(c["stall"]) > 0.0
 	(v["honk"] as Label).text = "!!" if stalled else "BEEP!"
+	v["signal"] = 2 if stalled else CityTraffic.pass_signal(c["pass"], float(c["s"]))
 	RoadTrafficView.dress_car(v, speed, delta, braking, road.night if road != null else 0.0, stalled or (float(v["honk_t"]) > 0.0 and float(c["blocked"]) > 0.0))
 	if float(c["blocked"]) > GIVE_UP and body.position.distance_to(player.position) > SPAWN_MIN:
 		sim.remove(c)

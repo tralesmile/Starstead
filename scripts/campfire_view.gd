@@ -30,6 +30,13 @@ var _recipes: Dictionary = DataDB.load_json("recipes")
 var _icons: Dictionary = DataDB.load_json("item_icons")
 var _items_tex: Texture2D = load("res://assets/sprites/items.png")
 var _fade: ColorRect
+var _cells: Array = []         # Vector2i of every campfire, lit or doused (run 108)
+var _out_cells: Array = []     # Vector2i of the doused ones
+var _soak: Dictionary = {}     # Vector2i -> 0..1 how soaked the logs are (CampfireMath.soak_step)
+var _last_min := -1.0          # clock minutes last frame: the soak advances by the change
+var _wisp: Dictionary = {}     # Vector2i -> real seconds of thin grey smoke left after the rain put it out
+var _wacc := 0.0
+const WISP_T := 40.0
 
 static func dress(body: Node2D) -> void:
 	## Called by BuildView for a fire piece: a flame strip over the logs and its own light.
@@ -64,6 +71,43 @@ func _ready() -> void:
 	layer.add_child(_fade)
 	add_child(layer)
 
+func near_out(pos: Vector2) -> Variant:
+	## The cell of a doused campfire within reach of `pos`, else null.
+	fires()
+	for c in _out_cells:
+		if CampfireMath.fire_pos(c).distance_to(pos) < 44.0:
+			return c
+	return null
+
+func soak_of(cell: Vector2i) -> float:
+	return float(_soak.get(cell, 0.0))
+
+func douse(cell: Vector2i) -> void:
+	## The rain has beaten this fire: cold logs, no heat or light, a wisp of smoke for a while.
+	GameState.build.doused[cell] = true
+	_soak[cell] = 1.0
+	_wisp[cell] = WISP_T
+	_sig = -1
+	if _roast_id != "" and _roast_fire == CampfireMath.fire_pos(cell):
+		_roast_id = ""
+		_halt(false)
+	if player != null and CampfireMath.fire_pos(cell).distance_to(player.position) < 320.0:
+		_tell("The rain has put your campfire out")
+
+func relight(cell: Vector2i) -> void:
+	if not CampfireMath.relight_ok(rain):
+		_tell("Too wet to light: wait for the rain to ease")
+		return
+	if GameState.bag.count("wood") < 1:
+		_tell("You need 1 wood to relight it")
+		return
+	GameState.bag.remove("wood", 1)
+	GameState.build.doused.erase(cell)
+	_soak[cell] = CampfireMath.RELIGHT_SOAK   # the logs are still damp
+	_wisp.erase(cell)
+	_sig = -1
+	_tell("The campfire catches again")
+
 func near(pos: Vector2) -> Vector2:
 	## The ember point of a campfire within reach of `pos`, else Vector2.INF.
 	for f in fires():
@@ -78,6 +122,8 @@ func prompt_or(current: String, pos: Vector2) -> String:
 	if busy():
 		return "Roasting..." if _roast_id != "" else ""
 	if near(pos) == Vector2.INF:
+		if near_out(pos) != null:
+			return KeyBinds.fill("{interact}: Relight (1 wood)")
 		return current
 	var r := CampfireMath.roast_pick(GameState.bag, _recipes)
 	var cook := "{interact}: Roast %s" % String(_recipes[r]["name"]) if r != "" else "Nothing to roast"
@@ -89,7 +135,11 @@ func interact(pos: Vector2, shift: bool) -> bool:
 		return true
 	var f := near(pos)
 	if f == Vector2.INF:
-		return false
+		var oc: Variant = near_out(pos)
+		if oc == null:
+			return false
+		relight(oc)
+		return true
 	if shift:
 		if CampfireMath.rest_minutes(GameState.clock.minutes) <= 0.0:
 			_tell("Too late to sit out here: go to bed")
@@ -151,13 +201,24 @@ func _rest_step(delta: float) -> void:
 		_halt(false)
 
 func fires() -> Array:
-	var sig := GameState.build.placed.size()
+	## Ember points of the LIT campfires only, so heat, roasting and resting skip a doused one.
+	var sig := hash([GameState.build.placed.size(), GameState.build.doused.size()])
 	if sig != _sig:
 		_sig = sig
 		_fires.clear()
+		_cells.clear()
+		_out_cells.clear()
 		for c in GameState.build.placed:
 			if bool(GameState.build.defs.get(String(GameState.build.placed[c]), {}).get("fire", false)):
-				_fires.append(CampfireMath.fire_pos(c))
+				_cells.append(c)
+				if GameState.build.doused.has(c):
+					_out_cells.append(c)
+				else:
+					_fires.append(CampfireMath.fire_pos(c))
+		for k in _soak.keys():   # a fire pulled down and built again starts dry
+			if not (k in _cells):
+				_soak.erase(k)
+				_wisp.erase(k)
 	return _fires
 
 func heat(pos: Vector2) -> int:
@@ -166,8 +227,38 @@ func heat(pos: Vector2) -> int:
 func _storm() -> float:
 	return clampf(((weather.now if weather != null else 0.0) - 0.6) / 0.4, 0.0, 1.0)
 
+func _soak_tick() -> void:
+	## Advance each lit fire's soak by the game minutes since last frame; douse the ones the rain beats.
+	var now: float = GameState.clock.minutes
+	var dm := 0.0 if _last_min < 0.0 else CampfireMath.clock_step(_last_min, now)
+	_last_min = now
+	if dm <= 0.0:
+		return
+	fires()
+	for c in _cells:
+		if GameState.build.doused.has(c):
+			continue
+		var s := CampfireMath.soak_step(soak_of(c), rain, dm)
+		_soak[c] = s
+		if CampfireMath.is_out(s):
+			douse(c)
+
+func _dress_cold() -> void:
+	## Doused fires: flames and light off, the logs dark and wet (blue-grey).
+	for f in get_tree().get_nodes_in_group("campfire_flames"):
+		var body := (f as Node2D).get_parent() as Node2D
+		var c := Vector2i(floori(body.position.x / 32.0), floori(body.position.y / 32.0) - 1)
+		var out := GameState.build.doused.has(c)
+		f.visible = not out
+		var base := body.get_child(0) as Sprite2D
+		if base != null:
+			base.modulate = Color(0.44, 0.47, 0.56) if out else Color(1, 1, 1)
+		body.set_meta("out", out)
+
 func _process(delta: float) -> void:
 	_t += delta
+	_soak_tick()
+	_dress_cold()
 	var hide: bool = hidden_cb.is_valid() and bool(hidden_cb.call())
 	visible = not hide
 	var lamp := force_lamp if force_lamp >= 0.0 else DayNight.lamp_strength(GameState.clock.minutes)
@@ -182,7 +273,7 @@ func _process(delta: float) -> void:
 		(f as Sprite2D).modulate = Color(1, 0.72 + 0.28 * strength, 0.55 + 0.45 * strength)   # redder, not see-through
 	for l in get_tree().get_nodes_in_group("campfire_lights"):
 		var pl := l as PointLight2D
-		pl.visible = not hide
+		pl.visible = not hide and not bool(pl.get_parent().get_meta("out", false))
 		pl.energy = (0.1 + 0.75 * lamp) * strength * CampfireMath.flicker(_t, float(l.get_meta("ph", 0.0)))
 		pl.texture_scale = 2.2 * (0.97 + 0.03 * CampfireMath.flicker(_t * 0.5, 2.0))
 	var list := fires()
@@ -205,13 +296,24 @@ func _process(delta: float) -> void:
 		while _sacc >= 1.0 and _smoke.size() < 40 * list.size():
 			_sacc -= 1.0
 			var at: Vector2 = list[randi() % list.size()] + Vector2(randf_range(-3, 3), -18)
-			_smoke.append([at, Vector2(randf_range(-4, 4), -6), 0.0, randf_range(2.4, 3.6), at.y])
+			_smoke.append([at, Vector2(randf_range(-4, 4), -6), 0.0, randf_range(2.4, 3.6), at.y, false])
 		_sacc = minf(_sacc, 1.0)
 		_hacc += CampfireMath.hiss_rate(rain) * delta * list.size()
 		while _hacc >= 1.0:
 			_hacc -= 1.0
 			_hiss.append([list[randi() % list.size()] + Vector2(randf_range(-11, 11), randf_range(-4, 3)), 0.0])
 		_hacc = minf(_hacc, 1.0)
+	for c in _wisp.keys():   # a thin grey wisp off the doused logs, thinning out over WISP_T seconds
+		_wisp[c] = float(_wisp[c]) - delta
+		if float(_wisp[c]) <= 0.0:
+			_wisp.erase(c)
+		elif not hide:
+			_wacc += 3.0 * (0.4 + 0.6 * float(_wisp[c]) / WISP_T) * delta
+			while _wacc >= 1.0 and _smoke.size() < 40 * maxi(1, _cells.size()):
+				_wacc -= 1.0
+				var wat: Vector2 = CampfireMath.fire_pos(c) + Vector2(randf_range(-2, 2), -6)
+				_smoke.append([wat, Vector2(randf_range(-2, 2), -4), 0.0, randf_range(2.0, 3.0), wat.y, true])
+	_wacc = minf(_wacc, 1.0)
 	for sm in _smoke:
 		var r2: Array = CampfireMath.smoke_step(sm[0], sm[1], sm[2], delta, wind, sm[4])
 		sm[0] = r2[0]
@@ -234,6 +336,10 @@ func _draw() -> void:
 		var a := CampfireMath.smoke_alpha(sm[2], sm[3], rain)
 		var rad := CampfireMath.smoke_radius(sm[2])
 		var g := 0.42 - 0.08 * rain
+		if bool(sm[5]):   # the wisp off a doused fire: thinner, paler, fainter
+			rad *= 0.7
+			a = minf(a * 1.3, 0.6)
+			g = 0.66
 		var c0 := (sm[0] as Vector2).round()
 		draw_circle(c0, rad, Color(g, g * 0.98, g * 0.96, a))
 		draw_circle(c0 + Vector2(-rad * 0.3, -rad * 0.3).round(), rad * 0.55, Color(g + 0.2, g + 0.19, g + 0.18, a * 0.6))

@@ -19,6 +19,7 @@ var spawn_cd := 0.0
 var _serial := 0
 var ring := Vector2(RoadTraffic.SPAWN_MIN, RoadTraffic.SPAWN_MAX)   # demo flags pull it in so a screenshot shows traffic
 var honks := 0                       # count, for QA
+var passes := 0                      # overtakes started, for QA
 var others_cb: Callable = Callable()   # () -> positions of other AI cars (city street traffic)
 
 func setup(w: Node2D, p: Node2D, c: Node2D, net: RoadNet) -> void:
@@ -147,6 +148,9 @@ static func make_car(serial: int, at: Vector2, rot: float) -> Dictionary:
 	var paint: Color = GarageModel.PAINTS[(serial * 3) % GarageModel.PAINTS.size()]["color"]
 	sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), serial))
 	body.add_child(sp)
+	var lamps := CarLamps.new()   # tail, head and blinker lamps drawn over the body
+	lamps.style = style
+	body.add_child(lamps)
 	var cs := CollisionShape2D.new()
 	var rs := RectangleShape2D.new()
 	rs.size = st["box"]
@@ -178,7 +182,7 @@ static func make_car(serial: int, at: Vector2, rot: float) -> Dictionary:
 	body.add_child(honk)
 	body.rotation = rot
 	honk.rotation = -rot   # keep the label upright
-	return {"node": body, "sprite": sp, "style": style, "light": light, "tail": tail, "honk": honk}
+	return {"node": body, "sprite": sp, "style": style, "light": light, "tail": tail, "honk": honk, "lamps": lamps, "signal": 0}
 
 static func dress_car(v: Dictionary, speed: float, delta: float, braking: bool, night_k: float, honking: bool) -> void:
 	## Per-frame looks shared by all AI cars: body lean, BEEP label above the roof, brake and head lights.
@@ -194,6 +198,7 @@ static func dress_car(v: Dictionary, speed: float, delta: float, braking: bool, 
 	var light: PointLight2D = v["light"]
 	light.energy = 1.2 * night_k
 	light.visible = night_k > 0.05
+	(v["lamps"] as CarLamps).feed(delta, braking, night_k, int(v.get("signal", 0)))
 
 func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	var v := make_car(_serial, lp["pos"], float(lp["heading"]))
@@ -201,7 +206,7 @@ func _add_car(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	world.add_child(body)
 	var cruise := RoadTraffic.cruise_speed(_serial) * float(VehicleStyles.stats(v["style"])["cruise"])
 	(v["sprite"] as CarSprite).settle(Vector2.from_angle(body.rotation) * cruise)   # already rolling: no lurch on the first frame
-	v.merge({"road": ri, "dist": d, "fwd": fwd, "speed": cruise, "cruise": cruise, "blocked": 0.0, "stall": 0.0, "shove": Vector2.ZERO, "honk_t": 0.0})
+	v.merge({"road": ri, "dist": d, "fwd": fwd, "speed": cruise, "cruise": cruise, "blocked": 0.0, "stall": 0.0, "shove": Vector2.ZERO, "honk_t": 0.0, "trip": 0.0, "pass": {}})
 	cars.append(v)
 
 func _add_hiker(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
@@ -217,6 +222,70 @@ func _add_hiker(ri: int, d: float, fwd: bool, lp: Dictionary) -> void:
 	hikers.append({"node": body, "sprite": s, "outfit": outfit, "road": ri, "dist": d, "fwd": fwd,
 		"speed": RoadTraffic.hiker_speed(_serial), "t": 0.0, "face": 0})
 
+func _lead_of(v: Dictionary, heading: float) -> Dictionary:
+	## The vehicle directly ahead in my lane, if any: {node, speed, len, gap}. Traffic cars and your parked/slow car.
+	var body: Node2D = v["node"]
+	var best := {}
+	var cand: Array = []
+	for o in cars:
+		if o != v:
+			cand.append({"node": o["node"], "speed": float(o["speed"]), "len": 2.0 * float(VehicleStyles.stats(o["style"])["half_len"])})
+	if car != null:
+		cand.append({"node": car, "speed": (car.get("vel") as Vector2).length(), "len": 58.0})
+	for c in cand:
+		var g := RoadTraffic.gap_ahead(body.position, heading, [(c["node"] as Node2D).position])
+		if g < RoadTraffic.FREE_GAP and (best.is_empty() or g < float(best["gap"])):
+			c["gap"] = g
+			best = c
+	return best
+
+func _oncoming_gap(v: Dictionary, heading: float, skip: Node2D) -> float:
+	## Clear road ahead in the oncoming lane, measured from where I would be once pulled out.
+	var body: Node2D = v["node"]
+	var at := body.position + Vector2.from_angle(heading).rotated(PI * 0.5) * (RoadTraffic.PASS_OFF - RoadTraffic.lane_shift(v["pass"], float(v["trip"])))
+	var obs: Array = []
+	for q in _obstacles(body):
+		if skip == null or (q as Vector2).distance_to(skip.position) > 4.0:
+			obs.append(q)
+	return RoadTraffic.gap_ahead(at, heading, obs)
+
+func _pass_tick(v: Dictionary, heading: float, gap: float, pts: PackedVector2Array, delta: float) -> void:
+	## Starts, holds, aborts or ends an overtake. The plan is {s0, s1, off, lead, len} on the car's odometer.
+	var trip := float(v["trip"])
+	var plan: Dictionary = v["pass"]
+	if not plan.is_empty():
+		var lead: Node2D = plan["lead"]
+		if not is_finite(float(plan["s0"])):
+			plan["wait"] = float(plan["wait"]) - delta   # blinking before pulling out
+			if _oncoming_gap(v, heading, lead if is_instance_valid(lead) else null) < 220.0 or not is_instance_valid(lead):
+				v["pass"] = {}   # changed my mind: someone is coming
+			elif float(plan["wait"]) <= 0.0:
+				plan["s0"] = trip
+			return
+		if is_finite(float(plan["s1"])):
+			if trip >= float(plan["s1"]) + RoadTraffic.PASS_RAMP:
+				v["pass"] = {}
+			return
+		var behind_me := not is_instance_valid(lead) or (lead.position - (v["node"] as Node2D).position).dot(Vector2.from_angle(heading)) < -(float(plan["len"]) * 0.5 + RoadTraffic.PASS_CLEAR)
+		var danger := _oncoming_gap(v, heading, lead if is_instance_valid(lead) else null) < 150.0
+		if behind_me or danger:
+			plan["s1"] = trip   # past it (or someone is coming): signal right and cut back in
+		return
+	if float(v["stall"]) > 0.0:
+		return
+	var ahead := _lead_of(v, heading)
+	if ahead.is_empty() or absf(float(ahead["gap"]) - gap) > 2.0:
+		return   # nothing slow ahead, or the nearest blocker is a person on foot: wait behind
+	var cruise := RoadTraffic.weather_cruise(float(v["cruise"]), rain, fog)
+	var look := RoadTraffic.pass_room(float(ahead["gap"]), cruise * RoadTraffic.PASS_BOOST, float(ahead["speed"]), float(ahead["len"]))
+	if is_inf(look):
+		return
+	var run := RoadTraffic.pass_time(float(ahead["gap"]), cruise * RoadTraffic.PASS_BOOST, float(ahead["speed"]), float(ahead["len"])) * cruise * RoadTraffic.PASS_BOOST
+	var bend := RoadTraffic.bend_ahead(pts, float(v["dist"]), bool(v["fwd"]), minf(run, 520.0))
+	if RoadTraffic.can_overtake(cruise, float(ahead["speed"]), float(ahead["gap"]), _oncoming_gap(v, heading, ahead["node"]), bend, float(ahead["len"])) and rain < 0.5 and fog < 0.5:
+		v["pass"] = {"wait": RoadTraffic.PASS_SIGNAL, "s0": INF, "s1": INF, "off": RoadTraffic.PASS_OFF, "lead": ahead["node"], "len": ahead["len"]}
+		passes += 1
+
 func _step_car(v: Dictionary, delta: float) -> void:
 	var body: Node2D = v["node"]
 	var pts: PackedVector2Array = roads[int(v["road"])]
@@ -226,8 +295,22 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	var lp := RoadTraffic.lane_point(pts, along, bool(v["fwd"]))
 	var heading := float(lp["heading"])
 	var style: String = v["style"]
-	var gap := RoadTraffic.gap_ahead(body.position, heading, _obstacles(body), _extras(body, VehicleStyles.extra_len(style)))
-	var target := RoadTraffic.follow_speed(RoadTraffic.weather_cruise(float(v["cruise"]), rain, fog), gap / RoadTraffic.weather_brake(rain))
+	var plan: Dictionary = v["pass"]
+	var obs := _obstacles(body)
+	var ext := _extras(body, VehicleStyles.extra_len(style))
+	var out_lane := not plan.is_empty() and (not is_finite(float(plan["s1"])) or absf(RoadTraffic.lane_shift(plan, float(v["trip"]))) > 24.0)
+	if out_lane and is_finite(float(plan["s0"])) and is_instance_valid(plan["lead"]):
+		for i in range(obs.size() - 1, -1, -1):   # out in the other lane: the car being passed is no longer in the way
+			if (obs[i] as Vector2).distance_to((plan["lead"] as Node2D).position) < 4.0:
+				obs.remove_at(i)
+				ext.remove_at(i)
+	var gap := RoadTraffic.gap_ahead(body.position, heading, obs, ext)
+	var cruise := RoadTraffic.weather_cruise(float(v["cruise"]), rain, fog)
+	_pass_tick(v, heading, gap, pts, delta)
+	plan = v["pass"]
+	if not plan.is_empty() and is_finite(float(plan["s0"])) and not is_finite(float(plan["s1"])):
+		cruise *= RoadTraffic.PASS_BOOST
+	var target := RoadTraffic.follow_speed(cruise, gap / RoadTraffic.weather_brake(rain))
 	if car != null and float(v["stall"]) <= 0.0 and CarBody.touching(car.position, car.heading, body.position, body.rotation, 3.0, VehicleStyles.extra_len(style)) and (car.get("vel") as Vector2).length() > 45.0:
 		var hit := RoadTraffic.hit_response((car.get("vel") as Vector2).length(), body.position - car.position)
 		v["stall"] = hit["stall"]
@@ -249,9 +332,12 @@ func _step_car(v: Dictionary, delta: float) -> void:
 	if ht > 0.0:
 		v["honk_t"] = ht - delta
 	v["dist"] = along + sign_ * float(v["speed"]) * delta
-	var np := RoadTraffic.lane_point(pts, float(v["dist"]), bool(v["fwd"]))
+	v["trip"] = float(v["trip"]) + float(v["speed"]) * delta
+	var trip := float(v["trip"])
+	var np := RoadTraffic.lane_point(pts, float(v["dist"]), bool(v["fwd"]), RoadTraffic.LANE + RoadTraffic.lane_shift(plan, trip))
 	body.position = (np["pos"] as Vector2) + (v["shove"] as Vector2)
-	body.rotation = lerp_angle(body.rotation, float(np["heading"]), clampf(delta * 6.0, 0.0, 1.0))
+	body.rotation = lerp_angle(body.rotation, float(np["heading"]) + RoadTraffic.lane_yaw(plan, trip), clampf(delta * 6.0, 0.0, 1.0))
+	v["signal"] = 2 if float(v["stall"]) > 0.0 else RoadTraffic.pass_signal(plan, trip)
 	var braking := target < float(v["speed"]) - 2.0 or (float(v["speed"]) < 3.0 and target < 3.0)
 	dress_car(v, float(v["speed"]), delta, braking, night, float(v["honk_t"]) > 0.0 or float(v["stall"]) > 0.0)
 	if RoadTraffic.should_despawn(body.position.distance_to(player.position), float(v["dist"]), len):

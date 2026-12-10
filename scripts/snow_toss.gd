@@ -16,6 +16,13 @@ const CHARGE_RATE := 0.9
 const WIND_MAX := 55.0
 const SLIDE := 22.0
 const PUFF_LIFE := 0.5
+const KIDS := ["Pip", "Wren"]   # children lob their own little snowballs now and then: short, often wide, never scored
+const KID_SPOTS := [Vector2(96, 186), Vector2(132, 179)]   # their feet, a step in front of you
+const KID_HAND := Vector2(5, -20)
+const KID_EVERY := Vector2(2.2, 4.0)
+const KID_FLIGHT := Vector2(0.85, 1.25)   # seconds a lob is meant to take
+const KID_SHORT := Vector2(0.72, 1.04)    # small arms: most lobs fall short
+const KID_SCALE := 0.78
 
 var angle := 0.7
 var charge := 0.0
@@ -26,9 +33,19 @@ var targets: Array = []
 var ball: Dictionary = {}
 var puffs: Array = []
 var over := false
+var kids_on := true        # tests switch the children off to prove they change nothing
+var kid_balls: Array = []  # {who, pos, vel}
+var kid_puffs: Array = []  # {pos, t}: small, and they never knock anything down
+var kid_throw: Array = [9.0, 9.0]   # seconds since each child last threw
+var kid_thrown := 0
+var kid_bonks := 0
 
+var _krng := RandomNumberGenerator.new()   # its own stream, so the targets and the wind never shift
+var _kid_next := 0.0
+var _kid_turn := 0
 var _rng := RandomNumberGenerator.new()
 var _acc := 0.0
+var _time := 0.0
 var _charge_dir := 1.0
 
 func _init(seed: int) -> void:
@@ -45,6 +62,8 @@ func _init(seed: int) -> void:
 		targets.append({"pos": Vector2(x, y), "home": x, "kind": "snowman" if (i + first) % 2 == 0 else "cans",
 			"down": false, "points": points, "move": move})
 	_new_wind()
+	_krng.seed = seed + 77
+	_kid_next = _krng.randf_range(1.0, 2.2)
 
 func aim(d: float) -> void:
 	angle = clampf(angle + d, 0.1, 1.35)
@@ -121,6 +140,8 @@ func _tick() -> void:
 		puffs[i]["t"] += DT
 		if puffs[i]["t"] >= PUFF_LIFE:
 			puffs.remove_at(i)
+	if kids_on:
+		_kids_tick()
 	if over:
 		return
 	if charging:
@@ -160,6 +181,15 @@ func _move_ball() -> void:
 
 ## Hit test along the whole segment so fast balls cannot tunnel; knocks the first target met.
 func sweep(from: Vector2, to: Vector2) -> bool:
+	var hit := hit_on(from, to)
+	if hit.is_empty():
+		return false
+	targets[int(hit["i"])]["down"] = true
+	_burst(hit["at"])
+	return true
+
+## The first standing target the segment meets, as {i, at}, or {} (changes nothing).
+func hit_on(from: Vector2, to: Vector2) -> Dictionary:
 	var best := -1
 	var best_d := INF
 	var at := to
@@ -173,10 +203,56 @@ func sweep(from: Vector2, to: Vector2) -> bool:
 			best_d = from.distance_to(q)
 			at = q
 	if best < 0:
-		return false
-	targets[best]["down"] = true
-	_burst(at)
-	return true
+		return {}
+	return {"i": best, "at": at}
+
+## Lob that would land on `aim` from `from` in `secs` with no air (the children's rough guess).
+static func lob(from: Vector2, aim_at: Vector2, secs: float) -> Vector2:
+	var d := aim_at - from
+	return Vector2(d.x / secs, (d.y - 0.5 * GRAVITY * secs * secs) / secs)
+
+func kid_hand(i: int) -> Vector2:
+	return KID_SPOTS[i] + KID_HAND
+
+func _kids_tick() -> void:
+	_time += DT
+	for i in kid_throw.size():
+		kid_throw[i] += DT
+	for i in range(kid_puffs.size() - 1, -1, -1):
+		kid_puffs[i]["t"] += DT
+		if kid_puffs[i]["t"] >= PUFF_LIFE:
+			kid_puffs.remove_at(i)
+	if not over and _time >= _kid_next:
+		_kid_next = _time + _krng.randf_range(KID_EVERY.x, KID_EVERY.y)
+		var standing: Array = []
+		for t in targets:
+			if not t["down"]:
+				standing.append(t)
+		if not standing.is_empty():
+			var k := _kid_turn % KIDS.size()
+			var tg: Dictionary = standing[_krng.randi_range(0, standing.size() - 1)]
+			var v := lob(kid_hand(k), tg["pos"] + Vector2(0, -HIT_RISE), _krng.randf_range(KID_FLIGHT.x, KID_FLIGHT.y))
+			kid_balls.append({"who": KIDS[k], "pos": kid_hand(k), "vel": v * _krng.randf_range(KID_SHORT.x, KID_SHORT.y)})
+			kid_throw[k] = 0.0
+			kid_thrown += 1
+			_kid_turn += 1
+	for i in range(kid_balls.size() - 1, -1, -1):
+		var b: Dictionary = kid_balls[i]
+		var from: Vector2 = b["pos"]
+		var v := _fly(b["vel"])
+		var to := from + v * DT
+		b["vel"] = v
+		b["pos"] = to
+		var hit := hit_on(from, to)
+		if not hit.is_empty():
+			kid_bonks += 1
+			kid_puffs.append({"pos": hit["at"], "t": 0.0})
+			kid_balls.remove_at(i)
+		elif to.y >= GROUND:
+			kid_puffs.append({"pos": Vector2(to.x, GROUND), "t": 0.0})
+			kid_balls.remove_at(i)
+		elif to.x > 420.0 or to.x < -20.0:
+			kid_balls.remove_at(i)
 
 func _burst(at: Vector2) -> void:
 	puffs.append({"pos": at, "t": 0.0})

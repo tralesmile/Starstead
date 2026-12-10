@@ -470,6 +470,19 @@ func _mate(at: Vector2, who: String, slipping: bool) -> void:
 	canvas.draw_circle(at + Vector2(0, 2), 9.0, Color(0, 0, 0, 0.22))
 	canvas.draw_texture_rect_region(sheet_tex, Rect2(at + Vector2(-fw * 1.2, -fh * 2.4 + 2.0 + (1.5 if slipping else 0.0)), Vector2(fw, fh) * 2.4), src)
 
+## A child (Pip, Wren) in the window: the villager frames the egg hunt uses, shrunk, with a shadow at the feet.
+func _child(feet: Vector2, who: String, facing: int, col: int, sc: float) -> void:
+	var sheet_tex: Texture2D = load(NpcLook.SHEET)
+	var frame := NpcLook.frame(NpcLook.outfit_of(who), facing, col)
+	var fw := sheet_tex.get_width() / 8
+	var fh := sheet_tex.get_height() / (4 * NpcLook.OUTFITS.size())
+	var src := Rect2((frame % 8) * fw, (frame / 8) * fh, fw, fh)
+	var bob := roundf(sin(t * 2.5 + feet.x) * 0.6) if col == 0 else 0.0
+	canvas.draw_set_transform(VIEW.position + feet + Vector2(0, 1), 0.0, Vector2(1.0, 0.45))
+	canvas.draw_circle(Vector2.ZERO, 9.0 * sc, Color(0, 0, 0, 0.25))
+	canvas.draw_set_transform(VIEW.position)
+	canvas.draw_texture_rect_region(sheet_tex, Rect2((feet + Vector2(-fw * 0.5, -fh + 2.0) * sc + Vector2(0, bob)).round(), Vector2(fw, fh) * sc), src)
+
 func _draw_snow() -> void:
 	canvas.draw_texture(bg["snow"], Vector2.ZERO)
 	for tg in snow.targets:
@@ -485,6 +498,24 @@ func _draw_snow() -> void:
 			_outlined(at + Vector2(-20, -40), str(tg["points"]), 9, Color(1.0, 0.92, 0.6), 40)
 	var feet := SnowToss.THROWER
 	canvas.draw_texture_rect_region(me, Rect2(feet + Vector2(-16, -45), Vector2(32, 48)), Rect2(0, 144, 32, 48))
+	for i in SnowToss.KIDS.size():   # Pip and Wren lob their own little snowballs; a short wind-up pose after each
+		var thrown: float = snow.kid_throw[i]
+		_child(SnowToss.KID_SPOTS[i], String(SnowToss.KIDS[i]), 3, 7 if thrown < 0.3 else 0, SnowToss.KID_SCALE)
+		if thrown > 0.6 and not snow.over:
+			_cell(canvas, 9, snow.kid_hand(i) + Vector2(0, 20) * 0.55, 0.55)
+	for b in snow.kid_balls:
+		var bp: Vector2 = b["pos"]
+		var lift := clampf((SnowToss.GROUND - bp.y) / 120.0, 0.0, 1.0)
+		canvas.draw_set_transform(VIEW.position + Vector2(bp.x, SnowToss.GROUND + 1), 0.0, Vector2(1.0, 0.4))
+		canvas.draw_circle(Vector2.ZERO, 4.0 - 2.0 * lift, Color(0.2, 0.25, 0.45, 0.28 - 0.15 * lift))
+		canvas.draw_set_transform(VIEW.position)
+		_cell(canvas, 9, bp + Vector2(0, 20) * 0.6, 0.6)
+	for p in snow.kid_puffs:
+		var age: float = p["t"]
+		for i in 6:
+			var dir := Vector2.from_angle(TAU * i / 6.0 + 0.5)
+			var at: Vector2 = p["pos"] + dir * (16.0 * age * (1.0 - age)) * 2.0 + Vector2(0, 40.0 * age * age)
+			canvas.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color(0.95, 0.97, 1.0, 1.0 - age * 2.0))
 	if snow.ball.is_empty() and snow.balls_left > 0 and not snow.over:
 		_cell(canvas, 9, SnowToss.HAND + Vector2(0, 20))
 		for p in snow.preview(5 if snow.charging else 3):
@@ -519,10 +550,16 @@ func _draw_pond() -> void:
 	canvas.draw_set_transform(VIEW.position + moon, 0.0, Vector2(1.25, 0.8))
 	canvas.draw_arc(Vector2.ZERO, pulse, 0.0, TAU, 32, Color(0.9, 0.95, 1.0, 0.35), 1.0)
 	canvas.draw_set_transform(VIEW.position)
-	var order: Array = pond.lanterns.duplicate()
+	var order: Array = pond.lanterns + pond.kid_lanterns
 	order.sort_custom(func(a: Dictionary, b: Dictionary): return a["pos"].y < b["pos"].y)
 	for l in order:
-		_lantern(l["pos"], l["vel"])
+		_lantern(l["pos"], l["vel"], 0.65 if l.has("who") else 1.0)
+	for i in LanternFloat.KIDS.size():   # Pip and Wren on the bank, each with a small lantern of their own
+		var since := pond.kid_since(i)
+		var spot: Vector2 = LanternFloat.KID_SPOTS[i]
+		_child(spot, String(LanternFloat.KIDS[i]), 3 if i == 0 else 1, 7 if since >= 0.0 and since < 0.5 else 0, LanternFloat.KID_SCALE)
+		if since < 0.0:
+			_lantern(spot + Vector2(0, LanternFloat.KID_LAUNCH), Vector2.ZERO, 0.65)
 	if pond.lanterns.size() < LanternFloat.COUNT and (pond.lanterns.is_empty() or pond.lanterns[-1]["resting"]):
 		var dir := Vector2(sin(pond.aim), -cos(pond.aim))
 		for i in range(1, 7):
@@ -532,15 +569,15 @@ func _draw_pond() -> void:
 	_meter(Rect2(12, 12, 84, 7), pond.charge if pond.charging else 0.0, Color(0.95, 0.7, 0.2))
 	_outlined(Vector2(286, 20), "Lanterns %d   %d pts" % [LanternFloat.COUNT - pond.lanterns.size(), pond.score()], 10, Color(0.97, 0.95, 0.88), 100, HORIZONTAL_ALIGNMENT_RIGHT)
 
-func _lantern(at: Vector2, vel: Vector2) -> void:
+func _lantern(at: Vector2, vel: Vector2, sc: float = 1.0) -> void:
 	var flicker := 1.0 + 0.1 * sin(t * 9.0 + at.x)
-	canvas.draw_circle(at + Vector2(0, -6), 18.0 * flicker, Color(1.0, 0.65, 0.25, 0.10))
-	canvas.draw_circle(at + Vector2(0, -6), 10.0 * flicker, Color(1.0, 0.72, 0.30, 0.16))
-	for i in 5:   # its broken reflection
-		canvas.draw_rect(Rect2(at.x - 5 + i % 2 * 2 + roundf(sin(t * 3.0 + i * 1.7) * 2.0), at.y + 4 + i * 3, 9 - i, 2), Color(1.0, 0.70, 0.30, 0.55 - i * 0.09))
+	canvas.draw_circle(at + Vector2(0, -6) * sc, 18.0 * flicker * sc, Color(1.0, 0.65, 0.25, 0.10))
+	canvas.draw_circle(at + Vector2(0, -6) * sc, 10.0 * flicker * sc, Color(1.0, 0.72, 0.30, 0.16))
+	for i in roundi(5 * sc):   # its broken reflection
+		canvas.draw_rect(Rect2(at.x - 5 * sc + i % 2 * 2 + roundf(sin(t * 3.0 + i * 1.7) * 2.0), at.y + 4 * sc + i * 3, roundf((9 - i) * sc), 2), Color(1.0, 0.70, 0.30, 0.55 - i * 0.09))
 	var speed := vel.length()
 	if speed > 12.0:   # a wake while it still has way on
 		var back := -vel / speed
 		for side in [-0.5, 0.5]:
 			canvas.draw_line(at + back.rotated(side) * 9.0, at + back.rotated(side) * (9.0 + minf(18.0, speed * 0.2)), Color(0.7, 0.85, 0.95, 0.45), 1.0)
-	_cell(canvas, 3 if fmod(t * 3.0 + at.y, 1.0) < 0.5 else 4, at + Vector2(0, 7))
+	_cell(canvas, 3 if fmod(t * 3.0 + at.y, 1.0) < 0.5 else 4, at + Vector2(0, 7) * sc, sc)

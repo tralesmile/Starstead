@@ -140,3 +140,81 @@ static func weather_cruise(cruise: float, rain: float, fog: float) -> float:
 static func weather_brake(rain: float) -> float:
 	## Braking distance factor on wet roads (1.0 dry .. 1.6 in a downpour): gaps open earlier.
 	return 1.0 + 0.6 * clampf(rain, 0.0, 1.0)
+
+## --- Overtaking (run 108): a car stuck behind something slow swings into the clear oncoming lane and passes ---
+const PASS_OFF := -2.0 * LANE      # px: from the right-hand lane to the oncoming lane (negative = left of travel)
+const PASS_RAMP := 90.0            # px of road over which the car eases across (and back)
+const PASS_SIGNAL := 0.9           # s of blinking before it pulls out
+const PASS_SLOW := 0.82            # the thing ahead must crawl below this share of my cruise to be worth passing
+const PASS_ONCOMING := 135.0       # px/s assumed for an oncoming car I cannot see the speed of
+const PASS_MARGIN := 140.0         # px of spare room the driver wants on top of the sum
+const PASS_BEND := 0.6             # rad: no passing where the road turns more than this along the passing run (the spine kinks ~0.45)
+const PASS_BOOST := 1.18           # cruise share while in the oncoming lane (put the foot down)
+const PASS_CLEAR := 70.0           # px past the overtaken car's centre (plus its length) before cutting back in
+
+static func pass_ease(u: float) -> float:
+	## 0..1 smoothstep over u in [0, 1].
+	var t := clampf(u, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+static func lane_shift(plan: Dictionary, trip: float) -> float:
+	## Sideways offset (px, signed like PASS_OFF) at odometer `trip` under a plan {s0, s1, off}; {} = none.
+	## s0 = INF while still signalling (no shift yet).
+	## Eases out over PASS_RAMP from s0, holds, and eases back in over PASS_RAMP from s1 (INF = not yet).
+	if plan.is_empty() or not is_finite(float(plan["s0"])):
+		return 0.0
+	var out := pass_ease((trip - float(plan["s0"])) / PASS_RAMP)
+	var back := pass_ease((trip - float(plan["s1"])) / PASS_RAMP) if is_finite(float(plan["s1"])) else 0.0
+	return float(plan["off"]) * out * (1.0 - back)
+
+static func pass_time(gap: float, my_speed: float, lead_speed: float, lead_len: float) -> float:
+	## Seconds to get from `gap` behind the lead to PASS_CLEAR past it at PASS_BOOST pace (INF if never).
+	var rel := my_speed - lead_speed
+	if rel <= 1.0:
+		return INF
+	return (gap + lead_len + PASS_CLEAR + PASS_RAMP) / rel
+
+static func pass_room(gap: float, my_speed: float, lead_speed: float, lead_len: float, oncoming_speed: float = PASS_ONCOMING) -> float:
+	## Oncoming-lane length (px) that must be empty: what I cover plus what an oncoming car covers, plus a margin.
+	var t := pass_time(gap, my_speed, lead_speed, lead_len)
+	if is_inf(t):
+		return INF
+	return t * (my_speed + oncoming_speed) + PASS_MARGIN
+
+static func can_overtake(cruise: float, lead_speed: float, gap: float, oncoming_gap: float, bend: float, lead_len: float = 58.0) -> bool:
+	## Worth it (the lead crawls), sane (close enough behind it, the road ahead is fairly straight) and safe
+	## (the oncoming lane is empty for pass_room px).
+	if lead_speed > cruise * PASS_SLOW or gap > FREE_GAP or bend > PASS_BEND:
+		return false
+	return oncoming_gap >= pass_room(gap, cruise * PASS_BOOST, lead_speed, lead_len)
+
+static func bend_ahead(pts: PackedVector2Array, dist: float, forward: bool, look: float, step: float = 40.0) -> float:
+	## Largest heading change (rad) between here and `look` px further along the direction of travel.
+	var h0 := float(lane_point(pts, dist, forward, 0.0)["heading"])
+	var worst := 0.0
+	var d := step
+	while d <= look:
+		var at := dist + (d if forward else -d)
+		worst = maxf(worst, absf(angle_difference(h0, float(lane_point(pts, at, forward, 0.0)["heading"]))))
+		d += step
+	return worst
+
+static func blink(sig: int, t: float) -> bool:
+	## Indicator lamp state: 0 = off; otherwise on for the first half of each 0.7 s beat.
+	return sig != 0 and fposmod(t, 0.7) < 0.35
+
+static func pass_signal(plan: Dictionary, trip: float) -> int:
+	## -1 left blinker while pulling out, +1 right blinker while cutting back in, 0 otherwise.
+	if plan.is_empty():
+		return 0
+	if not is_finite(float(plan["s0"])):
+		return -1   # signalling before pulling out
+	if is_finite(float(plan["s1"])):
+		return 1 if trip < float(plan["s1"]) + PASS_RAMP * 0.6 else 0
+	return -1 if trip < float(plan["s0"]) + PASS_RAMP * 0.6 else 0
+
+static func lane_yaw(plan: Dictionary, trip: float) -> float:
+	## Extra heading (rad, + = turning right) while easing across: the slope of lane_shift along the road.
+	if plan.is_empty():
+		return 0.0
+	return atan((lane_shift(plan, trip + 1.0) - lane_shift(plan, trip - 1.0)) * 0.5)

@@ -95,6 +95,8 @@ func on_ready() -> void:
 			_campfire_use_demo.call_deferred(mode)
 	if "--campfire-demo" in OS.get_cmdline_user_args() or "--campfire-demo=wet" in OS.get_cmdline_user_args():   # screens campfire / campfirewet: a built campfire beside you (=wet: soaked, drying)
 		_campfire_demo.call_deferred("--campfire-demo=wet" in OS.get_cmdline_user_args())
+	if "--campfire-demo=out" in OS.get_cmdline_user_args():   # screen campfireout: the rain has put it out (run 108)
+		_campfire_out_demo.call_deferred()
 	if "--pike-demo" in OS.get_cmdline_user_args():   # screen pikeshadow: on the winter shelf, the Glacier Pike's shadow glides past
 		_pike_demo.call_deferred()
 	if "--ice-demo" in OS.get_cmdline_user_args():   # screenshot helper: winter, standing on the frozen shallows, sliding along the bank
@@ -103,6 +105,8 @@ func on_ready() -> void:
 		m.player._mud = 1.0
 	if "--fleet-demo" in OS.get_cmdline_user_args():   # screenshot helper: every body style at four headings on a Port Halden street (--at= moves it)
 		_fleet_demo.call_deferred()
+	if "--overtake-demo" in OS.get_cmdline_user_args() or "--overtake-demo=signal" in OS.get_cmdline_user_args():   # screens overtake/overtakesignal: a car pulls out round a crawling taxi on the spine road (=signal: you stand beside the blinking passer)
+		_overtake_demo.call_deferred("--overtake-demo=signal" in OS.get_cmdline_user_args())
 	if "--pass-demo" in OS.get_cmdline_user_args():   # your car left in the northbound avenue lane with a driver coming up behind (--at=189,21)
 		_pass_demo.call_deferred()
 	if "--citytraffic-demo" in OS.get_cmdline_user_args():   # screenshot helper: city cars may appear close to the camera
@@ -567,6 +571,35 @@ func _dry_lot(from: Vector2i) -> Vector2i:
 	return from
 
 ## Nearest 7x4 patch of free grass around `from` (for demos that need room).
+func _overtake_demo(beside: bool) -> void:
+	var tv: RoadTrafficView = m.traffic
+	await m.get_tree().process_frame
+	tv.clear()
+	tv.spawn_cd = 1.0e9   # only the two drivers in shot
+	var ri := tv.roads.size() - 1   # the spine
+	var pts: PackedVector2Array = tv.roads[ri]
+	var d0 := 400.0
+	var best := INF
+	var dd := 400.0
+	while dd < RoadTraffic.length(pts) - 1200.0:   # the straightest open stretch of the spine
+		var at: Vector2 = RoadTraffic.sample(pts, dd)["pos"]
+		var b := RoadTraffic.bend_ahead(pts, dd - 200.0, true, 1000.0) + absf(at.x / 32.0 - 120.0) * 0.0005
+		if b < best and tv._allowed(at) and absf(at.x / 32.0) < 260.0:
+			best = b
+			d0 = dd
+		dd += 96.0
+	for i in 2:
+		var d := d0 + (60.0 if i == 0 else -110.0)
+		var lp := RoadTraffic.lane_point(pts, d, true)
+		tv._serial += 1 if i == 0 else 2   # a crawling lead, then a quick driver behind it
+		tv._add_car(ri, d, true, lp)
+		var v: Dictionary = tv.cars[tv.cars.size() - 1]
+		v["cruise"] = 34.0 if i == 0 else 118.0
+		v["speed"] = v["cruise"]
+	var mid := RoadTraffic.lane_point(pts, d0 + (-40.0 if beside else 260.0), true, 52.0 if beside else 80.0)   # on the near verge ahead of them, clear of both lanes
+	m.player.position = mid["pos"]
+	m.player.camera.reset_smoothing()
+
 func _pass_demo() -> void:
 	var placed := false
 	for a in OS.get_cmdline_user_args():
@@ -614,6 +647,11 @@ func _fleet_demo() -> void:
 			var paint: Color = GarageModel.PAINTS[(col * 2) % GarageModel.PAINTS.size()]["color"]
 			sp.set_paint(VehicleStyles.body_color(style, paint * Color(0.92, 0.92, 0.92), 3))
 			n.add_child(sp)
+			var lamps := CarLamps.new()   # lamp spots checked on every body and heading
+			lamps.style = style
+			lamps.braking = row % 2 == 0
+			lamps.blinker = 2 if col == 3 else 0
+			n.add_child(lamps)
 			m.world.add_child(n)
 
 func _clear_patch(from: Vector2i) -> Vector2i:
@@ -2704,6 +2742,7 @@ func _festival_game_demo(stage: String) -> void:
 				g.tug.heave()
 		"snowballs":
 			g.snow.angle = 0.62
+			g.snow._kid_next = 1.9   # a child's lob is in the air when the shot is taken
 			g.snow.start_charge()
 			g.snow.step(0.62)
 			g.snow.release()
@@ -2782,6 +2821,14 @@ func _campfire_demo(wet: bool) -> void:
 		m.player.position = CampfireMath.fire_pos(c) + Vector2(-30, 14)
 		m.player.chill = IceMath.CHILL_T * 0.9
 	print("CAMPFIRE at ", c)
+
+func _campfire_out_demo() -> void:
+	## A built campfire the rain has just put out: cold wet logs, no light, a thin grey wisp.
+	_campfire_demo(false)
+	var c := Vector2i(floori(m.player.position.x / 32.0) + 2, floori(m.player.position.y / 32.0) - 1)
+	m.player.position = CampfireMath.fire_pos(c) + Vector2(-30, 14)
+	m.campfire_view.douse(c)
+	print("CAMPFIRE OUT at ", c, " doused ", GameState.build.doused.has(c))
 
 func _campfire_use_demo(mode: String) -> void:
 	## roast: raw meat on the skewer over the fire; rest: sat down, the warm fade mid-way.

@@ -352,3 +352,89 @@ func test_children_leave_eggs_near_you_alone() -> void:
 		check(g.kid_counts().values().all(func(n): return n == 0), "polite")
 		if g.over:
 			break
+
+# Plays a scripted lantern round with or without the children.
+func _pond_round(seed: int, kids: bool) -> LanternFloat:
+	var g := LanternFloat.new(seed)
+	g.kids_on = kids
+	for i in 3:
+		_float(g, -0.5 + 0.45 * i, 40 + 25 * i)
+	return g
+
+func test_lantern_children_float_their_own() -> void:
+	check_eq(LanternFloat.KIDS, EggHunt.KIDS, "the same two children")
+	var g := LanternFloat.new(3)
+	g.step(6.0)
+	check_eq(g.kid_lanterns.size(), 2, "each lets one go")
+	for i in g.kid_lanterns.size():
+		var l: Dictionary = g.kid_lanterns[i]
+		check(LanternFloat.KIDS.has(l["who"]), "a child's")
+		check((l["pos"] as Vector2).distance_to(LanternFloat.KID_SPOTS[i] + Vector2(0, LanternFloat.KID_LAUNCH)) > 15.0, "drifted out %s" % l["pos"])
+		check(g.kid_since(i) > 0.0, "let go")
+	check(g.lanterns.is_empty() and g.score() == 0 and not g.over, "not yours, not scored")
+	g.step(10.0)
+	check(g.kid_lanterns.all(func(l): return l["resting"]), "they settle like yours")
+
+func test_lantern_children_never_change_the_round() -> void:
+	for seed in 6:
+		var a := _pond_round(seed, true)
+		var b := _pond_round(seed, false)
+		check(not a.kid_lanterns.is_empty() and b.kid_lanterns.is_empty(), "kids only in one")
+		check_eq(a.score(), b.score(), "same score seed %d" % seed)
+		check_eq(a.over, b.over, "same end seed %d" % seed)
+		for i in a.lanterns.size():
+			check_eq(a.lanterns[i]["pos"], b.lanterns[i]["pos"], "same rest seed %d lantern %d" % [seed, i])
+	# The moon and current come from the old stream, untouched by the children's own.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	check_eq(LanternFloat.new(11).target, Vector2(rng.randf_range(110.0, 290.0), rng.randf_range(60.0, 100.0)), "moon unchanged")
+
+# Plays a scripted snowball round with or without the children; returns [game, winds seen].
+func _snow_round(seed: int, kids: bool) -> Array:
+	var g := SnowToss.new(seed)
+	g.kids_on = kids
+	var winds: Array = [g.wind]
+	for i in 7:
+		_throw(g, 0.45 + 0.08 * i, 40 + 11 * i)
+		g.step(1.3)
+		winds.append(g.wind)
+	g.step(3.0)
+	return [g, winds]
+
+func test_snow_children_lob_but_never_score() -> void:
+	check_eq(SnowToss.KIDS, EggHunt.KIDS, "the same two children")
+	var thrown := 0
+	var bonks := 0
+	for seed in 8:
+		var a: Array = _snow_round(seed, true)
+		var b: Array = _snow_round(seed, false)
+		var ga: SnowToss = a[0]
+		var gb: SnowToss = b[0]
+		check(ga.kid_thrown > 0 and gb.kid_thrown == 0, "kids only in one seed %d" % seed)
+		thrown += ga.kid_thrown
+		bonks += ga.kid_bonks
+		check_eq(ga.score(), gb.score(), "same score seed %d" % seed)
+		check_eq(ga.place(), gb.place(), "same place seed %d" % seed)
+		check_eq(a[1], b[1], "same winds seed %d" % seed)
+		for i in ga.targets.size():
+			check_eq(ga.targets[i]["down"], gb.targets[i]["down"], "same target %d seed %d" % [i, seed])
+			check_eq(ga.targets[i]["pos"], gb.targets[i]["pos"], "same slide %d seed %d" % [i, seed])
+	check(bonks > 0 and bonks < thrown / 2, "lobs mostly miss: %d of %d" % [bonks, thrown])
+
+func test_snow_children_never_knock_a_target_down() -> void:
+	var g := SnowToss.new(4)
+	var wind := g.wind
+	g.step(40.0)
+	check(g.kid_thrown >= 8, "they keep throwing %d" % g.kid_thrown)
+	check(g.kid_bonks > 0, "and sometimes hit %d" % g.kid_bonks)
+	check(g.targets.all(func(t): return not t["down"]), "nothing falls")
+	check_eq(g.score(), 0, "no points")
+	check_eq(g.balls_left, 7, "your balls untouched")
+	check_eq(g.wind, wind, "wind untouched")
+	check(g.puffs.is_empty(), "their puffs are their own")
+	# The lob guess lands on its mark with no drag or wind.
+	var from := Vector2(100, 160)
+	var to := Vector2(260, 140)
+	var v := SnowToss.lob(from, to, 1.0)
+	var land := from + v * 1.0 + Vector2(0, 0.5 * SnowToss.GRAVITY)
+	check(land.distance_to(to) < 0.01, "lob maths %s" % land)

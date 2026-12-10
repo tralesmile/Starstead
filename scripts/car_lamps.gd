@@ -1,0 +1,85 @@
+class_name CarLamps
+extends Node2D
+## The little lamps on an AI car, drawn over its sprite: red tail lamps (dim at night, bright when braking),
+## warm head lamps at night, and amber corner indicators that blink before a lane change (both sides = hazards,
+## when the car is stalled after a knock). Child of the rotating car body; it keeps itself upright like CarSprite.
+## Lamp spots come from CarLamps.spot (pure: corner of the footprint turned to the heading and lifted to lamp height).
+
+const LIFT := 5.0            # px: lamps sit this high above the ground point
+const SQUASH := 0.85         # the ground plane is seen at a slant: depth reads shorter on screen
+const BLINK_AMBER := Color(1.0, 0.68, 0.12)
+const TAIL_RED := Color(1.0, 0.16, 0.12)
+const HEAD_WARM := Color(1.0, 0.95, 0.72)
+
+var style := VehicleStyles.SEDAN
+var braking := false
+var night := 0.0
+var blinker := 0              # -1 left, 1 right, 2 hazards, 0 off
+var clock := 0.0
+
+static func spot(style_id: String, heading: float, front: bool, left: bool) -> Vector2:
+	## Screen offset (px, from the car's ground point) of one lamp corner.
+	var st := VehicleStyles.stats(style_id)
+	var half := float(st["half_len"]) * 0.95
+	var side := float((st["box"] as Vector2).y) * 0.36
+	var local := Vector2(half if front else -half, -side if left else side)
+	var r := local.rotated(heading)
+	return Vector2(r.x, r.y * SQUASH - LIFT)
+
+static func facing_camera(heading: float, front: bool) -> bool:
+	## A lamp end turned away from the viewer (pointing up the screen) is hidden by the roof.
+	var dir := Vector2.from_angle(heading) * (1.0 if front else -1.0)
+	return dir.y > -0.55
+
+static func visible(heading: float, front: bool, left: bool) -> bool:
+	## The end must face the viewer, and a far-side corner only shows when that end faces down the screen
+	## (otherwise it would sit on the roof or bonnet).
+	if not facing_camera(heading, front):
+		return false
+	var side := Vector2.from_angle(heading).rotated(-PI * 0.5 if left else PI * 0.5)   # outward normal of that side
+	var near := side.y > -0.2
+	var dir := Vector2.from_angle(heading) * (1.0 if front else -1.0)
+	return near or dir.y > 0.45
+
+func feed(delta: float, is_braking: bool, night_k: float, sig: int) -> void:
+	clock += delta
+	if is_braking != braking or absf(night_k - night) > 0.02 or sig != blinker or sig != 0:
+		braking = is_braking
+		night = night_k
+		blinker = sig
+		queue_redraw()
+
+func _process(_delta: float) -> void:
+	var p := get_parent() as Node2D
+	if p != null:
+		rotation = -p.global_rotation
+		queue_redraw()   # lamp corners move as the car turns
+
+func _lamp(at: Vector2, col: Color, glow: float, size: float = 2.0) -> void:
+	at = at.round()
+	if glow > 0.0:
+		draw_circle(at, 3.0 + 2.5 * glow, Color(col, 0.3 * glow))
+	if size > 2.0:   # indicators get a dark pixel rim so they read on sunlit paint and road too
+		draw_rect(Rect2(at - Vector2(size + 2.0, size + 2.0) * 0.5, Vector2(size + 2.0, size + 2.0)), Color(0.16, 0.08, 0.04, 0.9))
+	draw_rect(Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), col.lightened(0.25) if size > 2.0 else col)
+
+func _draw() -> void:
+	var p := get_parent() as Node2D
+	if p == null:
+		return
+	var h := p.global_rotation
+	for left: bool in [true, false]:
+		var rear_ok := visible(h, false, left)
+		var front_ok := visible(h, true, left)
+		if rear_ok:
+			var tail_glow := 1.0 if braking else (0.45 * night)
+			var tc := TAIL_RED if braking or night > 0.05 else TAIL_RED.darkened(0.45)
+			_lamp(spot(style, h, false, left), tc, tail_glow)
+		if front_ok and night > 0.05:
+			_lamp(spot(style, h, true, left), HEAD_WARM, 0.6 * night)
+		var on: bool = RoadTraffic.blink(blinker, clock) and (blinker == 2 or (blinker == -1) == left)
+		if on:   # indicators wrap round the corners, so a far-side one still shows at the outline
+			if facing_camera(h, true):
+				_lamp(spot(style, h, true, left) + Vector2(0, 1), BLINK_AMBER, 1.4, 3.0)
+			if facing_camera(h, false):
+				_lamp(spot(style, h, false, left) + Vector2(0, 1), BLINK_AMBER, 1.4, 3.0)

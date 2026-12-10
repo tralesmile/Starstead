@@ -140,6 +140,17 @@ static func lateral(plan: Dictionary, s: float) -> float:
 		return 0.0
 	return float(plan["off"]) * pass_ease((s - float(plan["s0"])) / PASS_RAMP) * (1.0 - pass_ease((s - float(plan["s1"])) / PASS_RAMP))
 
+static func pass_signal(plan: Dictionary, s: float) -> int:
+	## Blinker for a passing plan: toward the swing while pulling out, back the other way while returning.
+	if plan.is_empty():
+		return 0
+	var toward := -1 if float(plan["off"]) < 0.0 else 1
+	if s < float(plan["s0"]) + PASS_RAMP * 0.6:
+		return toward
+	if s >= float(plan["s1"]) - 20.0 and s < float(plan["s1"]) + PASS_RAMP * 0.6:
+		return -toward
+	return 0
+
 static func on_road(at: Vector2) -> bool:
 	## Is a car centred here fully enough on the asphalt (14 px in from the edge of a street or the avenue)?
 	var roads: Array = [CityModel.AVENUE]

@@ -140,3 +140,32 @@ static func rest_minutes(now: float) -> float:
 static func rest_gain(mins: float, energy_now: float) -> float:
 	## Energy back for resting `mins` by the fire, never above the bar's top.
 	return clampf(REST_GAIN * mins / 60.0, 0.0, maxf(float(Energy.MAX) - energy_now, 0.0))
+
+# --- run 108: rain puts an unroofed fire out after hours --------------------------------------------------------
+
+const SOAK_RAIN := 0.3             # rain must beat this before the logs start to soak
+const SOAK_FULL_MIN := 180.0       # game minutes of steady full rain to put a fire out
+const DRY_MIN := 120.0             # game minutes for soaked logs to dry right out again
+const RELIGHT_RAIN := 0.5          # you can strike a new fire only under this much rain
+const RELIGHT_SOAK := 0.4          # a relit fire starts on damp logs
+
+static func soak_rate(rain: float) -> float:
+	## Soak change per game minute: rises with the rain above SOAK_RAIN (full rain = out in 3 h), else dries in 2 h.
+	if rain > SOAK_RAIN:
+		return clampf((rain - SOAK_RAIN) / (1.0 - SOAK_RAIN), 0.0, 1.0) / SOAK_FULL_MIN
+	return -1.0 / DRY_MIN
+
+static func soak_step(soak: float, rain: float, game_minutes: float) -> float:
+	## 0..1 after `game_minutes` at a steady `rain`: linear in time per regime and clamped, so one big step lands
+	## exactly where many small ones do (the rate never depends on the soak itself).
+	return clampf(soak + soak_rate(rain) * maxf(game_minutes, 0.0), 0.0, 1.0)
+
+static func is_out(soak: float) -> bool:
+	return soak >= 1.0
+
+static func relight_ok(rain: float) -> bool:
+	return rain < RELIGHT_RAIN
+
+static func clock_step(prev: float, now: float) -> float:
+	## Game minutes to advance the soak by: a new day (the clock wraps back) counts as nothing, a huge jump is capped.
+	return clampf(now - prev, 0.0, 120.0)

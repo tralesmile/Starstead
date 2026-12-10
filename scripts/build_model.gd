@@ -9,6 +9,7 @@ var defs: Dictionary
 var placed: Dictionary = {}  # Vector2i -> piece id
 var under: Dictionary = {}   # Vector2i -> floor or court surface kept beneath a piece of furniture
 var bolts: Dictionary = {}   # Vector2i -> true: a bolt fitted on the door at that cell
+var doused: Dictionary = {}  # Vector2i -> true: a campfire the rain has put out (saved as "|out", run 108)
 
 func is_furniture(piece: String) -> bool:
 	return defs.has(piece) and bool(defs[piece].get("furniture", false))
@@ -59,6 +60,7 @@ func place(cell: Vector2i, piece: String, sdf: float, blocked: bool, bag: Invent
 	if placed.has(cell):
 		under[cell] = placed[cell]
 	placed[cell] = piece
+	doused.erase(cell)
 	return ""
 
 func remove_piece(cell: Vector2i, bag: Inventory) -> bool:
@@ -73,6 +75,7 @@ func remove_piece(cell: Vector2i, bag: Inventory) -> bool:
 		bolts.erase(cell)
 		return true
 	placed.erase(cell)
+	doused.erase(cell)
 	if under.has(cell):   # the floor under the furniture stays
 		placed[cell] = under[cell]
 		under.erase(cell)
@@ -84,13 +87,14 @@ func is_solid(cell: Vector2i) -> bool:
 func to_dict() -> Dictionary:
 	var out := {}
 	for c in placed:
-		out["%d,%d" % [c.x, c.y]] = String(placed[c]) + ("|" + String(under[c]) if under.has(c) else "") + ("|bolt" if bolts.has(c) else "")
+		out["%d,%d" % [c.x, c.y]] = String(placed[c]) + ("|" + String(under[c]) if under.has(c) else "") + ("|bolt" if bolts.has(c) else "") + ("|out" if doused.has(c) else "")
 	return out
 
 func from_dict(d: Dictionary) -> void:
 	placed.clear()
 	under.clear()
 	bolts.clear()
+	doused.clear()
 	for k in d:
 		var p: PackedStringArray = str(k).split(",")
 		var v: PackedStringArray = str(d[k]).split("|")
@@ -101,6 +105,8 @@ func from_dict(d: Dictionary) -> void:
 				under[c] = v[1]
 			if v[v.size() - 1] == "bolt" and v[0] == "door":
 				bolts[c] = true
+			if v[v.size() - 1] == "out" and bool(defs[v[0]].get("fire", false)):
+				doused[c] = true
 
 # --- Blueprints and rooms -------------------------------------------------
 const BLUEPRINTS := {
