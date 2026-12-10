@@ -263,6 +263,13 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 106 queue
+- [ ] Run 106 campfire: a build piece you light outdoors; its heat dries you (6x like a stove) and warms you in the cold (CLAIMED 2026-12-10)
+- [ ] Run 106 graphics: campfire flames, embers and warm light pool at night (CLAIMED 2026-12-10)
+- [ ] Run 106 physics/feel: embers rise on heat with drag and drift with the wind (tested math) (CLAIMED 2026-12-10)
+- [ ] Run 106 Glacier Pike sighting: a big dark shadow glides under the winter shelf at dawn (CLAIMED 2026-12-10)
+- [ ] Run 106 keep reeds/props from hiding an open ice hole (CLAIMED 2026-12-10)
+
 ## Run 105 queue (PLAYTEST run)
 - [x] Run 105 playtest (docs/PLAYTEST.md checklist; worst 'no' decides the next items) (CLAIMED 2026-12-10)
 - [x] Run 105 physics/feel: dry off faster indoors and beside a stove/fire (IceMath.dry_rate, tested) (CLAIMED 2026-12-10)
