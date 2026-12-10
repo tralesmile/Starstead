@@ -269,6 +269,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 112 queue
+- [ ] Run 112 feel/balance: energy-free foraging on the home farmland: seasonal wild finds (leeks, dandelions, berries, elderflower, chanterelles, hazelnuts, winter root, holly) appear each morning on open grass, picked up by walking over them, foraging xp, saved per day; DayOneSim spends the afternoon foraging (CLAIMED 2026-12-10)
+- [ ] Run 112 graphics: dents and scrapes on AI cars after knocks (CarDents reused on road and city traffic) (CLAIMED 2026-12-10)
+- [ ] Run 112 physics/feel: overtaking on the city avenue at speed (lane-change curve, sight rule, tested frame-rate independent) (CLAIMED 2026-12-10)
+- [ ] Run 112 sound: reversing beeper on work vans (CLAIMED 2026-12-10)
+
 ## Run 111 queue
 - [x] Run 111 graphics: dents, scrapes and a cracked windscreen drawn on your car where it was hit, worse with lower health, cleared by repair (CarDents) (CLAIMED 2026-12-10)
 - [x] Run 111 physics/feel: crash crumple: a wall or car hit kicks the sprung body away from the impact side (CarBody.crash_kick, tested frame-rate independent) (CLAIMED 2026-12-10)
