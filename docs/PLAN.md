@@ -268,6 +268,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 111 queue
+- [ ] Run 111 graphics: dents, scrapes and a cracked windscreen drawn on your car where it was hit, worse with lower health, cleared by repair (CarDents) (CLAIMED 2026-12-10)
+- [ ] Run 111 physics/feel: crash crumple: a wall or car hit kicks the sprung body away from the impact side (CarBody.crash_kick, tested frame-rate independent) (CLAIMED 2026-12-10)
+- [ ] Run 111 balance: a scripted day-1 pacing sim (money and energy over the first day, PLAYTEST Q6) as a test (CLAIMED 2026-12-10)
+- [ ] Run 111 feel: Pip and Wren mingle in the plaza crowd on festival days (CLAIMED 2026-12-10)
+
 ## Run 110 queue (PLAYTEST run)
 - [x] Run 110 graphics (playtest ugliest): a drawn open-hand icon in hotbar slot 4 and the bag instead of the word "hand" (CLAIMED 2026-12-10)
 - [x] Run 110 graphics: white reverse lamps on your car while backing up, with a soft glow on the ground behind at night (CLAIMED 2026-12-10)
