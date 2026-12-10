@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 107: Graphics: grey smoke column off the campfire, leaning further downwind as it climbs; rain beats the flames squat and red, dims the light and hisses steam off the stones (before /tmp/r107b bright fire in rain; screen campfirerain). Physics/feel: smoke puffs on exact-drag substeps with lift that fades and wind shear growing with height (CampfireMath.smoke_step, tested frame-rate independent). [ ] next: smoke over tall props (z), sit pose by the fire, rain puts out an unroofed fire after hours
 - [x] Run 106: Graphics: built campfire with looping flames and a flickering warm light pool (strongest at night). Physics/feel: embers on fading buoyancy + exact drag, drifting downwind (CampfireMath.ember_step, tested). [ ] next: rain dims the fire with hiss puffs, campfire smoke column bent by the wind
 - [x] Run 105: Graphics: steam wisps rise off wet clothes, faint outdoors and thick beside a stove (IceMath.steam_puff/steam_rate; screen drystove). Physics/feel: drying rate by heat, 1x outdoors, 2.5x in a room, 6x beside a stove (IceMath.dry_step, tested frame-rate independent). [ ] next: outdoor campfire heat, breath puffs in winter air
 - [x] Run 69: Graphics: race start light gantry + launch/finish banners + win confetti (RaceStartView; before: instant start, plain yellow label). Physics/feel: held grid, false-start penalty and reaction launch bonus that fades (RaceStart, tested). [x] run 70: lap-split gap to your best lap on the race HUD (RaceModel.split_delta, green ahead/red behind, tested). [ ] next: rival brake lights, grid slot marks, rolling-start option
@@ -265,10 +266,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 107 queue
-- [ ] Run 107 cook over the campfire: E at a burning fire roasts raw fish/meat from the bag on a skewer (CLAIMED 2026-12-10)
-- [ ] Run 107 rest by the campfire: Shift+E sits you down, an hour passes and energy comes back faster than standing (CLAIMED 2026-12-10)
-- [ ] Run 107 graphics: smoke column off the fire bent by the wind; rain dims the flames and hisses puffs of steam (CLAIMED 2026-12-10)
-- [ ] Run 107 physics/feel: smoke puffs rise, slow, spread and shear downwind with height; rain dimming math (CampfireMath, tested) (CLAIMED 2026-12-10)
+- [x] Run 107 cook over the campfire: E at a burning fire roasts raw meat, a perch or a potato on a skewer that browns over the flames (CampfireMath.roast_pick/roast_tint, screen campfireroast) (CLAIMED 2026-12-10)
+- [x] Run 107 rest by the campfire: Shift+E, a warm fade, an hour passes (cut short before 02:00), +18 energy and dried off (CampfireMath.rest_minutes/rest_gain, screen campfirerest) (CLAIMED 2026-12-10)
+- [x] Run 107 graphics: smoke column off the fire bent by the wind; rain dims the flames and hisses puffs of steam (CLAIMED 2026-12-10)
+- [x] Run 107 physics/feel: smoke puffs rise, slow, spread and shear downwind with height; rain dimming math (CampfireMath, tested) (CLAIMED 2026-12-10)
 
 ## Run 106 queue
 - [x] Run 106 campfire: a build piece (5 wood, 4 stone, Sports & Yard row of the palette) you build outdoors; within about two cells its heat dries you 6x like a stove (CampfireMath.heat_at, main heat_cb) (CLAIMED 2026-12-10)
@@ -276,7 +277,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 106 physics/feel: embers rise on buoyancy that fades as they cool, exact linear drag per fixed substep, drift with the day's wind and storms (CampfireMath.ember_step, frame-rate independent, tested) (CLAIMED 2026-12-10)
 - [x] Run 106 Glacier Pike sighting: at winter dawn on the shelf a long dark shadow sometimes glides past under the ice toward open water (IceMath.pike_window/pike_glide, IceView; screen pikeshadow) (CLAIMED 2026-12-10)
 - [x] Run 106 reeds, tufts and flowers over an open ice hole are hidden until it refreezes (IceMath.hidden_by_hole, World.hide_over_holes) (CLAIMED 2026-12-10)
-- [ ] Run 106 next: cook a fish or a skewer over the campfire, sit by the fire to pass the night (rest), rain sizzles/dims the fire, children in other plaza games
+- [ ] Run 106 next: children in other plaza games ([x] campfire cooking, resting and rain done run 107)
 
 ## Run 105 queue (PLAYTEST run)
 - [x] Run 105 playtest (docs/PLAYTEST.md checklist; worst 'no' decides the next items) (CLAIMED 2026-12-10)

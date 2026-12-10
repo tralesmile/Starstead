@@ -56,3 +56,69 @@ func test_campfire_is_a_build_piece() -> void:
 	check("campfire" in BuildModel.PIECES)
 	check(bool(d["campfire"].get("fire", false)))
 	check(BuildPalette.entries().any(func(e): return e["id"] == "campfire"))
+
+func test_smoke_rises_and_leans_more_with_height() -> void:
+	var p := Vector2.ZERO
+	var v := Vector2.ZERO
+	var a := 0.0
+	var low_x := 0.0
+	for i in 120:
+		var r: Array = CampfireMath.smoke_step(p, v, a, 1.0 / 60.0, 20.0, 0.0)
+		p = r[0]
+		v = r[1]
+		a += 1.0 / 60.0
+		if i == 29:
+			low_x = p.x
+	check(p.y < -30.0, "rises: %s" % p)
+	check(p.x > low_x * 2.0, "leans further downwind as it climbs: %s vs %s" % [p.x, low_x])
+	check(CampfireMath.shear(0.0) < CampfireMath.shear(100.0))
+	check_eq(CampfireMath.shear(1000.0), 1.0)
+
+func test_smoke_step_frame_rate_independent() -> void:
+	var one: Array = CampfireMath.smoke_step(Vector2.ZERO, Vector2(0, -5), 0.0, 0.7, 15.0, 0.0)
+	var p := Vector2.ZERO
+	var v := Vector2(0, -5)
+	for i in 7:
+		var r: Array = CampfireMath.smoke_step(p, v, i * 0.1, 0.1, 15.0, 0.0)
+		p = r[0]
+		v = r[1]
+	check(p.distance_to(one[0]) < 0.01, "%s vs %s" % [p, one[0]])
+
+func test_smoke_swells_and_fades() -> void:
+	check(CampfireMath.smoke_radius(2.0) > CampfireMath.smoke_radius(0.1))
+	check(CampfireMath.smoke_radius(100.0) <= 9.0)
+	check(CampfireMath.smoke_alpha(0.0, 3.0, 0.0) == 0.0)
+	check(CampfireMath.smoke_alpha(0.5, 3.0, 0.0) > CampfireMath.smoke_alpha(2.5, 3.0, 0.0))
+	check(CampfireMath.smoke_alpha(1.0, 3.0, 1.0) > CampfireMath.smoke_alpha(1.0, 3.0, 0.0), "wet logs smoke thicker")
+	check(CampfireMath.smoke_rate(1.0) > CampfireMath.smoke_rate(0.0))
+
+func test_rain_dims_the_fire_and_hisses() -> void:
+	check_eq(CampfireMath.fire_strength(0.0), 1.0)
+	check(CampfireMath.fire_strength(1.0) > 0.4 and CampfireMath.fire_strength(1.0) < 0.5)
+	check_eq(CampfireMath.hiss_rate(0.1), 0.0)
+	check(CampfireMath.hiss_rate(1.0) > CampfireMath.hiss_rate(0.5))
+
+func test_roast_picks_a_skewer_recipe_from_the_bag() -> void:
+	var recipes: Dictionary = DataDB.load_json("recipes")
+	var inv := Inventory.new(10)
+	check_eq(CampfireMath.roast_pick(inv, recipes), "")
+	inv.add("egg", 1)
+	check_eq(CampfireMath.roast_pick(inv, recipes), "", "no pan for eggs")
+	inv.add("raw_meat", 1)
+	check_eq(CampfireMath.roast_pick(inv, recipes), "grilled_meat")
+	inv.add("potato", 1)
+	check_eq(CampfireMath.roast_pick(inv, recipes), "baked_potato", "sorted, so the pick is stable")
+	check(CookModel.cook(inv, recipes["baked_potato"]))
+	check_eq(inv.count("baked_potato"), 1)
+
+func test_roast_tint_browns() -> void:
+	check_eq(CampfireMath.roast_tint(0.0), Color(1, 1, 1))
+	check(CampfireMath.roast_tint(1.0).b < CampfireMath.roast_tint(0.5).b)
+
+func test_rest_passes_an_hour_and_stops_before_bedtime() -> void:
+	check_eq(CampfireMath.rest_minutes(0.0), 60.0)
+	check_eq(CampfireMath.rest_minutes(GameClock.DAY_LENGTH_MIN - 30.0), 20.0)
+	check_eq(CampfireMath.rest_minutes(GameClock.DAY_LENGTH_MIN - 5.0), 0.0)
+	check_eq(CampfireMath.rest_gain(60.0, 10.0), CampfireMath.REST_GAIN)
+	check_eq(CampfireMath.rest_gain(60.0, float(Energy.MAX) - 3.0), 3.0)
+	check_eq(CampfireMath.rest_gain(60.0, float(Energy.MAX)), 0.0)

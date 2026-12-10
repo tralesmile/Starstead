@@ -90,6 +90,9 @@ func on_ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--icefish-demo"):
 			_icefish_demo.call_deferred()
+	for mode in ["roast", "rest"]:   # screens campfireroast / campfirerest (run 107)
+		if "--campfire-demo=" + mode in OS.get_cmdline_user_args():
+			_campfire_use_demo.call_deferred(mode)
 	if "--campfire-demo" in OS.get_cmdline_user_args() or "--campfire-demo=wet" in OS.get_cmdline_user_args():   # screens campfire / campfirewet: a built campfire beside you (=wet: soaked, drying)
 		_campfire_demo.call_deferred("--campfire-demo=wet" in OS.get_cmdline_user_args())
 	if "--pike-demo" in OS.get_cmdline_user_args():   # screen pikeshadow: on the winter shelf, the Glacier Pike's shadow glides past
@@ -2779,6 +2782,17 @@ func _campfire_demo(wet: bool) -> void:
 		m.player.position = CampfireMath.fire_pos(c) + Vector2(-30, 14)
 		m.player.chill = IceMath.CHILL_T * 0.9
 	print("CAMPFIRE at ", c)
+
+func _campfire_use_demo(mode: String) -> void:
+	## roast: raw meat on the skewer over the fire; rest: sat down, the warm fade mid-way.
+	_campfire_demo(false)
+	var c := Vector2i(floori(m.player.position.x / 32.0) + 2, floori(m.player.position.y / 32.0) - 1)
+	m.player.position = CampfireMath.fire_pos(c) + Vector2(-28, 10)
+	GameState.bag.add("raw_meat", 1)
+	if mode == "rest":
+		GameState.energy.value = 40.0
+	m.campfire_view.interact(m.player.position, mode == "rest")
+	print("CAMPFIRE USE ", mode, " energy ", GameState.energy.value)
 
 func _pike_demo() -> void:
 	_ice_demo()

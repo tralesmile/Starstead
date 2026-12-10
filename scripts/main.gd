@@ -235,6 +235,8 @@ func _ready() -> void:
 	campfire_view = CampfireView.new()   # built campfires: flames, flickering light, embers, heat (run 106)
 	campfire_view.weather = weather
 	campfire_view.hidden_cb = _indoors
+	campfire_view.player = player
+	campfire_view.say_cb = _say
 	world.add_child(campfire_view)
 	ice_view.heat_cb = func() -> int:
 		if interior != null and interior.active:
@@ -771,6 +773,7 @@ func _ready() -> void:
 	add_child(forestry_view)
 	float_fx = FloatFx.new()
 	world.add_child(float_fx)
+	campfire_view.float_fx = float_fx
 	drops_view.picked.connect(func(id, n): float_fx.pickup(player.position, id, n))
 	sfx_director = SfxDirector.new()
 	sfx_director.setup(self)
@@ -1170,6 +1173,7 @@ func _process(delta: float) -> void:
 	fog_rect.color = Color(0.82, 0.86, 0.9, fog * 0.75)
 	storm_t += delta
 	player.rain = weather.now
+	campfire_view.rain = weather.now
 	ambient.rain = maxf(weather.now, fog * 0.8)
 	world.set_wet(weather.ground)
 	world.set_wind(WeatherMath.tree_wind(weather.now, PlayerMath.wind_angle(GameState.clock.day)))
@@ -1273,6 +1277,8 @@ func _process(delta: float) -> void:
 		prompt.text = house_view.prompt(player.position)
 	prompt.text = KeyBinds.fill(prompt.text)
 	prompt.text = venues.prompt_or(rooms.prompt_or(prompt.text, _target_cell()), _target_cell())
+	if not _indoors() and not car.driving and animals.riding == null:
+		prompt.text = campfire_view.prompt_or(prompt.text, player.position)
 	player.indoors = _indoors()
 	hud.legend_mode = KeyLegend.mode_for(car.driving, animals.riding != null, _indoors())
 	_hoof_dust(delta)
@@ -1569,6 +1575,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			var m := car.repair(GameState.bag)
 			if m != "":
 				_say(m)
+		return
+	if e.is_action_pressed("interact") and not _indoors() and not car.driving and animals.riding == null and campfire_view.interact(player.position, e is InputEventKey and e.shift_pressed):   # roast / rest (run 107)
 		return
 	if e.is_action_pressed("interact") and not _indoors() and animals.riding == null and rooms.interact(_target_cell()):   # a bed, counter or workbench you built
 		return

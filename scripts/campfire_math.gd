@@ -61,3 +61,82 @@ static func flicker(t: float, seed_v: float) -> float:
 static func spawn_rate(storm: float) -> float:
 	## Embers per second: a steady trickle, gusts in a storm fan more off the logs.
 	return 9.0 + 8.0 * clampf(storm, 0.0, 1.0)
+
+# --- run 107: smoke, rain, roasting and resting -----------------------------------------------------------------
+
+const SMOKE_RISE := 70.0           # px/s^2 lift of a fresh smoke puff (weaker than an ember: it is mostly cool air)
+const SMOKE_DRAG := 1.6            # 1/s
+const SMOKE_COOL := 1.6            # s: the plume's lift fades as it mixes with the air
+const SHEAR_H := 56.0              # px above the logs where the puff feels the full wind
+const ROAST_T := 1.6               # s on the skewer before the food is done
+const REST_GAIN := 18.0            # energy per game hour sat by the fire
+
+static func shear(height: float) -> float:
+	## 0.25..1: the air right over the logs is sheltered; higher up the plume takes the full breeze.
+	return 0.25 + 0.75 * clampf(height / SHEAR_H, 0.0, 1.0)
+
+static func smoke_step(p: Vector2, v: Vector2, age: float, dt: float, wind_x: float, base_y: float) -> Array:
+	## [pos, vel] of a smoke puff after dt: exact linear-drag substeps like ember_step, but the wind it settles toward
+	## grows with its height above the fire (base_y), so the column leans more and more downwind as it climbs.
+	var left := maxf(dt, 0.0)
+	var a := age
+	while left > 1e-6:
+		var h := minf(SUB, left)
+		var w := Vector2(wind_x * shear(base_y - p.y), -SMOKE_RISE * exp(-a / SMOKE_COOL) / SMOKE_DRAG)
+		var e := exp(-SMOKE_DRAG * h)
+		var nv := w + (v - w) * e
+		p += w * h + (v - w) * (1.0 - e) / SMOKE_DRAG
+		v = nv
+		left -= h
+		a += h
+	return [p, v]
+
+static func smoke_radius(age: float) -> float:
+	## A puff swells as it mixes: 2 px off the logs, ~7 px after two seconds, never more than 9.
+	return minf(2.0 + 2.6 * sqrt(maxf(age, 0.0)) * 1.4, 9.0)
+
+static func smoke_alpha(age: float, life: float, rain: float) -> float:
+	## Fades in fast, thins out with its life; wet wood smokes thicker and greyer.
+	var u := clampf(age / life, 0.0, 1.0)
+	var fade_in := clampf(age / 0.25, 0.0, 1.0)
+	return fade_in * (1.0 - u) * (0.28 + 0.2 * clampf(rain, 0.0, 1.0))
+
+static func smoke_rate(rain: float) -> float:
+	## Puffs per second per fire: a thin trickle when dry, a thick column when the rain soaks the logs.
+	return 3.0 + 5.0 * clampf(rain, 0.0, 1.0)
+
+static func fire_strength(rain: float) -> float:
+	## 1 when dry; rain beats the flames down to 45% (never out: you built it with dry wood under the logs).
+	return 1.0 - 0.55 * clampf(rain, 0.0, 1.0)
+
+static func hiss_rate(rain: float) -> float:
+	## Steam puffs per second where raindrops hit the hot stones: none in a drizzle under 0.15.
+	return 0.0 if rain < 0.15 else 7.0 * (rain - 0.15) / 0.85 + 1.0
+
+static func roast_pick(inv: Inventory, recipes: Dictionary) -> String:
+	## The first recipe a skewer over embers can do (one raw ingredient, a grilled_ or baked_ dish) that the bag has.
+	var ids := recipes.keys()
+	ids.sort()
+	for id in ids:
+		var r: Dictionary = recipes[id]
+		var id_s := String(id)
+		if not (id_s.begins_with("grilled_") or id_s.begins_with("baked_")):
+			continue
+		if (r["needs"] as Dictionary).size() != 1:
+			continue
+		if CookModel.can_cook(inv, r):
+			return id_s
+	return ""
+
+static func roast_tint(t: float) -> Color:
+	## The food on the skewer browns as it roasts (0..1 of ROAST_T): raw white -> golden -> well done.
+	var u := clampf(t, 0.0, 1.0)
+	return Color(1, 1, 1).lerp(Color(0.95, 0.72, 0.42), minf(u * 1.4, 1.0)).lerp(Color(0.62, 0.42, 0.26), maxf(u - 0.7, 0.0) / 0.3)
+
+static func rest_minutes(now: float) -> float:
+	## Game minutes one sit by the fire passes: an hour, cut short 10 minutes before the 02:00 bedtime.
+	return clampf(GameClock.DAY_LENGTH_MIN - 10.0 - now, 0.0, 60.0)
+
+static func rest_gain(mins: float, energy_now: float) -> float:
+	## Energy back for resting `mins` by the fire, never above the bar's top.
+	return clampf(REST_GAIN * mins / 60.0, 0.0, maxf(float(Energy.MAX) - energy_now, 0.0))

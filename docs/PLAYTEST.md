@@ -141,3 +141,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Campfire at 21:00 (screen campfire): reads at once as a fire ring; warm pool on the ground; embers are small and subtle against the lit fence. Is it worth building? Only to dry off for now: cooking on it is the next obvious ask.
 - Soaked beside the fire in winter (campfirewet): steam rises thick at the shoulders, as indoors by the stove.
 - Winter dawn on the shelf (pikeshadow): the pike's long shadow is visible out over the deeper water; subtle (alpha 0.32), which suits a rare legend.
+
+## 2026-12-10 run 107 (self-playtest notes, from frames)
+- Roasting (campfireroast): the stick reaches from your hands over the flames with the meat on it; 'Roasting...' prompt; the meat browns and pops into the bag as Grilled Meat. The campfire is now worth building: food without the farmhouse.
+- Resting (campfirerest): a warm amber fade, the clock jumps 21:01 -> 22:01, '+18 energy'. Hands-on question: is +18 per hour too generous next to sleeping? It costs an hour of the day, and you can only do it until 01:50.
+- Rain (campfirerain): the flame squats low and red, the light pool shrinks, a grey smoke column leans downwind. The smoke goes under the parked car (car is drawn above z 3): fine at the homestead, watch it near tall props.
