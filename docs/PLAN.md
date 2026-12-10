@@ -266,6 +266,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 109 queue
+- [ ] Run 109 graphics: a proper child sheet for Pip and Wren (tools/gen_kids.py: shorter, rounder kids in their own outfits, Wren with dark hair), used at the egg hunt, snowball toss and lantern float (CLAIMED 2026-12-10)
+- [ ] Run 109 graphics: drawn lamps on the player's car too (tail/brake, warm heads at night, blinkers while steering slowly at junctions, hazards when badly damaged) and brake-light flicker on race rivals (CLAIMED 2026-12-10)
+- [ ] Run 109 physics/feel: sit by the campfire: a sit pose column in player_hd.png, you lower onto the ground on a damped spring (settle bounce) while resting and roasting, and rise the same way (CampfireMath.sit_drop, tested) (CLAIMED 2026-12-10)
+- [ ] Run 109 sound: a soft indicator tick from blinking cars near you, louder the closer (SfxSynth tick, CarLamps) (CLAIMED 2026-12-10)
+
 ## Run 108 queue
 - [x] Run 108 physics/feel: traffic overtaking, a car stuck behind a slower car swings into the clear oncoming lane on an eased lane-change curve (left blinker first, nose turns with the slope), passes and cuts back in; never on a bend or with someone coming (RoadTraffic.can_overtake/pass_room/lane_shift/lane_yaw/bend_ahead, tests/test_overtake.gd, screen overtake) (CLAIMED 2026-12-10)
 - [x] Run 108 graphics: CarLamps on every AI car: tail lamps (bright when braking), warm head lamps at night, amber blinkers with a dark pixel rim before and after a lane change (open road and city passes), hazards while stalled; far-side lamps hidden (screens overtakesignal, fleet) (CLAIMED 2026-12-10)
