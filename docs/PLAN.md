@@ -262,6 +262,13 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 105 queue (PLAYTEST run)
+- [ ] Run 105 playtest (docs/PLAYTEST.md checklist; worst 'no' decides the next items) (CLAIMED 2026-12-10)
+- [ ] Run 105 physics/feel: dry off faster indoors and beside a stove/fire (IceMath.dry_rate, tested) (CLAIMED 2026-12-10)
+- [ ] Run 105 graphics: steam wisps rise off a soaked player, thicker by a heat source (CLAIMED 2026-12-10)
+- [ ] Run 105 winter legendary under the ice: Glacier Pike bites only through an ice hole at dawn (fish.json, Fishing.legendary_for ice rule, icon, journal fit) (CLAIMED 2026-12-10)
+- [ ] Run 105 reuse ice holes: casting into an open broken hole skips the drilling slowdown (CLAIMED 2026-12-10)
+
 ## Run 104 queue
 - [x] Run 104 ice-only winter fish: Frost Char and Burbot bite only through a hole drilled in the winter shelf (fish.json "ice", Fishing.pick_fish ice flag; journal says 'Ice hole'; icons by subagent in tools/gen_items.py) (CLAIMED 2026-12-09)
 - [x] Run 104 ice that breaks: linger where the cracks are worst and the shelf gives way (IceMath.stress_step ~1.1 s at the very edge, heals on safe ice); you drop in, bob, scramble out onto the nearest bank, -12 energy, cast lost (CLAIMED 2026-12-09)
