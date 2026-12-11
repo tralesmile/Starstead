@@ -271,6 +271,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 113 queue
+- [ ] Run 113 feel: wild finds in the forest and by the lakes and sea (mushrooms under trees, shells and driftwood on shores), streamed with the chunks, saved per day (CLAIMED 2026-12-11)
+- [ ] Run 113 UI: a forage page in the journal (each find, season, where, found yet) (CLAIMED 2026-12-11)
+- [ ] Run 113 physics/feel: a loose bumper rattles on a damaged car at speed and over bumps (damped spring, tested) (CLAIMED 2026-12-11)
+- [ ] Run 113 graphics: campfire and chimney smoke drawn over tall props (trees, roofs) instead of under them (CLAIMED 2026-12-11)
+
 ## Run 112 queue
 - [x] Run 112 feel/balance: energy-free foraging on the home farmland: seasonal wild finds (leeks, dandelions, berries, elderflower, chanterelles, hazelnuts, winter root, holly) appear each morning on open grass, picked up by walking over them, foraging xp, saved per day; DayOneSim spends the afternoon foraging (CLAIMED 2026-12-10)
 - [x] Run 112 graphics: dents and scrapes on AI cars after knocks (CarDents reused on road and city traffic) (CLAIMED 2026-12-10)
