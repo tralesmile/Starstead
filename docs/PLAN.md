@@ -276,7 +276,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 115 playtest: checklist from fresh-boot and demo frames (PLAYTEST.md); worst "no": the hoe, sprinkler and scarecrow worked ground under the parked car and solid things (GroundBlock)
 - [x] Run 115 feel: six forage dishes for every season (16 in the kitchen) and forage loves/likes for every neighbour
 - [x] Run 115 graphics/physics: petals and grass blades torn up by a fast car or mount, fluttering down with drag and lying a moment (FleckMath/WakeFlecks)
-- [ ] Run 116 next: forage quality tiers by foraging level (Stardew gatherer/botanist, see Backlog), forage dishes in the cafe or a neighbour request, the top-down car sprite is flat at zoom 3 (roof shading, door seam, glass glint), wind-borne seeds or leaves in autumn
+- [ ] Run 116 feel: forage quality tiers (silver/gold) by foraging level (CLAIMED 2026-12-14)
+- [ ] Run 116 feel: forage dishes wanted in neighbour requests (CLAIMED 2026-12-14)
+- [ ] Run 116 graphics: top-down car is flat at zoom 3: roof shading, door seams, glass glint (CLAIMED 2026-12-14)
+- [ ] Run 116 graphics/physics: wind-borne leaves and seeds in autumn (CLAIMED 2026-12-14)
 
 ## Run 114 queue
 - [x] Run 114 feel: forage journal milestones with rewards (5/10/16/22/27 kinds) and a keen-eye double-find perk (ForageRewards, data/forage_rewards.json)
