@@ -8,5 +8,11 @@
  "grilled_meat": {"name": "Grilled Meat", "needs": {"raw_meat": 1}, "makes": "grilled_meat"},
  "strawberry_tart": {"name": "Strawberry Tart", "needs": {"strawberry": 2, "egg": 1, "milk": 1}, "makes": "strawberry_tart"},
  "kale_soup": {"name": "Kale Soup", "needs": {"kale": 2, "turnip": 1}, "makes": "kale_soup"},
- "hunters_stew": {"name": "Hunter's Stew", "needs": {"raw_meat": 1, "potato": 1, "turnip": 1}, "makes": "hunters_stew"}
+ "hunters_stew": {"name": "Hunter's Stew", "needs": {"raw_meat": 1, "potato": 1, "turnip": 1}, "makes": "hunters_stew"},
+ "leek_soup": {"name": "Wild Leek Soup", "needs": {"wild_leek": 2, "dandelion": 1}, "makes": "leek_soup"},
+ "morel_omelette": {"name": "Morel Omelette", "needs": {"morel": 1, "wild_leek": 1, "egg": 1}, "makes": "morel_omelette"},
+ "berry_fool": {"name": "Berry Fool", "needs": {"wild_berry": 2, "elderflower": 1}, "makes": "berry_fool"},
+ "shore_chowder": {"name": "Shore Chowder", "needs": {"mussel": 2, "samphire": 1}, "makes": "shore_chowder"},
+ "mushroom_skillet": {"name": "Mushroom Skillet", "needs": {"chanterelle": 2, "hazelnut": 1}, "makes": "mushroom_skillet"},
+ "winter_hotpot": {"name": "Winter Hotpot", "needs": {"winter_root": 2, "velvet_shank": 1}, "makes": "winter_hotpot"}
 }

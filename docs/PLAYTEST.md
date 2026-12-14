@@ -172,3 +172,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Forage journal: the progress bar under the grid says what comes next ("13/16 Next: $250, Strawberry Seeds x10"). Hands-on: do the rewards arrive often enough to pull you out each morning?
 - Chimney smoke at the workshop and farmhouse now reads at noon and at 07:00; summer noon is very faint on purpose.
 - Driving through the meadow parts the flowers behind the car; the car itself hides the nearest plants, so it needs a hands-on look in motion.
+
+## 2026-12-14 PLAYTEST run 115 (checklist via fresh-boot, farm, town, night, bag, kitchen, gift and drive frames; no hand play)
+1 yes: the goal line and the Hoe label. 2 NO (worst): the hoe took ground under the parked car and against solid things, so a field and seeds could vanish beneath them (fixed: "Something is in the way"). 3 yes: rod prompt at the dock, road to town. 4 unchecked by hand. 5 yes: kitchen (now 16 dishes), bag, gift window fit; the key legend folds by itself. 6 unchecked by hand (DayOneSim tests stay green). 7 trailer: the bridge at noon and the night dock lanterns; ugliest: the car at zoom 3 is flat red blocks (queued).
+- Forage now has somewhere to go: dishes and neighbour tastes. Hands-on: are dishes worth cooking over selling?
+- Petals behind the car read as pink specks in stills; needs a look in motion.

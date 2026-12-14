@@ -273,7 +273,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 115 queue (PLAYTEST run)
-- [ ] Run 115: playtest checklist and fix the worst "no"; forage used in the village (cooking + gifts); leaf/petal flecks off a passing car or mount; one graphics fix from the playtest (CLAIMED 2026-12-14)
+- [x] Run 115 playtest: checklist from fresh-boot and demo frames (PLAYTEST.md); worst "no": the hoe, sprinkler and scarecrow worked ground under the parked car and solid things (GroundBlock)
+- [x] Run 115 feel: six forage dishes for every season (16 in the kitchen) and forage loves/likes for every neighbour
+- [x] Run 115 graphics/physics: petals and grass blades torn up by a fast car or mount, fluttering down with drag and lying a moment (FleckMath/WakeFlecks)
+- [ ] Run 116 next: forage quality tiers by foraging level (Stardew gatherer/botanist, see Backlog), forage dishes in the cafe or a neighbour request, the top-down car sprite is flat at zoom 3 (roof shading, door seam, glass glint), wind-borne seeds or leaves in autumn
 
 ## Run 114 queue
 - [x] Run 114 feel: forage journal milestones with rewards (5/10/16/22/27 kinds) and a keen-eye double-find perk (ForageRewards, data/forage_rewards.json)
@@ -892,3 +895,6 @@ Houses, buildings, graphics (5, 10)
 ## Backlog additions (2026-12-09 run 98, research; search returned titles/links only)
 - Festival variety and a reason to return each year: https://stardewvalleywiki.com/Festivals , https://www.thegamer.com/stardew-valley-annual-events-ranked/ (idea: a new twist per year, a year-two rule for each game)
 - Player-suggested city festivals: https://forums.stardewvalley.net/threads/new-festivals-at-zuzu-city-and-other-festival-suggestions.339/latest (idea: a night market in Port Halden between the season fairs)
+
+## Backlog additions (2026-12-14 run 115, research; search returned titles/links only)
+- Forage quality tiers and a foraging perk choice (double find or better quality) at set levels: https://stardewvalleywiki.com/Foraging , https://stardewvalleywiki.com/Gatherer , https://stardewvalleywiki.com/Botanist

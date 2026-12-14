@@ -1837,6 +1837,48 @@ def cockle():
     return i
 icons['cockle'] = cockle
 
+def bowl(broth, broth_l, extra):
+    def f():
+        i = Ic()                                      # a deep wooden bowl with steam
+        i.ell(8, 9.5, 6.6, 5, "#a8682c"); i.p = {(x, y): c for (x, y), c in i.p.items() if y >= 9}
+        i.rect(4, 14, 11, 14, "#7a4418"); i.line(3, 11, 6, 13, "#d0944c")
+        i.ell(8, 8.5, 6.6, 2.6, "#d0944c")            # rim
+        i.ell(8, 8.5, 5.2, 1.8, broth)
+        i.px(5, 8, broth_l); i.px(6, 8, broth_l)
+        extra(i)
+        return i
+    return f
+icons['leek_soup'] = bowl("#8cc850", "#c8ec90", lambda i: (i.px(8, 8, "#f6f4ec"), i.px(9, 9, "#f6f4ec"), i.px(10, 8, "#fcd03c"), i.line(6, 5, 7, 3, "#f4f4f4"), i.line(10, 4, 9, 2, "#f4f4f4")))
+icons['shore_chowder'] = bowl("#f0e4c0", "#fff8e0", lambda i: (i.ell(6, 7.5, 1.6, 1.2, "#34406a"), i.ell(10, 8, 1.6, 1.2, "#34406a"), i.px(6, 7, "#7a90d0"), i.px(8, 9, "#58a030"), i.line(8, 7, 9, 5, "#58a030")))
+icons['winter_hotpot'] = bowl("#b8501c", "#e88838", lambda i: (i.ell(6, 7.5, 1.7, 1.2, "#f0d8a0"), i.ell(10.5, 7.5, 2.0, 1.4, "#f8a830"), i.px(10, 7, "#ffe090"), i.px(8, 9, "#f0d8a0"), i.line(8, 5, 7, 3, "#f4f4f4"), i.px(8, 2, "#f4f4f4")))
+
+def berry_fool():
+    i = Ic()                                          # a glass of cream swirled with blackberry
+    i.rect(4, 5, 11, 9, "#f4e8f0"); i.rect(5, 10, 10, 10, "#d8b8d8"); i.rect(7, 11, 8, 13, "#c0d8e8"); i.rect(5, 14, 10, 14, "#c0d8e8")
+    i.line(4, 8, 11, 6, "#8a3a80"); i.line(4, 9, 11, 7, "#b060a0")
+    i.ell(7, 3.5, 2, 1.8, "#3c1a48"); i.px(6, 3, "#b08ac8"); i.ell(10, 4, 1.5, 1.3, "#3c1a48")
+    i.px(4, 5, "#ffffff"); i.px(4, 6, "#ffffff"); i.px(12, 2, "#7ac458"); i.px(11, 3, "#4a9a3a")
+    return i
+icons['berry_fool'] = berry_fool
+
+def morel_omelette():
+    i = dish("#f8c838", "#fff098")()                  # folded omelette with a morel on top
+    i.ell(8, 8.5, 5.2, 2.4, "#f8c838"); i.line(4, 8, 8, 7, "#fff098"); i.line(4, 10, 12, 10, "#c88818")
+    i.ell(9, 5, 2.0, 2.8, "#8a5a34"); i.px(8, 4, "#4a2c18"); i.px(10, 5, "#4a2c18"); i.px(9, 6, "#4a2c18"); i.px(9, 3, "#c89a68")
+    i.px(6, 9, "#4a9a3a"); i.px(11, 9, "#4a9a3a")
+    return i
+icons['morel_omelette'] = morel_omelette
+
+def mushroom_skillet():
+    i = Ic()                                          # black iron pan of golden chanterelles
+    i.ell(6.5, 10, 6, 4.2, "#4a4a56"); i.ell(6.5, 9.5, 4.8, 3, "#24242c")
+    i.line(11, 8, 15, 4, "#7a4418"); i.line(12, 8, 15, 5, "#a8682c")
+    for x, y in ((4, 9), (8, 8), (7, 11)):
+        i.ell(x, y, 1.9, 1.3, "#f8a820"); i.px(x - 1, y - 1, "#ffe070")
+    i.px(10, 10, "#c88a50"); i.px(5, 11, "#c88a50"); i.px(6, 7, "#5ab04a")
+    return i
+icons['mushroom_skillet'] = mushroom_skillet
+
 NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang', 'hand', 'wild_leek', 'dandelion', 'wild_berry', 'elderflower', 'chanterelle', 'hazelnut', 'winter_root', 'holly', 'morel', 'fiddlehead', 'bilberry', 'wood_sorrel', 'porcini', 'pine_nut', 'velvet_shank', 'pine_resin', 'watercress', 'mussel', 'water_mint', 'water_chestnut', 'driftwood', 'samphire', 'cockle']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):

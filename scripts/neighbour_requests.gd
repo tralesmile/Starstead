@@ -228,3 +228,16 @@ static func tastes(f: Friendship, who: String) -> Dictionary:
 				out["found"] += 1
 				out[kind].append(name_of(id))
 	return out
+
+## The two footer lines of the neighbours page. Dislikes share the second line (with `said`, the hint), so a
+## resident with every taste found out still fits the panel.
+static func taste_lines(who: String, t: Dictionary, said: String) -> Array[String]:
+	var parts: Array[String] = []
+	for pair in [["loved", "Loves"], ["liked", "Likes"]]:
+		if not (t[pair[0]] as Array).is_empty():
+			parts.append("%s: %s" % [pair[1], ", ".join(t[pair[0]])])
+	var dislikes := "" if (t["disliked"] as Array).is_empty() else "Dislikes: %s" % ", ".join(t["disliked"])
+	var first := "%s.  %s" % [who, "  ".join(parts)]
+	if parts.is_empty():
+		first = "%s: give presents to find out what they like." % who if dislikes == "" else "%s." % who
+	return [first, said if dislikes == "" else "%s.  %s" % [dislikes, said]]

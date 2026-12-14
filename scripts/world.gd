@@ -346,6 +346,32 @@ func hide_over_holes(centres: Array) -> void:
 			s.visible = false
 			_hole_hidden.append(s)
 
+var flecks: WakeFlecks
+var _petal_colours: Array = []
+
+## Petal colour of a flower frame (the brightest saturated pixel), or a grass blade for tufts and reeds.
+func _fleck_colour(s: Sprite2D) -> Color:
+	if not s.get_meta("flower", false):
+		return SeasonMath.ground_mul(season) * Color(0.56, 0.74, 0.26)
+	if _petal_colours.is_empty():
+		var img: Image = s.texture.get_image()
+		var w := img.get_width() / s.hframes
+		for fr in s.hframes:
+			var best := Color.WHITE
+			var seen := {}
+			var most := 0
+			for y in img.get_height():
+				for x in w:   # the colour that covers most of the bloom (not the outline, stem or leaves)
+					var c := img.get_pixel(fr * w + x, y)
+					if c.a < 0.9 or c.v < 0.6 or (c.h > 0.19 and c.h < 0.45 and c.s > 0.25):
+						continue
+					seen[c] = int(seen.get(c, 0)) + 1
+					if int(seen[c]) > most:
+						most = int(seen[c])
+						best = c
+			_petal_colours.append(best)
+	return _petal_colours[s.frame]
+
 func part_reeds(walker: Vector2, dt: float, mover_vel := Vector2.ZERO) -> void:
 	## Reeds, tufts and flowers near the walker bend away and spring back (ReedMath); a fast car or mount
 	## (mover_vel) also blows them aside and leaves them swinging. Only those in range or still moving are touched.
@@ -363,6 +389,11 @@ func part_reeds(walker: Vector2, dt: float, mover_vel := Vector2.ZERO) -> void:
 		if tgt == 0.0 and cur == 0.0 and wake == 0.0 and swing == Vector2.ZERO:
 			continue
 		cur = ReedMath.ease_to(cur, tgt, dt)
+		if wake != 0.0 and swing == Vector2.ZERO and s.visible:
+			if flecks == null:
+				flecks = WakeFlecks.new()
+				add_child(flecks)
+			flecks.burst(s.position + Vector2(0, -2), wake, mover_vel, _fleck_colour(s), 4 if s.get_meta("flower", false) else 2)
 		if wake != 0.0 or swing != Vector2.ZERO:
 			swing = ReedMath.wake_step(swing.x, swing.y, wake, dt)
 			if swing == Vector2.ZERO:

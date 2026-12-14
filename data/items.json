@@ -891,5 +891,11 @@
  "water_chestnut": {"name": "Water Chestnut", "price": 18, "stack": 99},
  "driftwood": {"name": "Driftwood", "price": 8, "stack": 99},
  "samphire": {"name": "Samphire", "price": 17, "stack": 99},
- "cockle": {"name": "Cockle", "price": 12, "stack": 99}
+ "cockle": {"name": "Cockle", "price": 12, "stack": 99},
+ "leek_soup": {"name": "Wild Leek Soup", "price": 66, "stack": 99, "energy": 40, "rarity": "bronze"},
+ "morel_omelette": {"name": "Morel Omelette", "price": 92, "stack": 99, "energy": 55, "rarity": "bronze"},
+ "berry_fool": {"name": "Berry Fool", "price": 58, "stack": 99, "energy": 35, "rarity": "bronze"},
+ "shore_chowder": {"name": "Shore Chowder", "price": 64, "stack": 99, "energy": 40, "rarity": "bronze"},
+ "mushroom_skillet": {"name": "Mushroom Skillet", "price": 84, "stack": 99, "energy": 50, "rarity": "bronze"},
+ "winter_hotpot": {"name": "Winter Hotpot", "price": 90, "stack": 99, "energy": 55, "rarity": "bronze"}
 }

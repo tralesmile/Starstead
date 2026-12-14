@@ -157,12 +157,8 @@ func _draw_all() -> void:
 	if cursor >= 1:
 		var who := String(who_list[cursor - 1])
 		var t := NeighbourRequests.tastes(f, who)
-		var parts: Array[String] = []
-		for pair in [["loved", "Loves"], ["liked", "Likes"], ["disliked", "Dislikes"]]:
-			if not (t[pair[0]] as Array).is_empty():
-				parts.append("%s: %s" % [pair[1], ", ".join(t[pair[0]])])
-		lines.append(("%s.  %s" % [who, "  ".join(parts)]) if not parts.is_empty() else "%s: give presents to find out what they like." % who)
-		lines.append(("\"%s\"" % f.hint(who)) if f.hint(who) != "" else "At one heart they let slip what they love.   * = had a present today")
+		var said := ("\"%s\"" % f.hint(who)) if f.hint(who) != "" else "At one heart they let slip what they love.   * = had a present today"
+		lines.append_array(NeighbourRequests.taste_lines(who, t, said))
 	else:
 		lines.append("Click Accept or press %s to take the job." % KeyBinds.label("interact"))
 		lines.append("Bring the goods and press %s on them. A job that runs out costs nothing." % KeyBinds.label("interact"))

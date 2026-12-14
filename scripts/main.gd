@@ -1811,6 +1811,19 @@ func _fist_strike() -> void:
 
 ## The tool's work on a tile. Posed tools call this on the strike frame of the swing (SwingHit), with the tool
 ## and tile picked at the button press, so changing the hotbar mid-swing can not change the blow.
+func _ground_covered(cell: Vector2i) -> bool:
+	var solid := {}
+	if world.props.has(cell) and (world.props[cell] as Node2D).visible:
+		solid[cell] = true
+	var q := PhysicsPointQueryParameters2D.new()   # buildings, the stall, signposts: anything solid on the tile
+	q.collide_with_areas = false
+	q.exclude = [player.get_rid()]
+	for off in [Vector2(16, 16), Vector2(16, 24)]:
+		q.position = Vector2(cell) * 32.0 + off
+		if not world.get_world_2d().direct_space_state.intersect_point(q, 1).is_empty():
+			solid[cell] = true
+	return GroundBlock.covered(cell, car.position, world.clutter, solid)
+
 func _apply_tool(tool: String, cell: Vector2i) -> void:
 	if ship_site.blocks(cell) and not _indoors():
 		_say("The rocket pad takes this ground.")
@@ -1883,6 +1896,9 @@ func _apply_tool(tool: String, cell: Vector2i) -> void:
 		if GameState.can.is_empty():
 			_say("The can is empty - face the water and use it to refill")
 			return
+	if tool in ["hoe", "sprinkler", "scarecrow"] and _ground_covered(cell):
+		_say("Something is in the way")
+		return
 	tree_fall.model.bonus_wood = int(PerkModel.value(GameState.perks, "wood_bonus"))
 	if tool == "axe" and tree_fall.hit_log(cell, player.position):
 		return  # chopping a fallen trunk into logs
@@ -1906,7 +1922,7 @@ func _apply_tool(tool: String, cell: Vector2i) -> void:
 		for i in range(1, extra.size()):
 			if tool == "watering_can" and GameState.can.level <= 1:
 				break  # keep a unit for the first tile's use below
-			if GameState.forestry.saplings.has(extra[i]):
+			if GameState.forestry.saplings.has(extra[i]) or (tool == "hoe" and _ground_covered(extra[i])):
 				continue
 			var m2 := ToolUse.apply(tool, extra[i], GameState.farm, GameState.bag, GameState.clock.season(), world.gen, GameState.nodes, null, dl, axe_table)
 			if m2 != "":
