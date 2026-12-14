@@ -162,3 +162,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Playable: day 1 on a fresh game, five dandelions/wild leeks lie on the home meadow with a glint (screen forage); walking over one pops it to the bag with foraging xp, no energy spent. The leek reads clearly at zoom 3; a dandelion at zoom 2 is close in colour to the meadow flowers, but the glint and shadow set it apart.
 - Avenue traffic: a car stuck behind a slow one swings out, passes and cuts back in before the crossing (screen cityovertake). The yaw on the pull-out still reads a bit sharp at zoom 1.5 (sprite angle steps).
 - Not checked by hand: the reversing beeper volume in a van.
+
+## 2026-12-14 run 113 (self-playtest notes, from frames)
+- Forest, lake and sea shores now hold finds (screens forageforest, foragelake, foragesea); they read against grass and forest floor. Hands-on: is it enough to pull you out of the meadow?
+- Journal forage page fits, unfound entries are silhouettes with season and place, so it says where to go.
+- Loose bumper reads as part of the car in nose/tail views; the clack is unheard, sparks not seen in a still.

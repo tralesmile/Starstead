@@ -876,5 +876,20 @@
  "chanterelle": {"name": "Chanterelle", "price": 24, "stack": 99},
  "hazelnut": {"name": "Hazelnut", "price": 10, "stack": 99},
  "winter_root": {"name": "Winter Root", "price": 20, "stack": 99},
- "holly": {"name": "Holly", "price": 12, "stack": 99}
+ "holly": {"name": "Holly", "price": 12, "stack": 99},
+ "morel": {"name": "Morel", "price": 26, "stack": 99},
+ "fiddlehead": {"name": "Fiddlehead", "price": 14, "stack": 99},
+ "bilberry": {"name": "Bilberry", "price": 12, "stack": 99},
+ "wood_sorrel": {"name": "Wood Sorrel", "price": 8, "stack": 99},
+ "porcini": {"name": "Porcini", "price": 28, "stack": 99},
+ "pine_nut": {"name": "Pine Nuts", "price": 16, "stack": 99},
+ "velvet_shank": {"name": "Velvet Shank", "price": 22, "stack": 99},
+ "pine_resin": {"name": "Pine Resin", "price": 15, "stack": 99},
+ "watercress": {"name": "Watercress", "price": 11, "stack": 99},
+ "mussel": {"name": "Mussel", "price": 13, "stack": 99},
+ "water_mint": {"name": "Water Mint", "price": 10, "stack": 99},
+ "water_chestnut": {"name": "Water Chestnut", "price": 18, "stack": 99},
+ "driftwood": {"name": "Driftwood", "price": 8, "stack": 99},
+ "samphire": {"name": "Samphire", "price": 17, "stack": 99},
+ "cockle": {"name": "Cockle", "price": 12, "stack": 99}
 }

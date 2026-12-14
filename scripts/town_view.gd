@@ -245,7 +245,7 @@ func _make(world: World, gen: WorldGen, b: Dictionary) -> void:
 		g.set_color(0, Color(0.9, 0.9, 0.92, 0.55))
 		g.set_color(1, Color(0.9, 0.9, 0.92, 0.0))
 		sm.color_ramp = g
-		sm.z_index = 3
+		sm.z_index = CampfireView.SMOKE_Z   # over roofs and treetops (run 113)
 		body.add_child(sm)
 	world.add_child(body)
 	var open_door: bool = String(b["id"]) in InteriorModel.PUBLIC

@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 113: Graphics: campfire smoke reads by day (pale puffs, shaded underside) and it and chimney smoke draw above roofs, trees and cars (screen campfiretall); wild finds sit on a pale ground glow. Physics/feel: a loose bumper hangs off a badly hit nose or tail and swings on an under-damped spring with speed, road, kerbs and crashes, with a clack and drag sparks (BumperMath, tested frame-rate independent; screen bumper). [ ] next: listen to the clack, smoke from chimneys bent by the daily wind
 - [x] Run 112: Graphics: AI traffic cars dent, scrape and crack their windscreen on the side you hit them, and ~15% carry old scuffs (AiDents, CarDents.bold; before /tmp/r112/aidents_before.png clean cars after knocks; screen aidents); wild finds on the meadow with a contact shadow and a glint (screen forage). Physics/feel: moving overtakes on the avenue with acceleration-aware pass kinematics (CityTraffic.pass_run, closed form checked against a numeric run), sight distance for oncoming traffic, the crossing inside the swing taken first, softer body yaw (screen cityovertake); forage stalks lean away from you on an under-damped spring (WildForage.lean_step, frame-rate independent). [ ] next: loose bumper rattle, AI-vs-AI knocks
 - [x] Run 111: Graphics: dents (dark crease, lit lip, bare metal), paint scrapes and a cracked then shattered windscreen on your car where it was hit, worse with lower health, wiped by repair (CarDents; before /tmp/r111/before pristine at 18% health; screen cardents). Physics/feel: crash crumple, a hit throws the sprung body toward the impact with a hop, then it rocks back (CarBody.crash_kick, tested frame-rate independent). [ ] next: dents on AI cars after knocks, a loose bumper that rattles at speed
 - [x] Run 110: Graphics: white reverse lamps inboard of the tail lamps with a cool light pool behind the bumper at night (CarLamps.reverse_spot; before /tmp revB: only red tail lamps while backing; screen carreverse); a drawn leather-glove icon for the bare-hand slot (was the word "hand"). Physics/feel: brake to a full stop, hold 0.35 s, then reverse (VehicleMath.reverse_hold/reverse_ok, step allow_reverse; tests/test_reverse_gate.gd, frame-rate independent); seated breathing idle and a lean toward the fire (CampfireMath.idle_pose, tested). [ ] next: reversing beeper on vans, city overtaking
@@ -272,10 +273,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 113 queue
-- [ ] Run 113 feel: wild finds in the forest and by the lakes and sea (mushrooms under trees, shells and driftwood on shores), streamed with the chunks, saved per day (CLAIMED 2026-12-14)
-- [ ] Run 113 UI: a forage page in the journal (each find, season, where, found yet) (CLAIMED 2026-12-14)
-- [ ] Run 113 physics/feel: a loose bumper rattles on a damaged car at speed and over bumps (damped spring, tested) (CLAIMED 2026-12-14)
-- [ ] Run 113 graphics: campfire and chimney smoke drawn over tall props (trees, roofs) instead of under them (CLAIMED 2026-12-14)
+- [ ] Run 113 next: forage journal rewards (milestones), a foraging perk that shows or doubles finds, loose bumper clack and spark hands-on check, forage reachability on lake islets
+- [x] Run 113 feel: wild finds in the forest and by the lakes and sea (mushrooms under trees, shells and driftwood on shores), streamed with the chunks, saved per day (CLAIMED 2026-12-14)
+- [x] Run 113 UI: a forage page in the journal (each find, season, where, found yet) (CLAIMED 2026-12-14)
+- [x] Run 113 physics/feel: a loose bumper rattles on a damaged car at speed and over bumps (damped spring, tested) (CLAIMED 2026-12-14)
+- [x] Run 113 graphics: campfire and chimney smoke drawn over tall props (trees, roofs) instead of under them (CLAIMED 2026-12-14)
 
 ## Run 112 queue
 - [x] Run 112 feel/balance: energy-free foraging on the home farmland: seasonal wild finds (leeks, dandelions, berries, elderflower, chanterelles, hazelnuts, winter root, holly) appear each morning on open grass, picked up by walking over them, foraging xp, saved per day; DayOneSim spends the afternoon foraging (CLAIMED 2026-12-10)

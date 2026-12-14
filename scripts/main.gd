@@ -451,7 +451,7 @@ func _ready() -> void:
 	isle_view = IsleView.new()
 	isle_view.player = player
 	world.add_child(isle_view)
-	isle_view.found.connect(func(id, at): float_fx.pickup(at, id, 1))
+	isle_view.found.connect(func(id, at): float_fx.pickup(at, id, 1); GameState.forage.discover(id))
 	forage_view = WildForageView.new()
 	forage_view.player = player
 	forage_view.world = world
@@ -1080,6 +1080,7 @@ func _capture_world() -> void:
 	elif car.driving:
 		at = car.position + VehicleMath.forward(car.heading).orthogonal() * 24.0
 	GameState.world_state = WorldState.pack(at, player.facing, car.position, car.heading, car.fuel, car.health, robbery.model.serialize(), police.heat)
+	GameState.world_state["car"]["bumper"] = car.bumper.code
 
 func _restore_world() -> void:
 	var bounds := Rect2(ChunkGrid.world_rect_px())
@@ -1090,6 +1091,7 @@ func _restore_world() -> void:
 	var c := WorldState.car_of(GameState.world_state, bounds)
 	if not c.is_empty():
 		car.restore(c["pos"], c["heading"], c["fuel"], c["health"])
+		car.bumper.load_code(BumperMath.saved_code(GameState.world_state, car.bumper.code, c["health"]))
 	var r := WorldState.robbery_of(GameState.world_state)
 	if not r.is_empty():
 		robbery.model.deserialize(r)

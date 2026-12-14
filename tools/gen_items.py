@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Item icon strip (original, CC0): 16x16 icons in data/items.json key order. Deterministic."""
-import os, json
+import os, json, math
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = (42, 26, 16, 255)
@@ -1689,7 +1689,155 @@ def holly():
     return i
 icons['holly'] = holly
 
-NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang', 'hand', 'wild_leek', 'dandelion', 'wild_berry', 'elderflower', 'chanterelle', 'hazelnut', 'winter_root', 'holly']  # appended after the last old icon, in this order
+# Region finds (RegionForage): forest floor, lake shore, sea shore.
+def morel():
+    i = Ic()
+    i.rect(6, 10, 9, 14, "#efe2c0"); i.rect(9, 10, 9, 14, "#c8b48a")
+    i.ell(7.5, 6, 3.8, 5.2, "#c8924a")
+    for x, y in ((6, 3), (9, 4), (5, 6), (8, 6), (10, 8), (6, 9), (8, 9)):
+        i.px(x, y, "#6a4422"); i.px(x + 1, y, "#7a5028")
+    i.px(6, 2, "#ecc07a"); i.px(5, 4, "#ecc07a")
+    return i
+icons['morel'] = morel
+
+def fiddlehead():
+    i = Ic()
+    for x0, y0, x1, y1 in ((6, 14, 6, 6), (6, 6, 8, 3), (8, 3, 11, 3), (11, 3, 12, 6), (12, 6, 10, 8), (10, 8, 9, 6)):
+        i.line(x0, y0, x1, y1, "#8ad048"); i.line(x0 + 1, y0, x1 + 1, y1, "#5a9a30")
+    i.line(3, 14, 3, 10, "#6aaa38"); i.line(3, 10, 4, 9, "#8ad048"); i.px(5, 10, "#8ad048")
+    i.px(8, 2, "#d8f890"); i.px(6, 8, "#d8f890"); i.px(9, 6, "#d8f890")
+    return i
+icons['fiddlehead'] = fiddlehead
+
+def bilberry():
+    i = Ic()
+    i.line(8, 2, 7, 8, "#5a7a30")
+    for x, y in ((3, 3), (4, 3), (4, 4), (11, 2), (12, 2), (11, 3), (10, 4)):
+        i.px(x, y, "#7ab048")
+    for cx, cy in ((5, 8), (10, 7), (7, 12), (12, 11)):
+        i.ell(cx, cy, 2.2, 2.2, "#4a58b8")
+        i.px(cx - 1, cy - 1, "#c0ccff"); i.px(cx + 1, cy + 1, "#2a3478")
+    return i
+icons['bilberry'] = bilberry
+
+def wood_sorrel():
+    i = Ic()
+    i.line(8, 14, 7, 7, "#6a9a3a")
+    for cx, cy in ((5, 4), (10, 4), (7.5, 8)):
+        i.ell(cx, cy, 2.6, 2.3, "#9ae060")
+    i.line(5, 4, 7, 6, "#5a9a38"); i.line(10, 4, 8, 6, "#5a9a38"); i.line(7, 8, 7, 7, "#5a9a38")
+    i.ell(12, 10, 1.6, 1.6, "#ffffff"); i.px(12, 10, "#f0c838"); i.line(12, 12, 9, 14, "#6a9a3a")
+    return i
+icons['wood_sorrel'] = wood_sorrel
+
+def porcini():
+    i = Ic()
+    i.ell(7.5, 11, 3.2, 3.4, "#f0e4c4"); i.rect(10, 10, 10, 12, "#c8b48c")
+    i.ell(7.5, 6, 6.4, 3.6, "#a05a24")
+    i.rect(2, 8, 13, 8, "#e8d8a8")
+    i.ell(6, 4.5, 2.6, 1.3, "#c87c38"); i.px(5, 4, "#f0b470"); i.px(4, 5, "#f0b470")
+    return i
+icons['porcini'] = porcini
+
+def pine_nut():
+    i = Ic()
+    for cx, cy in ((5, 6), (10, 8), (6, 11)):
+        i.ell(cx, cy, 2.1, 2.8, "#e8c88a")
+        i.px(cx - 1, cy - 1, "#fff0c8"); i.px(cx, cy - 3, "#8a5a2a"); i.px(cx + 1, cy + 2, "#b08850")
+    i.line(10, 2, 14, 4, "#3a7a3a"); i.line(10, 2, 13, 1, "#4a9a48")
+    return i
+icons['pine_nut'] = pine_nut
+
+def velvet_shank():
+    i = Ic()
+    for cx, cy, r in ((5, 6, 3.4), (11, 8, 2.8)):
+        i.line(int(cx), int(cy), 8, 14, "#8a5220")
+        i.line(int(cx) + 1, int(cy), 9, 14, "#6a3c18")
+        i.ell(cx, cy, r, r * 0.62, "#f09a28")
+        i.px(int(cx) - 1, int(cy) - 1, "#ffe090"); i.px(int(cx) - 2, int(cy), "#ffc850")
+    return i
+icons['velvet_shank'] = velvet_shank
+
+def pine_resin():
+    i = Ic()
+    i.ell(8, 10, 4.6, 4.2, "#e89018")
+    for y, w in ((3, 0), (4, 0), (5, 1), (6, 2)):
+        i.rect(8 - w, y, 8 + w, y, "#f0a828")
+    i.ell(7, 9, 2.2, 2.4, "#ffc848"); i.px(6, 8, "#fff4c0"); i.px(6, 9, "#fff4c0"); i.px(10, 12, "#a85808")
+    return i
+icons['pine_resin'] = pine_resin
+
+def watercress():
+    i = Ic()
+    for x0, y0 in ((4, 5), (8, 3), (12, 6)):
+        i.line(8, 14, x0, y0, "#8ab868")
+    for cx, cy in ((4, 4), (8, 3), (12, 5), (5, 8), (11, 9)):
+        i.ell(cx, cy, 2.2, 1.9, "#48b050")
+        i.px(cx - 1, cy - 1, "#a8f090")
+    return i
+icons['watercress'] = watercress
+
+def mussel():
+    i = Ic()
+    for k in range(11):
+        t = k / 10.0
+        i.ell(4 + 8 * t, 12 - 8 * t, 1.4 + 2.4 * math.sin(t * 2.4), 1.4 + 2.4 * math.sin(t * 2.4), "#34406a")
+    i.line(4, 10, 10, 4, "#7a90d0"); i.line(6, 8, 9, 5, "#b8c8f8"); i.line(6, 12, 11, 7, "#1c2444")
+    return i
+icons['mussel'] = mussel
+
+def water_mint():
+    i = Ic()
+    i.line(8, 14, 8, 6, "#5a8a48")
+    for cx, cy in ((5, 11), (11, 10), (5, 7), (11, 6)):
+        i.ell(cx, cy, 2.4, 1.7, "#60c080")
+        i.line(cx - 1, cy, cx + 1, cy, "#2a8050")
+    i.ell(8, 3.5, 2.2, 2.0, "#c890e0"); i.px(7, 3, "#f0d0ff"); i.px(9, 4, "#9060b0")
+    return i
+icons['water_mint'] = water_mint
+
+def water_chestnut():
+    i = Ic()
+    i.ell(8, 10, 5.4, 3.8, "#7a3a2a")
+    i.rect(6, 6, 10, 6, "#7a3a2a"); i.rect(7, 5, 9, 5, "#7a3a2a")
+    i.line(3, 8, 2, 5, "#8a4a32"); i.line(13, 8, 14, 5, "#8a4a32"); i.line(8, 4, 9, 1, "#9ac060")
+    i.px(10, 1, "#c0e080"); i.ell(6, 9, 1.8, 1.2, "#b86a48"); i.px(5, 8, "#f0b890")
+    i.line(4, 11, 12, 11, "#4a2018")
+    return i
+icons['water_chestnut'] = water_chestnut
+
+def driftwood():
+    i = Ic()
+    for d, c in ((-1, "#e8dcc4"), (0, "#c8b498"), (1, "#c8b498"), (2, "#8a7660")):
+        i.line(2, 11 + d, 13, 6 + d, c)
+    i.line(6, 8, 5, 3, "#d8c8ac"); i.line(7, 8, 6, 4, "#a89478")
+    i.line(10, 8, 13, 12, "#a89478")
+    i.px(2, 11, "#7a6650"); i.px(2, 12, "#7a6650"); i.px(9, 9, "#6a5640")
+    return i
+icons['driftwood'] = driftwood
+
+def samphire():
+    i = Ic()
+    for pts in (((8, 14), (8, 9), (8, 3)), ((8, 12), (4, 9), (3, 4)), ((8, 11), (12, 8), (13, 3))):
+        for a, b in zip(pts, pts[1:]):
+            i.line(a[0], a[1], b[0], b[1], "#78b838")
+            i.line(a[0] + 1, a[1], b[0] + 1, b[1], "#4a8a28")
+    for x, y in ((8, 3), (3, 4), (13, 3), (8, 7), (4, 8), (12, 7)):
+        i.px(x, y, "#d8f888")
+    return i
+icons['samphire'] = samphire
+
+def cockle():
+    i = Ic()
+    i.ell(7.5, 9, 6, 4.8, "#f0d8b8")
+    i.rect(6, 3, 9, 4, "#f0d8b8")
+    for x in (2, 5, 8, 11, 13):
+        i.line(7, 3, x, 12, "#c08860")
+    i.px(5, 6, "#ffffff"); i.px(4, 8, "#ffffff"); i.rect(5, 14, 10, 14, "#a87048")
+    return i
+icons['cockle'] = cockle
+
+NEW_IDS = ['scarecrow', 'franchise_deed', 'slime_gel', 'crab_shell', 'copper_vest', 'iron_vest', 'engine_kit', 'grip_tyres', 'bumper_guard', 'lockpick_set', 'snare', 'leather', 'jerky', 'snare_bait', 'leather_vest', 'arrow', 'shell', 'sea_glass', 'pearl', 'kelp', 'sword', 'spear', 'fake_plates', 'moon_regolith', 'lunar_ice', 'ilmenite', 'rose_salt', 'sun_glass', 'star_iron', 'maw_fang', 'hand', 'wild_leek', 'dandelion', 'wild_berry', 'elderflower', 'chanterelle', 'hazelnut', 'winter_root', 'holly', 'morel', 'fiddlehead', 'bilberry', 'wood_sorrel', 'porcini', 'pine_nut', 'velvet_shank', 'pine_resin', 'watercress', 'mussel', 'water_mint', 'water_chestnut', 'driftwood', 'samphire', 'cockle']  # appended after the last old icon, in this order
 
 def is_variant(k, keys):
     """Quality variant ("turnip_gold") of another item. Ids like "pickaxe_gold" have no base item, so they get their own icon."""

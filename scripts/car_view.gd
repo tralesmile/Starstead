@@ -36,6 +36,7 @@ var _tail_glow: Array[Sprite2D] = []
 var _braking := false
 var rev_timer := 0.0         # run 110: VehicleMath.reverse_hold: brake to a stop, hold, then reverse
 var dents: CarDents          # run 111: dents, scrapes and a cracked windscreen where it was hit
+var bumper: CarBumper        # run 113: a hard-hit nose or tail bumper hangs loose and rattles
 var lamps: CarLamps          # run 109: the same drawn tail/brake, head and blinker lamps as the AI cars
 static var _cone: Texture2D = null
 
@@ -111,6 +112,8 @@ func _ready() -> void:
 	add_child(_mud_fx)
 	dents = CarDents.new()
 	add_child(dents)
+	bumper = CarBumper.new()
+	add_child(bumper)
 	lamps = CarLamps.new()
 	add_child(lamps)
 	for sy in [-9.0, 9.0]:
@@ -235,6 +238,7 @@ func _physics_process(delta: float) -> void:
 		var cn := get_slide_collision(0).get_normal()
 		var local_n := cn.rotated(-heading)
 		sprite.crash(local_n, -vel.dot(cn))   # run 111: the body lurches into the hit and rocks back
+		bumper.crash(-vel.dot(cn))
 		if dmg > 0.0:
 			dents.knock(local_n, dmg)
 		var bits := VehicleMath.crash_dust(vel, cn)
@@ -254,6 +258,9 @@ func _physics_process(delta: float) -> void:
 	dents.style = lamps.style
 	dents.health = health
 	dents.body_off = sprite.body_offset()
+	bumper.style = lamps.style
+	bumper.body_off = dents.body_off
+	bumper.feed(delta, health, dents.marks, vel.length(), BumperMath.roughness(_smoke_tile, _on_circuit and CircuitModel.is_kerb(Vector2i(floori(position.x / 32.0), floori(position.y / 32.0)))))
 	lamps.reversing = driving and VehicleMath.is_reversing(-Input.get_axis("move_up", "move_down"), fwd_speed)
 	var steer_in := Input.get_axis("move_left", "move_right") if driving else 0.0
 	lamps.feed(delta, _braking, float(lv["head"]) if driving else 0.0, CarLamps.player_signal(steer_in, vel.length(), health, driving))
@@ -321,6 +328,7 @@ func _kerb_axles() -> void:
 			var s := CarBody.kerb_kick(vel.length())
 			if s > 0.0:
 				sprite.bump(s, i == 0)
+				bumper.kerb(s)
 				kerb_thump.emit(s)
 		_axle_paved[i] = paved
 
@@ -343,6 +351,7 @@ func restore(at: Vector2, h: float, f: float, hp: float) -> void:
 	fuel = f
 	health = hp
 	dents.marks = CarDents.seeded(hp, int(at.x) * 31 + int(at.y))
+	bumper.load_code(BumperMath.update_code(0, hp, dents.marks))
 	vel = Vector2.ZERO
 	_axle_paved = [null, null]
 	sprite.settle()
@@ -356,6 +365,7 @@ func repair(bag: Inventory) -> String:
 		return "Car needs %d wood to repair" % cost
 	health = VehicleMath.HEALTH_MAX
 	dents.clear()
+	bumper.load_code(0)
 	return "Car repaired (-%d wood)" % cost
 
 var _squeal: AudioStreamPlayer

@@ -18,6 +18,8 @@ var player: Node2D             # set by Main: who roasts and rests
 var float_fx: FloatFx
 var say_cb: Callable           # Main._say
 var _smoke: Array = []         # [pos, vel, age, life, base_y]
+const SMOKE_Z := 45            # above built roofs (40) and everything that stands
+var _smoke_layer: Node2D
 var _hiss: Array = []          # [pos, age]
 var _sacc := 0.0
 var _hacc := 0.0
@@ -67,6 +69,10 @@ static func dress(body: Node2D) -> void:
 
 func _ready() -> void:
 	z_index = 3   # embers over the y-sorted props
+	_smoke_layer = Node2D.new()
+	_smoke_layer.z_index = SMOKE_Z - z_index
+	_smoke_layer.draw.connect(_draw_smoke)
+	add_child(_smoke_layer)
 	var layer := CanvasLayer.new()
 	layer.layer = 4
 	_fade = ColorRect.new()
@@ -371,18 +377,22 @@ func _process(delta: float) -> void:
 	_sit_tick(delta)
 	queue_redraw()
 
-func _draw() -> void:
-	for sm in _smoke:   # soft grey puffs behind the sparks: a dark core and a pale lit rim
+func _draw_smoke() -> void:
+	for sm in _smoke:   # soft grey puffs, lit from the top left, on their own layer over roofs, treetops and cars
 		var a := CampfireMath.smoke_alpha(sm[2], sm[3], rain)
 		var rad := CampfireMath.smoke_radius(sm[2])
-		var g := 0.42 - 0.08 * rain
+		var g := CampfireMath.smoke_grey(rain)
 		if bool(sm[5]):   # the wisp off a doused fire: thinner, paler, fainter
 			rad *= 0.7
 			a = minf(a * 1.3, 0.6)
 			g = 0.66
 		var c0 := (sm[0] as Vector2).round()
-		draw_circle(c0, rad, Color(g, g * 0.98, g * 0.96, a))
-		draw_circle(c0 + Vector2(-rad * 0.3, -rad * 0.3).round(), rad * 0.55, Color(g + 0.2, g + 0.19, g + 0.18, a * 0.6))
+		_smoke_layer.draw_circle(c0 + Vector2(1, 1), rad, Color(g * 0.55, g * 0.56, g * 0.62, a * 0.5))   # shaded underside, lower right
+		_smoke_layer.draw_circle(c0, rad * 0.86, Color(g, g * 0.99, g * 1.03, a))
+		_smoke_layer.draw_circle(c0 + Vector2(-rad * 0.3, -rad * 0.3).round(), rad * 0.45, Color(g + 0.2, g + 0.2, g + 0.22, a * 0.7))
+
+func _draw() -> void:
+	_smoke_layer.queue_redraw()
 	for h in _hiss:   # white steam where raindrops hit the hot stones
 		var u: float = h[1] / 0.5
 		var hp: Vector2 = ((h[0] as Vector2) + Vector2(0, -12.0 * u)).round()

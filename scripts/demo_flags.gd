@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo [--reverse] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
@@ -54,6 +54,15 @@ func on_ready() -> void:
 			GameState.tools_owned = ToolKit.all_tools()
 	if "--input-check" in OS.get_cmdline_user_args():   # QA: real key and mouse events through the running game
 		InputCheck.start(m)
+	for a in OS.get_cmdline_user_args():   # screen bumper: sit in a knocked-about car whose nose (=tail: tail) faces the camera
+		if a == "--bumper-demo" or a.begins_with("--bumper-demo="):
+			var tail := a.ends_with("=tail")
+			m.player.position = m.car.position
+			m.car.enter()
+			m.car.heading = -PI * 0.5 + 0.55 if tail else PI * 0.5 - 0.55
+			m.car.rotation = m.car.heading
+			m.car.health = 35.0
+			m.car.dents.marks = CarDents.add([], Vector2(-1.0 if tail else 1.0, 0.5), 22.0, 3)
 	if "--car-demo" in OS.get_cmdline_user_args():  # screenshot helper: sit in the m.car and floor it
 		m.player.position = m.car.position
 		m.car.enter()
@@ -103,10 +112,21 @@ func on_ready() -> void:
 			_campfire_use_demo.call_deferred(mode)
 	if "--campfire-demo" in OS.get_cmdline_user_args() or "--campfire-demo=wet" in OS.get_cmdline_user_args():   # screens campfire / campfirewet: a built campfire beside you (=wet: soaked, drying)
 		_campfire_demo.call_deferred("--campfire-demo=wet" in OS.get_cmdline_user_args())
+	if "--campfire-demo=tall" in OS.get_cmdline_user_args():   # screen campfiretall: a fire under a tree and beside your car: the smoke climbs over both
+		_campfire_tall_demo.call_deferred()
 	if "--campfire-demo=out" in OS.get_cmdline_user_args():   # screen campfireout: the rain has put it out (run 108)
 		_campfire_out_demo.call_deferred()
 	if "--forage-demo" in OS.get_cmdline_user_args():   # screen forage: today's wild finds on the home meadow, you a step from one (run 112)
 		_forage_demo.call_deferred()
+	for a in OS.get_cmdline_user_args():   # screens wild finds in other regions: --forage-wild-demo[=forest|lake|sea] (--season=N)
+		if a.begins_with("--forage-wild-demo"):
+			_forage_wild_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "forest")
+	if "--forage-journal-demo" in OS.get_cmdline_user_args():   # screen journal forage page, part found
+		(func():
+			for id in ["wild_leek", "dandelion", "chanterelle", "hazelnut", "holly", "morel", "bilberry", "porcini", "watercress", "mussel", "driftwood", "shell", "sea_glass"]:
+				GameState.forage.discover(id)
+			m.journal_view.page = 1
+			m.journal_view.toggle()).call_deferred()
 	if "--pike-demo" in OS.get_cmdline_user_args():   # screen pikeshadow: on the winter shelf, the Glacier Pike's shadow glides past
 		_pike_demo.call_deferred()
 	if "--ice-demo" in OS.get_cmdline_user_args():   # screenshot helper: winter, standing on the frozen shallows, sliding along the bank
@@ -738,6 +758,29 @@ func _forage_demo() -> void:
 		return
 	m.player.position = WildForageView.spot_px(fv.finds[0]["cell"]) + Vector2(-40, -4)
 	m.player.facing = PlayerMath.Facing.RIGHT
+
+## Stands you one step from a find of the asked habitat: walk the chunks in turn until one has a find.
+func _forage_wild_demo(habitat: String) -> void:
+	var tree: SceneTree = m.get_tree()
+	var fv: WildForageView = m.forage_view
+	var tries: Array = {"forest": [Vector2i(1, 3), Vector2i(1, 2), Vector2i(0, 3)], "lake": [ChunkGrid.HOME, Vector2i(2, 3), Vector2i(1, 4)], "sea": [Vector2i(6, 5), Vector2i(7, 5), Vector2i(7, 4)]}.get(habitat, [ChunkGrid.HOME])
+	await tree.process_frame
+	for ch in tries:
+		m.player.position = Vector2(ChunkGrid.origin_cell(ch) + Vector2i(32, 36 if habitat == "sea" else 32)) * 32.0
+		for i in 12:
+			await tree.process_frame
+			if fv.region_finds.has(ch):
+				break
+		var here: Array = (fv.region_finds.get(ch, []) as Array).filter(func(f): return f["habitat"] == habitat)
+		if not here.is_empty():
+			if habitat != "forest":   # the one nearest the water shows the shore
+				here.sort_custom(func(x, y): return m.world.stream.sdf_at(x["cell"]) < m.world.stream.sdf_at(y["cell"]))
+			var at := WildForageView.spot_px(here[0]["cell"])
+			m.player.position = at + Vector2(-40, -4)
+			m.player.facing = PlayerMath.Facing.RIGHT
+			print("FORAGE demo %s %s %s" % [habitat, here[0]["item"], here[0]["cell"]])
+			return
+	print("FORAGE demo %s: no find" % habitat)
 
 func _clear_patch(from: Vector2i) -> Vector2i:
 	for r in range(0, 28):
@@ -2916,6 +2959,23 @@ func _campfire_demo(wet: bool) -> void:
 		m.player.position = CampfireMath.fire_pos(c) + Vector2(-30, 14)
 		m.player.chill = IceMath.CHILL_T * 0.9
 	print("CAMPFIRE at ", c)
+
+func _campfire_tall_demo() -> void:
+	## A fire two cells south of the nearest tree, so the column climbs into its crown; you stand beside it.
+	var here := Vector2i(floori(m.player.position.x / 32.0), floori(m.player.position.y / 32.0))
+	var tree := here
+	var best := 1e9
+	for t in m.world.gen.trees:
+		var d := Vector2(t - here).length()
+		if d < best and not m.world.gen.sdf_at(t.x, t.y + 2) < 1.0:
+			best = d
+			tree = t
+	var c: Vector2i = tree + Vector2i(0, 2)
+	GameState.build.placed[c] = "campfire"
+	m.build_view._spawn(c, "campfire")
+	m.player.position = CampfireMath.fire_pos(c) + Vector2(56, 10)
+	m.player.facing = PlayerMath.Facing.LEFT
+	print("CAMPFIRE TALL at ", c)
 
 func _campfire_out_demo() -> void:
 	## A built campfire the rain has just put out: cold wet logs, no light, a thin grey wisp.

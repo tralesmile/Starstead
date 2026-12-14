@@ -99,7 +99,11 @@ static func smoke_alpha(age: float, life: float, rain: float) -> float:
 	## Fades in fast, thins out with its life; wet wood smokes thicker and greyer.
 	var u := clampf(age / life, 0.0, 1.0)
 	var fade_in := clampf(age / 0.25, 0.0, 1.0)
-	return fade_in * (1.0 - u) * (0.28 + 0.2 * clampf(rain, 0.0, 1.0))
+	return fade_in * (1.0 - u * u) * (0.46 + 0.18 * clampf(rain, 0.0, 1.0))   # run 113: read by day too
+
+static func smoke_grey(rain: float) -> float:
+	## Dry wood smokes pale blue-grey (it must stand out from grass and foliage), wet logs dark grey.
+	return lerpf(0.72, 0.36, clampf(rain, 0.0, 1.0))
 
 static func smoke_rate(rain: float) -> float:
 	## Puffs per second per fire: a thin trickle when dry, a thick column when the rain soaks the logs.

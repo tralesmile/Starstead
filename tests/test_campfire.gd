@@ -90,6 +90,8 @@ func test_smoke_swells_and_fades() -> void:
 	check(CampfireMath.smoke_alpha(0.0, 3.0, 0.0) == 0.0)
 	check(CampfireMath.smoke_alpha(0.5, 3.0, 0.0) > CampfireMath.smoke_alpha(2.5, 3.0, 0.0))
 	check(CampfireMath.smoke_alpha(1.0, 3.0, 1.0) > CampfireMath.smoke_alpha(1.0, 3.0, 0.0), "wet logs smoke thicker")
+	check(CampfireMath.smoke_alpha(0.5, 3.0, 0.0) > 0.4, "dry smoke still reads by day")
+	check(CampfireMath.smoke_grey(0.0) > CampfireMath.smoke_grey(1.0), "wet smoke is darker")
 	check(CampfireMath.smoke_rate(1.0) > CampfireMath.smoke_rate(0.0))
 
 func test_rain_dims_the_fire_and_hisses() -> void:
