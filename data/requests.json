@@ -9,47 +9,55 @@
    {"item": "potato", "n": 6, "ask": "Customers keep asking for potatoes."},
    {"item": "tomato", "n": 6, "ask": "I need tomatoes for the front crate."},
    {"item": "egg", "needs": ["chicken"], "n": 4, "ask": "My egg man let me down."},
-   {"item": "corn", "n": 5, "ask": "Fresh corn would sell fast."}
+   {"item": "corn", "n": 5, "ask": "Fresh corn would sell fast."},
+   {"item": "mushroom_skillet", "n": 1, "ask": "A mushroom skillet for my lunch?", "seasons": [2]}
   ],
   "Mrs. Okafor": [
    {"item": "egg", "needs": ["chicken"], "n": 4, "ask": "I'm baking and I'm short of eggs."},
    {"item": "milk", "needs": ["cow"], "n": 2, "ask": "The pantry is out of milk."},
    {"item": "strawberry", "n": 5, "ask": "Strawberries for a Sunday pudding?"},
-   {"item": "tomato", "n": 4, "ask": "My sauce needs ripe tomatoes."}
+   {"item": "tomato", "n": 4, "ask": "My sauce needs ripe tomatoes."},
+   {"item": "berry_fool", "n": 1, "ask": "A berry fool, what a treat.", "seasons": [1]}
   ],
   "Ife Okafor": [
    {"item": "acorn", "n": 5, "ask": "I'm making an acorn army!"},
    {"item": "pine_cone", "n": 5, "ask": "Pine cones for my school project!"},
-   {"item": "shell", "n": 3, "ask": "My shell box has gaps."}
+   {"item": "shell", "n": 3, "ask": "My shell box has gaps."},
+   {"item": "wild_berry", "n": 6, "ask": "Blackberries! I want purple fingers.", "seasons": [1]}
   ],
   "Mrs. Lindqvist": [
    {"item": "milk", "needs": ["cow"], "n": 3, "ask": "Fresh milk, if you can spare it."},
    {"item": "wool", "needs": ["sheep"], "n": 2, "ask": "I want to knit again."},
    {"item": "goat_cheese", "needs": ["goat"], "n": 1, "ask": "I'm longing for goat cheese."},
-   {"item": "pickles", "n": 1, "ask": "A jar of pickles, dear?"}
+   {"item": "pickles", "n": 1, "ask": "A jar of pickles, dear?"},
+   {"item": "winter_hotpot", "n": 1, "ask": "A hotpot to warm my bones?", "seasons": [3]}
   ],
   "Dev Rao": [
    {"item": "sardine", "n": 4, "ask": "Sardines for the night shift."},
    {"item": "mackerel", "n": 3, "ask": "Fancy catching me some mackerel?"},
    {"item": "kale", "n": 4, "ask": "I'm on a greens kick."},
-   {"item": "turnip", "n": 6, "ask": "The ward soup pot needs turnips."}
+   {"item": "turnip", "n": 6, "ask": "The ward soup pot needs turnips."},
+   {"item": "leek_soup", "n": 1, "ask": "Leek soup before my shift?", "seasons": [0]}
   ],
   "Tamsin Rao": [
    {"item": "radish", "n": 6, "ask": "Radishes for the town garden stall."},
    {"item": "corn", "n": 4, "ask": "Corn for the allotment supper."},
    {"item": "pumpkin", "n": 3, "ask": "The Hall wants pumpkins on its steps."},
-   {"item": "wool", "needs": ["sheep"], "n": 2, "ask": "The craft table needs wool."}
+   {"item": "wool", "needs": ["sheep"], "n": 2, "ask": "The craft table needs wool."},
+   {"item": "morel_omelette", "needs": ["chicken"], "n": 1, "ask": "A morel omelette would be lovely.", "seasons": [0]}
   ],
   "Odette Delacroix": [
    {"item": "strawberry", "n": 5, "ask": "Strawberries, like the old summers."},
    {"item": "egg", "needs": ["chicken"], "n": 3, "ask": "A few eggs would see me through."},
    {"item": "jam", "n": 1, "ask": "A jar of jam for my tea.", "seasons": [0, 1]},
-   {"item": "cheese", "needs": ["cow"], "n": 1, "ask": "A little cheese, if you please."}
+   {"item": "cheese", "needs": ["cow"], "n": 1, "ask": "A little cheese, if you please."},
+   {"item": "shore_chowder", "n": 1, "ask": "Chowder, like by the old pier.", "seasons": [0, 1]}
   ],
   "Margaux Delacroix": [
    {"item": "carp", "n": 2, "ask": "I have guests. Carp, two of them."},
    {"item": "pickles", "n": 1, "ask": "Pickles. Good ones."},
-   {"item": "copper_bar", "needs": ["mine"], "n": 3, "ask": "Copper is a sound investment."}
+   {"item": "copper_bar", "needs": ["mine"], "n": 3, "ask": "Copper is a sound investment."},
+   {"item": "porcini", "n": 3, "ask": "Porcini for my table. Fresh ones.", "seasons": [2]}
   ]
  }
 }

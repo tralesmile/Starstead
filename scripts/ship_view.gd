@@ -145,7 +145,7 @@ func _draw_all() -> void:
 			WoodUI.row(canvas, r, false, not full)
 			canvas.draw_texture_rect_region(item_tex, Rect2(r.position + Vector2(4, 2), Vector2(16, 16)), Rect2(int(icons.get(id, 0)) * 16, 0, 16, 16))
 			WoodUI.text(canvas, r.position + Vector2(26, 14), _item_name(id), 11)
-			var note := "in" if full else "%d of %d in    bag: %d" % [have, s.need(id), GameState.bag.count(id)]
+			var note := "in" if full else "%d of %d in    bag: %d" % [have, s.need(id), QualityMath.count_any(GameState.bag, id)]
 			WoodUI.text(canvas, r.position + Vector2(0, 14), note, 10, WoodUI.GOOD if full else WoodUI.INK_SOFT, r.size.x - 8, HORIZONTAL_ALIGNMENT_RIGHT)
 			row += 1
 		var line := "Shipwrights' pay: $%d    Assembly: %d night%s" % [p["money"], p["nights"], "" if int(p["nights"]) == 1 else "s"]

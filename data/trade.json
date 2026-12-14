@@ -12,7 +12,7 @@
   "frost": {"name": "frost fleece", "items": ["frost_fleece"]},
   "jungle": {"name": "jungle goods", "items": ["vine_fiber", "sun_amber", "verdant_crystal", "strider_plume"]},
   "desert": {"name": "desert goods", "items": ["rose_salt", "sun_glass", "star_iron", "maw_fang"]},
-  "beach": {"name": "beach finds", "items": ["shell", "kelp", "sea_glass", "pearl"]}
+  "beach": {"name": "beach finds", "items": ["shell", "kelp", "sea_glass", "pearl", "shell_silver", "shell_gold", "sea_glass_silver", "sea_glass_gold"]}
  },
  "markets": [
   {"id": "homestead", "world": "earth", "name": "Homestead price board", "short": "Homestead stall", "trim": "sawdust",

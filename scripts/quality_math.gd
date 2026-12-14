@@ -1,8 +1,16 @@
 class_name QualityMath
 extends RefCounted
-## Crop quality (Stardew-style normal/silver/gold). Quality items are separate ids ("turnip_silver") that share the base icon.
+## Crop quality (Stardew-style normal/silver/gold) for crops and wild finds. Quality items are separate ids ("turnip_silver") that share the base icon.
 
 const SUFFIX := ["", "_silver", "_gold"]
+const BOTANIST_LEVEL := 8   # foraging level from which wild finds are never plain
+
+static func forage_roll(foraging_level: int, day: int, cell: Vector2i) -> int:
+	## A wild find's quality: the crop odds by foraging level, the same answer every time for (day, cell).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([day, cell.x, cell.y, "forage quality"])
+	var q := roll(foraging_level, rng.randf())
+	return maxi(q, 1) if foraging_level >= BOTANIST_LEVEL else q
 
 static func roll(farming_level: int, r: float, fert: float = 0.0) -> int:
 	## 0 normal, 1 silver, 2 gold. r in 0..1. Gold: 2%/level (+fert); silver: 8% + 3%/level.

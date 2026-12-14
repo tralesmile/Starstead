@@ -17,6 +17,7 @@ var auction: AuctionView
 var trade_view: TradeView
 var build_view: BuildView
 var ambient: AmbientView
+var leaf_view: LeafView
 var npcs: NpcView
 var folk: CityFolkView
 var commute: CommuteView
@@ -216,6 +217,8 @@ func _ready() -> void:
 	pebbles.player = player
 	pebbles.gen = world.gen
 	world.add_child(pebbles)
+	leaf_view = LeafView.new().setup(world)   # autumn leaves and seeds on the wind
+	world.add_child(leaf_view)
 	weather = WeatherView.new()
 	weather.player = player
 	weather.gen = world.gen
@@ -1223,6 +1226,7 @@ func _process(delta: float) -> void:
 	for l in get_tree().get_nodes_in_group("night_lights"):   # streamed-chunk lights (Vance yard floodlights)
 		(l as PointLight2D).energy = 1.3 * lamp_k * float(l.get_meta("dim", 1.0))
 		(l as PointLight2D).visible = lamp_k > 0.01
+	leaf_view.sync(GameState.clock.season(), GameState.clock.day, weather.now, _indoors(), player.position, car.vel if car.driving else player.velocity, car.driving)
 	world.part_reeds(player.position, delta, car.vel if car.driving else (player.velocity if animals.riding != null else Vector2.ZERO))
 	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible or ship_view.visible
 	if not _indoors():
@@ -2394,6 +2398,9 @@ func _skill_gain(sk: String) -> bool:
 		player.shake(0.6, 0.1)
 		if PerkModel.pending(GameState.skill_xp, GameState.perks).has(sk):
 			perk_view.open_later(sk, SkillModel.level(int(GameState.skill_xp[sk])))
+		if sk == "foraging" and SkillModel.level(int(GameState.skill_xp[sk])) == QualityMath.BOTANIST_LEVEL:
+			_say("Botanist! Your wild finds are never plain now: silver or gold.")
+			toast_t = 5.0
 	return up
 
 func _setup_perk_view() -> void:

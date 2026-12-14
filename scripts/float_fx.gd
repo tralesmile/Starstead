@@ -23,7 +23,10 @@ func pickup(at: Vector2, id: String, n: int) -> void:
 	var l := Label.new()
 	l.text = "+%d %s" % [n, String(items.get(id, {}).get("name", id))]
 	l.add_theme_font_size_override("font_size", 8)
-	l.add_theme_color_override("font_color", Color(1, 1, 0.85))
+	var tint := Color(1, 1, 0.85)
+	if QualityMath.base_id(id) != id:   # a silver or gold one is named and tinted
+		tint = ItemInfo.border_color(String(items.get(id, {}).get("rarity", ""))).lightened(0.25)
+	l.add_theme_color_override("font_color", tint)
 	l.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05))
 	l.add_theme_constant_override("outline_size", 3)
 	l.position = Vector2(-2, -7)

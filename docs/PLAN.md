@@ -276,10 +276,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 115 playtest: checklist from fresh-boot and demo frames (PLAYTEST.md); worst "no": the hoe, sprinkler and scarecrow worked ground under the parked car and solid things (GroundBlock)
 - [x] Run 115 feel: six forage dishes for every season (16 in the kitchen) and forage loves/likes for every neighbour
 - [x] Run 115 graphics/physics: petals and grass blades torn up by a fast car or mount, fluttering down with drag and lying a moment (FleckMath/WakeFlecks)
-- [ ] Run 116 feel: forage quality tiers (silver/gold) by foraging level (CLAIMED 2026-12-14)
-- [ ] Run 116 feel: forage dishes wanted in neighbour requests (CLAIMED 2026-12-14)
-- [ ] Run 116 graphics: top-down car is flat at zoom 3: roof shading, door seams, glass glint (CLAIMED 2026-12-14)
-- [ ] Run 116 graphics/physics: wind-borne leaves and seeds in autumn (CLAIMED 2026-12-14)
+- [x] Run 116 feel: forage quality tiers (silver/gold) by foraging level, botanist from level 8 (QualityMath.forage_roll)
+- [x] Run 116 feel: forage dishes, blackberries and porcini wanted in neighbour requests
+- [x] Run 116 graphics: car panels shaded (top-left falloff, shoulder line, rocker shadow, door seams, roof glint, sky gradient in glass), all five body styles (tools/gen_car.py)
+- [x] Run 116 graphics/physics: wind-borne leaves and seeds in autumn that flutter, lie, skate and are kicked up (LeafMath/LeafView)
+- [ ] Run 117 next: spring blossom or seed fluff and summer fireflies-by-day variety on the leaf system, forage perk choice at level 5 (more finds or better quality), walk/drive through the leaf litter checked in motion, small wind whirls (Backlog)
 
 ## Run 114 queue
 - [x] Run 114 feel: forage journal milestones with rewards (5/10/16/22/27 kinds) and a keen-eye double-find perk (ForageRewards, data/forage_rewards.json)
@@ -901,3 +902,7 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-12-14 run 115, research; search returned titles/links only)
 - Forage quality tiers and a foraging perk choice (double find or better quality) at set levels: https://stardewvalleywiki.com/Foraging , https://stardewvalleywiki.com/Gatherer , https://stardewvalleywiki.com/Botanist
+
+## Backlog additions (2026-12-14 run 116, research; search returned titles/links only)
+- Players mod Stardew's autumn debris: https://www.curseforge.com/stardewvalley/mods/improved-fall-debris (idea: litter that differs by the tree above it, so oak and maple drop different leaves)
+- Visible wind whirls in a former Stardew developer's life sim: https://gamesradar.com/games/simulation/a-former-stardew-valley-dev-is-making-their-own-life-sim-set-in-a-city-and-it-boasts-some-exciting-wind-waker-style-wind-whirlies (idea: a thin curling gust line on windy days that lifts the leaves it passes)

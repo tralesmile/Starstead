@@ -360,8 +360,9 @@ COL = {  # (top, lit side, shaded side)
     "k_stripe": [(255, 252, 238), (234, 228, 208), (178, 172, 164)],
 }
 
-def cast(angle, parts, zmax=21):
-    """returns {(sx,sy): (material, shade)}: shade 0 top, 1 lit side, 2 shaded side"""
+def cast(angle, parts, zmax=21, zmap=None):
+    """returns {(sx,sy): (material, shade)}: shade 0 top, 1 lit side, 2 shaded side. zmap (if given) gets the
+    model height visible at each pixel, for the panel shading."""
     ca, sa = math.cos(angle), math.sin(angle)
     W, H = FW * SS, FH * SS
     buf = {}
@@ -402,6 +403,8 @@ def cast(angle, parts, zmax=21):
                     wx, wy = nx * ca - ny * sa, nx * sa + ny * ca
                     shade = 1 if (-0.8 * wx - 0.3 * wy) > 0 or (nx == 0 and ny == 0) else 2
                 buf[(px, py)] = (mat, shade)
+                if zmap is not None:
+                    zmap[(px // SS, py // SS)] = max(z, zmap.get((px // SS, py // SS), 0.0))
     out = {}
     for y in range(FH):
         for x in range(FW):
@@ -411,12 +414,93 @@ def cast(angle, parts, zmax=21):
     return out
 
 def colour(mat, shade, x, y):
-    if mat == "glass":                              # flat pane with two diagonal sky streaks (no terrace banding)
-        k = (x + y) % 19
-        c = (186, 230, 244) if k < 3 else ((150, 206, 228) if k < 5 else (104, 164, 194))
-        return (c[0], c[1], c[2], 255)
     c = COL[mat][shade]
     return (c[0], c[1], c[2], 255)
+
+def panes(sprung):
+    """connected groups of glass pixels (windscreen, each side window, rear window)"""
+    left = {k for k, (m, s) in sprung.items() if m == "glass"}
+    out = []
+    while left:
+        stack = [left.pop()]
+        group = []
+        while stack:
+            x, y = stack.pop()
+            group.append((x, y))
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in left:
+                    left.remove(n)
+                    stack.append(n)
+        out.append(group)
+    return out
+
+def shade_glass(trim, sprung):
+    """each pane: sky light at the top falling to deep blue, one slanted glint, a shadow under the roof lip"""
+    ramp = [(178, 224, 240), (138, 196, 222), (104, 164, 196), (76, 128, 168), (60, 100, 142)]
+    for group in panes(sprung):
+        x0, y0 = min(p[0] for p in group), min(p[1] for p in group)
+        x1, y1 = max(p[0] for p in group), max(p[1] for p in group)
+        h = max(1, y1 - y0)
+        mid = (x1 - x0) * 0.45 + (y1 - y0) * 0.45
+        for x, y in group:
+            c = ramp[min(4, int((y - y0) / h * 4.0 + (x - x0) / max(1, x1 - x0) * 0.9))]
+            d = (x - x0) + (y - y0) - mid
+            if len(group) >= 8 and -1.5 <= d < 0.5:
+                c = (232, 250, 255)
+            elif len(group) >= 30 and 2.5 <= d < 3.5:
+                c = (190, 232, 246)
+            trim.putpixel((x, y), (c[0], c[1], c[2], 255))
+
+def shade_paint(paint, trim, sprung, zmap, angle):
+    """the tinted panels: a light falloff across the top, a lit shoulder where the top turns into the side, a dark
+    rocker under it, door seams with a lit edge, and a sun glint on the roof."""
+    ca, sa = math.cos(angle), math.sin(angle)
+    tops = [k for k, (m, s) in sprung.items() if m == "paint" and s == 0]
+    zroof = max((zmap.get(k, 0.0) for k in tops), default=0.0)
+    roof = [k for k in tops if zmap.get(k, 0.0) >= zroof - 1.0]
+    rx = sum(k[0] for k in roof) / max(1, len(roof))
+    ry = sum(k[1] for k in roof) / max(1, len(roof))
+    for (x, y), (m, s) in sprung.items():
+        if m != "paint":
+            continue
+        above, below = sprung.get((x, y - 1)), sprung.get((x, y + 1))
+        if s == 0:
+            d = (x - CX) * 0.55 + (y - (CY - 13)) * 0.85        # distance from the top-left light
+            v = 250 if d < -11 else 236 if d < -3 else 222 if d < 6 else 206
+            if (x, y) in roof:
+                e = (x - rx) + (y - ry)
+                v = 236 if e < 0 else 218
+                if any(sprung.get(n, ("", 0))[0] != "paint" or zmap.get(n, 0.0) < zroof - 1.0 for n in ((x, y + 1), (x + 1, y))):
+                    v = 190                                      # the roof's trailing edge falls away
+            elif below and below[0] == "paint" and below[1] != 0:
+                v = 255                                          # shoulder line catches the sun
+        else:
+            v = 196 if s == 1 else 140
+            if above and above[0] == "paint" and above[1] == 0:
+                v += 22
+            if not below or below[0] != "paint":
+                v -= 40                                          # rocker / arch shadow
+            elif sprung.get((x, y + 2), ("", 0))[0] != "paint":
+                v -= 18
+            z = zmap.get((x, y), 0.0)
+            gx, gy = x + 0.5 - CX, y + 0.5 + z * 0.85 - CY
+            mx, my = gx * ca + gy * sa, -gx * sa + gy * ca
+            if abs(my) > 11.5 and 5.0 < z < 14.0 and s:
+                if abs(mx + 2.0) < 0.6 or abs(mx - 10.0) < 0.6:
+                    v = 92                                       # door seam
+                elif abs(mx + 0.8) < 0.6 or abs(mx - 11.2) < 0.6:
+                    v = min(255, v + 34)
+        b = min(255, v + 5) if v < 170 else v
+        paint.putpixel((x, y), (v, v, b, 255))
+    def bare(x, y):                                              # no rib, sign or seam to cross
+        return all(trim.getpixel((x + dx, y + dy))[3] == 0 for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+    glint = [(x, y) for x, y in roof if -6.0 <= (x - rx) + (y - ry) < -4.0 and abs(x - rx) < 7 and bare(x, y)]
+    spark = (int(rx - 3), int(ry - 3))
+    bright = spark in roof and bare(*spark)
+    for x, y in glint:                                           # sun glint (untinted, so it reads on any paint)
+        trim.putpixel((x, y), (255, 255, 255, 120))
+    if bright:
+        trim.putpixel(spark, (255, 255, 255, 235))
 
 def outline(img, mask):
     for y in range(FH):
@@ -440,7 +524,8 @@ def shadow(angle, half=30):
 def frames(i, style="sedan"):
     body_fn, wheel_fn, half, zmax = STYLES.get(style, (body, wheel, 30, 21))
     a = i * math.tau / DIRS
-    full = cast(a, [body_fn, wheel_fn], zmax)
+    zmap = {}
+    full = cast(a, [body_fn, wheel_fn], zmax, zmap)
     wh = cast(a, [wheel_fn], zmax)
     wheels, paint, trim = shadow(a, half), Image.new("RGBA", (FW, FH)), Image.new("RGBA", (FW, FH))
     w_img = Image.new("RGBA", (FW, FH))
@@ -454,12 +539,9 @@ def frames(i, style="sedan"):
             continue
         sprung[k] = (m, s)
         (paint if m == "paint" else trim).putpixel(k, colour(m, s, *k))
-    # outline + a crisp edge wherever a roof or bonnet drops to a lower panel
+    shade_glass(trim, sprung)
+    shade_paint(paint, trim, sprung, zmap, a)
     outline(trim, sprung)
-    for (x, y), (m, s) in sprung.items():
-        below = sprung.get((x, y + 1))
-        if m == "paint" and s == 0 and below and below[0] == "paint" and below[1] != 0:
-            paint.putpixel((x, y), (255, 255, 255, 255))
     for group in PROPS:
         for (x, y), (m, s) in sprung.items():
             if m not in group:

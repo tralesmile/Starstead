@@ -120,10 +120,12 @@ func _walk(list: Array, delta: float) -> void:
 		if walker.distance_squared_to(at) > 640.0 * 640.0:
 			continue
 		if walker.distance_to(at) < WildForage.REACH and player.visible and not world.covered.has(f["cell"]):
-			var item := String(f["item"])
+			var base := String(f["item"])
+			var level := SkillModel.level(int(GameState.skill_xp.get("foraging", 0)))
+			var item := QualityMath.variant(base, QualityMath.forage_roll(level, _day, f["cell"]))
 			if GameState.bag.add(item, 1) == 0:
 				GameState.forage.pick(_day, f["cell"])
-				GameState.forage.discover(item)
+				GameState.forage.discover(base)   # the journal lists kinds, not qualities
 				list.remove_at(i)
 				found.emit(item, at)
 			continue

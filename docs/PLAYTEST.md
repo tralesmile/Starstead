@@ -177,3 +177,7 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 1 yes: the goal line and the Hoe label. 2 NO (worst): the hoe took ground under the parked car and against solid things, so a field and seeds could vanish beneath them (fixed: "Something is in the way"). 3 yes: rod prompt at the dock, road to town. 4 unchecked by hand. 5 yes: kitchen (now 16 dishes), bag, gift window fit; the key legend folds by itself. 6 unchecked by hand (DayOneSim tests stay green). 7 trailer: the bridge at noon and the night dock lanterns; ugliest: the car at zoom 3 is flat red blocks (queued).
 - Forage now has somewhere to go: dishes and neighbour tastes. Hands-on: are dishes worth cooking over selling?
 - Petals behind the car read as pink specks in stills; needs a look in motion.
+
+## 2026-12-14 run 116 (self-playtest notes, from frames; no hand play)
+- Autumn by the oaks: leaves in four colours fall and lie, readable at zoom 2 (screen leaves). Hands-on: too busy beside big oaks? Kick-up when walking or driving through is unit tested but not seen in motion.
+- Cars now read as rounded bodies at zoom 3; glass is still bright on the side windows of the sedan.

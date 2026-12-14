@@ -92,7 +92,7 @@ static func pickup(state: ForageState, bag: Inventory, id: String, day: int, cel
 	var n := 1
 	if double_find(day, cell, keen_chance(state.claimed)) and bag.add(id, 1) == 0:
 		n = 2
-	state.discover(id)
+	state.discover(QualityMath.base_id(id))
 	var out := claim(state, bag)
 	out["n"] = n
 	return out

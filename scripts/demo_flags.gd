@@ -3,6 +3,7 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
+## --leaf-demo[=off] (autumn leaves on the wind)
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -135,6 +136,9 @@ func on_ready() -> void:
 		_campfire_tall_demo.call_deferred()
 	if "--campfire-demo=out" in OS.get_cmdline_user_args():   # screen campfireout: the rain has put it out (run 108)
 		_campfire_out_demo.call_deferred()
+	for a in OS.get_cmdline_user_args():   # screen leaves: an autumn noon by the oaks, breezy, leaves already down (=off: no leaves)
+		if a == "--leaf-demo" or a.begins_with("--leaf-demo="):
+			_leaf_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "")
 	if "--forage-demo" in OS.get_cmdline_user_args():   # screen forage: today's wild finds on the home meadow, you a step from one (run 112)
 		_forage_demo.call_deferred()
 	for a in OS.get_cmdline_user_args():   # screens wild finds in other regions: --forage-wild-demo[=forest|lake|sea] (--season=N)
@@ -3021,3 +3025,33 @@ func _pike_demo() -> void:
 	m.player.auto_input = Vector2.ZERO
 	m.ice_view.force_pike = true
 	m.ice_view._pike_cd = 0.0
+
+func _leaf_demo(mode: String) -> void:
+	GameState.clock.day = 2 * GameState.clock.DAYS_PER_SEASON + 4   # a dry autumn day whose wind blows across the screen
+	GameState.clock.minutes = 6.0 * 60.0
+	Household.today = GameState.clock.day
+	var oaks: Array[Vector2] = []
+	for cell in m.world.props:
+		var s: Sprite2D = m.world.prop_sprite(cell)
+		if SeasonMath.kind_of(s.texture.resource_path) == "oak":
+			oaks.append(m.world.props[cell].position)
+	var best: Vector2 = m.player.position
+	var most := 0.0
+	for o in oaks:   # open ground just south of the thickest oaks, near home
+		var at := o + Vector2(40, 40)
+		var near := 0.0
+		for q in oaks:
+			var d := q - at
+			if absf(d.x) < 150.0 and d.y < 30.0 and d.y > -90.0:
+				near += 1.0
+		near -= at.distance_to(m.player.position) / 2000.0
+		if near > most and m.world.open_ground(at):
+			most = near
+			best = at
+	m.player.position = best
+	await m.get_tree().create_timer(0.3).timeout
+	m.leaf_view.enabled = mode != "off"
+	m.leaf_view.breeze = 1.4
+	if mode != "off":
+		m.leaf_view.prewarm(14.0)
+	print("LEAVES oaks=%d at %s pool=%d" % [int(most), best, m.leaf_view.leaves.size()])

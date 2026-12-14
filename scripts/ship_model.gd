@@ -74,7 +74,7 @@ func can_deliver(bag: Inventory) -> bool:
 	if complete() or ready_day >= 0:
 		return false
 	for id in missing():
-		if bag.count(id) > 0:
+		if QualityMath.count_any(bag, id) > 0:
 			return true
 	return false
 
@@ -85,8 +85,8 @@ func deliver(bag: Inventory) -> int:
 	var moved := 0
 	var want := missing()
 	for id in want:
-		var n := mini(int(want[id]), bag.count(id))
-		if n > 0 and bag.remove(id, n):
+		var n := mini(int(want[id]), QualityMath.count_any(bag, id))   # silver and gold sea glass fits too
+		if n > 0 and QualityMath.remove_any(bag, id, n):
 			stock[id] = delivered(id) + n
 			moved += n
 	return moved
