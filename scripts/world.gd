@@ -453,10 +453,16 @@ func set_season(season: int) -> void:
 			if spr.texture != null:
 				var k := SeasonMath.kind_of(spr.texture.resource_path)
 				if k != "":
+					_wear_season(spr, season)
 					var c := SeasonMath.tree_tint(season, k)
 					spr.modulate = Color(c.r, c.g, c.b, spr.modulate.a)
 	for f in flower_sprites:
 		_show_decor(f)
+
+func _wear_season(spr: Sprite2D, p_season: int) -> void:
+	var want := SeasonMath.tree_texture(p_season, spr.texture.resource_path)
+	if want != spr.texture.resource_path:
+		spr.texture = load(want)
 
 # --- ground decor under soil and floors ---
 func add_decor(s: Sprite2D, art: Rect2, flower: bool = false) -> void:
@@ -909,6 +915,7 @@ func _dress_chunk(v: ChunkView) -> void:
 			if spr.texture != null:
 				var k := SeasonMath.kind_of(spr.texture.resource_path)
 				if k != "":
+					_wear_season(spr, season)
 					var tint := SeasonMath.tree_tint(season, k)
 					spr.modulate = Color(tint.r, tint.g, tint.b, spr.modulate.a)
 	if nodes_ref != null:

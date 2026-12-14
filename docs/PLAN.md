@@ -280,10 +280,11 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 116 feel: forage dishes, blackberries and porcini wanted in neighbour requests
 - [x] Run 116 graphics: car panels shaded (top-left falloff, shoulder line, rocker shadow, door seams, roof glint, sky gradient in glass), all five body styles (tools/gen_car.py)
 - [x] Run 116 graphics/physics: wind-borne leaves and seeds in autumn that flutter, lie, skate and are kicked up (LeafMath/LeafView)
-- [ ] Run 117 graphics: spring blossom petals and summer seed fluff on the leaf system (CLAIMED 2026-12-14)
-- [ ] Run 117 physics/feel: small wind whirls that gather and fling loose leaves, petals and fluff (CLAIMED 2026-12-14)
-- [ ] Run 117 feel: a second foraging perk choice, Field craft: more finds or better quality (CLAIMED 2026-12-14)
-- [ ] Run 117 sports: slow-motion goal replays in league football (CLAIMED 2026-12-14)
+- [x] Run 117 graphics: oaks in blossom in spring (tools/gen_blossom.py), falling petals; summer dandelion parachutes off the meadow flowers (LeafView)
+- [x] Run 117 physics/feel: small wind whirls that lift, circle and drop loose leaves, petals and fluff (WhirlMath, tested 30 vs 120 fps)
+- [x] Run 117 feel: Field craft perk at foraging level 7: Full Basket or Choice Picking
+- [x] Run 117 sports: slow-motion goal replays in league football, skippable (GoalReplay, tested)
+- [ ] Run 118 next: walk/drive through litter and whirls checked in motion, litter that differs by tree, a gust line on windy days (Backlog), goal replays for the venue matches, shop stock per city building; run 120 is a PLAYTEST run
 
 ## Run 114 queue
 - [x] Run 114 feel: forage journal milestones with rewards (5/10/16/22/27 kinds) and a keen-eye double-find perk (ForageRewards, data/forage_rewards.json)
@@ -909,3 +910,6 @@ Houses, buildings, graphics (5, 10)
 ## Backlog additions (2026-12-14 run 116, research; search returned titles/links only)
 - Players mod Stardew's autumn debris: https://www.curseforge.com/stardewvalley/mods/improved-fall-debris (idea: litter that differs by the tree above it, so oak and maple drop different leaves)
 - Visible wind whirls in a former Stardew developer's life sim: https://gamesradar.com/games/simulation/a-former-stardew-valley-dev-is-making-their-own-life-sim-set-in-a-city-and-it-boasts-some-exciting-wind-waker-style-wind-whirlies (idea: a thin curling gust line on windy days that lifts the leaves it passes)
+
+## Backlog additions (2026-12-14 run 117, research; search returned titles only)
+- Weather and ambient-air write-up to read when picking the next sky effect: https://www.gamedeveloper.com/programming/the-art-and-science-of-creating-weather-in-slime-rancher-2 . Idea (ours): summer evenings with insects over the water, winter snow whirls.

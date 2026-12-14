@@ -35,6 +35,8 @@ var tier := [1, 1]
 var auto := false             # true: the AI plays team 0 too (balance tests, demos)
 var events: Array = []        # drained by the view: "kick", "goal0", "goal1", "post", "wall", "tackle", "save", "half", "full"
 var last_touch := -1
+var ticks := 0               # live ticks played, both halves (replay time stamps)
+var goal_frame: Dictionary = {}   # GoalReplay.capture() of the moment the ball went in
 var stats := {"shots": [0, 0], "saves": [0, 0]}
 var rng := RandomNumberGenerator.new()
 var _carry := 0.0
@@ -142,6 +144,7 @@ func _tick(dt: float, input: Dictionary) -> void:
 		if pause <= 0.0 and _kickoff_team >= 0:
 			pause = 0.0
 		return
+	ticks += 1
 	clock += dt
 	if clock >= HALF_TIME:
 		if half == 1:
@@ -189,6 +192,7 @@ func _step_ball(dt: float) -> void:
 		var scorer := 1 if ev == "goal_left" else 0
 		score[scorer] = int(score[scorer]) + 1
 		events.append("goal%d" % scorer)
+		goal_frame = GoalReplay.capture(self)
 		kickoff(1 - scorer)
 		pause = CELEBRATE
 	elif ev != "":

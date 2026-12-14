@@ -1,18 +1,20 @@
 class_name LeafMath
 extends RefCounted
-## Pure flight of an autumn leaf or feathery seed on the daily wind: shed from a crown, sinks at its terminal speed while
+## Pure flight of an autumn leaf, feathery seed, spring petal or tuft of summer fluff on the daily wind: shed from a crown, sinks at its terminal speed while
 ## it flutters, lies on the ground, skims when the air is strong, and is lifted again by a gust or a passing walker/car.
 ## Fixed substeps (and the gust worked out inside them) so 30 and 120 fps give the same flight.
 ## State: {"pos": ground point, "h": height px, "vel": ground px/s, "vh": upward px/s, "t": s alive, "rest": s lain,
-##         "stuck": s before it can stir again, "seed": 0..1, "kind": LEAF or SEED, "colour": int}
+##         "stuck": s before it can stir again, "seed": 0..1, "kind": LEAF, SEED, PETAL or FLUFF, "colour": int}
 
 const STEP := 1.0 / 120.0
 const LEAF := 0
 const SEED := 1
+const PETAL := 2
+const FLUFF := 3
 const GRAVITY := 70.0
-const TERMINAL := [17.0, 8.0]     # px/s of sink: leaf, seed
-const DRAG := [1.8, 2.8]          # 1/s: how quickly the ground speed takes up the wind's
-const FLUTTER_PX := [18.0, 7.0]   # px/s of side-to-side swing while airborne
+const TERMINAL := [17.0, 8.0, 12.0, 4.5]   # px/s of sink: leaf, seed, petal, fluff
+const DRAG := [1.8, 2.8, 2.4, 3.4]          # 1/s: how quickly the ground speed takes up the wind's
+const FLUTTER_PX := [18.0, 7.0, 14.0, 4.0]  # px/s of side-to-side swing while airborne
 const BREEZE := 20.0              # px/s on a calm day
 const STORM := 70.0               # extra px/s in a full storm
 const SQUASH := 0.7               # the wind's north-south part, seen from above at a slant
@@ -37,7 +39,7 @@ static func gust(t: float, pos: Vector2, base: Vector2) -> float:
 static func shed(at: Vector2, height: float, roll: float, kind: int = LEAF, colour: int = 0) -> Dictionary:
 	return {"pos": at, "h": height, "vel": Vector2.ZERO, "vh": 0.0, "t": 0.0, "rest": 0.0, "stuck": 0.0, "seed": roll, "kind": kind, "colour": colour}
 
-static func step(f: Dictionary, dt: float, base: Vector2, clock: float) -> void:
+static func step(f: Dictionary, dt: float, base: Vector2, clock: float, whirls: Array = []) -> void:
 	## clock: the shared wind time at the start of this frame.
 	var left := minf(dt, 0.1)
 	var at := clock
@@ -45,6 +47,8 @@ static func step(f: Dictionary, dt: float, base: Vector2, clock: float) -> void:
 		var h := minf(left, STEP)
 		left -= h
 		at += h
+		for w in whirls:
+			WhirlMath.apply(f, h, w, at)
 		_tick(f, h, base, at)
 
 static func _tick(f: Dictionary, h: float, base: Vector2, clock: float) -> void:
@@ -59,7 +63,8 @@ static func _tick(f: Dictionary, h: float, base: Vector2, clock: float) -> void:
 	if float(f.h) <= 0.0:
 		f.rest = float(f.rest) + h
 		var loose := float(f.stuck) <= 0.0
-		if loose and g > LIFT_GUST + sd * 0.7 and air.length() > SKIM_WIND and fposmod(sd * 7.3, 1.0) < 0.45:
+		var light := 0.45 if k == FLUFF else 0.0    # fluff needs far less of a gust
+		if loose and g > LIFT_GUST - light + sd * 0.7 and air.length() > SKIM_WIND and fposmod(sd * 7.3, 1.0) < 0.45:
 			f.h = 0.5
 			f.vh = 24.0 + 30.0 * fposmod(sd * 3.7, 1.0)
 			f.vel = vel + air * 0.5

@@ -87,10 +87,10 @@ static func claim(state: ForageState, bag: Inventory) -> Dictionary:
 	return {"money": money, "message": "\n".join(lines)}
 
 ## A wild find was just taken (one already in the bag): records it, adds the keen-eye extra and pays milestones.
-## Returns {n (how many were picked up), money, message}.
-static func pickup(state: ForageState, bag: Inventory, id: String, day: int, cell: Vector2i) -> Dictionary:
+## extra_chance (Field craft) adds to the keen-eye chance. Returns {n (how many were picked up), money, message}.
+static func pickup(state: ForageState, bag: Inventory, id: String, day: int, cell: Vector2i, extra_chance: float = 0.0) -> Dictionary:
 	var n := 1
-	if double_find(day, cell, keen_chance(state.claimed)) and bag.add(id, 1) == 0:
+	if double_find(day, cell, keen_chance(state.claimed) + extra_chance) and bag.add(id, 1) == 0:
 		n = 2
 	state.discover(QualityMath.base_id(id))
 	var out := claim(state, bag)

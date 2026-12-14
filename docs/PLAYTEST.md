@@ -181,3 +181,9 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 ## 2026-12-14 run 116 (self-playtest notes, from frames; no hand play)
 - Autumn by the oaks: leaves in four colours fall and lie, readable at zoom 2 (screen leaves). Hands-on: too busy beside big oaks? Kick-up when walking or driving through is unit tested but not seen in motion.
 - Cars now read as rounded bodies at zoom 3; glass is still bright on the side windows of the sedan.
+
+## 2026-12-14 run 117 (self-playtest notes, from frames; no hand play)
+- Spring: blossom on the oaks reads at once; petals show well on grass (screen blossom). Hands-on: too many petals beside big oaks?
+- Summer: parachutes are deliberately faint (a solid white tuft read as snow). Hands-on: visible enough in motion?
+- Whirls: a three-frame strip shows leaves circling under the dust rings. Every 9-18 s may be too often; needs a look in motion.
+- Goal replay: hint and plank read; hands-on: is 1 s hold + 5 s replay welcome on the fifth goal?

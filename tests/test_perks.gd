@@ -96,7 +96,7 @@ func test_every_effect_key_is_read_by_the_code() -> void:
 	for f in DirAccess.open("res://scripts").get_files():
 		if f.ends_with(".gd"):
 			code += FileAccess.get_file_as_string("res://scripts/" + f)
-	for sk in SkillModel.SKILLS:
+	for sk in PerkModel.tracks():
 		for o in PerkModel.options(sk):
 			for k in o.effect:
 				check(code.contains("\"%s\")" % k), "no code reads effect key " + String(k))
@@ -105,7 +105,8 @@ func test_card_text_fits() -> void:
 	var font := ThemeDB.fallback_font
 	var w := PerkModel.CARD_SIZE.x - PerkModel.CARD_PAD * 2.0
 	var line_h := font.get_height(PerkModel.DESC_SIZE)
-	for sk in SkillModel.SKILLS:
+	for sk in PerkModel.tracks():
+		check(font.get_string_size(PerkModel.heading(sk, 10), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= PerkModel.PANEL.size.x - 40, "heading fits: " + String(sk))
 		for o in PerkModel.options(sk):
 			check(font.get_string_size(o.name, HORIZONTAL_ALIGNMENT_LEFT, -1, PerkModel.NAME_SIZE).x <= w, "name fits: " + String(o.name))
 			var sz := font.get_multiline_string_size(o.desc, HORIZONTAL_ALIGNMENT_CENTER, w, PerkModel.DESC_SIZE)
@@ -117,3 +118,55 @@ func test_card_text_fits() -> void:
 		check(PerkModel.PANEL.encloses(PerkModel.card_rect(i)), "card inside panel")
 		check_eq(PerkModel.card_at(PerkModel.card_rect(i).get_center()), i)
 	check(not PerkModel.card_rect(0).intersects(PerkModel.card_rect(1)))
+
+func test_field_craft_unlocks_at_foraging_seven() -> void:
+	check_eq(PerkModel.options("field_craft").size(), 2)
+	check_eq(PerkModel.pending({"foraging": _xp(7) - 1}, {}), ["foraging"])
+	check_eq(PerkModel.pending({"foraging": _xp(7)}, {}), ["foraging", "field_craft"], "the level-5 card comes first")
+	check_eq(PerkModel.pending({"foraging": _xp(7)}, {"foraging": "easy_swing"}), ["field_craft"], "old save")
+	check_eq(PerkModel.pending({"field_craft": _xp(10)}, {}), [], "it levels from foraging only")
+	var c := {"foraging": "easy_swing"}
+	check(not PerkModel.choose(c, "field_craft", "easy_swing"), "other track's perk")
+	check(PerkModel.choose(c, "field_craft", "full_basket"))
+	check(not PerkModel.choose(c, "field_craft", "choice_picking"), "no second pick")
+	var back := PerkModel.clean(JSON.parse_string(JSON.stringify(c)))
+	check_eq(back, c, "both foraging picks survive a save")
+
+func test_full_basket_stacks_with_keen_eye() -> void:
+	var extra := PerkModel.value({"field_craft": "full_basket"}, "find_double_chance")
+	check(is_equal_approx(extra, 0.2))
+	check_eq(PerkModel.value({}, "find_double_chance"), 0.0)
+	var plain := 0
+	var perk := 0
+	var both := 0
+	var keen := ForageState.new()
+	for row in ForageRewards.table():
+		keen.claimed[row["id"]] = true
+	for day in 1000:
+		var cell := Vector2i(day % 31, 5)
+		plain += int(ForageRewards.pickup(ForageState.new(), Inventory.new(30, {}), "shell", day, cell)["n"]) - 1
+		perk += int(ForageRewards.pickup(ForageState.new(), Inventory.new(30, {}), "shell", day, cell, extra)["n"]) - 1
+		var st := ForageState.new()
+		st.claimed = keen.claimed.duplicate()
+		both += int(ForageRewards.pickup(st, Inventory.new(30, {}), "shell", day, cell, extra)["n"]) - 1
+	check_eq(plain, 0)
+	check(perk > 150 and perk < 250, "about 20%%: %d" % perk)
+	var want := 1000.0 * (ForageRewards.keen_chance(keen.claimed) + extra)
+	check(ForageRewards.keen_chance(keen.claimed) > 0.0 and absf(both - want) < 60.0, "chances add: %d" % both)
+
+func test_choice_picking_only_ever_raises_quality() -> void:
+	var bonus := int(PerkModel.value({"field_craft": "choice_picking"}, "find_quality_levels"))
+	check_eq(bonus, 4)
+	var base := [0, 0, 0]
+	var up := [0, 0, 0]
+	for day in 40:
+		for x in 50:
+			var cell := Vector2i(x, x % 7)
+			var a := QualityMath.forage_roll(7, day, cell)
+			var b := QualityMath.forage_roll(7, day, cell, bonus)
+			check_eq(b, QualityMath.forage_roll(7, day, cell, bonus), "fixed per day and cell")
+			if b < a:
+				check(false, "the perk lowered a find")
+			base[a] += 1
+			up[b] += 1
+	check(up[2] > base[2] + 80 and up[0] < base[0] - 250, "more gold, fewer plain: %s -> %s" % [base, up])

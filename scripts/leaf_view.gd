@@ -1,10 +1,15 @@
 class_name LeafView
 extends Node2D
-## Autumn on the wind (LeafMath): leaves shaken from the crowns near you, some feathery seeds, and a few drifting in
-## from upwind. This node draws the litter and the shadows under people and props; a child draws what is in the air.
+## The air by season (LeafMath): blossom petals off the oaks in spring, seed fluff off the meadow flowers in summer,
+## leaves and seeds in autumn, some drifting in from upwind, and now and then a small whirl that gathers them up
+## (WhirlMath). This node draws the litter and the shadows under people and props; a child draws what is in the air.
 
 const MAX := 80
+const SPRING := 0
+const SUMMER := 1
 const AUTUMN := 2
+const WINTER := 3
+const PETALS := [Color(1.0, 0.72, 0.82), Color(1.0, 0.86, 0.91), Color(1.0, 0.97, 0.95), Color(0.97, 0.60, 0.74)]
 const COLOURS := [Color(0.98, 0.80, 0.24), Color(1.0, 0.50, 0.08), Color(0.84, 0.21, 0.07), Color(0.60, 0.32, 0.12)]
 const REACH := Vector2(220, 160)      # crowns this close to you shed
 const KEEP := Vector2(320, 220)       # further off a leaf is forgotten
@@ -27,9 +32,13 @@ var driving := false
 var breeze := 1.0          # demo: a windier day
 var enabled := true
 var clock := 0.0
+var whirls: Array = []
+var _whirl_t := 6.0
+var _flowers: Array = []   # meadow flower feet near the focus (summer fluff)
 var _air := Node2D.new()
 var _crowns: Array = []    # [{at: trunk foot, pine: bool}] near the focus
 var _scan_t := 0.0
+var _last_season := -1
 var _spawn_t := 0.0
 var _drawn := false
 var _rng := RandomNumberGenerator.new()
@@ -65,15 +74,21 @@ func prewarm(seconds: float) -> void:
 	_redraw()
 
 func _process(dt: float) -> void:
-	if season % 4 != AUTUMN or not enabled:
+	if season % 4 != _last_season:
+		_last_season = season % 4
 		leaves.clear()
+		whirls.clear()
+		_scan_t = 0.0
+	if season % 4 == WINTER or not enabled:
+		leaves.clear()
+		whirls.clear()
 		if _drawn:
 			_redraw()
 		return
 	if not visible:
 		return   # indoors, underground, off-world: the litter waits
 	advance(dt)
-	if not leaves.is_empty() or _drawn:
+	if not leaves.is_empty() or not whirls.is_empty() or _drawn:
 		_redraw()
 
 func advance(dt: float) -> void:
@@ -83,21 +98,32 @@ func advance(dt: float) -> void:
 		_scan_t = 1.0
 		_scan()
 	_spawn_t -= dt
-	if _spawn_t <= 0.0 and not _crowns.is_empty():
-		# more crowns and a gust both shake more loose
+	var sources := _flowers if season % 4 == SUMMER else _crowns
+	if _spawn_t <= 0.0 and not sources.is_empty() and (season % 4 != SUMMER or rain < 0.2):
+		# more sources and a gust both shake more loose
 		var rate := (1.6 + 0.7 * minf(_crowns.size(), 10.0)) * LeafMath.gust(clock, focus, w)
+		if season % 4 == SUMMER:
+			rate = (0.35 + 0.08 * minf(_flowers.size(), 12.0)) * LeafMath.gust(clock, focus, w)
 		_spawn_t = _rng.randf_range(0.6, 1.4) / rate
 		if _rng.randf() < 0.25:
 			_drift_in(w)
 		else:
 			_shed()
+	_whirl_t -= dt
+	if _whirl_t <= 0.0:
+		_whirl_t = _rng.randf_range(9.0, 18.0)
+		if rain < 0.4:
+			var at := focus + Vector2(_rng.randf_range(-130, 130), _rng.randf_range(-70, 80))
+			if not _on_water(at):
+				raise_whirl(at)
+	whirls = whirls.filter(func(x): return not WhirlMath.done(x, clock))
 	var radius := clampf(12.0 + mover_vel.length() * 0.08, 14.0, 34.0)
 	if driving:
 		radius = maxf(radius, 30.0)
 	var kept: Array = []
 	for f in leaves:
 		LeafMath.stir(f, focus, mover_vel, radius)
-		LeafMath.step(f, dt, w, clock)
+		LeafMath.step(f, dt, w, clock, whirls)
 		var d: Vector2 = (f.pos as Vector2) - focus
 		if LeafMath.done(f) or absf(d.x) > KEEP.x or absf(d.y) > KEEP.y:
 			continue
@@ -107,11 +133,31 @@ func advance(dt: float) -> void:
 	leaves = kept
 	clock += dt
 
+func raise_whirl(at: Vector2) -> void:
+	## A whirl rises here, with a handful of whatever lies about this season already caught in its skirt.
+	var w := wind()
+	whirls.append(WhirlMath.make(at, clock, _rng.randf_range(4.5, 7.0), w * 0.35, 1.0 if _rng.randf() < 0.5 else -1.0))
+	for i in 7:
+		var p := at + Vector2.from_angle(TAU * i / 7.0) * _rng.randf_range(7.0, 20.0)
+		_add(LeafMath.shed(p, _rng.randf_range(0.0, 8.0), _rng.randf(), _kind(false), _colour()))
+
+func _kind(pine: bool) -> int:
+	match season % 4:
+		SPRING: return LeafMath.PETAL
+		SUMMER: return LeafMath.FLUFF
+	return LeafMath.SEED if pine or _rng.randf() < 0.08 else LeafMath.LEAF
+
 func _on_water(at: Vector2) -> bool:
 	return world.gen.sdf_at(floori(at.x / 32.0), floori(at.y / 32.0)) < 0.0
 
 func _scan() -> void:
 	_crowns.clear()
+	_flowers.clear()
+	if season % 4 == SUMMER:
+		for f in world.flower_sprites:
+			var d: Vector2 = (f as Sprite2D).position - focus
+			if absf(d.x) < REACH.x and absf(d.y) < REACH.y and (f as Sprite2D).visible:
+				_flowers.append(f.position)
 	for cell in world.props:
 		var body: Node2D = world.props[cell]
 		var d := body.position - focus
@@ -137,24 +183,29 @@ func _colour() -> int:
 	return _rng.randi_range(0, COLOURS.size() - 1)
 
 func _shed() -> void:
+	if season % 4 == SUMMER:
+		var from: Vector2 = _flowers[_rng.randi_range(0, _flowers.size() - 1)]
+		var tuft := LeafMath.shed(from, _rng.randf_range(6, 14), _rng.randf(), LeafMath.FLUFF, 0)
+		tuft["vh"] = _rng.randf_range(10.0, 24.0)    # it pops off the head and floats up first
+		_add(tuft)
+		return
 	var c: Dictionary = _crowns[_rng.randi_range(0, _crowns.size() - 1)]
 	var pine: bool = c.pine
-	if pine and _rng.randf() < 0.5:
-		return   # evergreens give far less, and only seeds
+	if pine and (season % 4 == SPRING or _rng.randf() < 0.5):
+		return   # evergreens give far less: only seeds, and no blossom
 	var at: Vector2 = (c.at as Vector2) + Vector2(_rng.randf_range(-42, 42), _rng.randf_range(0, 44))
-	var kind := LeafMath.SEED if pine or _rng.randf() < 0.08 else LeafMath.LEAF
-	_add(LeafMath.shed(at, _rng.randf_range(34, 68), _rng.randf(), kind, _colour()))
+	_add(LeafMath.shed(at, _rng.randf_range(34, 68), _rng.randf(), _kind(pine), _colour()))
 
 func _drift_in(w: Vector2) -> void:
 	var dir := w.normalized()
 	var at := focus - dir * 200.0 + dir.orthogonal() * _rng.randf_range(-140, 140)
-	var kind := LeafMath.SEED if _rng.randf() < 0.3 else LeafMath.LEAF
+	var kind := _kind(season % 4 == AUTUMN and _rng.randf() < 0.3)
 	var f := LeafMath.shed(at, _rng.randf_range(20, 60), _rng.randf(), kind, _colour())
 	f["vel"] = w
 	_add(f)
 
 func _redraw() -> void:
-	_drawn = not leaves.is_empty()
+	_drawn = not leaves.is_empty() or not whirls.is_empty()
 	queue_redraw()
 	_air.queue_redraw()
 
@@ -172,14 +223,23 @@ func _draw() -> void:
 			_draw_one(self, f, g, a)
 
 func _draw_air() -> void:
+	for w in whirls:
+		_draw_whirl(w)
 	for f in leaves:
 		if float(f.h) > 0.0:
 			_draw_one(_air, f, ((f.pos as Vector2) - Vector2(0, float(f.h))).round(), LeafMath.alpha(f))
 
 func _draw_one(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
-	if int(f.kind) == LeafMath.SEED:
-		_draw_seed(on, f, p, a)
-		return
+	match int(f.kind):
+		LeafMath.SEED:
+			_draw_seed(on, f, p, a)
+			return
+		LeafMath.PETAL:
+			_draw_petal(on, f, p, a)
+			return
+		LeafMath.FLUFF:
+			_draw_fluff(on, p, a)
+			return
 	var base: Color = COLOURS[int(f.colour)]
 	var tones := [base, base.lightened(0.3), base.darkened(0.45)]
 	var shape: Array = SHAPES[LeafMath.pose(f)]
@@ -189,6 +249,56 @@ func _draw_one(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
 		on.draw_rect(Rect2(p + Vector2(r[0], r[1] - 1), Vector2(r[2], 3)), rim)
 	for r in shape:
 		on.draw_rect(Rect2(p + Vector2(r[0], r[1]), Vector2(r[2], 1)), Color(tones[r[3]] as Color, a))
+
+func _draw_petal(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
+	## A small cupped blossom petal, turning as it goes; the rose rim keeps it readable on bright grass.
+	var base: Color = PETALS[int(f.colour) % PETALS.size()]
+	var rim := Color(0.45, 0.16, 0.28, 0.85 * a)
+	var rows: Array = [
+		[[-1, -1, 3], [-2, 0, 4], [-1, 1, 2]],
+		[[0, -2, 2], [-1, -1, 3], [-2, 0, 3], [-1, 1, 1]],
+		[[-2, 0, 4], [-1, 1, 3]],
+		[[-2, -1, 3], [-1, 0, 4], [0, 1, 2]]][LeafMath.pose(f)]
+	for r in rows:
+		on.draw_rect(Rect2(p + Vector2(r[0] - 1, r[1]), Vector2(r[2] + 2, 1)), rim)
+		on.draw_rect(Rect2(p + Vector2(r[0], r[1] - 1), Vector2(r[2], 3)), rim)
+	for i in rows.size():
+		var r: Array = rows[i]
+		var tone := base.lightened(0.35) if i == 0 else base
+		on.draw_rect(Rect2(p + Vector2(r[0], r[1]), Vector2(r[2], 1)), Color(tone, a))
+
+func _draw_fluff(on: CanvasItem, p: Vector2, a: float) -> void:
+	## A dandelion parachute: a loose crown of fine hairs (never a solid dot, or it reads as snow) on a thin stalk
+	## with a brown seed hanging under it.
+	var hair := Color(1.0, 0.98, 0.86, 0.8 * a)
+	var tip := Color(1.0, 0.98, 0.86, 0.45 * a)
+	for o in [Vector2(0, -3), Vector2(-1, -2), Vector2(1, -2)]:
+		on.draw_rect(Rect2(p + o, Vector2.ONE), hair)
+	for o in [Vector2(-2, -3), Vector2(2, -3), Vector2(0, -4), Vector2(-2, -1), Vector2(2, -1)]:
+		on.draw_rect(Rect2(p + o, Vector2.ONE), tip)
+	on.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 2)), Color(0.86, 0.82, 0.62, 0.7 * a))
+	on.draw_rect(Rect2(p + Vector2(0, 1), Vector2(1, 2)), Color(0.46, 0.3, 0.12, a))
+
+func _draw_whirl(w: Dictionary) -> void:
+	## Dust turning round the eye: three broken rings, wider and fainter the higher they ride.
+	var s := WhirlMath.strength(w, clock)
+	if s <= 0.0:
+		return
+	var at := WhirlMath.centre(w, clock)
+	var turn := (clock - float(w.born)) * 7.0 * float(w.spin)
+	for ring in 3:
+		var r := 7.0 + ring * 5.0
+		var up := 2.0 + ring * 9.0
+		for i in 9:
+			var ang := turn * (1.0 - ring * 0.18) + TAU * i / 9.0 + ring
+			var front := 0.5 + 0.5 * sin(ang)
+			var q := (at + Vector2(cos(ang) * r, sin(ang) * r * 0.42 - up)).round()
+			var tail := (at + Vector2(cos(ang - 0.28 * float(w.spin)) * r, sin(ang - 0.28 * float(w.spin)) * r * 0.42 - up)).round()
+			var col := Color(1.0, 0.96, 0.8, s * (0.5 + 0.4 * front) * (1.0 - ring * 0.2))
+			_air.draw_line(tail + Vector2(0, 1), q + Vector2(0, 1), Color(0.30, 0.22, 0.08, col.a * 0.6), 1.0)
+			_air.draw_line(tail, q, col, 1.0)
+			if i % 3 == ring:   # grit riding in the ring
+				_air.draw_rect(Rect2(q + Vector2(0, -2), Vector2(2, 2)), Color(0.86, 0.74, 0.5, col.a))
 
 func _draw_seed(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
 	## A thistledown tuft: pale rays over a short stalk and a dark seed.

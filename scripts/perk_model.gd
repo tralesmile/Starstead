@@ -1,9 +1,11 @@
 class_name PerkModel
 extends RefCounted
-## Pure level-5 skill perks (data/perks.json): pick one of two per skill, permanent. `chosen` is {skill: perk id}.
+## Pure skill perks (data/perks.json): pick one of two per track, permanent. `chosen` is {track: perk id}.
+## A track is a skill (its level-5 perk) or an entry of TRACKS (a further perk of a skill).
 ## Effect keys ending in "_mult" multiply (neutral 1.0); all others add up (neutral 0.0).
 
 const UNLOCK_LEVEL := 5
+const TRACKS := {"field_craft": {"skill": "foraging", "level": 7, "title": "Field craft"}}
 ## Chooser layout on the 640x360 screen (used by PerkView and the layout test).
 const PANEL := Rect2(100, 74, 440, 212)
 const CARD_SIZE := Vector2(204, 140)
@@ -36,6 +38,20 @@ static func card_at(at: Vector2) -> int:
 			return i
 	return -1
 
+static func tracks() -> Array:
+	return SkillModel.SKILLS + TRACKS.keys()
+
+static func skill_of(track: String) -> String:
+	return String(TRACKS[track]["skill"]) if TRACKS.has(track) else track
+
+static func unlock_level(track: String) -> int:
+	return int(TRACKS[track]["level"]) if TRACKS.has(track) else UNLOCK_LEVEL
+
+static func heading(track: String, level: int) -> String:
+	if TRACKS.has(track):
+		return "%s! Choose a perk (%s %d)" % [TRACKS[track]["title"], skill_of(track), level]
+	return "%s level %d! Choose a perk" % [track.capitalize(), level]
+
 static func options(skill: String) -> Array:
 	return data().get(skill, [])
 
@@ -46,11 +62,11 @@ static func option(skill: String, id: String) -> Dictionary:
 	return {}
 
 static func pending(skill_xp: Dictionary, chosen: Dictionary) -> Array:
-	## Skills at the unlock level or higher that have no perk yet.
+	## Tracks whose skill is at their unlock level or higher and that have no perk yet.
 	var out: Array = []
-	for sk in SkillModel.SKILLS:
-		if not chosen.has(sk) and not options(sk).is_empty() and SkillModel.level(int(skill_xp.get(sk, 0))) >= UNLOCK_LEVEL:
-			out.append(sk)
+	for t in tracks():
+		if not chosen.has(t) and not options(t).is_empty() and SkillModel.level(int(skill_xp.get(skill_of(t), 0))) >= unlock_level(t):
+			out.append(t)
 	return out
 
 static func choose(chosen: Dictionary, skill: String, id: String) -> bool:

@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Halden Sunday League match day (rules in FootballMatch / FootballLeague / FootballBall): a full-screen pitch
 ## with the table before and after. WASD run, Shift sprint, Space tap = pass or slide tackle, hold = shot,
 ## Q / E bend the shot, Tab swaps player, Esc twice forfeits.
+## A goal is shown again in slow motion (GoalReplay); the match stands still meanwhile and Esc / E skips it.
 
 signal closed
 signal message(msg: String)
@@ -33,6 +34,7 @@ var rain := 0.0              # today's rain, set by Main before kick-off
 var wet := 0.0
 var _tackle_queued := false
 var _switch_queued := false
+var replay := GoalReplay.new()
 var _tex: Texture2D = load("res://assets/sprites/football_players.png")
 var _ball_tex: Texture2D = load("res://assets/sprites/football_ball.png")
 var _goal_tex: Texture2D = load("res://assets/sprites/football_goal.png")
@@ -81,6 +83,7 @@ func kick_off(seed_value: int = -1) -> void:
 	forfeit_t = 0.0
 	confetti = []
 	trail = []
+	replay.clear()
 	_show("KICK OFF - wet pitch, the ball skids" if wet > 0.3 else "KICK OFF", 1.6)
 	sound.emit("whistle")
 
@@ -93,6 +96,10 @@ func handle(e: InputEvent) -> void:
 		return
 	var key: int = e.keycode
 	if state == State.PLAY:
+		if replay.playing:
+			if e.pressed and not e.echo and (key == KEY_ESCAPE or key == KeyBinds.key_of("interact")):
+				_end_replay()
+			return
 		if key == KEY_SPACE:
 			if e.pressed and not e.echo:
 				if game.owner == game.selected:
@@ -163,22 +170,52 @@ func _process(delta: float) -> void:
 		c["pos"] = (c["pos"] as Vector2) + (c["vel"] as Vector2) * delta
 	confetti = confetti.filter(func(c): return float(c["age"]) < 2.0)
 	if state == State.PLAY:
-		if space_held >= 0.0:
-			space_held += delta
-			if game.owner != game.selected:
-				space_held = -1.0
-		game.update(delta, _input_for_tick())
-		_drain_events()
-		if game.ball.vel.length() > 220.0 and game.owner < 0:
-			trail.append(_to_screen(game.ball.pos) - Vector2(0, game.ball.z))
-			if trail.size() > 7:
-				trail.pop_front()
-		elif not trail.is_empty():
-			trail.pop_front()
-		if game.finished:
-			_end_match(false)
+		if replay.playing:
+			replay.advance(delta)
+			if not replay.playing:
+				_end_replay()
+			elif not replay.holding():
+				banner_t = 0.0
+				var ball: Dictionary = replay.current()["ball"]
+				_trail_step(ball, (ball["vel"] as Vector2).length() > 220.0)
+		else:
+			if space_held >= 0.0:
+				space_held += delta
+				if game.owner != game.selected:
+					space_held = -1.0
+			game.update(delta, _input_for_tick())
+			replay.record(game)
+			_drain_events()
+			_trail_step(GoalReplay.capture(game)["ball"], game.ball.vel.length() > 220.0 and game.owner < 0)
+			if game.finished:
+				_end_match(false)
 	canvas.size = get_viewport().get_visible_rect().size
 	canvas.queue_redraw()
+
+func _trail_step(ball: Dictionary, fast: bool) -> void:
+	if fast:
+		trail.append(_to_screen(ball["pos"]) - Vector2(0, ball["z"]))
+		if trail.size() > 7:
+			trail.pop_front()
+	elif not trail.is_empty():
+		trail.pop_front()
+
+func _start_replay() -> void:
+	if not replay.start():
+		replay.clear()
+		return
+	trail = []
+	space_held = -1.0   # a charge or press from before the goal must not fire afterwards
+	_release = {}
+	_tackle_queued = false
+	_switch_queued = false
+	forfeit_t = 0.0
+
+## The replay ran out or was skipped: the match carries on with its kick-off.
+func _end_replay() -> void:
+	replay.stop()
+	trail = []
+	banner_t = 0.0
 
 func _drain_events() -> void:
 	for ev: String in game.events:
@@ -191,11 +228,13 @@ func _drain_events() -> void:
 				shake = 5.0 if mine else 2.5
 				trail = []
 				_burst(Vector2(ORIGIN.x + (FootballBall.FIELD.x if mine else 0.0), ORIGIN.y + FootballBall.FIELD.y * 0.5), mine)
+				_start_replay()
 			"post":
 				shake = maxf(shake, 2.0)
 			"save":
 				_show("Saved!", 0.7)
 			"half":
+				replay.clear()
 				_show("HALF TIME", FootballMatch.CELEBRATE)
 	game.events.clear()
 
@@ -237,9 +276,10 @@ func _draw_all() -> void:
 	canvas.draw_set_transform(off.round())
 	_draw_pitch()
 	if game != null and state != State.LOBBY:
-		_draw_actors()
+		var scene: Dictionary = replay.current() if replay.playing else GoalReplay.capture(game)
+		_draw_actors(scene)
 		if wet > 0.05:
-			_draw_rain()
+			_draw_rain(scene["ball"])
 	canvas.draw_set_transform(Vector2.ZERO)
 	for c in confetti:
 		canvas.draw_rect(Rect2((c["pos"] as Vector2).round(), Vector2(3, 2)), Color(c["col"], clampf(2.0 - float(c["age"]), 0.0, 1.0)))
@@ -253,7 +293,21 @@ func _draw_all() -> void:
 			if banner_t > 0.0:
 				var big := 28 if banner.begins_with("GOAL") else 18
 				_text(Vector2(0, 190), banner, big, Color(1, 0.9, 0.35), 640, HORIZONTAL_ALIGNMENT_CENTER)
+			if replay.playing:
+				if not replay.holding():
+					_draw_replay_plank()
+				_text(Vector2(0, 354), KeyBinds.fill("{interact} / Esc: skip the replay"), 10, Color(0.9, 0.95, 0.85), 640, HORIZONTAL_ALIGNMENT_CENTER)
+				return
 			_text(Vector2(0, 354), "%s run  %s sprint  Space: tap = pass / tackle, hold = shoot  Q/%s bend  %s swap  Esc forfeit" % [KeyBinds.move_label(), KeyBinds.label("sprint"), KeyBinds.label("interact"), KeyBinds.label("inventory")], 10, Color(0.9, 0.95, 0.85), 640, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_replay_plank() -> void:
+	var box := Rect2(276, 40, 88, 20)
+	canvas.draw_rect(box.grow(2), Color(0.16, 0.1, 0.05))
+	canvas.draw_rect(box, Color(0.62, 0.43, 0.23))
+	canvas.draw_rect(Rect2(box.position + Vector2(0, 15), Vector2(box.size.x, 1)), Color(0.45, 0.3, 0.16))
+	for x in [box.position.x + 4.0, box.end.x - 6.0]:   # nail heads
+		canvas.draw_rect(Rect2(x, box.position.y + 9, 2, 2), Color(0.16, 0.1, 0.05))
+	_text(Vector2(box.position.x, box.position.y + 14), "REPLAY", 12, Color(1, 0.95, 0.75), box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_pitch() -> void:
 	var f := FootballBall.FIELD
@@ -285,16 +339,17 @@ func _draw_pitch() -> void:
 	canvas.draw_texture_rect(_goal_tex, Rect2(ORIGIN.x - 26, gy, 28, 96), false)
 	canvas.draw_texture_rect(_goal_tex, Rect2(ORIGIN.x + f.x + 26, gy, -28, 96), false)
 
-func _draw_rain() -> void:
+func _draw_rain(ball: Dictionary) -> void:
 	canvas.draw_rect(Rect2(0, 64, 640, 258), Color(0.1, 0.18, 0.3, 0.16 * wet))
 	for i in int(110 * wet):
 		var x := fposmod(i * 97.3 + t * 70.0, 660.0) - 10.0
 		var y := fposmod(i * 53.9 + t * 390.0, 290.0) + 40.0
 		canvas.draw_line(Vector2(x, y), Vector2(x + 2, y + 9), Color(0.75, 0.85, 1.0, 0.45), 1.0)
-	if game.ball.z < 1.0 and game.ball.vel.length() > 90.0:   # spray off a skidding ball
-		var back := -game.ball.vel.normalized()
+	var vel: Vector2 = ball["vel"]
+	if float(ball["z"]) < 1.0 and vel.length() > 90.0:   # spray off a skidding ball
+		var back := -vel.normalized()
 		for k in 5:
-			var p := _to_screen(game.ball.pos) + back * (5.0 + k * 3.0) + Vector2(0, -k % 3 - 1)
+			var p := _to_screen(ball["pos"]) + back * (5.0 + k * 3.0) + Vector2(0, -k % 3 - 1)
 			canvas.draw_rect(Rect2(p.floor(), Vector2(2, 1)), Color(0.85, 0.93, 1.0, 0.8 - 0.14 * k))
 
 func _frame_for(p: Dictionary) -> Array:
@@ -310,19 +365,22 @@ func _frame_for(p: Dictionary) -> Array:
 		return [7, step % 2 == 1]
 	return [step % 4 if moving else 0, face.x < 0.0]
 
-func _draw_actors() -> void:
-	var order := range(game.players.size())
-	order.sort_custom(func(a, b): return game.players[a]["pos"].y < game.players[b]["pos"].y)
-	var ball_screen := _to_screen(game.ball.pos)
+func _draw_actors(scene: Dictionary) -> void:
+	var players: Array = scene["players"]
+	var ball: Dictionary = scene["ball"]
+	var chosen := -1 if replay.playing else game.selected
+	var order := range(players.size())
+	order.sort_custom(func(a, b): return players[a]["pos"].y < players[b]["pos"].y)
+	var ball_screen := _to_screen(ball["pos"])
 	var ball_done := false
 	for i in order:
-		var p: Dictionary = game.players[i]
-		if not ball_done and (p["pos"] as Vector2).y > game.ball.pos.y:
-			_draw_ball(ball_screen)
+		var p: Dictionary = players[i]
+		if not ball_done and (p["pos"] as Vector2).y > (ball["pos"] as Vector2).y:
+			_draw_ball(ball_screen, ball)
 			ball_done = true
 		var at := _to_screen(p["pos"]).round()
 		_ellipse(at + Vector2(0, 1), Vector2(7, 3), Color(0, 0, 0, 0.28))
-		if i == game.selected:
+		if i == chosen:
 			canvas.draw_arc(at + Vector2(0, 1), 9.0, 0.0, TAU, 20, Color(1, 0.9, 0.25), 2.0)
 		var club: int = 0 if int(p["team"]) == 0 else rival
 		var row := 4 if int(p["role"]) == 0 else club
@@ -340,13 +398,13 @@ func _draw_actors() -> void:
 					canvas.draw_rect(Rect2(at - (p["face"] as Vector2) * (8.0 + k * 4.0) + Vector2(0, (k % 2) * 3 - 1), Vector2(2, 2)), Color(0.7, 0.85, 0.4, 0.8 - 0.17 * k))
 		else:
 			canvas.draw_texture_rect_region(_tex, dest, src, tint)
-		if i == game.selected:
+		if i == chosen:
 			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-4, -39), at + Vector2(4, -39), at + Vector2(0, -34)]), Color(1, 0.9, 0.25))
 			if float(p["stamina"]) < 0.98:
 				canvas.draw_rect(Rect2(at + Vector2(-10, 5), Vector2(20, 3)), Color(0, 0, 0, 0.5))
 				canvas.draw_rect(Rect2(at + Vector2(-10, 5), Vector2(20.0 * float(p["stamina"]), 3)), Color(0.4, 0.85, 1.0))
 	if not ball_done:
-		_draw_ball(ball_screen)
+		_draw_ball(ball_screen, ball)
 	if space_held > FootballMatch.TAP_TIME:
 		var k := clampf((space_held - FootballMatch.TAP_TIME) / FootballMatch.CHARGE_TIME, 0.0, 1.0)
 		var at := _to_screen(game.players[game.selected]["pos"]).round()
@@ -360,14 +418,14 @@ func _ellipse(at: Vector2, r: Vector2, col: Color) -> void:
 		pts.append(at + Vector2(cos(TAU * i / 14.0) * r.x, sin(TAU * i / 14.0) * r.y))
 	canvas.draw_colored_polygon(pts, col)
 
-func _draw_ball(at: Vector2) -> void:
+func _draw_ball(at: Vector2, ball: Dictionary) -> void:
 	for i in trail.size():
 		canvas.draw_circle(trail[i], 1.0 + 2.0 * i / maxf(1.0, trail.size()), Color(1, 1, 1, 0.08 + 0.05 * i))
-	var lift := game.ball.z
+	var lift: float = ball["z"]
 	var shrink := clampf(1.0 - lift / 90.0, 0.45, 1.0)
 	_ellipse(at + Vector2(0, 2), Vector2(4.5, 2.2) * shrink, Color(0, 0, 0, 0.35 * shrink))
-	var frame := int(game.ball.roll / 5.0) % 4
-	if game.ball.vel.x < 0.0:
+	var frame := int(float(ball["roll"]) / 5.0) % 4
+	if (ball["vel"] as Vector2).x < 0.0:
 		frame = 3 - frame
 	canvas.draw_texture_rect_region(_ball_tex, Rect2((at - Vector2(5, 8 + lift)).round(), Vector2(10, 10)), Rect2(frame * 10, 0, 10, 10))
 

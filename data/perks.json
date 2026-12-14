@@ -7,6 +7,10 @@
   {"id": "clean_splitter", "name": "Clean Splitter", "desc": "Every fallen trunk you chop up gives 2 extra wood.", "effect": {"wood_bonus": 2}},
   {"id": "easy_swing", "name": "Easy Swing", "desc": "Each axe hit on a standing tree costs 2 less energy.", "effect": {"axe_energy_save": 2}}
  ],
+ "field_craft": [
+  {"id": "full_basket", "name": "Full Basket", "desc": "20% chance that a wild find you pick up gives one more. Adds to Keen eye.", "effect": {"find_double_chance": 0.2}},
+  {"id": "choice_picking", "name": "Choice Picking", "desc": "More silver and gold wild finds: graded as if your foraging were 4 levels higher.", "effect": {"find_quality_levels": 4}}
+ ],
  "mining": [
   {"id": "seam_reader", "name": "Seam Reader", "desc": "50% chance of 1 extra stone, ore or coal when a rock or vein breaks.", "effect": {"ore_bonus_chance": 0.5}},
   {"id": "steady_pick", "name": "Steady Pick", "desc": "Each pickaxe hit costs 1 less energy.", "effect": {"pickaxe_energy_save": 1}}

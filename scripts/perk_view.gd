@@ -1,13 +1,13 @@
 class_name PerkView
 extends CanvasLayer
-## Level-5 perk chooser: two wooden cards, press 1 / 2 or click one (permanent); Esc decides later (P reopens).
+## Skill perk chooser: two wooden cards, press 1 / 2 or click one (permanent); Esc decides later (P reopens).
 
 signal opened
 signal closed
 signal picked(skill: String, id: String)
 const ARM_TIME := 0.6   # picks are ignored this long after opening, so mashed hotbar keys or tool clicks never choose
 var canvas: Control
-var skill := ""
+var skill := ""   # the perk track on show (PerkModel)
 var level := PerkModel.UNLOCK_LEVEL
 var blocked := Callable()   # true while another window must finish first
 var _armed := 0.0
@@ -23,10 +23,10 @@ func _init() -> void:
 	add_child(canvas)
 	visible = false
 
-func open(sk: String, lvl: int = PerkModel.UNLOCK_LEVEL) -> void:
+func open(sk: String, lvl: int = -1) -> void:
 	_queued = ""
 	skill = sk
-	level = lvl
+	level = lvl if lvl >= 0 else PerkModel.unlock_level(sk)
 	_armed = ARM_TIME
 	var was := visible
 	visible = true
@@ -81,7 +81,7 @@ func handle_key(e: InputEvent) -> bool:
 func _draw_all() -> void:
 	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color(0, 0, 0, 0.45))
 	var panel := PerkModel.PANEL
-	WoodUI.panel(canvas, panel, "%s level %d! Choose a perk" % [skill.capitalize(), level], WoodUI.Trim.SAWDUST)
+	WoodUI.panel(canvas, panel, PerkModel.heading(skill, level), WoodUI.Trim.SAWDUST)
 	var opts := PerkModel.options(skill)
 	var hover := PerkModel.card_at(canvas.get_local_mouse_position())
 	var font := ThemeDB.fallback_font
@@ -91,7 +91,7 @@ func _draw_all() -> void:
 		var w := r.size.x - PerkModel.CARD_PAD * 2.0
 		WoodUI.row(canvas, r, i == hover, true)
 		canvas.draw_rect(r, WoodUI.WOOD_D, false, 2.0)
-		canvas.draw_rect(Rect2(o + Vector2(2, 2), Vector2(r.size.x - 4, 4)), LevelFxMath.skill_color(skill))
+		canvas.draw_rect(Rect2(o + Vector2(2, 2), Vector2(r.size.x - 4, 4)), LevelFxMath.skill_color(PerkModel.skill_of(skill)))
 		WoodUI.text(canvas, o + Vector2(PerkModel.CARD_PAD, PerkModel.NAME_Y), String(opts[i]["name"]), PerkModel.NAME_SIZE, WoodUI.INK, w, HORIZONTAL_ALIGNMENT_CENTER)
 		canvas.draw_multiline_string(font, o + Vector2(PerkModel.CARD_PAD, PerkModel.DESC_Y), String(opts[i]["desc"]), HORIZONTAL_ALIGNMENT_CENTER, w, PerkModel.DESC_SIZE, PerkModel.DESC_LINES, WoodUI.INK_SOFT)
 		var key := Rect2(o + Vector2(r.size.x * 0.5 - 50, PerkModel.PICK_Y - 13), Vector2(100, 18))

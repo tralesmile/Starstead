@@ -5,11 +5,12 @@ extends RefCounted
 const SUFFIX := ["", "_silver", "_gold"]
 const BOTANIST_LEVEL := 8   # foraging level from which wild finds are never plain
 
-static func forage_roll(foraging_level: int, day: int, cell: Vector2i) -> int:
+static func forage_roll(foraging_level: int, day: int, cell: Vector2i, bonus_levels: int = 0) -> int:
 	## A wild find's quality: the crop odds by foraging level, the same answer every time for (day, cell).
+	## bonus_levels (Field craft) raises the odds only, not the Botanist threshold; it never lowers a find.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([day, cell.x, cell.y, "forage quality"])
-	var q := roll(foraging_level, rng.randf())
+	var q := roll(foraging_level + bonus_levels, rng.randf())
 	return maxi(q, 1) if foraging_level >= BOTANIST_LEVEL else q
 
 static func roll(farming_level: int, r: float, fert: float = 0.0) -> int:

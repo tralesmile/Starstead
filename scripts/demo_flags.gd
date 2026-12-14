@@ -3,12 +3,12 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
-## --leaf-demo[=off] (autumn leaves on the wind)
+## --leaf-demo[=off|spring|summer|whirl] (the air by season, autumn by default; whirl raises a dust devil)
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
 ## --commute-demo (residents on their way, tags on; prints COMMUTE lines; use --hour=8|12|16)
-## --windowlife-demo (use with --at=174,10 --hour=20) --sapling-demo --perk-demo --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --boar-demo (an angry boar winds up and lunges) --arrowhit-demo (arrows into a deer, a tree and the dirt) --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
+## --windowlife-demo (use with --at=174,10 --hour=20) --sapling-demo --perk-demo[=field] --craft-demo --crime-demo (use with --at= in Port Halden) --drops-demo --mouse-demo --swing-demo --pose-demo=axe|pickaxe|club|hoe|can|bow [--pose-phase=0..1 --pose-face=down|left|up|right] --weapon-demo=sword|spear --boar-demo (an angry boar winds up and lunges) --arrowhit-demo (arrows into a deer, a tree and the dirt) --spark-demo (freezes a club hit and an enemy wind-up; outdoors, or in the mine with --cave-demo) (plus --hour=H --season=N --zoom=N --at=x,y --rain --fog --storm in main.gd).
 
 var m
 
@@ -235,6 +235,9 @@ func on_ready() -> void:
 	if "--perk-demo" in OS.get_cmdline_user_args():   # screenshot helper: the level-5 farming perk chooser
 		GameState.skill_xp["farming"] = SkillModel.THRESHOLDS[PerkModel.UNLOCK_LEVEL]
 		m.perk_view.open("farming")
+	if "--perk-demo=field" in OS.get_cmdline_user_args():   # screenshot helper: the foraging Field craft chooser
+		GameState.skill_xp["foraging"] = SkillModel.THRESHOLDS[PerkModel.unlock_level("field_craft")]
+		m.perk_view.open("field_craft")
 
 ## --jail-demo[=pick|watch|out|piet]: booked with 3 stars; pick = two pins set, watch = the guard looking in, out = escaped,
 ## piet = a repeat offender (two priors) who has just asked the cellmate.
@@ -1472,7 +1475,7 @@ func on_process() -> void:
 		press.pressed = true
 		Input.parse_input_event(press)
 	if m._arg_prefix("--football-demo") and Engine.get_process_frames() == 3:
-		# screenshot helper: --football-demo=lobby|play|goal|result (with --rain for a wet pitch)
+		# screenshot helper: --football-demo=lobby|play|goal|replay|result (with --rain for a wet pitch)
 		var fv: FootballView = m.football_view
 		fv.rain = m.rain_today
 		fv.open()
@@ -1486,6 +1489,15 @@ func on_process() -> void:
 				while int(fv.game.score[0]) + int(fv.game.score[1]) == 0 and not fv.game.finished:
 					fv.game.update(FootballMatch.TICK)
 				fv.game.events = ["goal0" if int(fv.game.score[0]) > 0 else "goal1"]
+			elif "--football-demo=replay" in args:   # play on to a goal, recording, then roll to just before it
+				while not fv.replay.playing and not fv.game.finished:
+					fv.game.update(FootballMatch.TICK)
+					fv.replay.record(fv.game)
+					fv._drain_events()
+				fv.replay.lead = 0.0
+				fv.replay.head = fv.replay.newest() - 0.7
+				fv.banner_t = 0.0
+				fv.confetti = []
 			elif "--football-demo=result" in args:
 				while not fv.game.finished:
 					fv.game.update(0.2)
@@ -3027,7 +3039,8 @@ func _pike_demo() -> void:
 	m.ice_view._pike_cd = 0.0
 
 func _leaf_demo(mode: String) -> void:
-	GameState.clock.day = 2 * GameState.clock.DAYS_PER_SEASON + 4   # a dry autumn day whose wind blows across the screen
+	var season := 0 if mode.begins_with("spring") else (1 if mode.begins_with("summer") else 2)
+	GameState.clock.day = season * GameState.clock.DAYS_PER_SEASON + 4   # a dry day whose wind blows across the screen
 	GameState.clock.minutes = 6.0 * 60.0
 	Household.today = GameState.clock.day
 	var oaks: Array[Vector2] = []
@@ -3050,8 +3063,12 @@ func _leaf_demo(mode: String) -> void:
 			best = at
 	m.player.position = best
 	await m.get_tree().create_timer(0.3).timeout
-	m.leaf_view.enabled = mode != "off"
+	m.leaf_view.season = season
+	m.leaf_view.enabled = not mode.ends_with("off")
 	m.leaf_view.breeze = 1.4
-	if mode != "off":
+	if not mode.ends_with("off"):
 		m.leaf_view.prewarm(14.0)
+		if mode.ends_with("whirl"):
+			m.leaf_view.raise_whirl(m.player.position + Vector2(-40, 26))
+			m.leaf_view.prewarm(0.6)
 	print("LEAVES oaks=%d at %s pool=%d" % [int(most), best, m.leaf_view.leaves.size()])

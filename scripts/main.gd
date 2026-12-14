@@ -2203,7 +2203,7 @@ func _hay_fx(cell: Vector2i) -> void:
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
 
 func _wild_find(id: String, at: Vector2) -> void:
-	var r := ForageRewards.pickup(GameState.forage, GameState.bag, id, GameState.clock.day, Vector2i((at / 32.0).floor()))
+	var r := ForageRewards.pickup(GameState.forage, GameState.bag, id, GameState.clock.day, Vector2i((at / 32.0).floor()), PerkModel.value(GameState.perks, "find_double_chance"))
 	GameState.money += int(r["money"])
 	float_fx.pickup(at, id, int(r["n"]))
 	if r["message"] != "":
@@ -2396,8 +2396,10 @@ func _skill_gain(sk: String) -> bool:
 	if up:
 		LevelFx.spawn(world, player.position, sk, SkillModel.level(int(GameState.skill_xp[sk])))
 		player.shake(0.6, 0.1)
-		if PerkModel.pending(GameState.skill_xp, GameState.perks).has(sk):
-			perk_view.open_later(sk, SkillModel.level(int(GameState.skill_xp[sk])))
+		for t in PerkModel.pending(GameState.skill_xp, GameState.perks):
+			if PerkModel.skill_of(t) == sk:
+				perk_view.open_later(t, SkillModel.level(int(GameState.skill_xp[sk])))
+				break
 		if sk == "foraging" and SkillModel.level(int(GameState.skill_xp[sk])) == QualityMath.BOTANIST_LEVEL:
 			_say("Botanist! Your wild finds are never plain now: silver or gold.")
 			toast_t = 5.0
@@ -2431,7 +2433,7 @@ func _open_pending_perk() -> bool:
 	var waiting := PerkModel.pending(GameState.skill_xp, GameState.perks)
 	if waiting.is_empty():
 		return false
-	perk_view.open(waiting[0], SkillModel.level(int(GameState.skill_xp.get(waiting[0], 0))))
+	perk_view.open(waiting[0], SkillModel.level(int(GameState.skill_xp.get(PerkModel.skill_of(waiting[0]), 0))))
 	return true
 
 func _pour_fx(cells: Array) -> void:
