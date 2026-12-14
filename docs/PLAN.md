@@ -272,6 +272,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 115 queue (PLAYTEST run)
+- [ ] Run 115: playtest checklist and fix the worst "no"; forage used in the village (cooking + gifts); leaf/petal flecks off a passing car or mount; one graphics fix from the playtest (CLAIMED 2026-12-14)
+
 ## Run 114 queue
 - [x] Run 114 feel: forage journal milestones with rewards (5/10/16/22/27 kinds) and a keen-eye double-find perk (ForageRewards, data/forage_rewards.json)
 - [x] Run 114 graphics: chimney smoke drawn as shaded puffs that bend with the daily wind and gusts (ChimneyMath/ChimneyView)
