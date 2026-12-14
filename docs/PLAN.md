@@ -272,6 +272,12 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 114 queue
+- [ ] Run 114 feel: forage journal milestones with rewards, and a keen-eye forage perk (CLAIMED 2026-12-14)
+- [ ] Run 114 graphics: chimney smoke drawn as shaded puffs that bend with the daily wind and gusts (CLAIMED 2026-12-14)
+- [ ] Run 114 physics/feel: a passing car or galloping mount blows grass tufts, flowers and reeds aside; they spring back (CLAIMED 2026-12-14)
+- [ ] Run 114 fix: wild finds never lie on spots you cannot walk to (lake islets) (CLAIMED 2026-12-14)
+
 ## Run 113 queue
 - [ ] Run 113 next: forage journal rewards (milestones), a foraging perk that shows or doubles finds, loose bumper clack and spark hands-on check, forage reachability on lake islets
 - [x] Run 113 feel: wild finds in the forest and by the lakes and sea (mushrooms under trees, shells and driftwood on shores), streamed with the chunks, saved per day (CLAIMED 2026-12-14)
