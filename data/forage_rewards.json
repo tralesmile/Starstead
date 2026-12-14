@@ -1,0 +1,7 @@
+[
+ {"id": "first_pages", "kinds": 5, "money": 100, "items": {"radish_seed": 10}},
+ {"id": "keen_eye", "kinds": 10, "items": {"fertiliser": 10}, "keen": 0.15},
+ {"id": "hedgerow_lore", "kinds": 16, "money": 250, "items": {"strawberry_seed": 10}},
+ {"id": "naturalist", "kinds": 22, "items": {"sprinkler": 3, "pumpkin_pie": 3}},
+ {"id": "every_page", "kinds": "all", "money": 1500, "items": {"pumpkin_seed": 20}, "keen": 0.3}
+]

@@ -26,6 +26,7 @@ var decor_by_cell: Dictionary = {}   # cell -> Array of flower/tuft sprites whos
 var covered: Dictionary = {}         # cells under tilled soil or a built piece (GroundCover)
 var tufts_by_cell: Dictionary = {}   # world cell -> Sprite2D (homestead + streamed chunks): the scythe cuts them for hay
 var _reed_push: Dictionary = {}
+var _wake: Dictionary = {}   # plant -> Vector2(push, speed) while the wind of a passing vehicle moves it
 var interactables := Interactables.new()
 var stream: ChunkStream
 signal chunk_built(ch: Vector2i)
@@ -345,19 +346,31 @@ func hide_over_holes(centres: Array) -> void:
 			s.visible = false
 			_hole_hidden.append(s)
 
-func part_reeds(walker: Vector2, dt: float) -> void:
-	## Reeds near the walker bend away and spring back (ReedMath), only those within range are touched.
+func part_reeds(walker: Vector2, dt: float, mover_vel := Vector2.ZERO) -> void:
+	## Reeds, tufts and flowers near the walker bend away and spring back (ReedMath); a fast car or mount
+	## (mover_vel) also blows them aside and leaves them swinging. Only those in range or still moving are touched.
+	var fast := mover_vel.length() > ReedMath.WAKE_MIN_SPEED
 	for s in reed_sprites:
 		var cur: float = _reed_push.get(s, 0.0)
 		var d := s.position - walker
 		var tgt := 0.0
 		if absf(d.x) < 24.0 and absf(d.y) < 24.0:
 			tgt = ReedMath.bend(s.position, walker)
-		if tgt == 0.0 and cur == 0.0:
+		var wake := 0.0
+		if fast and absf(d.x) < 100.0 and absf(d.y) < 100.0:
+			wake = ReedMath.wake_target(s.position, walker, mover_vel)
+		var swing: Vector2 = _wake.get(s, Vector2.ZERO)
+		if tgt == 0.0 and cur == 0.0 and wake == 0.0 and swing == Vector2.ZERO:
 			continue
 		cur = ReedMath.ease_to(cur, tgt, dt)
+		if wake != 0.0 or swing != Vector2.ZERO:
+			swing = ReedMath.wake_step(swing.x, swing.y, wake, dt)
+			if swing == Vector2.ZERO:
+				_wake.erase(s)
+			else:
+				_wake[s] = swing
 		_reed_push[s] = cur
-		(s.material as ShaderMaterial).set_shader_parameter("push", cur)
+		(s.material as ShaderMaterial).set_shader_parameter("push", cur + swing.x)
 
 func sync_props(nodes: ResourceNodes, only: Array = []) -> void:
 	## Shows/hides prop sprites and collision to match ResourceNodes state (all props, or just the cells in `only`).
@@ -606,12 +619,19 @@ var _forage_cells: Array = []
 ## Open meadow cells on the home chunk where wild finds may lie (WildForage): dry grass, off paths, clear of props.
 func forage_cells() -> Array:
 	if _forage_cells.is_empty() and gen != null:
+		var dry := {}
+		for y in WorldGen.SIZE:
+			for x in WorldGen.SIZE:
+				var c := Vector2i(x, y)
+				if not WorldGen.is_water(gen.tile_at(x, y)) or gen.bridge.has(c) or c in gen.dock:
+					dry[c] = true
+		var reach := RegionForage.walkable(dry, WorldGen.SIZE, RegionForage.ISLET_MAX)
 		for y in range(2, WorldGen.SIZE - 2):
 			for x in range(2, WorldGen.SIZE - 2):
 				var c := Vector2i(x, y)
 				if gen.sdf_at(x, y) < 2.2 or gen.tile_at(x, y) >= WorldGen.PATH or c in gen.trees or c in gen.rocks or c in gen.bushes or c in gen.dock:
 					continue
-				if WildForage.near_home(c):
+				if WildForage.near_home(c) and reach.has(c):
 					_forage_cells.append(c)
 	return _forage_cells
 

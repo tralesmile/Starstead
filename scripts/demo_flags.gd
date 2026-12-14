@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
@@ -55,6 +55,25 @@ func on_ready() -> void:
 	if "--input-check" in OS.get_cmdline_user_args():   # QA: real key and mouse events through the running game
 		InputCheck.start(m)
 	for a in OS.get_cmdline_user_args():   # screen bumper: sit in a knocked-about car whose nose (=tail: tail) faces the camera
+		if a == "--carwake-demo":   # QA: drive east past the thickest patch of meadow flowers (screen carwake)
+			var best := Vector2.ZERO
+			var most := 0
+			for f in m.world.flower_sprites:
+				var near := 0
+				for o in m.world.flower_sprites:
+					var d: Vector2 = o.position - f.position
+					if absf(d.x) < 90.0 and absf(d.y) < 40.0:
+						near += 1
+				if near > most:
+					most = near
+					best = f.position
+			m.car.position = best + Vector2(-150, 30)
+			m.car.heading = 0.0
+			m.car.rotation = 0.0
+			m.player.position = m.car.position
+			m.car.enter()
+			Input.action_press("move_up")
+			print("CARWAKE flowers=%d at %s" % [most, best])
 		if a == "--bumper-demo" or a.begins_with("--bumper-demo="):
 			var tail := a.ends_with("=tail")
 			m.player.position = m.car.position
@@ -125,6 +144,7 @@ func on_ready() -> void:
 		(func():
 			for id in ["wild_leek", "dandelion", "chanterelle", "hazelnut", "holly", "morel", "bilberry", "porcini", "watercress", "mussel", "driftwood", "shell", "sea_glass"]:
 				GameState.forage.discover(id)
+			GameState.money += int(ForageRewards.claim(GameState.forage, GameState.bag)["money"])   # 5 and 10 kinds paid
 			m.journal_view.page = 1
 			m.journal_view.toggle()).call_deferred()
 	if "--pike-demo" in OS.get_cmdline_user_args():   # screen pikeshadow: on the winter shelf, the Glacier Pike's shadow glides past

@@ -7,6 +7,9 @@ const ISLE_ITEMS := ["shell", "kelp", "sea_glass", "pearl"]   # IsleModel.item_f
 const COLS := 3
 const COL_W := 196.0
 const ROW_H := 29.0
+const NOTES_H := 18.0        # the Field notes progress strip between the finds and the footer
+const BAR_W := 74.0
+const NOTES_FONT := 9
 
 static func _add(out: Dictionary, id: String, place: int, season: int) -> void:
 	var e: Dictionary = out.get(id, {"places": {}, "seasons": {}})
@@ -55,5 +58,17 @@ static func tab_rect(i: int) -> Rect2:
 
 static func cell_rect(i: int, n: int) -> Rect2:
 	var per := (n + COLS - 1) / COLS
-	var h := minf(ROW_H, floorf((FishJournal.PANEL.size.y - 52.0) / float(per)))
+	var h := minf(ROW_H, floorf((FishJournal.PANEL.size.y - 52.0 - NOTES_H) / float(per)))
 	return Rect2(FishJournal.PANEL.position + Vector2(8 + (i / per) * COL_W, 30 + (i % per) * h), Vector2(COL_W - 4.0, h - 2.0))
+
+static func notes_rect() -> Rect2:
+	return Rect2(FishJournal.PANEL.position + Vector2(8, FishJournal.PANEL.size.y - 24.0 - NOTES_H), Vector2(FishJournal.PANEL.size.x - 16.0, NOTES_H))
+
+static func notes_bar_rect() -> Rect2:
+	var r := notes_rect()
+	return Rect2(r.position + Vector2(6, 6), Vector2(BAR_W, 6))
+
+static func notes_text_rect() -> Rect2:
+	var r := notes_rect()
+	var x := notes_bar_rect().end.x + 8.0
+	return Rect2(x, r.position.y, r.end.x - x - 4.0, r.size.y)

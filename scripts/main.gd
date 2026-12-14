@@ -451,12 +451,12 @@ func _ready() -> void:
 	isle_view = IsleView.new()
 	isle_view.player = player
 	world.add_child(isle_view)
-	isle_view.found.connect(func(id, at): float_fx.pickup(at, id, 1); GameState.forage.discover(id))
+	isle_view.found.connect(_wild_find)
 	forage_view = WildForageView.new()
 	forage_view.player = player
 	forage_view.world = world
 	world.add_child(forage_view)
-	forage_view.found.connect(func(id, at): float_fx.pickup(at, id, 1); _skill_gain("foraging"))
+	forage_view.found.connect(func(id, at): _wild_find(id, at); _skill_gain("foraging"))
 	ferry_view = FerryView.new()
 	ferry_view.arrived.connect(func(): FerryActions.arrived(self))
 	add_child(ferry_view)
@@ -1219,10 +1219,11 @@ func _process(delta: float) -> void:
 		World.apply_sun(get_tree(), _sun_applied)
 	var lamp_k := 0.0 if _indoors() else DayNight.lamp_strength(GameState.clock.minutes)
 	town.set_night(lamp_k, NpcSchedule.hour_of(GameState.clock.minutes))
+	town.set_smoke(GameState.clock.day, GameState.clock.season(), NpcSchedule.hour_of(GameState.clock.minutes), weather.now)
 	for l in get_tree().get_nodes_in_group("night_lights"):   # streamed-chunk lights (Vance yard floodlights)
 		(l as PointLight2D).energy = 1.3 * lamp_k * float(l.get_meta("dim", 1.0))
 		(l as PointLight2D).visible = lamp_k > 0.01
-	world.part_reeds(player.position, delta)
+	world.part_reeds(player.position, delta, car.vel if car.driving else (player.velocity if animals.riding != null else Vector2.ZERO))
 	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible or ship_view.visible
 	if not _indoors():
 		world.stream_update(player.position)
@@ -2180,6 +2181,14 @@ func _hay_fx(cell: Vector2i) -> void:
 	p.color = Color(0.62, 0.78, 0.3)
 	world.add_child(p)
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+func _wild_find(id: String, at: Vector2) -> void:
+	var r := ForageRewards.pickup(GameState.forage, GameState.bag, id, GameState.clock.day, Vector2i((at / 32.0).floor()))
+	GameState.money += int(r["money"])
+	float_fx.pickup(at, id, int(r["n"]))
+	if r["message"] != "":
+		toast.text = r["message"]   # one short line per milestone (an old save can pay several at once)
+		toast_t = 6.0
 
 func _say(msg: String) -> void:
 	toast.text = HudText.wrap(KeyBinds.fill(msg), 92)   # long lines wrap instead of leaving the screen

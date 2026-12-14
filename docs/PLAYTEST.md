@@ -167,3 +167,8 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Forest, lake and sea shores now hold finds (screens forageforest, foragelake, foragesea); they read against grass and forest floor. Hands-on: is it enough to pull you out of the meadow?
 - Journal forage page fits, unfound entries are silhouettes with season and place, so it says where to go.
 - Loose bumper reads as part of the car in nose/tail views; the clack is unheard, sparks not seen in a still.
+
+## 2026-12-14 run 114 (self-playtest notes, from frames)
+- Forage journal: the progress bar under the grid says what comes next ("13/16 Next: $250, Strawberry Seeds x10"). Hands-on: do the rewards arrive often enough to pull you out each morning?
+- Chimney smoke at the workshop and farmhouse now reads at noon and at 07:00; summer noon is very faint on purpose.
+- Driving through the meadow parts the flowers behind the car; the car itself hides the nearest plants, so it needs a hands-on look in motion.

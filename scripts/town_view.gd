@@ -10,11 +10,20 @@ const WINDOWS := {"house": [Vector2(20, 70), Vector2(68, 70)], "barn": [Vector2(
 	"police_building": [Vector2(20, 66), Vector2(52, 66), Vector2(112, 70)], "hospital_building": [Vector2(18, 60), Vector2(46, 60), Vector2(112, 60), Vector2(142, 60), Vector2(18, 96), Vector2(142, 96)],
 	"apartment_a": [Vector2(20, 40), Vector2(70, 40), Vector2(20, 84), Vector2(70, 84)], "apartment_b": [Vector2(20, 40), Vector2(70, 40), Vector2(20, 84), Vector2(70, 84)],
 	"town_hall": [Vector2(36, 92), Vector2(124, 92)], "cafe_building": [Vector2(20, 70), Vector2(76, 70)], "garage_building": [Vector2(14, 70)], "pit_building": [Vector2(14, 72)], "sports_hall": [Vector2(30, 70), Vector2(126, 70)]}
-const CHIMNEYS := {"house": Vector2(70, 4), "workshop": Vector2(82, 3)}
+const CHIMNEYS := {"house": Vector2(74, 3), "workshop": Vector2(84, 3)}   # centre of each pot's mouth
 
 var bench_cell := Vector2i(-9999, -9999)   # carpenter bench beside the farmhouse
 var panes: Array = []   # dark glass over home windows nobody is lit behind: {node, light, home, idx, n}
 var life: Array = []    # WindowLifeView per home: residents seen in the lit windows
+var smokes: Array = []  # ChimneyView per chimney
+
+func set_smoke(day: int, season: int, hour: float, rain: float) -> void:
+	var heat := ChimneyMath.demand(season, hour, rain)
+	for v in smokes:
+		var c := v as ChimneyView
+		c.day = day
+		c.rain = rain
+		c.heat = heat
 
 func set_night(k: float, hour: float = -1.0) -> void:
 	for l in lights:
@@ -230,23 +239,11 @@ func _make(world: World, gen: WorldGen, b: Dictionary) -> void:
 		body.add_child(wl)
 		life.append(wl)
 	if CHIMNEYS.has(b["sprite"]):
-		var sm := CPUParticles2D.new()
+		var sm := ChimneyView.new()
 		sm.position = origin + CHIMNEYS[b["sprite"]]
-		sm.amount = 7
-		sm.lifetime = 2.6
-		sm.direction = Vector2(0.3, -1)
-		sm.spread = 12.0
-		sm.initial_velocity_min = 8.0
-		sm.initial_velocity_max = 16.0
-		sm.gravity = Vector2(7, -6)
-		sm.scale_amount_min = 2.0
-		sm.scale_amount_max = 4.0
-		var g := Gradient.new()
-		g.set_color(0, Color(0.9, 0.9, 0.92, 0.55))
-		g.set_color(1, Color(0.9, 0.9, 0.92, 0.0))
-		sm.color_ramp = g
-		sm.z_index = CampfireView.SMOKE_Z   # over roofs and treetops (run 113)
+		sm.plume.phase = smokes.size() * 2.7
 		body.add_child(sm)
+		smokes.append(sm)
 	world.add_child(body)
 	var open_door: bool = String(b["id"]) in InteriorModel.PUBLIC
 	world.interactables.add(b["door"], "door", KeyBinds.adopt(CityFolk.door_label(b, open_door), false))

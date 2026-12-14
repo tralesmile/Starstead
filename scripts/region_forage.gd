@@ -13,6 +13,7 @@ const SHORE_MIN := 0.7        # sdf (tiles) from the water: clear of the shore c
 const LAKE_MAX := 2.2
 const SEA_MAX := 2.6
 const WORLD_EDGE := 6         # cells: the world's rim is sea too
+const ISLET_MAX := 200        # cells: a smaller piece of land cut off by water cannot be walked to
 ## habitat -> season (0 spring .. 3 winter) -> [[item, cumulative chance]]
 const TABLE := {
 	"forest": {
@@ -88,9 +89,18 @@ static func habitat_cells(g: WorldGen, forest: bool) -> Dictionary:
 		for dy in range(0, 4):
 			for dx in range(-1, 2):
 				taken[p - Vector2i(dx, dy)] = true
+	var dry := {}
+	for y in WorldGen.SIZE:
+		for x in WorldGen.SIZE:
+			var t := g.tile_at(x, y)
+			if not WorldGen.is_water(t) or g.bridge.has(Vector2i(x, y)) or g.dock.has(Vector2i(x, y)):
+				dry[Vector2i(x, y)] = true
+	var reach := walkable(dry, WorldGen.SIZE, ISLET_MAX)
 	for y in range(1, WorldGen.SIZE - 1):
 		for x in range(1, WorldGen.SIZE - 1):
 			var c := Vector2i(x, y)
+			if not reach.has(c):
+				continue
 			var sd := g.sdf_at(x, y)
 			if sd < SHORE_MIN or (sd > SEA_MAX and not forest) or taken.has(c):
 				continue
@@ -107,6 +117,32 @@ static func habitat_cells(g: WorldGen, forest: bool) -> Dictionary:
 				out["lake"].append(w)
 			elif forest and sd > LAKE_MAX and _near(trees, c):
 				out["forest"].append(w)
+	return out
+
+## The cells of `dry` (local, in a size x size chunk) you can get to: every connected piece that runs off the
+## chunk's edge (the land goes on) or is bigger than `islet_max`. What is left are islets in lakes.
+static func walkable(dry: Dictionary, size: int, islet_max: int) -> Dictionary:
+	var out := {}
+	var seen := {}
+	for start in dry:
+		if seen.has(start):
+			continue
+		seen[start] = true
+		var piece: Array = [start]
+		var edge := false
+		var i := 0
+		while i < piece.size():
+			var c: Vector2i = piece[i]
+			i += 1
+			if c.x <= 0 or c.y <= 0 or c.x >= size - 1 or c.y >= size - 1:
+				edge = true
+			for n in [c + Vector2i.LEFT, c + Vector2i.RIGHT, c + Vector2i.UP, c + Vector2i.DOWN]:
+				if dry.has(n) and not seen.has(n):
+					seen[n] = true
+					piece.append(n)
+		if edge or piece.size() > islet_max:
+			for c in piece:
+				out[c] = true
 	return out
 
 static func _near(trees: Dictionary, c: Vector2i) -> bool:

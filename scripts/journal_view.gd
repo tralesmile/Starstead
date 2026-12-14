@@ -73,6 +73,17 @@ func _draw_forage() -> void:
 		canvas.draw_texture_rect_region(tex, ir, Rect2(int(icons.get(r["id"], 0)) * 16, 0, 16, 16), Color.WHITE if r["found"] else Color(0.0, 0.0, 0.0, 0.7))
 		WoodUI.text(canvas, cell.position + Vector2(29, 12), String(r["name"]), 10, WoodUI.INK if r["found"] else WoodUI.INK_SOFT, cell.size.x - 32.0)
 		WoodUI.text(canvas, cell.position + Vector2(29, 23), "%s - %s" % [r["where"], r["seasons"]], 8, WoodUI.INK_SOFT, cell.size.x - 32.0)
+	_draw_field_notes()
+
+func _draw_field_notes() -> void:
+	var p := ForageRewards.progress(GameState.forage)
+	WoodUI.row(canvas, ForageJournal.notes_rect(), false, true)
+	var bar := ForageJournal.notes_bar_rect()
+	canvas.draw_rect(bar, WoodUI.SLOT_BG)
+	canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(p["fill"]), bar.size.y)), WoodUI.GOOD)
+	canvas.draw_rect(bar, WoodUI.OUTLINE, false, 1.0)
+	var t := ForageJournal.notes_text_rect()
+	WoodUI.text(canvas, t.position + Vector2(0, 12), String(p["text"]), ForageJournal.NOTES_FONT, WoodUI.INK, t.size.x)
 
 func _draw_all() -> void:
 	if page == 1:
