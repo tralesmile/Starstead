@@ -285,7 +285,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 117 physics/feel: small wind whirls that lift, circle and drop loose leaves, petals and fluff (WhirlMath, tested 30 vs 120 fps)
 - [x] Run 117 feel: Field craft perk at foraging level 7: Full Basket or Choice Picking
 - [x] Run 117 sports: slow-motion goal replays in league football, skippable (GoalReplay, tested)
-- [ ] Run 118 next: walk/drive through litter and whirls checked in motion, litter that differs by tree, a gust line on windy days (Backlog), goal replays for the venue matches, shop stock per city building; run 120 is a PLAYTEST run ([x] litter by tree done run 118: needle pairs under pines, acorns off oaks that bounce and roll)
+- [ ] Run 118 next: walk/drive through litter and whirls checked in motion, litter that differs by tree, a gust line on windy days (Backlog), goal replays for the venue matches, shop stock per city building; run 120 is a PLAYTEST run ([x] litter by tree done run 118: needle pairs under pines, acorns off oaks that bounce and roll) (CLAIMED 2026-12-15 run 119: gust line on windy days + venue-match goal replays)
 
 ## Run 114 queue
 - [x] Run 114 feel: forage journal milestones with rewards (5/10/16/22/27 kinds) and a keen-eye double-find perk (ForageRewards, data/forage_rewards.json)
