@@ -274,6 +274,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 120 queue (PLAYTEST run)
+- [ ] Run 120 playtest via check.sh frames; fix worst "no" (CLAIMED 2026-12-15)
+- [ ] Run 120 physics/feel: pick one from Ongoing (CLAIMED 2026-12-15)
+
 ## Run 115 queue (PLAYTEST run)
 - [x] Run 115 playtest: checklist from fresh-boot and demo frames (PLAYTEST.md); worst "no": the hoe, sprinkler and scarecrow worked ground under the parked car and solid things (GroundBlock)
 - [x] Run 115 feel: six forage dishes for every season (16 in the kitchen) and forage loves/likes for every neighbour
