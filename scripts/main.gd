@@ -408,6 +408,7 @@ func _ready() -> void:
 	fish_fx.setup(fishing, player)
 	fish_fx.water_at = func(c: Vector2i) -> bool: return world.gen.sdf_at(c.x, c.y) < -0.3
 	fish_fx.sound_cb = func(n: String): sfx_director.play(n)
+	fish_fx.wind_cb = func() -> Vector2: return leaf_view.wind()
 	world.add_child(fish_fx)
 	build_view = BuildView.new()
 	add_child(build_view)

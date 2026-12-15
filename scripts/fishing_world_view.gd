@@ -15,6 +15,7 @@ var water_at: Callable = func(_c): return false
 var day := 0
 var line := FishingLine.new()
 var throw_age := 99.0   # since the last cast left the rod (cast_age also restarts for a caught fish's splash)
+var wind_cb := Callable()   # () -> Vector2 day wind (LeafView.wind); the bobber leans downwind
 var wind := 0.0         # px/s^2 sideways on the line (storm wind)
 var sound_cb: Callable = func(_n: String): pass
 var _click_t := 0.0
@@ -68,6 +69,9 @@ func _update_line(delta: float) -> void:
 	var reeling := fishing.state == Fishing.State.REELING
 	var biting := fishing.state == Fishing.State.BITE
 	var bp := target + Vector2(0, BobberMath.bob(t, biting or reeling))
+	if wind_cb.is_valid() and not reeling and not biting:
+		var wv: Vector2 = wind_cb.call()
+		bp += BobberMath.drift(wv, GustMath.peak(t, target, wv), false)
 	if reeling:
 		bp += FishingLine.fish_tug(fishing.fish_pos, fishing.progress, t)
 		_click_t -= delta

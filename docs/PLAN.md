@@ -275,8 +275,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 120 queue (PLAYTEST run)
-- [ ] Run 120 playtest via check.sh frames; fix worst "no" (CLAIMED 2026-12-15)
-- [ ] Run 120 physics/feel: pick one from Ongoing (CLAIMED 2026-12-15)
+- [x] Run 120 playtest via check.sh frames (PLAYTEST.md): no new "no"; worst gap stays thin afternoons / hand-feel unchecked
+- [x] Run 120 physics: the waiting bobber leans downwind and further in a gust (BobberMath.drift, tested)
+- [ ] Run 120 next: shop stock per city building; Phase 3 gate items still open (Steam demo needs owner)
 
 ## Run 115 queue (PLAYTEST run)
 - [x] Run 115 playtest: checklist from fresh-boot and demo frames (PLAYTEST.md); worst "no": the hoe, sprinkler and scarecrow worked ground under the parked car and solid things (GroundBlock)

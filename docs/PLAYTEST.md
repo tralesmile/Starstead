@@ -191,3 +191,5 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 ## 2026-12-15 run 118 (self-playtest notes, from frames; no hand play)
 - Autumn: needle pairs under the pines and acorns under the oaks read at zoom 2 (screens needles, leaves). Hands-on: does the bounce and roll read in motion, and is 7% of oak drops too many acorns?
 - Bank perk: teller line and morning interest line are unit tested, not seen on screen. Hands-on: does 3% at Trusted feel worth staying honest for?
+
+2026-12-15 | PLAYTEST run 120 (check.sh frames, start.png; no hand play) | 1 yes: goal line plus fishing hint. 2 yes by farm tests. 3 yes: road and fishing prompt. 4 unchecked by hand. 5 yes: no overflow in 370 screens. 6 yes by DayOneSim ($55 day 1, thin after noon but forage fills it). 7 trailer: dock and red car at dawn; ugliest: crows clustered on the stall. | No new worst no; added bobber wind drift.
