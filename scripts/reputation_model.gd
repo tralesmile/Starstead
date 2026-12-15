@@ -1,6 +1,6 @@
 class_name ReputationModel
 extends RefCounted
-## Pure two-reputation rules (DESIGN differentiator 4): honest tiers cheapen shops and fines, street tiers
+## Pure two-reputation rules (DESIGN differentiator 4): honest tiers cheapen shops and fines and earn better bank interest, street tiers
 ## raise fence pay, cool heat faster, cut bribes and add lockpicking skill. Holding both (>= 30) is a "double life".
 
 static var _cfg: Dictionary = {}
@@ -36,6 +36,20 @@ static func sell_mult(honest: int) -> float:
 
 static func fine_mult(honest: int) -> float:
 	return _pick(cfg(), "honest", "fine_mult", honest)
+
+static func bank_pct(honest: int) -> int:
+	return int(_pick(cfg(), "honest", "bank_pct", honest))
+
+static func bank_cap(honest: int) -> int:
+	return int(_pick(cfg(), "honest", "bank_cap", honest))
+
+static func next_bank_tier(honest: int) -> int:
+	## The next honest tier that raises the bank's daily rate, or -1 at the best one.
+	var rates: Array = cfg()["honest"]["bank_pct"]
+	for t in range(tier(honest) + 1, rates.size()):
+		if int(rates[t]) > bank_pct(honest):
+			return t
+	return -1
 
 static func fence_mult(street: int) -> float:
 	return _pick(cfg(), "street", "fence_mult", street)

@@ -187,3 +187,7 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Summer: parachutes are deliberately faint (a solid white tuft read as snow). Hands-on: visible enough in motion?
 - Whirls: a three-frame strip shows leaves circling under the dust rings. Every 9-18 s may be too often; needs a look in motion.
 - Goal replay: hint and plank read; hands-on: is 1 s hold + 5 s replay welcome on the fifth goal?
+
+## 2026-12-15 run 118 (self-playtest notes, from frames; no hand play)
+- Autumn: needle pairs under the pines and acorns under the oaks read at zoom 2 (screens needles, leaves). Hands-on: does the bounce and roll read in motion, and is 7% of oak drops too many acorns?
+- Bank perk: teller line and morning interest line are unit tested, not seen on screen. Hands-on: does 3% at Trusted feel worth staying honest for?

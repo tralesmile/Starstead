@@ -2701,7 +2701,10 @@ func _end_day() -> void:
 	animals.day_tick()
 	security.night(GameState.clock.day)
 	GameState.ranger.new_day()
-	GameState.bank_balance += CityServices.daily_interest(GameState.bank_balance)
+	var interest := CityServices.daily_interest(GameState.bank_balance, GameState.rep_honest)
+	GameState.bank_balance += interest
+	if interest > 0 and ReputationModel.bank_pct(GameState.rep_honest) > ReputationModel.bank_pct(0):   # the perk is worth hearing about
+		_say("Halden Bank paid $%d interest (%s)" % [interest, CityServices.rate_note(GameState.rep_honest)])
 	GameState.energy.new_day(false)
 	world.sync_props(GameState.nodes)
 	GameState.save_game()

@@ -78,7 +78,7 @@ static func run(m, action: String) -> void:
 			if int(r["moved"]) == 0:
 				m._say("Nothing to move. Balance $%d" % GameState.bank_balance)
 			else:
-				m._say("%s $%d. Balance $%d (+%d%% a day)" % ["Withdrew" if Input.is_key_pressed(KEY_SHIFT) else "Deposited", r["moved"], GameState.bank_balance, CityServices.INTEREST_PCT])
+				m._say("%s $%d. Balance $%d (%s)" % ["Withdrew" if Input.is_key_pressed(KEY_SHIFT) else "Deposited", r["moved"], GameState.bank_balance, CityServices.rate_note(GameState.rep_honest)])
 		"heal":
 			var r := CityServices.clinic(GameState.money, GameState.energy.value)
 			if int(r["paid"]) == 0:
@@ -174,4 +174,4 @@ static func run(m, action: String) -> void:
 			m.upgrade_view.open()
 		"notice":
 			m.story_view.event("notice")
-			m._say("Notice board: Vance Aerospace is hiring. Halden Bank pays %d%% a day." % CityServices.INTEREST_PCT)
+			m._say("Notice board: Vance Aerospace is hiring. Halden Bank pays %d%% a day." % ReputationModel.bank_pct(GameState.rep_honest))

@@ -90,3 +90,49 @@ func test_walker_and_car_stir_the_litter() -> void:
 	check(LeafMath.stir(drive, Vector2(95, 100), Vector2(240, 0), 30.0))
 	check((walk.vel as Vector2).x > 0.0 and float(walk.vh) > 0.0, "flicked forward and up")
 	check(float(drive.vh) > float(walk.vh), "a car throws higher")
+
+func test_acorn_bounces_rolls_and_stops_the_same_at_30_and_120_fps() -> void:
+	var a := _leaf(50.0, LeafMath.ACORN)
+	a["vel"] = Vector2(24, 0)
+	var b := a.duplicate()
+	_fly(a, 30.0, 4.0)
+	_fly(b, 120.0, 4.0)
+	check((a.pos as Vector2).distance_to(b.pos) < 0.6, "same resting place")
+	check_eq(float(a.h), 0.0)
+	check_eq(a.vel, Vector2.ZERO)
+	check((a.pos as Vector2).x > 108.0, "it carried on after landing")
+
+func test_acorn_bounces_lower_each_time() -> void:
+	var f := _leaf(50.0, LeafMath.ACORN)
+	var peaks: Array[float] = []
+	var rising := false
+	var last := float(f.h)
+	for i in 240:
+		LeafMath.step(f, 1.0 / 120.0, WIND, i / 120.0)
+		if rising and float(f.h) < last:
+			peaks.append(last)
+		rising = float(f.h) > last
+		last = float(f.h)
+	check(peaks.size() >= 2, "at least two bounces")
+	check(peaks[0] < 50.0 * 0.3, "a bounce keeps under a third of the drop")
+	check(peaks[1] < peaks[0] * 0.3, "and the next is smaller still")
+
+func test_wind_leaves_an_acorn_where_it_lies() -> void:
+	var f := _leaf(0.0, LeafMath.ACORN)
+	_fly(f, 60.0, 5.0, Vector2(90, 0))
+	check_eq(f.pos, Vector2(100, 100))
+
+func test_needles_fall_faster_than_leaves() -> void:
+	var leaf := _fly(_leaf(60.0), 60.0, 1.5)
+	var needle := _fly(_leaf(60.0, LeafMath.NEEDLE), 60.0, 1.5)
+	check(float(needle.h) < float(leaf.h) - 5.0, "needle lower: %s vs %s" % [needle.h, leaf.h])
+
+func test_a_boot_rolls_an_acorn_more_than_it_lifts_it() -> void:
+	var nut := _leaf(0.0, LeafMath.ACORN)
+	var leaf := _leaf(0.0)
+	var mover := Vector2(94, 100)
+	check(LeafMath.stir(nut, mover, Vector2(120, 0), 20.0))
+	LeafMath.stir(leaf, mover, Vector2(120, 0), 20.0)
+	check(float(nut.vh) < float(leaf.vh) * 0.6, "low hop")
+	_fly(nut, 60.0, 4.0)
+	check((nut.pos as Vector2).x > 120.0, "sent rolling ahead")

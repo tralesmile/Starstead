@@ -1,7 +1,7 @@
 class_name LeafView
 extends Node2D
 ## The air by season (LeafMath): blossom petals off the oaks in spring, seed fluff off the meadow flowers in summer,
-## leaves and seeds in autumn, some drifting in from upwind, and now and then a small whirl that gathers them up
+## leaves, seeds and acorns off the oaks and needle pairs off the pines in autumn, some drifting in from upwind, and now and then a small whirl that gathers them up
 ## (WhirlMath). This node draws the litter and the shadows under people and props; a child draws what is in the air.
 
 const MAX := 80
@@ -13,6 +13,8 @@ const PETALS := [Color(1.0, 0.72, 0.82), Color(1.0, 0.86, 0.91), Color(1.0, 0.97
 const COLOURS := [Color(0.98, 0.80, 0.24), Color(1.0, 0.50, 0.08), Color(0.84, 0.21, 0.07), Color(0.60, 0.32, 0.12)]
 const REACH := Vector2(220, 160)      # crowns this close to you shed
 const KEEP := Vector2(320, 220)       # further off a leaf is forgotten
+const ACORN_CHANCE := 0.07            # of the autumn drops off an oak
+const NEEDLES := [Color(0.93, 0.72, 0.30), Color(0.80, 0.48, 0.16), Color(0.62, 0.34, 0.13), Color(0.66, 0.66, 0.24)]
 ## Each shape is rows of [x, y, width, shade]: 0 body, 1 lit edge, 2 dark vein / stalk.
 const SHAPES := [
 	[[-1, -2, 3, 1], [-3, -1, 6, 0], [-2, 0, 5, 0], [-1, 1, 2, 0], [-3, -1, 1, 1], [-1, 0, 3, 2], [2, 1, 1, 2]],   # flat
@@ -145,7 +147,9 @@ func _kind(pine: bool) -> int:
 	match season % 4:
 		SPRING: return LeafMath.PETAL
 		SUMMER: return LeafMath.FLUFF
-	return LeafMath.SEED if pine or _rng.randf() < 0.08 else LeafMath.LEAF
+	if pine:
+		return LeafMath.SEED if _rng.randf() < 0.1 else LeafMath.NEEDLE
+	return LeafMath.SEED if _rng.randf() < 0.08 else LeafMath.LEAF
 
 func _on_water(at: Vector2) -> bool:
 	return world.gen.sdf_at(floori(at.x / 32.0), floori(at.y / 32.0)) < 0.0
@@ -194,12 +198,27 @@ func _shed() -> void:
 	if pine and (season % 4 == SPRING or _rng.randf() < 0.5):
 		return   # evergreens give far less: only seeds, and no blossom
 	var at: Vector2 = (c.at as Vector2) + Vector2(_rng.randf_range(-42, 42), _rng.randf_range(0, 44))
-	_add(LeafMath.shed(at, _rng.randf_range(34, 68), _rng.randf(), _kind(pine), _colour()))
+	if season % 4 == AUTUMN and not pine and _rng.randf() < ACORN_CHANCE:
+		drop_acorn(at, _rng.randf_range(34, 60))
+		return
+	var kind := _kind(pine)
+	_add(LeafMath.shed(at, _rng.randf_range(34, 68), _rng.randf(), kind, _colour()))
+	if kind == LeafMath.NEEDLE:   # they come away in twos and threes
+		for i in 2:
+			_add(LeafMath.shed(at + Vector2(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6)), _rng.randf_range(34, 68), _rng.randf(), kind, _colour()))
+
+func drop_acorn(at: Vector2, height: float) -> void:
+	## It glances off the twigs on the way, so it lands moving and hops off to one side.
+	var nut := LeafMath.shed(at, height, _rng.randf(), LeafMath.ACORN, 0)
+	nut["vel"] = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(10.0, 30.0)
+	_add(nut)
 
 func _drift_in(w: Vector2) -> void:
 	var dir := w.normalized()
 	var at := focus - dir * 200.0 + dir.orthogonal() * _rng.randf_range(-140, 140)
-	var kind := _kind(season % 4 == AUTUMN and _rng.randf() < 0.3)
+	var kind := _kind(false)
+	if season % 4 == AUTUMN and _rng.randf() < 0.3:
+		kind = LeafMath.SEED   # only the light things travel that far
 	var f := LeafMath.shed(at, _rng.randf_range(20, 60), _rng.randf(), kind, _colour())
 	f["vel"] = w
 	_add(f)
@@ -239,6 +258,12 @@ func _draw_one(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
 			return
 		LeafMath.FLUFF:
 			_draw_fluff(on, p, a)
+			return
+		LeafMath.NEEDLE:
+			_draw_needle(on, f, p, a)
+			return
+		LeafMath.ACORN:
+			_draw_acorn(on, f, p, a)
 			return
 	var base: Color = COLOURS[int(f.colour)]
 	var tones := [base, base.lightened(0.3), base.darkened(0.45)]
@@ -299,6 +324,41 @@ func _draw_whirl(w: Dictionary) -> void:
 			_air.draw_line(tail, q, col, 1.0)
 			if i % 3 == ring:   # grit riding in the ring
 				_air.draw_rect(Rect2(q + Vector2(0, -2), Vector2(2, 2)), Color(0.86, 0.74, 0.5, col.a))
+
+func _draw_needle(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
+	## A pine needle pair: two thin blades splayed from one dark sheath, at one of four turns.
+	var base: Color = NEEDLES[int(f.colour) % NEEDLES.size()]
+	var turn := PI * 0.5 * LeafMath.pose(f) + float(f.seed) * 0.9
+	var root := p - (Vector2.from_angle(turn) * 4.0).round()
+	for side in [-0.28, 0.28]:
+		var tip := p + (Vector2.from_angle(turn + side) * 5.5).round()
+		on.draw_line(root + Vector2(0, 1), tip + Vector2(0, 1), Color(0.2, 0.1, 0.03, 0.7 * a), 1.0)
+		on.draw_line(root, tip, Color(base if side < 0.0 else base.lightened(0.25), a), 1.0)
+	on.draw_rect(Rect2(root + Vector2(-1, -1), Vector2(2, 2)), Color(0.3, 0.17, 0.07, a))
+
+## An acorn upright, pixel rows [x, y, width, tone]: 0 stalk, 1 cap, 2 cap scale, 3 nut, 4 nut glint. Turned in quarters.
+const ACORN_ROWS := [[0, -3, 1, 0], [-1, -2, 3, 1], [-2, -1, 5, 2], [-1, 0, 3, 3], [-1, 1, 3, 3], [0, 2, 1, 3], [-1, 0, 1, 4]]
+const ACORN_TONES := [Color(0.24, 0.12, 0.03), Color(0.54, 0.32, 0.12), Color(0.42, 0.23, 0.08), Color(0.90, 0.66, 0.28), Color(1.0, 0.92, 0.62)]
+
+func _draw_acorn(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
+	## A tan nut in a scaly brown cap with its stalk, turning as it rolls.
+	var turn := LeafMath.pose(f)
+	var cells: Array = []
+	for r in ACORN_ROWS:
+		for k in int(r[2]):
+			var q := Vector2i(int(r[0]) + k, int(r[1]))
+			for t in turn:
+				q = Vector2i(-q.y, q.x)
+			cells.append([Vector2(q) + Vector2(0, -2), int(r[3])])
+	var rim := Color(0.16, 0.07, 0.01, 0.9 * a)
+	for c in cells:
+		on.draw_rect(Rect2(p + c[0] + Vector2(-1, 0), Vector2(3, 1)), rim)
+		on.draw_rect(Rect2(p + c[0] + Vector2(0, -1), Vector2(1, 3)), rim)
+	for c in cells:
+		var tone: Color = ACORN_TONES[c[1]]
+		if c[1] == 2 and int(absf((c[0] as Vector2).x + (c[0] as Vector2).y)) % 2 == 0:
+			tone = ACORN_TONES[1].lightened(0.2)
+		on.draw_rect(Rect2(p + c[0], Vector2.ONE), Color(tone, a))
 
 func _draw_seed(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
 	## A thistledown tuft: pale rays over a short stalk and a dark seed.

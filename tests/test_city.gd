@@ -69,7 +69,7 @@ func test_bank() -> void:
 	r = CityServices.deposit(50, 0, 500)
 	check_eq(r["moved"], 50, "cannot deposit more than you hold")
 	check_eq(CityServices.daily_interest(1000), 20)
-	check_eq(CityServices.daily_interest(1000000), CityServices.INTEREST_CAP)
+	check_eq(CityServices.daily_interest(1000000), ReputationModel.bank_cap(0))
 
 func test_clinic_police_coffee() -> void:
 	check_eq(CityServices.heal_cost(100.0), 0)
@@ -119,3 +119,17 @@ func test_zebra_crossings() -> void:
 	check(n2 >= 12, "street crossings %d" % n2)
 	check_eq(CityModel.zebra(Vector2i(180, 0)), 0)
 	check_eq(CityModel.zebra(Vector2i(100, 100)), 0)
+
+func test_a_good_name_earns_better_interest() -> void:
+	check_eq(CityServices.daily_interest(5000, 0), 100)
+	check_eq(CityServices.daily_interest(5000, 30), 150)   # Trusted: 3%
+	check_eq(CityServices.daily_interest(5000, 100), 200)  # Pillar of Halden: 4%
+	check_eq(CityServices.daily_interest(1000000, 100), 500)
+	check_eq(ReputationModel.bank_cap(60), 400)
+
+func test_the_teller_names_the_rate_and_the_next_perk() -> void:
+	check_eq(CityServices.rate_note(0), "+2% a day; Trusted earns 3%")
+	check_eq(CityServices.rate_note(30), "+3% a day, Trusted rate")
+	check_eq(CityServices.rate_note(100), "+4% a day, Pillar of Halden rate")
+	check_eq(ReputationModel.next_bank_tier(30), 4)
+	check_eq(ReputationModel.next_bank_tier(100), -1)

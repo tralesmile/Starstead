@@ -3,7 +3,7 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
-## --leaf-demo[=off|spring|summer|whirl] (the air by season, autumn by default; whirl raises a dust devil)
+## --leaf-demo[=off|spring|summer|whirl|pine] (the air by season, autumn by default; whirl raises a dust devil; pine stands among pines; autumn drops three acorns at your feet)
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -3046,7 +3046,7 @@ func _leaf_demo(mode: String) -> void:
 	var oaks: Array[Vector2] = []
 	for cell in m.world.props:
 		var s: Sprite2D = m.world.prop_sprite(cell)
-		if SeasonMath.kind_of(s.texture.resource_path) == "oak":
+		if SeasonMath.kind_of(s.texture.resource_path) == ("pine" if mode == "pine" else "oak"):
 			oaks.append(m.world.props[cell].position)
 	var best: Vector2 = m.player.position
 	var most := 0.0
@@ -3068,6 +3068,10 @@ func _leaf_demo(mode: String) -> void:
 	m.leaf_view.breeze = 1.4
 	if not mode.ends_with("off"):
 		m.leaf_view.prewarm(14.0)
+		if season == 2:
+			for k in 3:
+				m.leaf_view.drop_acorn(m.player.position + Vector2(-34 + 30 * k, 26 + 5 * (k % 2)), 30.0 + 8.0 * k)
+			m.leaf_view.prewarm(2.5)
 		if mode.ends_with("whirl"):
 			m.leaf_view.raise_whirl(m.player.position + Vector2(-40, 26))
 			m.leaf_view.prewarm(0.6)
