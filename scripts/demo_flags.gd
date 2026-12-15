@@ -3,7 +3,7 @@ extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
 ## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
-## --leaf-demo[=off|spring|summer|whirl|pine] (the air by season, autumn by default; whirl raises a dust devil; pine stands among pines; autumn drops three acorns at your feet)
+## --leaf-demo[=off|spring|summer|whirl|pine|gust] (the air by season, autumn by default; whirl raises a dust devil; pine stands among pines; autumn drops three acorns at your feet)
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
 ## --day=N --dodge-demo (walkers leap clear of your car; prints a DODGE line)
 ## --herd-demo (animals scatter from your car; prints a HERD line)
@@ -604,6 +604,14 @@ func _hoopmatch_demo() -> void:
 		while not g.finished:
 			g.update(0.2)
 			g.events.clear()
+		return
+	if "--hoopmatch-demo=replay" in args:   # first bucket, replay rolling half way
+		while not g.finished and not (g.events.has("score0") or g.events.has("score1")):
+			g.events.clear()
+			g.update(HoopMatch.TICK)
+			hv.replay.record_hoop(g)
+		hv._drain_events()
+		hv.replay.advance(HoopReplay.LEAD + 0.55 * (hv.replay.newest() - hv.replay.start_time()) / HoopReplay.SPEED)
 		return
 	var warm := 0.0   # play on until some points are up and your side is about to shoot
 	while not g.finished and (warm < 25.0 or not (g.owner >= 0 and g.owner < 3 and float(g.players[g.owner]["meter"]) > 0.1) or g.pause > 0.0):
@@ -3072,6 +3080,10 @@ func _leaf_demo(mode: String) -> void:
 			for k in 3:
 				m.leaf_view.drop_acorn(m.player.position + Vector2(-34 + 30 * k, 26 + 5 * (k % 2)), 30.0 + 8.0 * k)
 			m.leaf_view.prewarm(2.5)
+		if mode.ends_with("gust"):   # screen gust: a windy day, the clock set to the heart of a gust over the player
+			m.leaf_view.breeze = 2.4
+			m.leaf_view.focus = m.player.position
+			m.leaf_view.clock = 1.745 - 0.3 + m.player.position.dot(m.leaf_view.wind().normalized()) / 130.0
 		if mode.ends_with("whirl"):
 			m.leaf_view.raise_whirl(m.player.position + Vector2(-40, 26))
 			m.leaf_view.prewarm(0.6)

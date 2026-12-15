@@ -54,6 +54,8 @@ var _switch_lock := 0.0
 var _spot_t := 0.0
 var _spots := [[1, 2, 0], [1, 2, 0]]
 var _dribble := 0.0
+var ticks := 0               # live ticks played (replay time stamps)
+var score_frame: Dictionary = {}   # HoopReplay.capture_hoop() of the moment the ball went in
 var loose_t := 0.0           # a ball nobody can reach (stuck on the iron) gets re-checked
 
 func _init(tier_home: int = 2, tier_away: int = 2, seed_value: int = 1, first_ball: int = 0) -> void:
@@ -209,6 +211,7 @@ func update(dt: float, input: Dictionary = {}) -> void:
 func _tick(dt: float, input: Dictionary) -> void:
 	if finished:
 		return
+	ticks += 1
 	if pause > 0.0:
 		pause -= dt
 		if owner >= 0:
@@ -326,6 +329,7 @@ func _score() -> void:
 		return     # a stray pass or tip dropping through does not count
 	var team := int(shot_info["team"])
 	var pts := int(shot_info["points"])
+	score_frame = HoopReplay.capture_hoop(self)
 	score[team] += pts
 	stats["fgm"][team] += 1
 	if pts == 3:

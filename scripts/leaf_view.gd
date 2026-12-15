@@ -90,7 +90,7 @@ func _process(dt: float) -> void:
 	if not visible:
 		return   # indoors, underground, off-world: the litter waits
 	advance(dt)
-	if not leaves.is_empty() or not whirls.is_empty() or _drawn:
+	if not leaves.is_empty() or not whirls.is_empty() or _drawn or GustMath.peak(clock, focus, wind()) > GustMath.MIN_PEAK:
 		_redraw()
 
 func advance(dt: float) -> void:
@@ -224,7 +224,7 @@ func _drift_in(w: Vector2) -> void:
 	_add(f)
 
 func _redraw() -> void:
-	_drawn = not leaves.is_empty() or not whirls.is_empty()
+	_drawn = not leaves.is_empty() or not whirls.is_empty() or GustMath.peak(clock, focus, wind()) > GustMath.MIN_PEAK
 	queue_redraw()
 	_air.queue_redraw()
 
@@ -242,6 +242,10 @@ func _draw() -> void:
 			_draw_one(self, f, g, a)
 
 func _draw_air() -> void:
+	if season % 4 != WINTER:
+		var reach := (get_viewport_rect().size / get_viewport_transform().get_scale()).length() * 0.5
+		for l: Dictionary in GustMath.streaks(clock, focus, wind(), reach):
+			_air.draw_line((l.from as Vector2).round(), (l.to as Vector2).round(), Color(1, 1, 1, float(l.alpha)), 1.0)
 	for w in whirls:
 		_draw_whirl(w)
 	for f in leaves:

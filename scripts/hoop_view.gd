@@ -35,6 +35,9 @@ var rim_shake := 0.0
 var shake := 0.0
 var confetti: Array = []       # {pos, vel, col, age}
 var trail: Array = []
+var replay := HoopReplay.new()
+var _ghost := HoopMatch.new()   # the replay's poses, so the court is drawn by the same code
+var _g: HoopMatch               # what the court draws now: the live match or the ghost
 var last_result := ""
 var block_reason := ""
 var _release: Dictionary = {}  # one-shot presses waiting for the next update
@@ -94,6 +97,10 @@ func handle(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey):
 		return
 	var key: int = e.keycode
+	if state == State.PLAY and replay.playing:
+		if e.pressed and not e.echo and (key == KEY_ESCAPE or key == KeyBinds.key_of("interact")):
+			_end_replay()
+		return
 	if state == State.PLAY:
 		if key == KEY_SPACE:
 			if e.pressed and not e.echo:
@@ -147,8 +154,13 @@ func _process(delta: float) -> void:
 		c["vel"] = (c["vel"] as Vector2) * exp(-1.8 * delta) + Vector2(0, 90) * delta
 		c["pos"] = (c["pos"] as Vector2) + (c["vel"] as Vector2) * delta
 	confetti = confetti.filter(func(c): return float(c["age"]) < 1.8)
-	if state == State.PLAY:
+	if state == State.PLAY and replay.playing:
+		replay.advance(delta)
+		if not replay.playing:
+			_end_replay()
+	elif state == State.PLAY:
 		game.update(delta, _input_for_tick())
+		replay.record_hoop(game)
 		_drain_events()
 		if game.owner < 0 and game.ball.shot:
 			trail.append(_screen(game.ball.pos, game.ball.z))
@@ -156,7 +168,7 @@ func _process(delta: float) -> void:
 				trail.pop_front()
 		elif not trail.is_empty():
 			trail.pop_front()
-		if game.finished:
+		if game.finished and not replay.playing:
 			_end_match(false)
 	canvas.size = get_viewport().get_visible_rect().size
 	canvas.queue_redraw()
@@ -181,10 +193,38 @@ func _drain_events() -> void:
 				net_swing = 0.7
 				shake = 3.0 if mine else 1.0
 				_burst(_screen(HoopBall.RIM, HoopBall.RIM_Z - 10.0), mine, 46 if pts == 3 else 28)
+				if replay.start():
+					trail = []
+				else:
+					replay.clear()
 			"clear_first":
 				_show("Take it back past the arc first", 1.2)
 				sound.emit("error")
 	game.events.clear()
+
+## The replay ran out or was skipped: the match carries on from its check-ball pause.
+func _end_replay() -> void:
+	replay.stop()
+	banner_t = 0.0
+
+## Fills the ghost match with the replay's poses so the usual drawing code can show them.
+func _replay_scene() -> HoopMatch:
+	var s: Dictionary = replay.current()
+	if s.is_empty():
+		return game
+	_ghost.players = s["players"]
+	_ghost.owner = -1
+	for i in _ghost.players.size():
+		if bool(_ghost.players[i].get("has", false)):
+			_ghost.owner = i
+	_ghost.selected = -1
+	_ghost.must_clear = false
+	var b: Dictionary = s["ball"]
+	_ghost.ball.pos = b["pos"]
+	_ghost.ball.vel = b["vel"]
+	_ghost.ball.z = b["z"]
+	_ghost.ball.spin = b["roll"]
+	return _ghost
 
 func _call_release() -> void:
 	## Timing and pressure of your own team's release, floated over the shooter.
@@ -251,7 +291,8 @@ func _draw_all() -> void:
 	canvas.draw_set_transform(off)
 	canvas.draw_texture(_back_tex, Vector2.ZERO)
 	canvas.draw_texture(_court_tex, ORIGIN)
-	if game != null and state == State.PLAY and game.owner >= 0 and game.must_clear:
+	_g = _replay_scene() if replay.playing else game
+	if game != null and state == State.PLAY and not replay.playing and game.owner >= 0 and game.must_clear:
 		canvas.draw_arc(ORIGIN + HoopBall.RIM, HoopBall.ARC, 0.0, PI, 64, Color(1.0, 0.86, 0.2, 0.55 + 0.35 * sin(t * 7.0)), 3.0)
 	_draw_hoop_back()
 	if game != null and state != State.LOBBY:
@@ -270,9 +311,14 @@ func _draw_all() -> void:
 			_draw_scoreboard()
 			if feedback_t > 0.0:
 				_text(feedback_at + Vector2(-80, -(1.1 - feedback_t) * 12.0), feedback, 12, feedback_col, 160, HORIZONTAL_ALIGNMENT_CENTER)
-			if banner_t > 0.0:
+			if banner_t > 0.0 and not (replay.playing and not replay.holding()):
 				_text(Vector2(0, 232), banner, 24 if banner.contains("BUCKET") else 17, Color(1, 0.9, 0.35), 640, HORIZONTAL_ALIGNMENT_CENTER)
-			_text(Vector2(0, 358), "%s run  %s sprint  Space: hold, let go in green = shoot / tap = jump  %s pass, steal, call  %s swap  Esc quit" % [KeyBinds.move_label(), KeyBinds.label("sprint"), KeyBinds.label("interact"), KeyBinds.label("inventory")], 9, Color(0.95, 0.93, 0.85), 640, HORIZONTAL_ALIGNMENT_CENTER)
+			if replay.playing:
+				if not replay.holding():
+					_text(Vector2(0, 232), "REPLAY", 17, Color(0.85, 0.95, 1.0), 640, HORIZONTAL_ALIGNMENT_CENTER)
+				_text(Vector2(0, 358), KeyBinds.fill("{interact} / Esc: skip the replay"), 9, Color(0.95, 0.93, 0.85), 640, HORIZONTAL_ALIGNMENT_CENTER)
+			else:
+				_text(Vector2(0, 358), "%s run  %s sprint  Space: hold, let go in green = shoot / tap = jump  %s pass, steal, call  %s swap  Esc quit" % [KeyBinds.move_label(), KeyBinds.label("sprint"), KeyBinds.label("interact"), KeyBinds.label("inventory")], 9, Color(0.95, 0.93, 0.85), 640, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_hoop_back() -> void:
 	var left := ORIGIN.x + HoopBall.RIM.x - HoopBall.BOARD_HALF
@@ -329,28 +375,28 @@ func _frame_for(p: Dictionary, i: int) -> Array:
 			return [(5 if face.y > 0.0 else 7) + step % 2, false]
 		return [1 + step % 4, face.x < 0.0]
 	if face.y < -0.55:
-		return [7 + (int(t * 3.0 + i) % 2 if game.owner == i else 0), false]
+		return [7 + (int(t * 3.0 + i) % 2 if _g.owner == i else 0), false]
 	return [0, false]
 
 func _draw_actors() -> void:
-	var order := range(game.players.size())
-	order.sort_custom(func(a, b): return game.players[a]["pos"].y < game.players[b]["pos"].y)
-	var b := game.ball
-	var held := game.owner >= 0
+	var order := range(_g.players.size())
+	order.sort_custom(func(a, b): return _g.players[a]["pos"].y < _g.players[b]["pos"].y)
+	var b := _g.ball
+	var held := _g.owner >= 0
 	var near_rim := b.pos.distance_to(HoopBall.RIM) < HoopBall.RIM_R + 8.0 and b.pos.y > HoopBall.BOARD_Y
 	var behind_net := near_rim and b.z < HoopBall.RIM_Z + 2.0 and b.z > HoopBall.RIM_Z - 22.0 and not held
 	for i in order:   # shadows and your marker go under everybody
-		var at := _screen(game.players[i]["pos"]).round()
-		var air := clampf(1.0 - float(game.players[i]["z"]) / 60.0, 0.5, 1.0)
+		var at := _screen(_g.players[i]["pos"]).round()
+		var air := clampf(1.0 - float(_g.players[i]["z"]) / 60.0, 0.5, 1.0)
 		_ellipse(at + Vector2(0, 1), Vector2(8, 3) * air, Color(0, 0, 0, 0.32))
-		if int(game.players[i]["team"]) == 0 and int(game.players[i]["role"]) == game.selected:
+		if int(_g.players[i]["team"]) == 0 and int(_g.players[i]["role"]) == _g.selected:
 			canvas.draw_arc(at + Vector2(0, 1), 10.0, 0.0, TAU, 20, Color(1, 0.9, 0.25), 2.0)
 	var lift := b.z
 	_ellipse(_screen(b.pos) + Vector2(0, 2), Vector2(5, 2.4) * clampf(1.0 - lift / 160.0, 0.4, 1.0), Color(0, 0, 0, 0.35))
 	var hoop_done := false
 	var ball_done := false
 	for i in order:
-		var p: Dictionary = game.players[i]
+		var p: Dictionary = _g.players[i]
 		if not ball_done and not behind_net and b.z < 40.0 and (p["pos"] as Vector2).y > b.pos.y:
 			_draw_ball()
 			ball_done = true
@@ -376,22 +422,23 @@ func _draw_actors() -> void:
 		_draw_hoop_front()
 	if not ball_done:
 		_draw_ball()
-	_draw_markers()
+	if not replay.playing:
+		_draw_markers()
 
 func _draw_markers() -> void:
-	var i := game.selected
-	var p: Dictionary = game.players[i]
+	var i := _g.selected
+	var p: Dictionary = _g.players[i]
 	var at := _screen(p["pos"]).round()
-	var head := at - Vector2(0, 40 + float(p["z"]) * 0.65 + (6.0 if game.owner == i else 0.0))
+	var head := at - Vector2(0, 40 + float(p["z"]) * 0.65 + (6.0 if _g.owner == i else 0.0))
 	canvas.draw_colored_polygon(PackedVector2Array([head + Vector2(-4, -3), head + Vector2(4, -3), head + Vector2(0, 2)]), Color(1, 0.9, 0.25))
 	if state != State.PLAY:
 		return
 	if float(p["stamina"]) < 0.98:
 		canvas.draw_rect(Rect2(at + Vector2(-10, 5), Vector2(20, 3)), Color(0, 0, 0, 0.5))
 		canvas.draw_rect(Rect2(at + Vector2(-10, 5), Vector2(20.0 * float(p["stamina"]), 3)), Color(0.4, 0.85, 1.0))
-	if game.owner == i and float(p["meter"]) < 0.0:
-		var tag := "TAKE IT BACK" if game.must_clear else ("3 PT" if HoopBall.is_three(p["pos"]) else "2 PT")
-		_text(at + Vector2(-50, 16), tag, 9, Color(1.0, 0.8, 0.3) if game.must_clear else Color(0.9, 0.97, 1.0), 100, HORIZONTAL_ALIGNMENT_CENTER)
+	if _g.owner == i and float(p["meter"]) < 0.0:
+		var tag := "TAKE IT BACK" if _g.must_clear else ("3 PT" if HoopBall.is_three(p["pos"]) else "2 PT")
+		_text(at + Vector2(-50, 16), tag, 9, Color(1.0, 0.8, 0.3) if _g.must_clear else Color(0.9, 0.97, 1.0), 100, HORIZONTAL_ALIGNMENT_CENTER)
 	if float(p["meter"]) >= 0.0:   # the release meter: let go with the needle in the green
 		var h := 44.0
 		var bar := Rect2((at + Vector2(16, -50)).round(), Vector2(8, h))
@@ -410,11 +457,11 @@ func _draw_markers() -> void:
 func _draw_ball() -> void:
 	for i in trail.size():
 		canvas.draw_circle(trail[i], 1.0 + 2.0 * i / maxf(1.0, trail.size()), Color(1.0, 0.6, 0.25, 0.05 + 0.04 * i))
-	var frame := int(game.ball.spin / 5.0) % 4
+	var frame := int(_g.ball.spin / 5.0) % 4
 	var held_up := 0.0
-	if game.owner >= 0 and float(game.players[game.owner]["meter"]) >= 0.0:
-		held_up = -float(game.players[game.owner]["z"]) * 0.35
-	canvas.draw_texture_rect_region(_ball_tex, Rect2((_screen(game.ball.pos, game.ball.z + held_up) - Vector2(5.5, 5.5)).round(), Vector2(11, 11)), Rect2(frame * 11, 0, 11, 11))
+	if _g.owner >= 0 and float(_g.players[_g.owner]["meter"]) >= 0.0:
+		held_up = -float(_g.players[_g.owner]["z"]) * 0.35
+	canvas.draw_texture_rect_region(_ball_tex, Rect2((_screen(_g.ball.pos, _g.ball.z + held_up) - Vector2(5.5, 5.5)).round(), Vector2(11, 11)), Rect2(frame * 11, 0, 11, 11))
 
 func _draw_scoreboard() -> void:
 	var box := Rect2(112, 8, 416, 34)
