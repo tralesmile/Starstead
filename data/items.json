@@ -433,11 +433,15 @@
   "rarity": "bronze"
  },
  "hay": {
+  "city_stock": true,
+  "buy_price": 12,
   "name": "Hay",
   "price": 4,
   "stack": 99
  },
  "fertiliser": {
+  "city_stock": true,
+  "buy_price": 24,
   "name": "Fertiliser",
   "price": 8,
   "stack": 99
@@ -661,6 +665,8 @@
   "stack": 1
  },
  "arrow": {
+  "city_stock": true,
+  "buy_price": 12,
   "name": "Arrow",
   "price": 3,
   "stack": 99

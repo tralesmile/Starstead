@@ -70,7 +70,7 @@ static func run(m, action: String) -> void:
 			m.player.velocity = Vector2.ZERO
 			m.player.move_v = Vector2.ZERO
 			m.player.set_physics_process(false)
-			m.shop.open()
+			m.shop.open(true)
 		"bank":
 			var r := CityServices.withdraw(GameState.money, GameState.bank_balance) if Input.is_key_pressed(KEY_SHIFT) else CityServices.deposit(GameState.money, GameState.bank_balance)
 			GameState.money = r["cash"]

@@ -298,7 +298,11 @@ func _limit(car: Dictionary, people: Array, obstacles: Array) -> Dictionary:
 	for c in cars:
 		# while out passing, oncoming drivers give way to us: two cars each waiting for the other never move
 		if c["id"] != car["id"] and not (not plan.is_empty() and Vector2.from_angle(float(c["heading"])).dot(Vector2.from_angle(float(car["heading"]))) < -0.5):
-			others.append(c["pos"])
+			var at: Vector2 = c["pos"]
+			var h := float(car["heading"])
+			if absf(angle_difference(h, float(c["heading"]))) < 0.3:   # queued behind a tall body: stand further back
+				at -= Vector2.from_angle(h) * VehicleStyles.queue_extra(h, car["style"], c["style"], CAR_GAP)
+			others.append(at)
 	var gap := path_gap(int(car["route"]), float(car["s"]), others, plan)
 	if gap - CAR_GAP < best:
 		best = gap - CAR_GAP

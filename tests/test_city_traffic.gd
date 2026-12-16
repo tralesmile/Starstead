@@ -142,3 +142,14 @@ func test_jam_behind_a_held_crossing_clears_once_it_is_free() -> void:
 func test_target_count_follows_the_day() -> void:
 	check(CityTraffic.target_count(8.0) > CityTraffic.target_count(13.0), "rush hour")
 	check(CityTraffic.target_count(2.0) <= 1, "quiet night")
+
+func test_queue_leaves_room_for_tall_bodies() -> void:
+	check_eq(VehicleStyles.queue_extra(0.0, "van", "van", CityTraffic.CAR_GAP), 0.0, "side on")
+	check_eq(VehicleStyles.queue_extra(-PI / 2.0, "sedan", "sedan", CityTraffic.CAR_GAP), 0.0, "sedans already clear")
+	check_eq(VehicleStyles.queue_extra(PI / 2.0, "sedan", "van", CityTraffic.CAR_GAP), 5.0, "southbound behind a van")
+	for h in [PI / 2.0, -PI / 2.0]:
+		for a in VehicleStyles.ORDER:
+			for b in VehicleStyles.ORDER:
+				var stand := CityTraffic.CAR_GAP + VehicleStyles.queue_extra(h, a, b, CityTraffic.CAR_GAP)
+				var reach := float(VehicleStyles.UP_N[a]) + float(VehicleStyles.DOWN[b]) if h < 0.0 else float(VehicleStyles.UP_S[b]) + float(VehicleStyles.DOWN[a])
+				check(stand >= reach + VehicleStyles.PEEK, "%s behind %s: %s" % [a, b, stand])

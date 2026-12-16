@@ -11,6 +11,7 @@ var planets: Dictionary = {}
 var world := "earth"
 var market: MarketModel = null   # optional sell pressure (E8)
 var day := 1
+var city := false   # Port Halden's General store also stocks "city_stock" goods (feed, fertiliser, arrows)
 var sell_bonus := 1.0   # root cellar (HomeUpgrades.sell_mult)
 var perks: Dictionary = {}   # chosen skill perks (PerkModel.sell_mult)
 var crops: Dictionary = DataDB.load_json("crops")
@@ -39,7 +40,7 @@ func entries(inv: Inventory) -> Array:
 		var n := inv.count(id)
 		if tab == Tab.SELL and n > 0:
 			out.append({"id": id, "name": items[id].name, "price": _sell_now(id), "count": n, "trend": "" if market == null else market.trend(id, day)})
-		elif tab == Tab.BUY and bool(items[id].get("buy", false)):
+		elif tab == Tab.BUY and (bool(items[id].get("buy", false)) or (city and bool(items[id].get("city_stock", false)))):
 			out.append({"id": id, "name": items[id].name, "price": _buy_now(id), "count": n})
 	return out
 

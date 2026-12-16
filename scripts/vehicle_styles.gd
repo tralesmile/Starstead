@@ -61,6 +61,21 @@ static func offset(style: String) -> Vector2:
 	var s := stats(style)
 	return Vector2(0.0, float(s["frame_h"]) * 0.5 - float(s["ground_y"]))
 
+## Drawn px above and below the ground point facing north / south (the van's roof stands tall when it faces you).
+const UP_N := {"sedan": 40.0, "pickup": 43.0, "van": 43.0, "taxi": 40.0, "police": 40.0}
+const UP_S := {"sedan": 40.0, "pickup": 44.0, "van": 56.0, "taxi": 40.0, "police": 40.0}
+const DOWN := {"sedan": 27.0, "pickup": 29.0, "van": 29.0, "taxi": 27.0, "police": 27.0}
+const PEEK := 4.0   # road showing between two queued bodies
+
+static func queue_extra(heading: float, mine: String, lead: String, gap: float) -> float:
+	## How much further back than `gap` a `mine` car stands behind `lead` so neither is drawn over the other.
+	## Only north-south lanes: a body's height eats into the gap there, not side on.
+	var y := sin(heading)
+	if absf(y) < 0.9:
+		return 0.0
+	var need := float(UP_N.get(mine, 40.0)) + float(DOWN.get(lead, 27.0)) if y < 0.0 else float(UP_S.get(lead, 40.0)) + float(DOWN.get(mine, 27.0))
+	return maxf(need + PEEK - gap, 0.0)
+
 static func extra_len(style: String) -> float:
 	## How much further this body reaches from its centre than the sedan every gap was tuned for.
 	return maxf(float(stats(style)["half_len"]) - float(STATS[SEDAN]["half_len"]), 0.0)

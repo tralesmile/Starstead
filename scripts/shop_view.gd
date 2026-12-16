@@ -29,7 +29,8 @@ func _init() -> void:
 	add_child(canvas)
 	visible = false
 
-func open() -> void:
+func open(city: bool = false) -> void:
+	menu.city = city
 	menu.world = GameState.world
 	menu.market = GameState.market
 	menu.day = GameState.clock.day
@@ -83,7 +84,7 @@ func _draw_all() -> void:
 		var x := BOX.position.x + i * 20.0
 		canvas.draw_rect(Rect2(x, BOX.position.y, 20, 8), col)
 		canvas.draw_circle(Vector2(x + 10, BOX.position.y + 8), 5.0, col)
-	_text(BOX.position + Vector2(12, 30), "Market stall", 14, INK)
+	_text(BOX.position + Vector2(12, 30), "General store" if menu.city else "Market stall", 14, INK)
 	_text(BOX.position + Vector2(0, 30), "$%d" % GameState.money, 13, Color(0.45, 0.29, 0.02), BOX.size.x - 12, HORIZONTAL_ALIGNMENT_RIGHT)
 	for k in 2:
 		var tab := Rect2(BOX.position + Vector2(12 + k * 62, 38), Vector2(58, 17))

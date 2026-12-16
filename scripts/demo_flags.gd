@@ -1305,6 +1305,10 @@ func on_process() -> void:
 		GameState.bag.add("carp", 2)
 		GameState.market.record("turnip", 10)
 		m.shop.open()
+	if "--shop-city" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 4:   # with --shop-demo: the General store's BUY list, at the city-only goods
+		m.shop.open(true)
+		m.shop.menu.switch_tab()
+		m.shop.menu.cursor = 4
 	if "--shop-buy" in OS.get_cmdline_user_args() and Engine.get_process_frames() == 4:   # with --shop-demo: the long BUY list, scrolled
 		m.shop.menu.switch_tab()
 		m.shop.menu.cursor = 14

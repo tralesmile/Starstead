@@ -193,3 +193,6 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 - Bank perk: teller line and morning interest line are unit tested, not seen on screen. Hands-on: does 3% at Trusted feel worth staying honest for?
 
 2026-12-15 | PLAYTEST run 120 (check.sh frames, start.png; no hand play) | 1 yes: goal line plus fishing hint. 2 yes by farm tests. 3 yes: road and fishing prompt. 4 unchecked by hand. 5 yes: no overflow in 370 screens. 6 yes by DayOneSim ($55 day 1, thin after noon but forage fills it). 7 trailer: dock and red car at dawn; ugliest: crows clustered on the stall. | No new worst no; added bobber wind drift.
+
+## Run 122
+Playable: buy hay, fertiliser, arrows in the Port Halden General store. Not checked by hand: whether the prices feel fair.
