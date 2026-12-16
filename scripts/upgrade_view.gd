@@ -37,7 +37,7 @@ func _try(i: int) -> void:
 	if i < 0 or i >= ids.size():
 		return
 	var id: String = ids[i]
-	var r := h.buy(id, GameState.money)
+	var r := h.buy(id, GameState.money, GameState.bag)
 	if r["ok"]:
 		GameState.money = r["cash"]
 		GameState.bag.ensure_size(h.bag_slots())
@@ -46,6 +46,8 @@ func _try(i: int) -> void:
 		bought.emit(String(h.defs[id]["name"]))
 	elif r["why"] == "maxed":
 		msg = "Fully built"
+	elif r["why"] == "bars":
+		msg = "Also needs %s. Smelt ore in the workshop." % h.bars_text(id, GameState.bag)
 	else:
 		msg = "Needs $%d" % h.next_cost(id)
 
@@ -75,10 +77,10 @@ func _draw_all() -> void:
 	for i in ids.size():
 		var id: String = ids[i]
 		var y := ORIGIN.y + i * ROW
-		var why := h.can_buy(id, GameState.money)
+		var why := h.can_buy(id, GameState.money, GameState.bag)
 		WoodUI.row(canvas, Rect2(ORIGIN.x, y, 340, ROW - 3), i == hover, why == "")
 		canvas.draw_string(font, Vector2(ORIGIN.x + 8, y + 15), "%d. %s" % [i + 1, h.label(id)], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, WoodUI.INK)
-		canvas.draw_string(font, Vector2(ORIGIN.x + 8, y + 29), String(h.defs[id]["desc"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, WoodUI.INK_SOFT)
+		canvas.draw_string(font, Vector2(ORIGIN.x + 8, y + 29), String(h.defs[id]["desc"]) + ("" if h.next_bars(id).is_empty() else "  + " + h.bars_text(id, GameState.bag)), HORIZONTAL_ALIGNMENT_LEFT, 266, 9, WoodUI.INK_SOFT)
 		var tag := "BUILT" if why == "maxed" else "$%d" % h.next_cost(id)
 		canvas.draw_string(font, Vector2(ORIGIN.x + 280, y + 22), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, WoodUI.GOOD if why == "" else (WoodUI.INK_SOFT if why == "maxed" else WoodUI.BAD))
 	canvas.draw_string(font, ORIGIN + Vector2(0, 14 + ids.size() * ROW), msg if msg != "" else KeyBinds.fill("Click an upgrade or press its number.   {interact} / Esc: leave"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, WoodUI.INK)

@@ -1,7 +1,7 @@
 class_name DemoFlags
 extends RefCounted
 ## Screenshot/QA helpers: command-line flags after `--` (see tools/check.sh and docs/RUNBOOK.md). Kept out of main.gd.
-## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
+## `m` is the Main node. Flags: --plates-demo[=bare] --carwake-demo --car-demo [--reverse] --bumper-demo[=tail] --race-demo --hut-demo --blueprint-demo --build-demo --security-demo[=home|night|caught|robbed|drag] --palette-demo[=chip|recent] --enter-demo=KIND [--dry-demo] --homeup-demo[=1] --sports-demo=MODE --finale-demo[=launch|tin] --trade-demo[=halden|homestead|gull_isle|highlands][,done|,stand] --hoopmatch-demo[=lobby|result|world] --fish-demo --chop-demo
 ## --festkids-demo[=play|rest|eve] --farm-demo --fx-demo --journal-demo --pot-demo --chest-demo --garage-demo --rooms-demo[=shop|garage|missing|night|shoppers|crafts|kitchen|smithy] --cook-demo --bag-demo --levelup-demo --requests-demo
 ## --leaf-demo[=off|spring|summer|whirl|pine|gust] (the air by season, autumn by default; whirl raises a dust devil; pine stands among pines; autumn drops three acorns at your feet)
 ## --pebble-demo (sprints along the nearest dirt stretch, kicking stones)
@@ -1564,6 +1564,10 @@ func on_process() -> void:
 		m.derby.countdown = 0.0
 		m.derby.bet = 50
 		m.derby.force_gallop = true
+	if m._arg_prefix("--homeup-demo") and Engine.get_process_frames() == 2:   # screen homeup: farmhouse upgrades built (=1 first tier)
+		var tiers := 1 if "--homeup-demo=1" in OS.get_cmdline_user_args() else 2
+		for id in GameState.home.ids():
+			GameState.home.levels[id] = tiers
 	if m._arg_prefix("--enter-demo") and Engine.get_process_frames() == 3:
 		var kind := "farmhouse"
 		for a in OS.get_cmdline_user_args():

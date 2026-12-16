@@ -184,6 +184,8 @@ func _build() -> void:
 			var sh := World.make_shadow(float(size.x) * 28.0)
 			sh.position = foot_bottom + Vector2(0, -2)
 			_add(sh)
+	if bid == "farmhouse":
+		_add_upgrade_decor()
 	# walls: back, left, right, bottom with a gap at the door
 	var body := StaticBody2D.new()
 	body.position = ORIGIN
@@ -206,6 +208,17 @@ func _build() -> void:
 		cs.position = r.position + r.size * 0.5
 		body.add_child(cs)
 	_add(body)
+
+func _add_upgrade_decor() -> void:
+	for d in GameState.home.decor():
+		var s := Sprite2D.new()
+		s.texture = _t("int_upgrades")
+		s.hframes = 3
+		s.vframes = 2
+		s.frame = int(d["frame"])
+		s.position = ORIGIN + (d["pos"] as Vector2)
+		s.z_index = -17   # on the wall or flat on the floor, always under the player
+		_add(s)
 
 func _spawn_residents() -> void:
 	residents.clear()

@@ -53,3 +53,41 @@ func test_hooks() -> void:
 	inv.add("stew", 2)
 	check_eq(CookModel.eat(inv, items, e, "stew", 1.5), 30)
 	check_eq(CookModel.eat(inv, items, e, "stew"), 20)
+
+func test_second_tier_takes_bars_from_the_bag() -> void:
+	var h := HomeUpgrades.new()
+	var bag := Inventory.new(10, {})
+	check(h.buy("kitchen", 9999, bag).ok, "first tier is cash only")
+	check_eq(h.can_buy("kitchen", 9999, bag), "bars")
+	bag.add("iron_bar", 3)
+	check(not h.buy("kitchen", 9999, bag).ok)
+	check_eq(bag.count("iron_bar"), 3, "a refused sale takes nothing")
+	check(h.bars_text("kitchen", bag).contains("4 iron bar (you have 3)"))
+	check_eq(h.can_buy("kitchen", 10, bag), "cash")
+	bag.add("iron_bar", 3)
+	check(h.buy("kitchen", 9999, bag).ok)
+	check_eq(bag.count("iron_bar"), 2)
+	check(h.next_bars("kitchen").is_empty())
+
+func test_bar_items_exist() -> void:
+	var h := HomeUpgrades.new()
+	var items: Dictionary = DataDB.load_json("items")
+	for id in h.ids():
+		while h.can_buy(id, 99999) == "":
+			for item in h.next_bars(id):
+				check(items.has(item), "unknown bar " + str(item))
+			h.buy(id, 99999)
+
+func test_built_tiers_show_in_the_farmhouse() -> void:
+	var h := HomeUpgrades.new()
+	check(h.decor().is_empty())
+	h.levels = {"kitchen": 1, "cellar": 2}
+	var d := h.decor()
+	check_eq(d.size(), 2)
+	check_eq(d[0]["frame"], 1)
+	check_eq(d[1]["frame"], 5)
+	var room := InteriorModel.layout("farmhouse")
+	for f in room["furniture"]:   # floor decor keeps clear of furniture
+		var r := Rect2(Vector2(f["cell"]) * 32.0, Vector2(f["size"]) * 32.0)
+		if f["solid"]:
+			check(not r.intersects(Rect2(Vector2(224, 128), Vector2(32, 32))), "hatch under " + str(f["id"]))
