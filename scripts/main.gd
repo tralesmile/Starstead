@@ -335,6 +335,10 @@ func _ready() -> void:
 	city_traffic.parked_cb = car_theft.parked_positions
 	traffic.others_cb = city_traffic.positions
 	add_child(city_traffic)
+	var traffic_fx := TrafficFx.new()   # AI cars: pass-by engine hum and puddle spray
+	traffic_fx.name = "TrafficFx"
+	traffic_fx.setup(traffic, city_traffic, player, puddles)
+	add_child(traffic_fx)
 	race.add_gate(car.position)   # homestead track start line where the car is parked
 	race.add_gate(CircuitModel.start_px(), false, false)   # the circuit's own chequered line is already painted
 	add_child(race)

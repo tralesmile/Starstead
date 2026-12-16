@@ -1198,7 +1198,7 @@ func on_process() -> void:
 		if s.x >= 0:
 			m.player.position = Vector2(s) * 32.0 + Vector2(60, -14)
 	if "--citytraffic-debug" in OS.get_cmdline_user_args() and Engine.get_process_frames() % 40 == 0:
-		print("CITYTRAFFIC ", m.player.position, "\n", m.city_traffic.debug_text())
+		print("CITYTRAFFIC ", m.player.position, " sprays=", (m.get_node("TrafficFx") as TrafficFx).sprays, "\n", m.city_traffic.debug_text())
 	if "--traffic-debug" in OS.get_cmdline_user_args() and Engine.get_process_frames() % 40 == 0:
 		print("TRAFFIC ", m.player.position, "\n", m.traffic.debug_text())
 	if "--treasure-demo" in OS.get_cmdline_user_args() and m.fishing.state == Fishing.State.REELING and not m.fishing.treasure_on:  # screenshot helper: a chest in the reel track
