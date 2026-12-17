@@ -116,6 +116,7 @@ var fog_rect: ColorRect
 var flash_rect: ColorRect
 var storm_t := 0.0
 var weather: WeatherView
+var storm_due := false   # tomorrow is a storm: see StormFront
 var rain_today := 0.0
 var rain_day := -1
 var prompt: Label
@@ -1182,6 +1183,12 @@ func _process(delta: float) -> void:
 		weather.intensity = rain_today
 		farm_view.rain = rain_today
 		_start_fish_event()
+		storm_due = StormFront.storm_on(1, rain_day + 1)
+	var front_warn := StormFront.warning(storm_due, rain_day, GameState.clock.minutes, int(GameState.stats.get("storm_warned", 0)))
+	if front_warn != "" and storm == "" and not _indoors():
+		GameState.stats["storm_warned"] = rain_day
+		_say(front_warn)
+		toast_t = 6.0
 	if event_fish != "":
 		fish_event_view.active = FishEvents.in_hours(fish_table[event_fish], fposmod(6.0 + GameState.clock.minutes / 60.0, 24.0))
 	var fog := WeatherMath.fog_now(WeatherMath.fog_for_day(1, rain_day, GameState.clock.season(), rain_today), GameState.clock.minutes)
@@ -1193,7 +1200,8 @@ func _process(delta: float) -> void:
 	campfire_view.rain = weather.now
 	ambient.rain = maxf(weather.now, fog * 0.8)
 	world.set_wet(weather.ground)
-	world.set_wind(WeatherMath.tree_wind(weather.now, PlayerMath.wind_angle(GameState.clock.day)))
+	ambient.air = StormFront.wind_rain(weather.now, StormFront.level(storm_due, GameState.clock.minutes), storm_t)
+	world.set_wind(WeatherMath.tree_wind(ambient.air, PlayerMath.wind_angle(GameState.clock.day)))
 	fog_rect.size = get_viewport_rect().size  # CanvasLayer parent has no size: anchors alone leave it 0x0
 	flash_rect.size = fog_rect.size
 	var fl := WeatherMath.lightning_flash(1, rain_day, storm_t, weather.now)
@@ -1231,6 +1239,7 @@ func _process(delta: float) -> void:
 	for l in get_tree().get_nodes_in_group("night_lights"):   # streamed-chunk lights (Vance yard floodlights)
 		(l as PointLight2D).energy = 1.3 * lamp_k * float(l.get_meta("dim", 1.0))
 		(l as PointLight2D).visible = lamp_k > 0.01
+	leaf_view.air = ambient.air
 	leaf_view.sync(GameState.clock.season(), GameState.clock.day, weather.now, _indoors(), player.position, car.vel if car.driving else player.velocity, car.driving)
 	world.part_reeds(player.position, delta, car.vel if car.driving else (player.velocity if animals.riding != null else Vector2.ZERO))
 	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible or ship_view.visible

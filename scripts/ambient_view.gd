@@ -17,6 +17,7 @@ var _flock_day := -1
 var _flock_plan := {}   # CrowMath.settle_clear: where each bird waits and which way the flock leaves
 var parked_at := Callable()   # set by main: where the car stands
 var crow_free := Callable()   # set by main: is this ground clear for a bird to stand on?
+var air := 0.0    # rain figure for the wind: today's, or an incoming storm front (StormFront)
 var rain := 0.0   # current rain 0..1, set by main (cloud shadows vanish under overcast)
 
 func _ready() -> void:
@@ -129,7 +130,7 @@ func _draw() -> void:
 	if ca >= 0.0 and rain < 0.6 and not player.indoors:
 		_draw_flock(c, ca)
 	_draw_perched_crows(c, mins, t)
-	var storm := WeatherMath.tree_wind(rain, 0.0).y
+	var storm := WeatherMath.tree_wind(maxf(rain, air), 0.0).y
 	if storm > 0.05 and not player.indoors:
 		var wa := PlayerMath.wind_angle(GameState.clock.day)
 		var down := Vector2.from_angle(wa)

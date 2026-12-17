@@ -196,3 +196,6 @@ Start a new game with no flags and play ~10 minutes with only the key legend vis
 
 ## Run 122
 Playable: buy hay, fertiliser, arrows in the Port Halden General store. Not checked by hand: whether the prices feel fair.
+
+## Run 124
+Playable: the evening before a storm the wind gets up and you are told. Not checked by hand: whether the gusting reads well in motion.

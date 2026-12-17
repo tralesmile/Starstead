@@ -48,6 +48,12 @@ func on_ready() -> void:
 		if a.begins_with("--day="):   # QA: start on a given day (6 and 7 are the weekend)
 			GameState.clock.day = int(a.get_slice("=", 1))
 			Household.today = GameState.clock.day
+	if "--front-demo" in OS.get_cmdline_user_args():   # screen stormfront: the evening before a storm (use --hour=21)
+		var eve := 1
+		while not StormFront.storm_on(1, eve + 1):
+			eve += 1
+		GameState.clock.day = eve
+		Household.today = eve
 	for a in OS.get_cmdline_user_args():   # demos and QA flags want the full toolbelt
 		if a.begins_with("--rooms-demo"):
 			_rooms_demo.call_deferred(a.get_slice("=", 1) if "=" in a else "")

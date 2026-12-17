@@ -28,6 +28,7 @@ var leaves: Array = []
 var season := 0
 var day := 1
 var rain := 0.0
+var air := 0.0   # rain figure for the wind only (StormFront)
 var focus := Vector2.ZERO
 var mover_vel := Vector2.ZERO
 var driving := false
@@ -64,7 +65,7 @@ func sync(p_season: int, p_day: int, p_rain: float, hidden: bool, at: Vector2, v
 	visible = not hidden
 
 func wind() -> Vector2:
-	return LeafMath.base_wind(rain, PlayerMath.wind_angle(day)) * breeze
+	return LeafMath.base_wind(maxf(rain, air), PlayerMath.wind_angle(day)) * breeze
 
 func prewarm(seconds: float) -> void:
 	_scan_t = 0.0
