@@ -201,3 +201,5 @@ Playable: buy hay, fertiliser, arrows in the Port Halden General store. Not chec
 Playable: the evening before a storm the wind gets up and you are told. Not checked by hand: whether the gusting reads well in motion.
 
 2026-12-17 | PLAYTEST run 125 (check.sh frames; no hand play) | 1 yes: goal line. 2 yes (farm frame). 3 yes: fishing and road prompts. 4 unchecked by hand. 5 WORST NO: race lap line and FALSE START bare over flag, birds and road, goal line up during the race (fixed). 6 unchecked by hand. 7 trailer: dock and red car at dawn; ugliest: crows packed on the fish stall (fixed).
+
+Run 126: walk up to the farmhouse washing line, walk through it, drive past it; watch it on a stormy or rainy day (motion checked by tests and stills only, not by hand).

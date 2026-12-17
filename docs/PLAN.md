@@ -277,8 +277,8 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 125 queue (PLAYTEST run)
 - [x] Run 125: playtest; worst no was race text readability (plates on the race line, split and launch banner; goal line hidden while racing). Graphics: the dawn crows wait clear of the fish stall clutter and above the bottom HUD.
-- [ ] next: parked car and dock overlap the spawn view less (CLAIMED 2026-12-17 run 126); city overtaking (done run 112)
-- [ ] Run 126 physics/feel: a washing line that swings in the wind and gusts and stirs as you pass (CLAIMED 2026-12-17)
+- [x] Run 126: the parked car starts 5-10 cells from the dock instead of 3-8, so the first view is the quay and pond; city overtaking was done in run 112
+- [x] Run 126 physics/feel: a washing line by the farmhouse; each garment a damped pendulum in the day's wind and gusts, heavy in rain, stirred by walkers and passing cars (ClotheslineMath, tested; screen washing)
 
 ## Run 121 queue
 - [x] Run 121 feel: AI traffic has engine sound (TrafficMath/TrafficFx, tested)

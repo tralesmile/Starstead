@@ -18,6 +18,7 @@ var trade_view: TradeView
 var build_view: BuildView
 var ambient: AmbientView
 var leaf_view: LeafView
+var washing: ClotheslineView   # the farmhouse washing line
 var npcs: NpcView
 var folk: CityFolkView
 var commute: CommuteView
@@ -267,6 +268,7 @@ func _ready() -> void:
 	car.position = _car_spot()
 	car.toast.connect(func(t: String): _say(KeyBinds.adopt(t)))
 	hud.car = car
+	_build_washing()
 	car.impact.connect(func(at: Vector2, n: int): ambient.puff(at, n, 160.0))
 	car.drift_banked.connect(func(p):
 		var best: int = int(GameState.sport_best.get("drift", 0))
@@ -2252,10 +2254,34 @@ func _hit_feedback(cell: Vector2i, tool: String, broke: bool) -> void:
 	Engine.time_scale = 0.1
 	get_tree().create_timer(HitMath.hitstop(force), true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 
+func _build_washing() -> void:
+	## Beside the farmhouse, clear of buildings, the farm ground and the parked car.
+	var taken := {}
+	for b in town.buildings:
+		for c in TownModel.footprint_cells(b):
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					taken[c + Vector2i(dx, dy)] = true
+	for c in town.paddock_cells:
+		taken[c] = true
+	taken[town.bench_cell] = true
+	var cc := Vector2i((car.position / 32.0).floor())
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			taken[cc + Vector2i(dx, dy)] = true
+	var cell := ClotheslineMath.find_spot(_home_door(), ClotheslineView.free_cell.bind(world.gen, world, taken))
+	if cell.x < 0:
+		return
+	washing = ClotheslineView.new().setup(world, cell)
+	washing.walker = player
+	washing.leaf = leaf_view
+	washing.car = car
+	world.add_child(washing)
+
 func _car_spot() -> Vector2:
-	## Dry, empty cell 3-8 tiles from the player start, parked on open ground.
+	## Dry, empty cell 5-10 tiles (so the first view is not filled by the car) from the player start, parked on open ground.
 	var pc := Vector2i(floori(player.position.x / 32.0), floori(player.position.y / 32.0))
-	for r in range(3, 9):
+	for r in range(5, 11):
 		for dx in range(-r, r + 1):
 			for dy in range(-r, r + 1):
 				if maxi(absi(dx), absi(dy)) != r:
