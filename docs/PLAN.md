@@ -276,7 +276,8 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 125 queue (PLAYTEST run)
-- [ ] Playtest checklist and fix the worst "no", plus one graphics item (CLAIMED 2026-12-17)
+- [x] Run 125: playtest; worst no was race text readability (plates on the race line, split and launch banner; goal line hidden while racing). Graphics: the dawn crows wait clear of the fish stall clutter and above the bottom HUD.
+- [ ] next: parked car and dock overlap the spawn view less; city overtaking
 
 ## Run 121 queue
 - [x] Run 121 feel: AI traffic has engine sound (TrafficMath/TrafficFx, tested)

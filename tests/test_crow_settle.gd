@@ -44,3 +44,15 @@ func test_no_car_nearby_means_nothing_moves() -> void:
 	check_eq(plan["bias"], 0.0)
 	for s in plan["shift"]:
 		check_eq(s, Vector2.ZERO)
+
+func test_birds_wait_clear_of_the_stall_clutter() -> void:
+	var anchor := Vector2(500, 500)
+	var props: Array = [anchor + Vector2(30, 24), anchor + Vector2(62, 24)]
+	check(not CrowMath.clear_of(anchor + CrowMath.STARTS[0], props), "the case really is blocked")
+	var shifts := CrowMath.settle(anchor, func(p: Vector2) -> bool: return CrowMath.clear_of(p, props))
+	for i in CrowMath.COUNT:
+		check(CrowMath.clear_of(anchor + CrowMath.STARTS[i] + shifts[i], props), "bird %d in the clutter" % i)
+
+func test_birds_stay_above_the_bottom_hud() -> void:
+	check(CrowMath.in_view(Vector2(40, 50), Vector2.ZERO))
+	check(not CrowMath.in_view(Vector2(40, 73), Vector2.ZERO))

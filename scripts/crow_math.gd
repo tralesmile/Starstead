@@ -29,7 +29,7 @@ const STARTS := [Vector2(47, 5), Vector2(63, -8), Vector2(31, 17), Vector2(69, 1
 ## Returns one shift per bird, added to its whole path. `free` takes a world point.
 const SETTLE_STEP := 8.0
 const SETTLE_REACH := 112.0
-const BIRD_GAP := 12.0
+const BIRD_GAP := 18.0
 
 static func settle(anchor: Vector2, free: Callable) -> Array[Vector2]:
 	var shifts: Array[Vector2] = []
@@ -80,6 +80,19 @@ static func settle_clear(anchor: Vector2, free: Callable, car_pos: Vector2) -> D
 		if hits == 0:
 			break
 	return best
+
+## Room a standing bird leaves round a prop's base, so the flock waits on open ground and not in the fish stall's clutter.
+const PROP_SIDE := 32.0
+const PROP_UP := 44.0
+const PROP_DOWN := 22.0
+const SOUTH_LIMIT := 52.0
+
+static func in_view(p: Vector2, anchor: Vector2) -> bool:
+	## Not so far south of the walker that the bird waits behind the prompt and hotbar.
+	return p.y <= anchor.y + SOUTH_LIMIT
+
+static func clear_of(p: Vector2, props: Array) -> bool:
+	return props.all(func(q: Vector2) -> bool: return absf(p.x - q.x) > PROP_SIDE or p.y < q.y - PROP_UP or p.y > q.y + PROP_DOWN)
 
 ## True when a bird standing at p would sit on the car (its drawn box reaches higher than its wheels).
 static func on_car(p: Vector2, car_pos: Vector2) -> bool:

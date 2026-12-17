@@ -357,7 +357,7 @@ func _ready() -> void:
 	animals = AnimalView.new()
 	ambient.animals = animals
 	ambient.parked_at = func() -> Vector2: return car.position
-	ambient.crow_free = func(p: Vector2) -> bool: return world.open_ground(p) and not CrowMath.on_car(p, car.position) and p.distance_to(player.position) > 18.0
+	ambient.crow_free = func(p: Vector2) -> bool: return world.open_ground(p) and not CrowMath.on_car(p, car.position) and p.distance_to(player.position) > 18.0 and CrowMath.clear_of(p, world.clutter + [_stall_pos()]) and CrowMath.in_view(p, player.position)
 	for pc in town.paddock_cells:
 		animals.extra_solid[pc] = true
 	animals.setup(world, player, world.gen)
@@ -1323,7 +1323,7 @@ func _process(delta: float) -> void:
 	toast_t -= delta
 	if toast_t <= 0.0:
 		toast.text = ""
-	goal_label.visible = toast.text == "" and story_view.banner_t <= 0.0   # both live at (8,72): a message or a story banner hides the goal line
+	goal_label.visible = GoalText.shown(toast.text, story_view.banner_t, race.running)   # both live at (8,72): a message or a story banner hides the goal line
 
 func _update_bow() -> void:
 	bow.rain = weather.now

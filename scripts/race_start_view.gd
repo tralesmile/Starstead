@@ -46,5 +46,9 @@ func _draw() -> void:
 		var a := clampf(banner_t / 0.5, 0.0, 1.0)
 		var col2 := Color(1.0, 0.35, 0.3, a) if banner == "FALSE START" else Color(1.0, 0.9, 0.3, a)
 		var y := 104.0 - (1.8 - banner_t) * 6.0
+		var tw := f.get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var plate := Rect2(roundf(cx - tw * 0.5) - 8.0, y - f.get_ascent(16) - 2.0, ceilf(tw) + 16.0, f.get_height(16) + 4.0)
+		draw_rect(plate, Color(TextPlate.BG, TextPlate.BG.a * a))
+		draw_rect(plate, Color(TextPlate.RIM, TextPlate.RIM.a * a), false, 1.0)
 		draw_string(f, Vector2(cx - 79.0, y + 1.0), banner, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 16, Color(0, 0, 0, a))
 		draw_string(f, Vector2(cx - 80.0, y), banner, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 16, col2)

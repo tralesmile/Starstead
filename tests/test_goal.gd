@@ -19,3 +19,9 @@ func test_crops_planted() -> void:
 func test_needs_can() -> void:
 	check(GoalText.current(3, 2, 1, 500, false, 0, "", false).contains("craft"), "no can: craft one")
 	check(GoalText.current(3, 2, 1, 500, false, 0, "", true).contains("sleep"), "can: normal goal")
+
+func test_goal_line_hides_behind_messages_and_races() -> void:
+	check(GoalText.shown("", 0.0, false))
+	check(not GoalText.shown("Crash!", 0.0, false))
+	check(not GoalText.shown("", 1.0, false))
+	check(not GoalText.shown("", 0.0, true), "racing")

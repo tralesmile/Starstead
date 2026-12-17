@@ -2,6 +2,10 @@ class_name GoalText
 extends RefCounted
 ## One-line "what should I do now" hint under the HUD (playtest 2026-11-18: no goal was visible in the first 30 seconds).
 
+static func shown(toast: String, banner_t: float, racing: bool) -> bool:
+	## The goal line shares its spot with messages and story banners, and is only noise behind a race.
+	return toast == "" and banner_t <= 0.0 and not racing
+
 static func current(tilled: int, planted: int, day: int, money: int, city_seen: bool, bank: int = 0, story: String = "", can_owned: bool = true) -> String:
 	if tilled == 0 and planted == 0 and day <= 1:
 		return "Goal: press 1 for the hoe and click grass to till a field"

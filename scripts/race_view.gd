@@ -40,6 +40,7 @@ func setup(c: CarView, w: World, g: WorldGen, hud: Node) -> void:
 	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
 	label.add_theme_constant_override("outline_size", 4)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	TextPlate.attach(label)
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	layer.add_child(label)
@@ -48,6 +49,7 @@ func setup(c: CarView, w: World, g: WorldGen, hud: Node) -> void:
 	split_label.add_theme_font_size_override("font_size", 18)
 	split_label.add_theme_constant_override("outline_size", 4)
 	split_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	TextPlate.attach(split_label)
 	layer.add_child(split_label)
 	start_view = RaceStartView.new()
 	layer.add_child(start_view)
