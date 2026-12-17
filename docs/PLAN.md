@@ -440,7 +440,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 96 criminal record: court surcharge and longer sentence for repeat offenders, wiped one per clean week; cellmate Old Piet gives one real tip per booking
 - [x] Run 96 graphics: residents seen as silhouettes in their lit windows at night (WindowLife, tested)
 - [x] Run 96 physics/feel: police run round parked cars (PoliceModel.step_round, tested)
-- [ ] Run 96 next: decorate the house module inside on other worlds, a warning the evening before a storm, residents in the remaining apartment windows, the lock meter tuned by hand, porches art
+- [ ] Run 96 next: decorate the house module inside on other worlds, a warning the evening before a storm (CLAIMED 2026-12-17), residents in the remaining apartment windows, the lock meter tuned by hand, porches art
 
 ## Run 95 queue (PLAYTEST run)
 - [x] Run 95 playtest fix and Phase 3 slice: the Halden police cells (JailModel, JailView, tools/gen_jail.py): a grab at 2+ stars books you; pay bail (cash then bank), sit it out (the clock runs on, late sentences end next morning) or pick the lock between the guard's rounds (+street, you walk out at 2 stars). Stolen cars are impounded; quitting does not get you out (saved, tested, real keys)
