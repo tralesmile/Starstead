@@ -275,6 +275,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 125 queue (PLAYTEST run)
+- [ ] Playtest checklist and fix the worst "no", plus one graphics item (CLAIMED 2026-12-17)
+
 ## Run 121 queue
 - [x] Run 121 feel: AI traffic has engine sound (TrafficMath/TrafficFx, tested)
 - [x] Run 121 graphics: AI cars throw ripple rings and droplets through rain puddles (screen citysplash)
