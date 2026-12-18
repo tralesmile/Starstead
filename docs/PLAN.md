@@ -275,6 +275,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 128 queue
+- [ ] Run 128: fallen acorns lying still on the ground can be picked up by walking over them (LeafMath.collectable, tested) (CLAIMED 2026-12-18)
+
 ## Run 127 queue
 - [x] Run 127: Vance debt deadline pressure: the clerk reminds you at 7, 3, 1 days and on the due day while money is owed (StoryModel.reminder, tested)
 - [x] Run 127 graphics: fireflies leave a short fading comet tail (AmbientMath.firefly_trail, tested)
