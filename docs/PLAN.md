@@ -276,7 +276,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 129 queue
-- [ ] Run 129 graphics: gust cat's-paws, dark ruffled patches on lakes and sea where a gust passes (GustMath.ruffles, tested) (CLAIMED 2026-12-18)
+- [x] Run 129 graphics: gust cat's-paws, dark ruffled patches on lakes and sea where a gust passes (GustMath.ruffles, tested; screen gustwater) (CLAIMED 2026-12-18)
 - [x] Run 129: ticked stale boxes (site export boards per Moon site, hangar guards and keycard door already built)
 
 ## Run 128 queue

@@ -49,3 +49,20 @@ func test_streaks_do_not_depend_on_frame_rate() -> void:
 	var a := GustMath.streaks(clock, Vector2(10, 10), WIND)
 	var b := GustMath.streaks(other, Vector2(10, 10), WIND)
 	check_eq(a.size(), b.size())
+
+func test_ruffles_travel_with_the_gust_and_are_frame_rate_free() -> void:
+	var seen := 0
+	var quiet := 0
+	for i in 120:
+		var r := GustMath.ruffles(i * 0.3, Vector2(500, 300), WIND)
+		if r.is_empty():
+			quiet += 1
+		seen += r.size()
+		for q: Dictionary in r:
+			check(float(q["alpha"]) >= 0.0 and float(q["alpha"]) <= 1.0)
+			check(GustMath.peak(i * 0.3, q["pos"], WIND) >= GustMath.RUFFLE_MIN - 0.0001, "only under the peak")
+	check(seen > 0 and quiet > 0, "ruffles come and go")
+	var a := GustMath.ruffles(3.0, Vector2(500, 300), WIND)
+	var b := GustMath.ruffles(3.0, Vector2(500, 300), WIND)
+	check_eq(a.size(), b.size(), "pure in the clock")
+	check(GustMath.ruffles(3.0, Vector2.ZERO, Vector2.ZERO).is_empty(), "no wind, no ruffles")

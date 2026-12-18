@@ -249,6 +249,17 @@ func _draw() -> void:
 			_draw_one(self, f, g, a)
 
 func _draw_air() -> void:
+	var span := get_viewport_rect().size / get_viewport_transform().get_scale()
+	for r: Dictionary in GustMath.ruffles(clock, focus, wind(), span.length() * 0.5):
+		var rp: Vector2 = r.pos
+		if absf(rp.x - focus.x) > span.x * 0.5 or absf(rp.y - focus.y) > span.y * 0.5 or not _on_water(rp):
+			continue
+		var ra := float(r.alpha)
+		var rl := float(r.len)
+		var q := rp.round()
+		_air.draw_rect(Rect2(q, Vector2(rl, 1)), Color(0.03, 0.12, 0.24, 0.6 * ra))
+		_air.draw_rect(Rect2(q + Vector2(3, -1), Vector2(rl * 0.6, 1)), Color(0.85, 0.95, 1.0, 0.5 * ra))
+		_air.draw_rect(Rect2(q + Vector2(-2, 1), Vector2(rl * 0.5, 1)), Color(0.03, 0.12, 0.24, 0.35 * ra))
 	if season % 4 != WINTER:
 		var reach := (get_viewport_rect().size / get_viewport_transform().get_scale()).length() * 0.5
 		for l: Dictionary in GustMath.streaks(clock, focus, wind(), reach):

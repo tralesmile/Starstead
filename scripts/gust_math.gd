@@ -43,3 +43,27 @@ static func streaks(t: float, focus: Vector2, base: Vector2, reach: float = 220.
 		var len := (16.0 + 34.0 * p) * (0.7 + 0.6 * h)
 		out.append({"from": mid - axis * len, "to": mid, "alpha": MAX_ALPHA * p * k * clampf(edge * 2.0, 0.0, 1.0)})
 	return out
+
+const RUFFLE_GRID := 22.0     # px between possible ruffle patches on the water
+const RUFFLE_MIN := 0.2
+
+## Cat's-paws: dark ruffled patches that darken the water where a gust passes. Fixed in the world on a jittered grid, they fade in
+## and out with the gust peak above them, so the band of ruffles travels downwind with the gust. [{"pos", "len", "alpha"}]
+static func ruffles(t: float, focus: Vector2, base: Vector2, reach: float = 220.0) -> Array:
+	var out: Array = []
+	if base.length() < 1.0:
+		return out
+	var k := windiness(base)
+	var x0 := floori((focus.x - reach) / RUFFLE_GRID)
+	var x1 := floori((focus.x + reach) / RUFFLE_GRID)
+	var y0 := floori((focus.y - reach) / RUFFLE_GRID)
+	var y1 := floori((focus.y + reach) / RUFFLE_GRID)
+	for gx in range(x0, x1 + 1):
+		for gy in range(y0, y1 + 1):
+			var id := gx * 7919 + gy * 104729
+			var pos := Vector2((gx + _hash(id)) * RUFFLE_GRID, (gy + _hash(id + 17)) * RUFFLE_GRID)
+			var p := peak(t, pos, base)
+			if p < RUFFLE_MIN:
+				continue
+			out.append({"pos": pos, "len": 8.0 + 12.0 * _hash(id + 31), "alpha": clampf(p * k, 0.0, 1.0)})
+	return out

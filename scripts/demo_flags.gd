@@ -3088,6 +3088,16 @@ func _leaf_demo(mode: String) -> void:
 			most = near
 			best = at
 	m.player.position = best
+	if mode.ends_with("gustwater"):   # screen gustwater: the same gust over the nearest lake, the camera on open water
+		var water := best
+		var bd := 1e9
+		for dx in range(-40, 41):
+			for dy in range(-40, 41):
+				var wc := Vector2i(floori(best.x / 32.0) + dx, floori(best.y / 32.0) + dy)
+				if m.world.gen.sdf_at(wc.x, wc.y) < -2.0 and Vector2(dx, dy).length() < bd:
+					bd = Vector2(dx, dy).length()
+					water = Vector2(wc) * 32.0 + Vector2(16, 16)
+		m.player.position = water
 	await m.get_tree().create_timer(0.3).timeout
 	m.leaf_view.season = season
 	m.leaf_view.enabled = not mode.ends_with("off")
@@ -3098,7 +3108,7 @@ func _leaf_demo(mode: String) -> void:
 			for k in 3:
 				m.leaf_view.drop_acorn(m.player.position + Vector2(-34 + 30 * k, 26 + 5 * (k % 2)), 30.0 + 8.0 * k)
 			m.leaf_view.prewarm(2.5)
-		if mode.ends_with("gust"):   # screen gust: a windy day, the clock set to the heart of a gust over the player
+		if mode.ends_with("gust") or mode.ends_with("gustwater"):   # screen gust: a windy day, the clock set to the heart of a gust over the player
 			m.leaf_view.breeze = 2.4
 			m.leaf_view.focus = m.player.position
 			m.leaf_view.clock = 1.745 - 0.3 + m.player.position.dot(m.leaf_view.wind().normalized()) / 130.0
