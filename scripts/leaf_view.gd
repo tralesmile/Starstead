@@ -23,6 +23,8 @@ const SHAPES := [
 	[[-3, -3, 3, 1], [-3, -2, 4, 0], [-2, -1, 4, 0], [-1, 0, 3, 0], [-2, -2, 1, 2], [-1, -1, 1, 2], [0, 0, 1, 2], [2, 1, 1, 2]],     # tilted \
 ]
 
+signal acorn_taken(at: Vector2)
+var take_ok: Callable = func() -> bool: return true   # false when the bag is full
 var world: World
 var leaves: Array = []
 var season := 0
@@ -125,6 +127,10 @@ func advance(dt: float) -> void:
 		radius = maxf(radius, 30.0)
 	var kept: Array = []
 	for f in leaves:
+		if not driving and LeafMath.collectable(f, focus, radius if mover_vel.length() <= 100.0 else LeafMath.PICK_REACH) and take_ok.call():
+			f.rest = 1.0e6   # gone: done() drops it below
+			acorn_taken.emit((f.pos as Vector2))
+			continue
 		LeafMath.stir(f, focus, mover_vel, radius)
 		LeafMath.step(f, dt, w, clock, whirls)
 		var d: Vector2 = (f.pos as Vector2) - focus

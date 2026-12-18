@@ -136,3 +136,20 @@ func test_a_boot_rolls_an_acorn_more_than_it_lifts_it() -> void:
 	check(float(nut.vh) < float(leaf.vh) * 0.6, "low hop")
 	_fly(nut, 60.0, 4.0)
 	check((nut.pos as Vector2).x > 120.0, "sent rolling ahead")
+
+func test_lying_acorn_can_be_taken() -> void:
+	var f := LeafMath.shed(Vector2(100, 100), 0.0, 0.3, LeafMath.ACORN, 0)
+	f["vel"] = Vector2.ZERO
+	f.rest = 2.0
+	check(LeafMath.collectable(f, Vector2(104, 100)), "at your feet and still")
+	check(not LeafMath.collectable(f, Vector2(140, 100)), "too far")
+	f.rest = 0.2
+	check(not LeafMath.collectable(f, Vector2(104, 100)), "just landed")
+	f.rest = 2.0
+	f["vel"] = Vector2(20, 0)
+	check(not LeafMath.collectable(f, Vector2(104, 100)), "still rolling")
+	var leaf := LeafMath.shed(Vector2(100, 100), 0.0, 0.3, LeafMath.LEAF, 0)
+	leaf.rest = 2.0
+	check(not LeafMath.collectable(leaf, Vector2(100, 100)), "leaves are not food")
+	var air := LeafMath.shed(Vector2(100, 100), 40.0, 0.3, LeafMath.ACORN, 0)
+	check(not LeafMath.collectable(air, Vector2(100, 100)), "in the air")

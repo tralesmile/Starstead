@@ -131,6 +131,17 @@ static func _tick_acorn(f: Dictionary, h: float) -> void:
 	f.pos = pos + vel * h
 	f["roll"] = float(f.get("roll", 0.0)) + vel.length() * h
 
+const PICK_REST := 0.9      # s an acorn must lie still before it can be taken
+const PICK_REACH := 11.0    # px from your boots
+
+static func collectable(f: Dictionary, mover: Vector2, reach: float = PICK_REACH) -> bool:
+	## A fallen acorn that has stopped rolling and lies at your feet is yours to take.
+	if int(f.kind) != ACORN or float(f.h) > 0.0 or float(f.vh) > 0.0:
+		return false
+	if (f.vel as Vector2).length() > 3.0 or float(f.rest) < PICK_REST:
+		return false
+	return (f.pos as Vector2).distance_to(mover) <= reach
+
 static func stir(f: Dictionary, mover: Vector2, mover_vel: Vector2, radius: float) -> bool:
 	## A walker or car through the litter: flicked forward and aside. True if this leaf was kicked.
 	var speed := mover_vel.length()
