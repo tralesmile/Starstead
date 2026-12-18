@@ -67,6 +67,12 @@ func poll(planted: int) -> void:
 		banner_t = 7.0
 		said.emit(banner)
 	_fee_seen = fee
+	var note := StoryModel.reminder(GameState.clock.day, GameState.story.due_day, GameState.story.debt_left(GameState.debt_paid), int(GameState.stats.get("debt_remind", -1)))
+	if note != "" and banner_t <= 0.0:
+		GameState.stats["debt_remind"] = GameState.clock.day
+		banner = note
+		banner_t = 7.0
+		said.emit(note)
 
 func _land(steps: Array) -> void:
 	for s in steps:

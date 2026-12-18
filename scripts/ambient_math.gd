@@ -19,6 +19,10 @@ static func firefly_pos(i: int, t: float, radius: float = 150.0) -> Vector2:
 	var w := 0.25 + 0.05 * float(i % 5)
 	return (Vector2(cos(a + t * w), sin(a * 1.3 + t * w * 0.8)) * r).limit_length(r) + Vector2(sin(t * 0.7 + a) * 6.0, cos(t * 0.9 + a) * 6.0)
 
+static func firefly_trail(i: int, t: float, k: int) -> Vector2:
+	## Where firefly i was k steps (0.06 s each) ago: a short fading comet tail.
+	return firefly_pos(i, t - 0.06 * float(k))
+
 static func firefly_glow(i: int, t: float) -> float:
 	## 0..1 blink, each with its own rhythm.
 	return clampf(0.5 + 0.7 * sin(t * (1.2 + 0.17 * float(i % 4)) + float(i) * 1.7), 0.0, 1.0)

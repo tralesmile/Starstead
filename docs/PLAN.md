@@ -275,6 +275,10 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 127 queue
+- [x] Run 127: Vance debt deadline pressure: the clerk reminds you at 7, 3, 1 days and on the due day while money is owed (StoryModel.reminder, tested)
+- [x] Run 127 graphics: fireflies leave a short fading comet tail (AmbientMath.firefly_trail, tested)
+
 ## Run 125 queue (PLAYTEST run)
 - [x] Run 125: playtest; worst no was race text readability (plates on the race line, split and launch banner; goal line hidden while racing). Graphics: the dawn crows wait clear of the fish stall clutter and above the bottom HUD.
 - [x] Run 126: the parked car starts 5-10 cells from the dock instead of 3-8, so the first view is the quay and pond; city overtaking was done in run 112

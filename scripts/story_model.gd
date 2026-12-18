@@ -112,6 +112,20 @@ func late_fee() -> int:
 		return 0
 	return mini(late_cap, ((day - due_day - 1) / 7 + 1) * late_fee_step)
 
+static func reminder(day: int, due: int, left: int, warned: int) -> String:
+	## One clerk's reminder at 7, 3 and 1 days before the due day (and on it) while money is owed; "" otherwise.
+	## warned = last day a reminder was shown, so it fires once per day.
+	if left <= 0 or day == warned:
+		return ""
+	var to_go := due - day
+	if to_go == 7 or to_go == 3:
+		return "Vance's clerk: %d days left to pay the $%d debt. A late fee follows." % [to_go, left]
+	if to_go == 1:
+		return "Vance's clerk: the debt of $%d is due tomorrow." % left
+	if to_go == 0:
+		return "Vance's clerk: the $%d debt is due today. Pay at the Town Hall ledger." % left
+	return ""
+
 static func say_for(step: Dictionary, side_name: String) -> String:
 	## Beats can have a "say_street" variant for the street road.
 	if side_name == "street" and step.has("say_street"):

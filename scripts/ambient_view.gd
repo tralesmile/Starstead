@@ -93,6 +93,9 @@ func _draw() -> void:
 			var g := AmbientMath.firefly_glow(i, t) * flies
 			if g < 0.05:
 				continue
+			for k in [3, 2, 1]:
+				var tp := (c + AmbientMath.firefly_trail(i, t, k)).round()
+				draw_rect(Rect2(tp - Vector2(0.5, 0.5), Vector2(1, 1)), Color(1.0, 0.95, 0.5, 0.16 * g * (4 - k) / 3.0) * unlit)
 			var p := (c + AmbientMath.firefly_pos(i, t)).round()
 			draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), Color(1.0, 0.95, 0.4, 0.3 * g) * unlit)
 			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color(1.0, 0.98, 0.6, 0.5 + 0.5 * g) * unlit)

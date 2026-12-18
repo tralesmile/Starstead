@@ -175,3 +175,12 @@ func test_progress_text() -> void:
 	check_eq(m.progress_text(st, {"race_wins": 9}), " (3/3)")
 	check_eq(m.progress_text({"trigger": {"stat_min": {"bouts": 1}}}, {}), "", "single steps stay plain")
 	check_eq(m.progress_text({"trigger": {"day_min": 3}}, {}), "")
+
+func test_debt_reminder() -> void:
+	check_eq(StoryModel.reminder(21, 28, 2000, -1) != "", true, "7 days")
+	check_eq(StoryModel.reminder(25, 28, 2000, -1) != "", true, "3 days")
+	check_eq(StoryModel.reminder(27, 28, 500, -1).contains("tomorrow"), true)
+	check_eq(StoryModel.reminder(28, 28, 500, -1).contains("today"), true)
+	check_eq(StoryModel.reminder(22, 28, 500, -1), "", "quiet day")
+	check_eq(StoryModel.reminder(27, 28, 0, -1), "", "cleared")
+	check_eq(StoryModel.reminder(27, 28, 500, 27), "", "once a day")
