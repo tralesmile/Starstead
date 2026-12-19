@@ -276,7 +276,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 130 queue (PLAYTEST run)
-- [ ] Run 130: playtest via check.sh frames; fix the worst no (CLAIMED 2026-12-19)
+- [x] Run 130: playtest via check.sh frames; no new 'no' found (CLAIMED 2026-12-19)
 
 ## Run 129 queue
 - [x] Run 129 graphics: gust cat's-paws, dark ruffled patches on lakes and sea where a gust passes (GustMath.ruffles, tested; screen gustwater) (CLAIMED 2026-12-18)
@@ -948,3 +948,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Backlog additions (2026-12-14 run 117, research; search returned titles only)
 - Weather and ambient-air write-up to read when picking the next sky effect: https://www.gamedeveloper.com/programming/the-art-and-science-of-creating-weather-in-slime-rancher-2 . Idea (ours): summer evenings with insects over the water, winter snow whirls.
+
+## Run 131 queue
+- [ ] Merge the first-frame goal line and the fishing hint so only one text plate shows at spawn
