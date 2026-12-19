@@ -276,7 +276,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 131 queue
-- [ ] Run 131: merge first-frame goal and hint lines (stacked text); graphics/physics item (CLAIMED 2026-12-19)
+- [x] Run 131: day-1 goal lines shortened to fit one line (tested; was two stacked lines) (CLAIMED 2026-12-19)
 
 ## Run 130 queue (PLAYTEST run)
 - [x] Run 130: playtest via check.sh frames; no new 'no' found (CLAIMED 2026-12-19)
