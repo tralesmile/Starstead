@@ -275,6 +275,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 130 queue (PLAYTEST run)
+- [ ] Run 130: playtest via check.sh frames; fix the worst no (CLAIMED 2026-12-19)
+
 ## Run 129 queue
 - [x] Run 129 graphics: gust cat's-paws, dark ruffled patches on lakes and sea where a gust passes (GustMath.ruffles, tested; screen gustwater) (CLAIMED 2026-12-18)
 - [x] Run 129: ticked stale boxes (site export boards per Moon site, hangar guards and keycard door already built)
