@@ -275,6 +275,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 131 queue
+- [ ] Run 131: merge first-frame goal and hint lines (stacked text); graphics/physics item (CLAIMED 2026-12-19)
+
 ## Run 130 queue (PLAYTEST run)
 - [x] Run 130: playtest via check.sh frames; no new 'no' found (CLAIMED 2026-12-19)
 
