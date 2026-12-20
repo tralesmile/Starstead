@@ -444,7 +444,7 @@ func _draw_tug() -> void:
 	var mid := line[8]
 	canvas.draw_colored_polygon(PackedVector2Array([mid + Vector2(-5, 0), mid + Vector2(5, 0), mid + Vector2(sin(t * 5.0) * 2.0, 14)]), Color(0.85, 0.18, 0.15))
 	for i in tug.mates.size():   # neighbours lean on the rope behind you, in step with your heave
-		var at := Vector2(maxf(mine.x - 44.0 * (i + 1), 22.0 + 22.0 * (2 - i)), mine.y + 9.0 * (i + 1))
+		var at := Vector2(TugGame.mate_x(mine.x, i), mine.y + 9.0 * (i + 1))
 		var lean := sin(t * 9.0 + i * 2.0) * 1.2 + (2.0 if pull == 1 else 0.0)
 		_mate(at + Vector2(lean, 0), String(tug.mates[i]["who"]), strain == 1)
 		canvas.draw_line(at + Vector2(10, -22), a + Vector2(2, 9.0 * (i + 1)), Color(0.82, 0.66, 0.38), 1.5)

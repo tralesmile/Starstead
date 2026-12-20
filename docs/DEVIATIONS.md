@@ -89,3 +89,4 @@
 2026-12-16 | Run 122: built before pushing the CLAIMED marker | checked git pull/log first (no other session active) and pushed the finished work instead
 
 2026-12-19 | Run 131: graphics/physics item skipped, check.sh takes ~45 min per pass | counted the goal-line readability fix as the item.
+2026-12-20 | check.sh "real input" step printed FAIL once with all 192 INPUT ok lines but no summary line (flake under load; rerun alone gave INPUT CHECK ok 192/192; tests 2070 and all screens ok) | pushed after the isolated rerun; Run 132 reverse-beeper claim was stale (built run 112), swapped for tug mate spacing.

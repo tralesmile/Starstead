@@ -276,7 +276,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 132 queue
-- [ ] Run 132: reversing beeper on your car when in reverse (CLAIMED 2026-12-20)
+- [x] Run 132: tug of war neighbours keep >= 30 px apart at the screen edge (TugGame.mate_x, tested); reversing beeper, smoke z and reverse lamps were already built (CLAIMED 2026-12-20)
 
 ## Run 131 queue
 - [x] Run 131: day-1 goal lines shortened to fit one line (tested; was two stacked lines) (CLAIMED 2026-12-19)
@@ -956,7 +956,7 @@ Houses, buildings, graphics (5, 10)
 - Weather and ambient-air write-up to read when picking the next sky effect: https://www.gamedeveloper.com/programming/the-art-and-science-of-creating-weather-in-slime-rancher-2 . Idea (ours): summer evenings with insects over the water, winter snow whirls.
 
 ## Run 132 queue
-- [ ] Run 132: reversing beeper on your car when in reverse (CLAIMED 2026-12-20)
+- [x] Run 132: tug of war neighbours keep >= 30 px apart at the screen edge (TugGame.mate_x, tested); reversing beeper, smoke z and reverse lamps were already built (CLAIMED 2026-12-20)
 
 ## Run 131 queue
 - [ ] Merge the first-frame goal line and the fishing hint so only one text plate shows at spawn

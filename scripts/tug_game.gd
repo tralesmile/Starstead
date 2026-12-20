@@ -143,3 +143,8 @@ static func team_size(hearts_of: Callable) -> int:
 		if int(hearts_of.call(who)) >= 1:
 			n += 1
 	return n
+
+
+static func mate_x(mine_x: float, i: int) -> float:
+	## Run 132: neighbour i stands 44 px behind the one before, never nearer than 30 px to each other at the screen edge.
+	return maxf(mine_x - 44.0 * (i + 1), 22.0 + 30.0 * (2 - i))

@@ -438,3 +438,8 @@ func test_snow_children_never_knock_a_target_down() -> void:
 	var v := SnowToss.lob(from, to, 1.0)
 	var land := from + v * 1.0 + Vector2(0, 0.5 * SnowToss.GRAVITY)
 	check(land.distance_to(to) < 0.01, "lob maths %s" % land)
+
+func test_tug_mates_stay_spaced_at_the_edge() -> void:
+	for mx in [40.0, 100.0, 200.0, 300.0]:
+		for i in 2:
+			check(TugGame.mate_x(mx, i) - TugGame.mate_x(mx, i + 1) >= 29.9, "gap mx %.0f i %d" % [mx, i])
