@@ -347,7 +347,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 112 physics/feel: overtaking on the city avenue at speed (lane-change curve, sight rule, tested frame-rate independent) (CLAIMED 2026-12-10)
 - [x] Run 112 sound: reversing beeper on work vans (CLAIMED 2026-12-10)
 
-- [ ] (CLAIMED 2026-12-20) Run 112 next: wild finds in the forest and lake regions (mushrooms under trees, shells on shores), a forage page in the journal, the day-1 afternoon still ends at ~13:30 (sim): talk/gift loop or cheaper early chopping; loose bumper rattle at speed; smoke over tall props
+- [ ] Run 112 next (day-1 afternoon social step done run 134): wild finds in the forest and lake regions (mushrooms under trees, shells on shores), a forage page in the journal, the day-1 afternoon still ends at ~13:30 (sim): talk/gift loop or cheaper early chopping; loose bumper rattle at speed; smoke over tall props
 
 ## Run 111 queue
 - [x] Run 111 graphics: dents, scrapes and a cracked windscreen drawn on your car where it was hit, worse with lower health, cleared by repair (CarDents) (CLAIMED 2026-12-10)

@@ -52,3 +52,10 @@ func test_afternoon_is_not_idle() -> void:
 	# Run 112: after energy runs out there are wild finds on the meadow that cost nothing (WildForage).
 	var r := _sim()
 	check(int(r.actions.get("forage", 0)) >= WildForage.SPOTS - 1, "the tired afternoon forages (%d finds)" % int(r.actions.get("forage", 0)))
+
+func test_afternoon_has_energy_free_social_play() -> void:
+	var r := _sim()
+	check_eq(int(r.greets), 3, "three neighbours greeted")
+	check(int(r.gifts) >= 1, "a gift is given from the bag")
+	check(int(r.friend_points) >= 36 + 15, "hellos plus a gift earn friendship points (%d)" % int(r.friend_points))
+	check(float(r.bed_min) < float(GameClock.DAY_LENGTH_MIN), "still home before the 02:00 pass-out")

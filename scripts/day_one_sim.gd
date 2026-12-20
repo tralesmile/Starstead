@@ -38,6 +38,7 @@ var spent := 0
 var actions: Dictionary = {}      # action -> count
 var timeline: Array = []          # [{t: "hh:mm", what, money, energy}]
 var by_hour: Dictionary = {}      # hour -> {money, energy} at the end of that hour's last action
+var friends := Friendship.new()
 var energy_out_min := -1.0        # clock minutes when the first wanted action could not be paid for
 var _tree_cells := 0
 
@@ -82,6 +83,7 @@ func run() -> Dictionary:
 	# Out of energy: walk the meadow for today's wild finds (WildForage, no energy).
 	_forage()
 	_walk("trees_shop")
+	_social()
 	_shop()
 	_walk("shop_home")
 	_log("bed")
@@ -91,7 +93,7 @@ func summary() -> Dictionary:
 	return {"money": money, "earned": earned, "spent": spent, "energy": energy.value, "actions": actions.duplicate(),
 		"energy_out_min": energy_out_min, "energy_out": _hhmm(energy_out_min), "bed": _hhmm(clock.minutes),
 		"bed_min": clock.minutes, "by_hour": by_hour.duplicate(true), "timeline": timeline.duplicate(true),
-		"seeds_bought": int(actions.get("buy_seed", 0)), "planted": farm.crops_planted(), "bag": bag.to_array()}
+		"friend_points": _friend_total(), "gifts": int(actions.get("gift", 0)), "greets": int(actions.get("greet", 0)), "seeds_bought": int(actions.get("buy_seed", 0)), "planted": farm.crops_planted(), "bag": bag.to_array()}
 
 func _advance(real_s: float) -> void:
 	clock.minutes += real_s * GameClock.GAME_MIN_PER_REAL_SEC
@@ -196,3 +198,37 @@ static func _hhmm(m: float) -> String:
 		return "--:--"
 	var h := GameClock.DAY_START_HOUR + int(m) / 60
 	return "%02d:%02d" % [h % 24, int(m) % 60]
+
+const SOCIAL_S := 12.0     # walk up, say hello or open the gift window
+const GREETS := 3          # neighbours met on the way through town
+
+## Energy-free afternoon: greet neighbours and give the best present the bag holds (Friendship, no energy).
+func _social() -> void:
+	var names: Array = Friendship.cfg()["residents"].keys()
+	for i in mini(GREETS, names.size()):
+		_advance(SOCIAL_S)
+		friends.add(String(names[i]), int(Friendship.cfg()["greet_points"]))
+		_count("greet")
+	for _g in 2:
+		var best := {"pts": 0}
+		for slot in bag.to_array():
+			if slot == null:
+				continue
+			var id := String(slot.get("id", ""))
+			for who in names:
+				var pts := Friendship.gift_points(String(who), id, false)
+				if pts > int(best["pts"]) and friends.gift_refusal(String(who), clock.day) == "":
+					best = {"pts": pts, "who": String(who), "id": id}
+		if int(best["pts"]) <= 0:
+			break
+		_advance(SOCIAL_S)
+		if friends.give(best["who"], best["id"], clock.day).get("ok", false):
+			bag.remove(best["id"], 1)
+			_count("gift")
+	_log("social")
+
+func _friend_total() -> int:
+	var t := 0
+	for k in friends.points:
+		t += int(friends.points[k])
+	return t

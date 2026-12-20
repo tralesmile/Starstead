@@ -232,3 +232,5 @@
 
 2026-12-20 | Run 132 | (1) Feel: tug neighbours no longer overlap when you stand near the left edge (TugGame.mate_x, test_festival_games). Audit: reverse beeper, smoke over tall props already built. check.sh: 2070 tests, all screens ok, real-input step flaked once under load, passed alone 192/192 (DEVIATIONS). No screenshot (tiny visual), lean run, no subagents, no search (Sunday). Next: run 135 is a PLAYTEST run.
 2026-12-20 | Run 133 | Audit run: Phase 1.5 has no open boxes; ticked two stale Phase 3/queue boxes (city-grid bus stops already built, goal line vs toast already exclusive via GoalText.shown). No code change, so tools/check.sh quick only. No graphics/physics item: the Ongoing list is long done and the full check (~45 min) would eat the run.
+
+2026-12-20 | Run 134 | Balance/feel check: DayOneSim now plays an energy-free afternoon (greet 3 neighbours, give best bag item; Friendship, test_afternoon_has_energy_free_social_play) so the idle afternoon is measured with real friendship gains. check.sh PASS (~45 min). No screenshot (no visual change), no subagents, no search (Sunday). Next: run 135 is a PLAYTEST run.
