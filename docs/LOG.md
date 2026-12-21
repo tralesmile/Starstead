@@ -235,3 +235,5 @@
 
 2026-12-20 | Run 134 | Balance/feel check: DayOneSim now plays an energy-free afternoon (greet 3 neighbours, give best bag item; Friendship, test_afternoon_has_energy_free_social_play) so the idle afternoon is measured with real friendship gains. check.sh PASS (~45 min). No screenshot (no visual change), no subagents, no search (Sunday). Next: run 135 is a PLAYTEST run.
 2026-12-21 | Run 135 (PLAYTEST) | check.sh PASS (all tests, all screens ok). Playtest from frames: no new 'no'; items 4 and 6 still unchecked by hand. Physics: terrain_factor wet-bank speed now blends 0.8 to dry over sdf 0.6-1.2 (smoothstep) instead of a step at a tile edge (test_terrain_blend_is_continuous). No visual change, no screenshot. Monday search gave titles only (Backlog).
+
+2026-12-21 | Run 136 | (1) Audit: forest/lake region wild finds (mushrooms, pine nuts, shells) already exist (RegionForage); ticked. (2) Graphics: after a rainy day clears (18:00-20:00) thin pale wisps of steam rise off the wet ground (SteamMath, 3 tests; AmbientView.wet; --steam demo flag). Very subtle in the one frame taken (not worse); alpha not judged by eye at dusk.

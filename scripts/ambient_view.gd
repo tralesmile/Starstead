@@ -19,6 +19,7 @@ var parked_at := Callable()   # set by main: where the car stands
 var crow_free := Callable()   # set by main: is this ground clear for a bird to stand on?
 var air := 0.0    # rain figure for the wind: today's, or an incoming storm front (StormFront)
 var rain := 0.0   # current rain 0..1, set by main (cloud shadows vanish under overcast)
+var wet := 0.0    # ground wetness 0..1, set by main (SteamMath: evening steam after a rainy day)
 
 func _ready() -> void:
 	z_index = 40
@@ -87,6 +88,17 @@ func _draw() -> void:
 			for band in 3:   # stepped soft edge: three nested ellipses
 				var f := 1.0 - 0.28 * float(band)
 				draw_colored_polygon(CloudMath.ellipse(cp, cr * f), Color(0.05, 0.1, 0.18, 0.07 * cs))
+	var steam := SteamMath.amount(wet, rain, mins)
+	if steam > 0.02:
+		for i in SteamMath.COUNT:
+			var sp := SteamMath.phase(i, t)
+			var sa := SteamMath.alpha(sp) * steam * 0.42
+			if sa < 0.01:
+				continue
+			var at := c + SteamMath.base(i, t) + Vector2(SteamMath.drift(i, sp, air), -SteamMath.lift(sp))
+			var w := 10.0 + 8.0 * sp
+			draw_rect(Rect2((at - Vector2(w * 0.5, 2)).round(), Vector2(w, 4)), Color(0.9, 0.93, 0.95, sa))
+			draw_rect(Rect2((at - Vector2(w * 0.3, 3)).round(), Vector2(w * 0.6, 6)), Color(0.9, 0.93, 0.95, sa * 0.7))
 	var flies := AmbientMath.firefly_amount(night, rain)
 	if flies > 0.05:
 		for i in FIREFLIES:

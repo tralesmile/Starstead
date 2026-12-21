@@ -1183,6 +1183,8 @@ func _process(delta: float) -> void:
 		if "--rain" in OS.get_cmdline_user_args():
 			rain_today = 1.0
 			weather.forced = true
+		if "--steam" in OS.get_cmdline_user_args():   # rainy day that has just cleared (use with --hour=18.4)
+			rain_today = 1.0
 		weather.intensity = rain_today
 		farm_view.rain = rain_today
 		_start_fish_event()
@@ -1203,6 +1205,7 @@ func _process(delta: float) -> void:
 	campfire_view.rain = weather.now
 	ambient.rain = maxf(weather.now, fog * 0.8)
 	world.set_wet(weather.ground)
+	ambient.wet = weather.ground
 	ambient.air = StormFront.wind_rain(weather.now, StormFront.level(storm_due, GameState.clock.minutes), storm_t)
 	world.set_wind(WeatherMath.tree_wind(ambient.air, PlayerMath.wind_angle(GameState.clock.day)))
 	fog_rect.size = get_viewport_rect().size  # CanvasLayer parent has no size: anchors alone leave it 0x0

@@ -967,4 +967,4 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 135 queue (PLAYTEST run)
 - [x] Run 135: playtest via check.sh frames; physics: wet-bank speed blends smoothly into dry ground (CLAIMED 2026-12-21)
-- [ ] Run 136: wild finds beyond the home meadow: pine forest mushrooms/pine nuts, lake-shore shells (CLAIMED 2026-12-21)
+- [x] Run 136: audit, wild finds in forest and lake regions were already built (RegionForage, test_region_forage); graphics: evening ground steam after a rainy day (SteamMath, test_steam_math; --steam flag) (CLAIMED 2026-12-21)
