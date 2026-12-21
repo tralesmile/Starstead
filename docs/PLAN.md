@@ -963,3 +963,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 133 queue
 - [x] Run 133: audit only, ticked two stale boxes (city bus stops, goal/hint stacking) (CLAIMED 2026-12-20)
+
+## Run 135 queue (PLAYTEST run)
+- [ ] Run 135: playtest via check.sh frames + one graphics/physics item (CLAIMED 2026-12-21)
