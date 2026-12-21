@@ -22,6 +22,15 @@ func test_shake_fades() -> void:
 	check(absf(o.x) <= 2.0 and absf(o.y) <= 2.0)
 	check_eq(o, o.round(), "whole pixels")
 
+func test_terrain_blend_is_continuous() -> void:
+	var prev := PlayerMath.terrain_factor(0.0, false)
+	for i in range(1, 200):
+		var f := PlayerMath.terrain_factor(i * 0.01, false)
+		check(f >= prev - 0.0001, "speed never drops walking inland")
+		check(absf(f - prev) < 0.01, "no jump at a tile edge")
+		prev = f
+	check_eq(PlayerMath.terrain_factor(0.9, false), lerpf(0.8, 1.0, smoothstep(0.6, 1.2, 0.9)))
+
 func test_terrain_factor() -> void:
 	check_eq(PlayerMath.terrain_factor(-0.5, false), 0.6)
 	check_eq(PlayerMath.terrain_factor(0.4, true), PlayerMath.WET_BANK_FACTOR)

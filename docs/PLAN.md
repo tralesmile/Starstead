@@ -177,6 +177,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Physics: sprint inertia (PlayerMath.sprint_ease) and skid dust on hard reversals (is_skid). [x] mount stamina (MountMath, winded trot, bar; found already wired). [x] car top speed by ground (roads full, grass 0.82, wet bank 0.55, rain; VehicleMath.surface_cap)
 
 ## Backlog
+- 2026-12-21 (run 135 Monday search, titles only): lists of 2026 Stardew-likes (Fields of Mistria etc.) https://www.pcgamer.com/games/best-farm-sims-games-like-stardew-valley/ ; weakest part vs them stays hands-on feel (unchecked by hand), no new feature found.
 - 2026-12-10 (run 112 search, titles only): Stardew foraging: seasonal forageables per map area, foraging-skill professions (Gatherer double finds, Botanist best quality, Tracker shows finds on the edge of the screen) https://stardewvalleywiki.com/Foraging , https://stardewvalleywiki.com/Gatherer , https://stardewvalleywiki.com/Tracker . Ideas: a foraging perk that doubles finds sometimes and one that points at off-screen finds; region tables (forest mushrooms, shore shells).
 - 2026-12-08 (run 94 search, titles only): home decorating as expression; grid-free clutter placement https://www.pcgamer.com/games/life-sim/tales-of-the-shire-embraces-a-clutter-core-experience-with-grid-free-decorating-for-your-hobbit-house , furniture quality-of-life wishes https://forums.stardewvalley.net/threads/quality-of-life-for-furniture.9335 . Weakest versus Stardew/Littlewood: your own house could not be changed (fixed first slice). Ideas (ours): small items on tables, rotate sofas, visitors who comment.
 - 2026-12-08 (run 93 search, titles only): fishing quality-of-life in a former Stardew developer's upcoming life sim: https://www.gamesradar.com/games/simulation/former-stardew-valley-devs-upcoming-life-sim-has-a-brilliant-quality-of-life-feature-for-its-fishing-that-speaks-to-my-completionist-heart . Weakest versus Stardew/Littlewood/Moonlighter: after the ending there were no goals with a date on them, and neighbours never competed with you (both addressed: contracts, league). Idea (ours): show on the water which uncaught species are about.
@@ -965,4 +966,4 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 133: audit only, ticked two stale boxes (city bus stops, goal/hint stacking) (CLAIMED 2026-12-20)
 
 ## Run 135 queue (PLAYTEST run)
-- [ ] Run 135: playtest via check.sh frames + one graphics/physics item (CLAIMED 2026-12-21)
+- [x] Run 135: playtest via check.sh frames; physics: wet-bank speed blends smoothly into dry ground (CLAIMED 2026-12-21)

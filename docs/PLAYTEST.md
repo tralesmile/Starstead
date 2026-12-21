@@ -205,3 +205,5 @@ Playable: the evening before a storm the wind gets up and you are told. Not chec
 Run 126: walk up to the farmhouse washing line, walk through it, drive past it; watch it on a stormy or rainy day (motion checked by tests and stills only, not by hand).
 
 2026-12-19 | PLAYTEST run 130 (check.sh frames; no hand play) | 1 yes, 2 yes, 3 yes, 4 and 6 unchecked by hand, 5 yes. Worst: goal line and fishing hint stack on the first frame (next item).
+
+2026-12-21 | PLAYTEST run 135 (check.sh frames; no hand play) | no new worst no; 4 and 6 unchecked by hand. Hands-on: does walking inland from the shore feel smoother (no speed hitch)?

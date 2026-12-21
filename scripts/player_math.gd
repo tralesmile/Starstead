@@ -63,6 +63,8 @@ static func walk_frame_hd(t: float, moving: bool) -> int:
 	return 1 + int(t * WALK_FPS) % 6
 
 const WET_BANK_FACTOR := 0.8   # squelching along the water's edge
+const WET_EDGE_A := 0.6        # fully wet below this distance from the water
+const WET_EDGE_B := 1.2        # fully dry from here
 const PATH_FACTOR := 1.1       # packed dirt paths are quicker
 
 static func terrain_factor(sdf: float, on_path: bool) -> float:
@@ -71,9 +73,9 @@ static func terrain_factor(sdf: float, on_path: bool) -> float:
 	## needs a deep-water case.
 	if sdf < 0.0:
 		return 0.6  # wading (dock gaps, future shallow ford)
-	if sdf < 0.9:
-		return WET_BANK_FACTOR
-	return PATH_FACTOR if on_path else 1.0
+	var dry := PATH_FACTOR if on_path else 1.0
+	# Wet sand blends into dry ground over a short band, so the speed never jumps at a tile edge.
+	return lerpf(WET_BANK_FACTOR, dry, smoothstep(WET_EDGE_A, WET_EDGE_B, sdf))
 
 static func footstep_due(prev_frame: int, frame: int) -> bool:
 	## A footfall lands when the walk cycle enters frame 2 or 5 (feet pass the body) from another frame.
