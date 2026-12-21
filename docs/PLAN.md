@@ -968,3 +968,6 @@ Houses, buildings, graphics (5, 10)
 ## Run 135 queue (PLAYTEST run)
 - [x] Run 135: playtest via check.sh frames; physics: wet-bank speed blends smoothly into dry ground (CLAIMED 2026-12-21)
 - [x] Run 136: audit, wild finds in forest and lake regions were already built (RegionForage, test_region_forage); graphics: evening ground steam after a rainy day (SteamMath, test_steam_math; --steam flag) (CLAIMED 2026-12-21)
+
+## Run 137 queue
+- [x] Run 137: audit (E4 cart cargo, silver/gold uses, boss boulder pattern all already built; those "next" boxes were stale); physics: dropped items rebound once after landing (DropMath.rebound_height, test_drops) (CLAIMED 2026-12-21)

@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 		if age < dur:
 			node.position = (d["start"] as Vector2).lerp(d["end"], age / dur)
 		if age < dur + float(d["hold"]):
-			spr.offset.y = -6.0 - DropMath.pop_height(age, dur, apex) - DropMath.bob(age, float(d["phase"]), dur)
+			spr.offset.y = -6.0 - DropMath.pop_height(age, dur, apex) - DropMath.rebound_height(age, dur, apex) - DropMath.bob(age, float(d["phase"]), dur)
 			keep.append(d)
 			continue
 		if claim.is_valid():
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 			d["n"] = int(d["n"]) - took
 		if DropMath.in_magnet(node.position, player.position, age, dur) and GameState.bag.count(d["id"]) >= 0 and _room(d["id"]):
 			node.position = DropMath.magnet_step(node.position, player.position, delta)
-		spr.offset.y = -6.0 - DropMath.pop_height(age, dur, apex) - DropMath.bob(age, float(d["phase"]), dur)
+		spr.offset.y = -6.0 - DropMath.pop_height(age, dur, apex) - DropMath.rebound_height(age, dur, apex) - DropMath.bob(age, float(d["phase"]), dur)
 		if age >= dur and DropMath.in_pickup(node.position, player.position) and _room(d["id"]):
 			var left := GameState.bag.add(d["id"], int(d["n"]))
 			picked.emit(d["id"], int(d["n"]) - left)

@@ -52,3 +52,13 @@ func test_moon_toss_floats_longer_and_higher() -> void:
 	check(not DropMath.in_magnet(Vector2.ZERO, Vector2.ZERO, DropMath.POP_TIME + 0.1, dur), "no magnet while still floating")
 	check(DropMath.in_magnet(Vector2.ZERO, Vector2.ZERO, dur + 0.1, dur))
 	check_eq(DropMath.pop_height(0.2), DropMath.pop_height(0.2, DropMath.POP_TIME, 14.0), "Earth default unchanged")
+
+func test_drop_rebounds_once_then_settles() -> void:
+	var d := DropMath.POP_TIME
+	check_eq(DropMath.rebound_height(d * 0.5), 0.0, "none during the toss")
+	var mid := d * (1.0 + DropMath.REBOUND_V * 0.5)
+	var h := DropMath.rebound_height(mid)
+	check(h > 0.5 and h < 14.0 * 0.4, "small hop %f" % h)
+	check_eq(DropMath.rebound_height(d * (1.0 + DropMath.REBOUND_V) + 0.01), 0.0, "settled")
+	check_eq(DropMath.bob(d * 1.3, 0.0), 0.0, "no bob mid-hop")
+	check(DropMath.rebound_height(1.0 * (1.0 + DropMath.REBOUND_V * 0.5), 1.0, 31.0) > h, "moon hop is higher")

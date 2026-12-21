@@ -14,12 +14,24 @@ static func pop_height(age: float, dur: float = POP_TIME, apex: float = 14.0) ->
 	var k := age / dur
 	return 4.0 * k * (1.0 - k) * apex
 
+## Hop after landing: a dropped item rebounds once to a third of the toss (restitution ~0.58 on
+## velocity, so the hop lasts about 0.58 of the toss time). Pure ballistics, no timers.
+const REBOUND_V := 0.58
+
+static func rebound_height(age: float, dur: float = POP_TIME, apex: float = 14.0) -> float:
+	var t := age - dur
+	var len := dur * REBOUND_V
+	if t <= 0.0 or t >= len:
+		return 0.0
+	var k := t / len
+	return 4.0 * k * (1.0 - k) * apex * REBOUND_V * REBOUND_V
+
 ## Low gravity (Moon): the same toss hangs 2.5x longer and floats 2.2x higher. Returns [duration, apex].
 const MOON_POP := [1.0, 31.0]
 
 ## Whole-pixel idle bob after landing.
 static func bob(age: float, phase: float, dur: float = POP_TIME) -> float:
-	if age < dur:
+	if age < dur * (1.0 + REBOUND_V):
 		return 0.0
 	return roundf(sin(age * 3.0 + phase) * 1.5)
 
