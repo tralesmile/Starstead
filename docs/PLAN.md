@@ -971,3 +971,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 137 queue
 - [x] Run 137: audit (E4 cart cargo, silver/gold uses, boss boulder pattern all already built; those "next" boxes were stale); physics: dropped items rebound once after landing (DropMath.rebound_height, test_drops) (CLAIMED 2026-12-21)
+
+## Run 138 queue
+- [x] Run 138: audit (Phase 1.5 and Phase 3 have no open boxes; awnings/washing: washing already gusts); graphics: gusts bend crops downwind (CropMath.gust_lean on GustMath.peak, FarmView.leaf, tested) (CLAIMED 2026-12-22)

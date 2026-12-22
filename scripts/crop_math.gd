@@ -14,6 +14,15 @@ static func sway(cell: Vector2i, t: float, stage: int, wind: float = 1.0) -> flo
 	var wave := sin(t * 1.7 + phase) * 0.7 + sin(t * 2.9 + phase * 1.7) * 0.3
 	return clampf(wave * gust * wind * MAX_SKEW * float(stage) / 4.0, -MAX_SKEW, MAX_SKEW)
 
+const GUST_LEAN := 0.11
+
+## Extra shear while a gust rolls over the plant at `foot` (same travelling peak the leaves feel, GustMath.peak): tops are pushed
+## downwind, taller stages more. Shear is negative for a lean to the right (see FarmView). 0 in calm air or between gusts.
+static func gust_lean(t: float, foot: Vector2, base: Vector2, stage: int) -> float:
+	if stage <= 0 or base.length() < 1.0:
+		return 0.0
+	return -base.normalized().x * GustMath.peak(t, foot, base) * GustMath.windiness(base) * GUST_LEAN * float(stage) / 4.0
+
 const BRUSH_R := 28.0
 const BRUSH_LEAN := 0.3
 ## Extra shear when the player walks through a plant: it bends away from them, strongest right at the plant.

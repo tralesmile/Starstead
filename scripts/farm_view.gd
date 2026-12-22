@@ -11,6 +11,7 @@ var sprinkler_tex: Texture2D = load("res://assets/sprites/sprinkler.png")
 var generic: Texture2D = load("res://assets/sprites/crop_generic.png")
 
 var rain := 0.0        # 0..1, set by Main
+var leaf: LeafView     # wind source: a gust rolling over the field bends the crops downwind
 var walker: Node2D     # the player: crops bend away when brushed past
 
 var _soaking := {}      # cell -> seconds since a pour started on dry soil there
@@ -97,7 +98,7 @@ func _draw() -> void:
 		if s.crop != "turnip" and f == 4 and farm.crops[s.crop].has("tint"):
 			mod = Color(String(farm.crops[s.crop].tint)).lerp(Color.WHITE, 0.25)  # ripe fruit takes the crop's colour
 		var foot := Vector2(cell) * 32.0 + Vector2(16, 30)   # shear around the plant's foot so the roots stay put
-		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(CropMath.sway(cell, t, f) + (CropMath.brush(foot, walker.position + Vector2(0, 14), f) if walker != null else 0.0), 1), foot))
+		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(CropMath.sway(cell, t, f) + (CropMath.gust_lean(leaf.clock, foot, leaf.wind(), f) if leaf != null else 0.0) + (CropMath.brush(foot, walker.position + Vector2(0, 14), f) if walker != null else 0.0), 1), foot))
 		draw_texture_rect_region(ct, Rect2(Vector2(-16, -28), Vector2(32, 32)), Rect2(f * 32, 0, 32, 32), mod)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		if walker != null and "velocity" in walker:

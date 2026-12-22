@@ -221,6 +221,7 @@ func _ready() -> void:
 	world.add_child(pebbles)
 	leaf_view = LeafView.new().setup(world)   # autumn leaves and seeds on the wind
 	world.add_child(leaf_view)
+	farm_view.leaf = leaf_view
 	leaf_view.acorn_taken.connect(func(at: Vector2): if GameState.bag.add("acorn", 1) == 0: float_fx.pickup(at, "acorn", 1))
 	weather = WeatherView.new()
 	weather.player = player

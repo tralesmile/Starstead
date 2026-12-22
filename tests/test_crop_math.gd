@@ -79,3 +79,23 @@ func test_rustle() -> void:
 	for lf in l:
 		check(float(lf["x"]) >= 0.0)   # flung away from a walker on the left
 		check(float(lf["a"]) >= 0.0 and float(lf["a"]) <= 1.0)
+
+func test_gust_lean_follows_the_gust_and_wind() -> void:
+	var base := Vector2(40, 0)
+	var peak := 0.0
+	var calm := 0
+	for i in 200:
+		var l := CropMath.gust_lean(i * 0.25, Vector2(300, 100), base, 4)
+		check(l <= 0.0 and l >= -CropMath.GUST_LEAN - 0.0001, "east wind leans right (negative shear), bounded")
+		peak = minf(peak, l)
+		if is_zero_approx(l):
+			calm += 1
+	check(peak < -0.03, "a gust bends a ripe plant visibly")
+	check(calm > 0, "between gusts there is no extra lean")
+	check(CropMath.gust_lean(5.0, Vector2.ZERO, base, 0) == 0.0, "seeds do not lean")
+	check(CropMath.gust_lean(5.0, Vector2.ZERO, Vector2.ZERO, 4) == 0.0, "no wind, no lean")
+	var w := Vector2(-40, 0)
+	var mx := 0.0
+	for i in 200:
+		mx = maxf(mx, CropMath.gust_lean(i * 0.25, Vector2(300, 100), w, 4))
+	check(mx > 0.03, "west wind leans left")

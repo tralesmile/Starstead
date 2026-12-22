@@ -238,3 +238,5 @@
 
 2026-12-21 | Run 136 | (1) Audit: forest/lake region wild finds (mushrooms, pine nuts, shells) already exist (RegionForage); ticked. (2) Graphics: after a rainy day clears (18:00-20:00) thin pale wisps of steam rise off the wet ground (SteamMath, 3 tests; AmbientView.wet; --steam demo flag). Very subtle in the one frame taken (not worse); alpha not judged by eye at dusk.
 2026-12-21 | Run 137 | Audit: E4 'cart that carries ore', 'second boss attack' (boulder throw) and 'silver/gold use' were already built. Physics/feel: items dropped in the world hop once after landing (damped rebound, a third of the toss; DropMath.rebound_height, tested; Moon hop higher). No screenshot (tiny motion change), lean run, no subagents, no search (Monday search already done in run 135).
+
+2026-12-22 | Run 138 | Audit: no open boxes in Phase 1.5/3. Graphics: a gust rolling over the farm bends crops downwind in a travelling wave (CropMath.gust_lean, same peak as the leaves; test_crop_math). No screenshot (subtle motion), lean run, no subagents, no search (Tuesday). Next: run 140 is a PLAYTEST run.
