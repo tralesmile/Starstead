@@ -276,6 +276,9 @@ Houses, buildings, graphics (5, 10)
 - [x] Dinosaur/jungle planet (tame and ride dinosaurs) [x run 86], ice planet [x run 81], desert planet [x run 87] (Act 4)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
+## Run 139 queue
+- [x] Run 139: tired_grip, exhausted legs start and turn sluggishly (tested) (CLAIMED 2026-12-22)
+
 ## Run 132 queue
 - [x] Run 132: tug of war neighbours keep >= 30 px apart at the screen edge (TugGame.mate_x, tested); reversing beeper, smoke z and reverse lamps were already built (CLAIMED 2026-12-20)
 

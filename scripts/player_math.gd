@@ -209,6 +209,12 @@ static func load_grip(fraction: float) -> float:
 		return 1.0
 	return lerpf(1.0, 0.8, clampf((fraction - 0.8) / 0.2, 0.0, 1.0))
 
+## Tired legs are slow to start and turn too: grip eases from 1.0 at 25 energy to 0.75 at empty.
+static func tired_grip(energy: float) -> float:
+	if energy >= 25.0:
+		return 1.0
+	return lerpf(0.75, 1.0, clampf(energy / 25.0, 0.0, 1.0))
+
 ## Heavy pack: a bag under 80% full costs nothing, a full bag slows you to 0.9x (fraction = used slots / all slots).
 static func load_mult(fraction: float) -> float:
 	if fraction <= 0.8:

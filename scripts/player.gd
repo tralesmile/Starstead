@@ -144,7 +144,7 @@ func _physics_process(delta: float) -> void:
 	if not indoors:
 		mult *= PlayerMath.wind_mult(rain, PlayerMath.wind_angle(GameState.clock.day), input)
 	mud_view.load = _mud
-	grip *= PlayerMath.ride_grip(speed_mult) * PlayerMath.load_grip(GameState.bag.fill_fraction())
+	grip *= PlayerMath.ride_grip(speed_mult) * PlayerMath.load_grip(GameState.bag.fill_fraction()) * PlayerMath.tired_grip(GameState.energy.value)
 	var sp_t := PlayerMath.sprint_mult(Input.is_action_pressed("sprint"), input.length() > 0.1, GameState.energy.value)
 	if sp_t > 1.0:
 		GameState.energy.value = maxf(GameState.energy.value - PlayerMath.sprint_cost(delta), 0.0)

@@ -33,3 +33,10 @@ func test_ice_scratch_fades_and_scales() -> void:
 	check(PrintMath.ice_alpha(6.0) < PrintMath.ice_alpha(1.0))
 	check(PrintMath.scratch_len(200.0) > PrintMath.scratch_len(40.0))
 	check(PrintMath.scratch_len(1000.0) <= 11.0)
+
+func test_tired_grip_eases_in() -> void:
+	check_eq(PlayerMath.tired_grip(80.0), 1.0)
+	check_eq(PlayerMath.tired_grip(25.0), 1.0)
+	check_eq(PlayerMath.tired_grip(0.0), 0.75)
+	var m := PlayerMath.tired_grip(12.5)
+	check(m > 0.75 and m < 1.0)
