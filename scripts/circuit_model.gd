@@ -65,6 +65,13 @@ static func grid_slots(k: int) -> Vector2:
 	var lane := -16.0 if k % 2 == 0 else 16.0
 	return start_px() + Vector2(28.0 + 30.0 * k, lane)
 
+const GRID_SLOTS := 6
+
+## Painted grid boxes behind the start line (run 140): a 24x14 rect centred on each grid slot, open at the front (west) edge, closed by a back line on the east.
+static func grid_box(k: int) -> Rect2:
+	var c := grid_slots(k)
+	return Rect2(c - Vector2(12.0, 7.0), Vector2(24.0, 14.0))
+
 static func _b(id: String, sprite: String, x: int, y: int, w: int, door_px: int, name: String, kind: String) -> Dictionary:
 	return {"id": id, "sprite": sprite, "cell": Vector2i(x, y), "w": w, "door": Vector2i(x + door_px / 32, y + 2), "name": name, "door_px": door_px, "kind": kind}
 

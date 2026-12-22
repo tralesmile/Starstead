@@ -85,3 +85,12 @@ func test_boxing() -> void:
 	check(SportsModel.bout_over(10, 5, 3) == "", "ongoing")
 	check(SportsModel.bout_over(10, 5, SportsModel.ROUND_MAX) == "lose", "decision against")
 	check(SportsModel.opp_hp(2) > SportsModel.opp_hp(0), "tiers scale")
+
+func test_grid_boxes_sit_on_track_and_do_not_overlap() -> void:
+	for k in CircuitModel.GRID_SLOTS:
+		var b := CircuitModel.grid_box(k)
+		for corner in [b.position, b.end, Vector2(b.position.x, b.end.y), Vector2(b.end.x, b.position.y)]:
+			check(CircuitModel.is_track(Vector2i(floori(corner.x / 32.0), floori(corner.y / 32.0))), "box %d corner on track" % k)
+		check(b.has_point(CircuitModel.grid_slots(k)), "slot %d inside its box" % k)
+		for j in range(k + 1, CircuitModel.GRID_SLOTS):
+			check(not b.intersects(CircuitModel.grid_box(j)), "boxes %d and %d apart" % [k, j])

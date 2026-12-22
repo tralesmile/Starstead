@@ -277,7 +277,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Endgame (Act 5), carry house to ship module [x] run 88: the carried-house module; [x] run 89: trade routes, outposts on every world, story ending (hands-on balance still open)
 
 ## Run 140 queue (PLAYTEST run)
-- [ ] Run 140: playtest from check.sh frames + one graphics item (CLAIMED 2026-12-22)
+- [x] Run 140: PLAYTEST; graphics: painted grid boxes behind the circuit start line (CircuitModel.grid_box, CircuitDecals, tested) (CLAIMED 2026-12-22)
 
 ## Run 139 queue
 - [x] Run 139: tired_grip, exhausted legs start and turn sluggishly (tested) (CLAIMED 2026-12-22)

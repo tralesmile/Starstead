@@ -16,6 +16,18 @@ func _draw() -> void:
 		for col in 2:
 			var white := (row + col) % 2 == 0
 			draw_rect(Rect2(x0 + col * 8.0, top + row * 8.0, 8, 8), Color(0.95, 0.95, 0.95) if white else Color(0.1, 0.1, 0.12))
+	_grid()
+
+func _grid() -> void:
+	## White painted grid boxes: back and side lines, open at the front so each box reads as a slot.
+	var col := Color(0.93, 0.93, 0.9, 0.85)
+	for k in CircuitModel.GRID_SLOTS:
+		var b := CircuitModel.grid_box(k)
+		draw_rect(Rect2(b.position + Vector2(b.size.x - 2, 0), Vector2(2, b.size.y)), col)     # back line (east: cars face west)
+		draw_rect(Rect2(b.position + Vector2(0, 0), Vector2(8, 2)), col)                       # side ticks at the front
+		draw_rect(Rect2(b.position + Vector2(0, b.size.y - 2), Vector2(8, 2)), col)
+		draw_rect(Rect2(b.position + Vector2(b.size.x - 8, 0), Vector2(8, 2)), col)            # and at the back
+		draw_rect(Rect2(b.position + Vector2(b.size.x - 8, b.size.y - 2), Vector2(8, 2)), col)
 
 func _kerb(c: Vector2i) -> void:
 	## A 6px strip on each side of the cell that borders grass, alternating red/white every 16px.
