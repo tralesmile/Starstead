@@ -99,6 +99,16 @@ func _draw() -> void:
 			var w := 10.0 + 8.0 * sp
 			draw_rect(Rect2((at - Vector2(w * 0.5, 2)).round(), Vector2(w, 4)), Color(0.9, 0.93, 0.95, sa))
 			draw_rect(Rect2((at - Vector2(w * 0.3, 3)).round(), Vector2(w * 0.6, 6)), Color(0.9, 0.93, 0.95, sa * 0.7))
+	var dew := 0.0 if player.indoors else DewMath.amount(rain, mins)
+	if dew > 0.02:
+		for i in DewMath.COUNT:
+			var dg := DewMath.glint(i, t) * dew
+			if dg < 0.05:
+				continue
+			var dp := (c + DewMath.base(i, t)).round()
+			draw_rect(Rect2(dp - Vector2(1, 0), Vector2(3, 1)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
+			draw_rect(Rect2(dp - Vector2(0, 1), Vector2(1, 3)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
+			draw_rect(Rect2(dp, Vector2(1, 1)), Color(1.0, 1.0, 0.95, 0.4 + 0.5 * dg) * unlit)
 	var flies := AmbientMath.firefly_amount(night, rain)
 	if flies > 0.05:
 		for i in FIREFLIES:
