@@ -295,12 +295,12 @@ static func wind_mult(rain: float, angle: float, input: Vector2) -> float:
 	return 1.0 + storm * (0.03 * along if along > 0.0 else 0.06 * along)
 
 ## A storm gust (peak 0..1, GustMath.peak) leans on you: up to 26 px/s downwind at full peak in a storm, none below rain 0.6,
-## and a heavy bag (fill 0..1) holds you steadier by up to 40%. Added to the walker's velocity, never to the facing.
-static func gust_shove(rain: float, angle: float, peak: float, fill: float = 0.0) -> Vector2:
+## and a heavy bag (fill 0..1) holds you steadier by up to 40%; crouching (braced) halves it. Added to the walker's velocity, never to the facing.
+static func gust_shove(rain: float, angle: float, peak: float, fill: float = 0.0, braced: bool = false) -> Vector2:
 	if rain <= 0.6 or peak <= 0.0:
 		return Vector2.ZERO
 	var storm := clampf((rain - 0.6) / 0.4, 0.0, 1.0)
-	return Vector2.from_angle(angle) * 26.0 * storm * clampf(peak, 0.0, 1.0) * (1.0 - 0.4 * clampf(fill, 0.0, 1.0))
+	return Vector2.from_angle(angle) * 26.0 * storm * clampf(peak, 0.0, 1.0) * (1.0 - 0.4 * clampf(fill, 0.0, 1.0)) * (0.5 if braced else 1.0)
 
 static func draw_slow(power: float) -> float:
 	## Walking with the bowstring back: from a careful 0.75x down to a creeping 0.4x at full draw.

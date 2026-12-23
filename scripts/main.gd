@@ -1248,7 +1248,7 @@ func _process(delta: float) -> void:
 		(l as PointLight2D).visible = lamp_k > 0.01
 	leaf_view.air = ambient.air
 	leaf_view.sync(GameState.clock.season(), GameState.clock.day, weather.now, _indoors(), player.position, car.vel if car.driving else player.velocity, car.driving)
-	player.gust_push = PlayerMath.gust_shove(weather.now, PlayerMath.wind_angle(GameState.clock.day), GustMath.peak(leaf_view.clock, player.position, leaf_view.wind()) * GustMath.windiness(leaf_view.wind()) if not car.driving else 0.0, GameState.bag.fill_fraction())
+	player.gust_push = PlayerMath.gust_shove(weather.now, PlayerMath.wind_angle(GameState.clock.day), GustMath.peak(leaf_view.clock, player.position, leaf_view.wind()) * GustMath.windiness(leaf_view.wind()) if not car.driving else 0.0, GameState.bag.fill_fraction(), player.sneaking)
 	world.part_reeds(player.position, delta, car.vel if car.driving else (player.velocity if animals.riding != null else Vector2.ZERO))
 	region_banner.suppressed = _indoors() or story_view.log_open() or trade_view.visible or ship_view.visible
 	if not _indoors():

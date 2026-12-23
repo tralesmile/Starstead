@@ -48,3 +48,8 @@ func test_gust_shove_downwind_only_in_storm() -> void:
 	check(absf(s.x - 26.0) < 0.01 and absf(s.y) < 0.01)
 	check(PlayerMath.gust_shove(1.0, 0.0, 1.0, 1.0).length() < s.length())
 	check(PlayerMath.gust_shove(0.8, 0.0, 1.0).length() < s.length())
+
+func test_gust_shove_braced_when_crouching() -> void:
+	var s := PlayerMath.gust_shove(1.0, 0.0, 1.0)
+	var b := PlayerMath.gust_shove(1.0, 0.0, 1.0, 0.0, true)
+	check(absf(b.x - s.x * 0.5) < 0.01)
