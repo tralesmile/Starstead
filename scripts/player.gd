@@ -26,6 +26,7 @@ var slide_real_v := Vector2.ZERO   # what it actually moved at (less after hitti
 var face_lock := -1           # BuildView holds this while a drag is on
 var move_v := Vector2.ZERO    # input-driven velocity (knockback is added on top)
 var knock := Vector2.ZERO
+var gust_push := Vector2.ZERO   # storm gust shove, set by main from the shared wind clock
 var drift := Vector2.ZERO     # wind carrying the walker (desert gusts)
 var _stagger_left := 0.0
 var _stagger_total := 0.0
@@ -169,7 +170,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		move_v = PlayerMath.accelerate(move_v, input, delta, top_speed, grip)
 	knock = HitMath.decay(knock, delta)
-	velocity = move_v + knock + drift
+	velocity = move_v + knock + drift + (gust_push if not indoors and lunar == null else Vector2.ZERO)
 	facing = PlayerMath.facing_for(input, facing)  # face where the stick points, even while braking
 	if face_lock >= 0:
 		facing = face_lock   # dragging out a line of building: step sideways, keep facing it

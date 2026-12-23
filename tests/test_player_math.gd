@@ -40,3 +40,11 @@ func test_tired_grip_eases_in() -> void:
 	check_eq(PlayerMath.tired_grip(0.0), 0.75)
 	var m := PlayerMath.tired_grip(12.5)
 	check(m > 0.75 and m < 1.0)
+
+func test_gust_shove_downwind_only_in_storm() -> void:
+	check_eq(PlayerMath.gust_shove(0.5, 0.0, 1.0), Vector2.ZERO)
+	check_eq(PlayerMath.gust_shove(1.0, 0.0, 0.0), Vector2.ZERO)
+	var s := PlayerMath.gust_shove(1.0, 0.0, 1.0)
+	check(absf(s.x - 26.0) < 0.01 and absf(s.y) < 0.01)
+	check(PlayerMath.gust_shove(1.0, 0.0, 1.0, 1.0).length() < s.length())
+	check(PlayerMath.gust_shove(0.8, 0.0, 1.0).length() < s.length())
