@@ -980,3 +980,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 138 queue
 - [x] Run 138: audit (Phase 1.5 and Phase 3 have no open boxes; awnings/washing: washing already gusts); graphics: gusts bend crops downwind (CropMath.gust_lean on GustMath.peak, FarmView.leaf, tested) (CLAIMED 2026-12-22)
+
+## Run 141 queue
+- [ ] Run 141: physics/feel item (CLAIMED 2026-12-23)
