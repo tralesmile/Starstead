@@ -109,6 +109,15 @@ func _draw() -> void:
 			draw_rect(Rect2(dp - Vector2(1, 0), Vector2(3, 1)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
 			draw_rect(Rect2(dp - Vector2(0, 1), Vector2(1, 3)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
 			draw_rect(Rect2(dp, Vector2(1, 1)), Color(1.0, 1.0, 0.95, 0.4 + 0.5 * dg) * unlit)
+	var gold := 0.0 if player.indoors else GoldenMath.amount(rain, mins)
+	if gold > 0.02:
+		for i in GoldenMath.COUNT:
+			var gg := GoldenMath.glow(i, t) * gold
+			if gg < 0.05:
+				continue
+			var gp := (c + GoldenMath.base(i, t)).round()
+			draw_rect(Rect2(gp - Vector2(1, 1), Vector2(3, 3)), Color(1.0, 0.8, 0.35, 0.16 * gg) * unlit)
+			draw_rect(Rect2(gp, Vector2(1, 1)), Color(1.0, 0.9, 0.55, 0.3 + 0.5 * gg) * unlit)
 	var frost := 0.0 if player.indoors else FrostMath.amount(GameState.clock.season(), rain, mins)
 	if frost > 0.02:
 		for i in FrostMath.COUNT:
