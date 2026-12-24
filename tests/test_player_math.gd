@@ -53,3 +53,12 @@ func test_gust_shove_braced_when_crouching() -> void:
 	var s := PlayerMath.gust_shove(1.0, 0.0, 1.0)
 	var b := PlayerMath.gust_shove(1.0, 0.0, 1.0, 0.0, true)
 	check(absf(b.x - s.x * 0.5) < 0.01)
+
+func test_turn_grip_bites_less_on_hard_turns_at_speed() -> void:
+	var run := Vector2(PlayerMath.SPEED * 1.4, 0.0)
+	check_eq(PlayerMath.turn_grip(run, Vector2.RIGHT), 1.0)
+	check_eq(PlayerMath.turn_grip(Vector2.ZERO, Vector2.LEFT), 1.0)
+	check_eq(PlayerMath.turn_grip(Vector2(20.0, 0.0), Vector2.LEFT), 1.0)
+	check(absf(PlayerMath.turn_grip(run, Vector2.LEFT) - 0.7) < 0.01)
+	var g := PlayerMath.turn_grip(run, Vector2.DOWN)
+	check(g < 1.0 and g > 0.7)

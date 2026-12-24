@@ -985,7 +985,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 138: audit (Phase 1.5 and Phase 3 have no open boxes; awnings/washing: washing already gusts); graphics: gusts bend crops downwind (CropMath.gust_lean on GustMath.peak, FarmView.leaf, tested) (CLAIMED 2026-12-22)
 
 ## Run 145 queue (PLAYTEST run)
-- [ ] Run 145: playtest via check.sh frames; physics/feel item (CLAIMED 2026-12-24)
+- [x] Run 145 (PLAYTEST): playtest via check.sh frames; physics: hard turns at speed bite less (PlayerMath.turn_grip, tested) (CLAIMED 2026-12-24)
 
 ## Run 141 queue
 - [x] Run 141: gust_shove, storm gusts push the walker downwind, steadier with a full bag (PlayerMath, tested) (CLAIMED 2026-12-23)

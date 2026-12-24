@@ -168,7 +168,7 @@ func _physics_process(delta: float) -> void:
 		move_v = lunar.step(move_v, input, delta, top_speed)
 		hop_h = lunar.height()
 	else:
-		move_v = PlayerMath.accelerate(move_v, input, delta, top_speed, grip)
+		move_v = PlayerMath.accelerate(move_v, input, delta, top_speed, grip * PlayerMath.turn_grip(move_v, input))
 	knock = HitMath.decay(knock, delta)
 	velocity = move_v + knock + drift + (gust_push if not indoors and lunar == null else Vector2.ZERO)
 	facing = PlayerMath.facing_for(input, facing)  # face where the stick points, even while braking

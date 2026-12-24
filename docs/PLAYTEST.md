@@ -209,3 +209,4 @@ Run 126: walk up to the farmhouse washing line, walk through it, drive past it; 
 2026-12-21 | PLAYTEST run 135 (check.sh frames; no hand play) | no new worst no; 4 and 6 unchecked by hand. Hands-on: does walking inland from the shore feel smoother (no speed hitch)?
 
 2026-12-22 | PLAYTEST run 140 (check.sh frames; no hand play) | 1 yes, 2 yes, 3 yes, 5 yes (no overflow in all screens), 4 and 6 unchecked by hand. No new worst no. Trailer: red car at the start line; ugliest: bare asphalt at the grid (fixed: grid boxes).
+2026-12-24 | PLAYTEST run 145 (check.sh frames; no hand play) | 1 yes, 2 yes, 3 yes, 5 yes, 4 and 6 unchecked by hand. No new worst no. Hands-on: does a hard reversal at a sprint feel like a carve, not a snap?

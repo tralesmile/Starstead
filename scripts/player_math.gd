@@ -255,6 +255,15 @@ static func stagger_mult(left: float, total: float, floor_mult: float = 0.55) ->
 		return 1.0
 	return lerpf(1.0, floor_mult, clampf(left / total, 0.0, 1.0))
 
+## Carving: a hard turn at speed bites less than a straight run. 1 straight on or standing, down to 0.7 for a full reversal at sprint speed.
+static func turn_grip(v: Vector2, input: Vector2) -> float:
+	if input.length() < 0.01 or v.length() < SPEED * 0.5:
+		return 1.0
+	var c := v.normalized().dot(input.normalized())   # 1 straight, -1 reversal
+	var sharp := clampf((0.5 - c) / 1.5, 0.0, 1.0)    # 0 for gentle bends, 1 for a reversal
+	var fast := clampf((v.length() - SPEED * 0.5) / (SPEED * 0.9), 0.0, 1.0)
+	return 1.0 - 0.3 * sharp * fast
+
 const MUD_MAX_SPEED_LOSS := 0.07   # fully caked boots cost 7% walking speed
 
 static func mud_load(cur: float, rain: float, on_path: bool, moving: bool, dt: float) -> float:
