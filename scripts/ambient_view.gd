@@ -109,6 +109,16 @@ func _draw() -> void:
 			draw_rect(Rect2(dp - Vector2(1, 0), Vector2(3, 1)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
 			draw_rect(Rect2(dp - Vector2(0, 1), Vector2(1, 3)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
 			draw_rect(Rect2(dp, Vector2(1, 1)), Color(1.0, 1.0, 0.95, 0.4 + 0.5 * dg) * unlit)
+	var frost := 0.0 if player.indoors else FrostMath.amount(GameState.clock.season(), rain, mins)
+	if frost > 0.02:
+		for i in FrostMath.COUNT:
+			var fg := FrostMath.glint(i, t) * frost
+			if fg < 0.05:
+				continue
+			var fp := (c + FrostMath.base(i, t)).round()
+			draw_rect(Rect2(fp - Vector2(2, 0), Vector2(5, 1)), Color(0.8, 0.92, 1.0, 0.3 * fg) * unlit)
+			draw_rect(Rect2(fp - Vector2(0, 2), Vector2(1, 5)), Color(0.8, 0.92, 1.0, 0.3 * fg) * unlit)
+			draw_rect(Rect2(fp, Vector2(1, 1)), Color(0.95, 0.99, 1.0, 0.35 + 0.55 * fg) * unlit)
 	var flies := AmbientMath.firefly_amount(night, rain)
 	if flies > 0.05:
 		for i in FIREFLIES:

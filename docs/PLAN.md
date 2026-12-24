@@ -22,7 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
-- [ ] Run 144: Graphics: winter frost glints on the grass in cold dry mornings (FrostMath, tested) (CLAIMED 2026-12-24)
+- [x] Run 144: Graphics: winter frost glints on the grass in cold dry mornings (FrostMath, tested) (CLAIMED 2026-12-24)
 - [x] Run 143: Physics/feel: crouching (sneak) braces against storm gusts, shove halved (PlayerMath.gust_shove brace, tested) (CLAIMED 2026-12-23)
 - [x] Run 142: Graphics: dawn dew glints on the grass (DewMath, tested) (CLAIMED 2026-12-23)
 - [x] Run 123: Graphics: built farmhouse upgrades show in the room (hanging pack, copper pan rack, cellar hatch with preserve jars; tools/gen_upgrades.py; screen homeup; before: nothing changed indoors).
