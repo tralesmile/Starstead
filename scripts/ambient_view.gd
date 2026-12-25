@@ -118,6 +118,19 @@ func _draw() -> void:
 			var gp := (c + GoldenMath.base(i, t)).round()
 			draw_rect(Rect2(gp - Vector2(1, 1), Vector2(3, 3)), Color(1.0, 0.8, 0.35, 0.16 * gg) * unlit)
 			draw_rect(Rect2(gp, Vector2(1, 1)), Color(1.0, 0.9, 0.55, 0.3 + 0.5 * gg) * unlit)
+	var fly := 0.0 if player.indoors else ButterflyMath.amount(GameState.clock.season(), rain, mins)
+	if fly > 0.02:
+		for i in ButterflyMath.COUNT:
+			if not ButterflyMath.visible(i, fly):
+				continue
+			var bp := (c + ButterflyMath.base(i, t)).round()
+			var bw := ButterflyMath.wing(i, t)
+			var span := 1.0 + 2.0 * bw
+			var bc := ButterflyMath.tint(i)
+			draw_rect(Rect2(bp + Vector2(1, 2), Vector2(2, 1)), Color(0, 0, 0, 0.18))  # ground shadow
+			draw_rect(Rect2(bp - Vector2(span, 1), Vector2(span, 2)), bc)
+			draw_rect(Rect2(bp + Vector2(1, -1), Vector2(span, 2)), bc)
+			draw_rect(Rect2(bp, Vector2(1, 2)), Color(0.15, 0.1, 0.1))
 	var frost := 0.0 if player.indoors else FrostMath.amount(GameState.clock.season(), rain, mins)
 	if frost > 0.02:
 		for i in FrostMath.COUNT:

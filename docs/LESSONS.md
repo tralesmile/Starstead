@@ -96,3 +96,4 @@
 - 2026-12-14: tools/check.sh takes ~50-60 min here: start it with nohup in the background and poll, never in a foreground call with a timeout. Effects drawn with low alpha can be invisible on bright grass by day: check them in a noon screenshot, not only at night.
 - Run 116: after regenerating a sprite sheet run `godot --headless --import` before tools/screenshot.sh, or the screenshot shows the old art. tools/gen_car.py takes ~8 min for all five styles: pass one style name while tuning.
 - Run 117: a 3x3 solid white dot drifting in the air reads as snow in any season; give seed fluff separate hairs, low alpha and a dark seed. Before placing a demo effect, keep it clear of crowns, the hotbar and the key legend, or the screenshot proves nothing.
+- 2026-12-25: tools/check.sh takes ~35 min and exceeds the 10 min tool timeout; start it with nohup in the background and poll the log for PASS.
