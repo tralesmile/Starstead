@@ -66,3 +66,9 @@ func test_turn_grip_bites_less_on_hard_turns_at_speed() -> void:
 func test_sneak_grip_is_surer_footed() -> void:
 	check_eq(PlayerMath.sneak_grip(false), 1.0)
 	check(PlayerMath.sneak_grip(true) > 1.0)
+
+func test_pushoff_grip_is_crisp_from_rest() -> void:
+	var up := Vector2.RIGHT
+	check(PlayerMath.pushoff_grip(Vector2.ZERO, up) > 1.2)
+	check_eq(PlayerMath.pushoff_grip(Vector2.RIGHT * PlayerMath.SPEED, up), 1.0)
+	check_eq(PlayerMath.pushoff_grip(Vector2.ZERO, Vector2.ZERO), 1.0)
