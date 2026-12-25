@@ -264,6 +264,10 @@ static func turn_grip(v: Vector2, input: Vector2) -> float:
 	var fast := clampf((v.length() - SPEED * 0.5) / (SPEED * 0.9), 0.0, 1.0)
 	return 1.0 - 0.3 * sharp * fast
 
+## Crouched steps are sure-footed: grip x1.2 while sneaking (turns and stops snap, no slide).
+static func sneak_grip(sneaking: bool) -> float:
+	return 1.2 if sneaking else 1.0
+
 const MUD_MAX_SPEED_LOSS := 0.07   # fully caked boots cost 7% walking speed
 
 static func mud_load(cur: float, rain: float, on_path: bool, moving: bool, dt: float) -> float:

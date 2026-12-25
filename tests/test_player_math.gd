@@ -62,3 +62,7 @@ func test_turn_grip_bites_less_on_hard_turns_at_speed() -> void:
 	check(absf(PlayerMath.turn_grip(run, Vector2.LEFT) - 0.7) < 0.01)
 	var g := PlayerMath.turn_grip(run, Vector2.DOWN)
 	check(g < 1.0 and g > 0.7)
+
+func test_sneak_grip_is_surer_footed() -> void:
+	check_eq(PlayerMath.sneak_grip(false), 1.0)
+	check(PlayerMath.sneak_grip(true) > 1.0)
