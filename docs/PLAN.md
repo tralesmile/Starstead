@@ -991,3 +991,6 @@ Houses, buildings, graphics (5, 10)
 
 ## Run 141 queue
 - [x] Run 141: gust_shove, storm gusts push the walker downwind, steadier with a full bag (PlayerMath, tested) (CLAIMED 2026-12-23)
+
+## Run 148 queue
+- [ ] Run 148: Graphics: daytime butterflies flutter over the meadow in dry spring/summer (ButterflyMath, tested); then one open "next" audit item (CLAIMED 2026-12-25)
