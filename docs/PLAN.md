@@ -995,3 +995,4 @@ Houses, buildings, graphics (5, 10)
 ## Run 148 queue
 - [x] Run 148: Graphics: daytime butterflies flutter over the meadow in dry spring/summer (ButterflyMath, tested); open "next" boxes are stale audit items, none started (CLAIMED 2026-12-25)
 - [x] Run 149: physics: crisp push-off, grip eases up from a standstill (PlayerMath.pushoff_grip, tested) (CLAIMED 2026-12-25)
+- [x] Run 150 (PLAYTEST): playtest via check.sh frames; graphics: dusk bats (BatMath, tested) (CLAIMED 2026-12-26)
