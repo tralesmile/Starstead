@@ -131,6 +131,18 @@ func _draw() -> void:
 			draw_rect(Rect2(bp - Vector2(span, 1), Vector2(span, 2)), bc)
 			draw_rect(Rect2(bp + Vector2(1, -1), Vector2(span, 2)), bc)
 			draw_rect(Rect2(bp, Vector2(1, 2)), Color(0.15, 0.1, 0.1))
+	var bats := 0.0 if player.indoors else BatMath.amount(GameState.clock.season(), rain, mins)
+	if bats > 0.02:
+		for i in BatMath.COUNT:
+			if not BatMath.visible(i, bats):
+				continue
+			var tp := (c + BatMath.base(i, t)).round()
+			var bw2 := BatMath.wing(i, t)
+			var bcol := Color(0.07, 0.05, 0.1, 0.9)
+			var wy := -1.0 - 2.0 * bw2
+			draw_rect(Rect2(tp - Vector2(1, 0), Vector2(2, 2)), bcol)
+			draw_rect(Rect2(tp + Vector2(-4, wy), Vector2(3, 2)), bcol)
+			draw_rect(Rect2(tp + Vector2(1, wy), Vector2(3, 2)), bcol)
 	var frost := 0.0 if player.indoors else FrostMath.amount(GameState.clock.season(), rain, mins)
 	if frost > 0.02:
 		for i in FrostMath.COUNT:
