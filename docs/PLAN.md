@@ -23,7 +23,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
 - [x] Run 147: Physics/feel: crouched steps are sure-footed, grip x1.2 while sneaking (PlayerMath.sneak_grip, tested) (CLAIMED 2026-12-25)
-- [ ] Run 151: Physics/feel: leather boots grip the ground better (PlayerMath.boots_grip, tested) (CLAIMED 2026-12-26)
+- [x] Run 151: Physics/feel: leather boots grip the ground better (PlayerMath.boots_grip, tested) (CLAIMED 2026-12-26)
 - [x] Run 144: Graphics: winter frost glints on the grass in cold dry mornings (FrostMath, tested) (CLAIMED 2026-12-24)
 - [x] Run 146: Graphics: golden-hour pollen motes drift and glow warm gold over dry fields 17:00-20:00 (GoldenMath, tested) (CLAIMED 2026-12-24)
 - [x] Run 143: Physics/feel: crouching (sneak) braces against storm gusts, shove halved (PlayerMath.gust_shove brace, tested) (CLAIMED 2026-12-23)

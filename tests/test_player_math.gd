@@ -72,3 +72,7 @@ func test_pushoff_grip_is_crisp_from_rest() -> void:
 	check(PlayerMath.pushoff_grip(Vector2.ZERO, up) > 1.2)
 	check_eq(PlayerMath.pushoff_grip(Vector2.RIGHT * PlayerMath.SPEED, up), 1.0)
 	check_eq(PlayerMath.pushoff_grip(Vector2.ZERO, Vector2.ZERO), 1.0)
+
+func test_boots_grip_bites_only_with_boots() -> void:
+	check_eq(PlayerMath.boots_grip(0), 1.0)
+	check(PlayerMath.boots_grip(1) > 1.0)

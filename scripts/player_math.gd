@@ -197,6 +197,10 @@ static func boots_mult(boots_in_bag: int) -> float:
 	## Carrying leather boots (crafted from hide) is a flat +8% walking speed.
 	return BOOTS_MULT if boots_in_bag > 0 else 1.0
 
+## Leather boots bite the ground: grip x1.1 with boots in the bag.
+static func boots_grip(boots_in_bag: int) -> float:
+	return 1.1 if boots_in_bag > 0 else 1.0
+
 ## Exhaustion drag: below 25 energy you trudge, easing to 0.8x at empty (full speed above 25).
 static func tired_mult(energy: float) -> float:
 	if energy >= 25.0:
