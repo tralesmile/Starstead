@@ -93,7 +93,7 @@ func _process(dt: float) -> void:
 	if not visible:
 		return   # indoors, underground, off-world: the litter waits
 	advance(dt)
-	if not leaves.is_empty() or not whirls.is_empty() or _drawn or GustMath.peak(clock, focus, wind()) > GustMath.MIN_PEAK:
+	if not leaves.is_empty() or not whirls.is_empty() or _drawn or DragonflyMath.amount(season, rain, fmod(GameState.clock.minutes + 360.0, 1440.0)) > 0.02 or GustMath.peak(clock, focus, wind()) > GustMath.MIN_PEAK:
 		_redraw()
 
 func advance(dt: float) -> void:
@@ -260,6 +260,7 @@ func _draw_air() -> void:
 		_air.draw_rect(Rect2(q, Vector2(rl, 1)), Color(0.03, 0.12, 0.24, 0.6 * ra))
 		_air.draw_rect(Rect2(q + Vector2(3, -1), Vector2(rl * 0.6, 1)), Color(0.85, 0.95, 1.0, 0.5 * ra))
 		_air.draw_rect(Rect2(q + Vector2(-2, 1), Vector2(rl * 0.5, 1)), Color(0.03, 0.12, 0.24, 0.35 * ra))
+	_draw_dragonflies()
 	if season % 4 != WINTER:
 		var reach := (get_viewport_rect().size / get_viewport_transform().get_scale()).length() * 0.5
 		for l: Dictionary in GustMath.streaks(clock, focus, wind(), reach):
@@ -269,6 +270,34 @@ func _draw_air() -> void:
 	for f in leaves:
 		if float(f.h) > 0.0:
 			_draw_one(_air, f, ((f.pos as Vector2) - Vector2(0, float(f.h))).round(), LeafMath.alpha(f))
+
+func _draw_dragonflies() -> void:
+	var amt := DragonflyMath.amount(season, rain, fmod(GameState.clock.minutes + 360.0, 1440.0)) if enabled else 0.0
+	if amt < 0.02:
+		return
+	var span := get_viewport_rect().size / get_viewport_transform().get_scale()
+	var c0 := floori((focus.x - span.x * 0.5) / DragonflyMath.CELL)
+	var c1 := floori((focus.x + span.x * 0.5) / DragonflyMath.CELL)
+	var r0 := floori((focus.y - span.y * 0.5) / DragonflyMath.CELL)
+	var r1 := floori((focus.y + span.y * 0.5) / DragonflyMath.CELL)
+	for cx in range(c0, c1 + 1):
+		for cy in range(r0, r1 + 1):
+			if not DragonflyMath.present(cx, cy, amt):
+				continue
+			var a := DragonflyMath.anchor(cx, cy)
+			if not _on_water(a):
+				continue
+			var p := (a + DragonflyMath.offset(cx, cy, clock) - Vector2(0, 5)).round()
+			var col := DragonflyMath.tint(cx, cy)
+			var w := DragonflyMath.wing(clock, cx, cy)
+			var fast := DragonflyMath.darting(cx, cy, clock)
+			_air.draw_rect(Rect2(p + Vector2(-1, 6), Vector2(3, 1)), Color(0.02, 0.1, 0.2, 0.22))  # shadow on the water
+			_air.draw_rect(Rect2(p + Vector2(-1, 0), Vector2(5, 1)), col)  # long body
+			_air.draw_rect(Rect2(p + Vector2(-2, 0), Vector2(1, 1)), col.lightened(0.3))  # head
+			var wa := 0.35 + 0.4 * w if not fast else 0.7
+			var wc := Color(0.9, 0.97, 1.0, wa)
+			_air.draw_rect(Rect2(p + Vector2(0, -2), Vector2(3, 1)), wc)
+			_air.draw_rect(Rect2(p + Vector2(0, 1), Vector2(3, 1)), wc)
 
 func _draw_one(on: CanvasItem, f: Dictionary, p: Vector2, a: float) -> void:
 	match int(f.kind):

@@ -92,3 +92,5 @@
 2026-12-20 | check.sh "real input" step printed FAIL once with all 192 INPUT ok lines but no summary line (flake under load; rerun alone gave INPUT CHECK ok 192/192; tests 2070 and all screens ok) | pushed after the isolated rerun; Run 132 reverse-beeper claim was stale (built run 112), swapped for tug mate spacing.
 2026-12-20 | Run 133: no graphics/physics item and no screenshot (nothing visual open, owner budget rule) | audited and ticked stale boxes, ran check.sh quick only
 2026-12-21 | run 136 check.sh: real-input step failed once under load, passed alone 192/192 (same flake as run 132) | reran it alone and pushed
+
+2026-12-26 | Run 152 found that AmbientView fed clock.minutes (minutes since 06:00) into DewMath, GoldenMath, ButterflyMath, BatMath and FrostMath, whose windows are written as minutes since midnight, so every one of those effects ran 6 hours late (butterflies 14:00-24:00, bats at 01:30-03:30, dew near noon) | AmbientView now passes tod = fmod(minutes + 360, 1440) to them; math tests were already right.

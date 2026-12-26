@@ -77,6 +77,7 @@ func _draw() -> void:
 		return
 	var mins: float = GameState.clock.minutes
 	var night := AmbientMath.night_factor(mins)
+	var tod := fmod(mins + 360.0, 1440.0)   # minutes since midnight (clock.minutes counts from 06:00); DewMath/Golden/Butterfly/Bat/Frost windows use this
 	var c := player.position.round()
 	var tint := DayNight.tint(mins)
 	var unlit := Color(1.0 / maxf(tint.r, 0.2), 1.0 / maxf(tint.g, 0.2), 1.0 / maxf(tint.b, 0.2))  # cancel the night tint so the glow stays bright
@@ -99,7 +100,7 @@ func _draw() -> void:
 			var w := 10.0 + 8.0 * sp
 			draw_rect(Rect2((at - Vector2(w * 0.5, 2)).round(), Vector2(w, 4)), Color(0.9, 0.93, 0.95, sa))
 			draw_rect(Rect2((at - Vector2(w * 0.3, 3)).round(), Vector2(w * 0.6, 6)), Color(0.9, 0.93, 0.95, sa * 0.7))
-	var dew := 0.0 if player.indoors else DewMath.amount(rain, mins)
+	var dew := 0.0 if player.indoors else DewMath.amount(rain, tod)
 	if dew > 0.02:
 		for i in DewMath.COUNT:
 			var dg := DewMath.glint(i, t) * dew
@@ -109,7 +110,7 @@ func _draw() -> void:
 			draw_rect(Rect2(dp - Vector2(1, 0), Vector2(3, 1)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
 			draw_rect(Rect2(dp - Vector2(0, 1), Vector2(1, 3)), Color(1.0, 0.98, 0.85, 0.35 * dg) * unlit)
 			draw_rect(Rect2(dp, Vector2(1, 1)), Color(1.0, 1.0, 0.95, 0.4 + 0.5 * dg) * unlit)
-	var gold := 0.0 if player.indoors else GoldenMath.amount(rain, mins)
+	var gold := 0.0 if player.indoors else GoldenMath.amount(rain, tod)
 	if gold > 0.02:
 		for i in GoldenMath.COUNT:
 			var gg := GoldenMath.glow(i, t) * gold
@@ -118,7 +119,7 @@ func _draw() -> void:
 			var gp := (c + GoldenMath.base(i, t)).round()
 			draw_rect(Rect2(gp - Vector2(1, 1), Vector2(3, 3)), Color(1.0, 0.8, 0.35, 0.16 * gg) * unlit)
 			draw_rect(Rect2(gp, Vector2(1, 1)), Color(1.0, 0.9, 0.55, 0.3 + 0.5 * gg) * unlit)
-	var fly := 0.0 if player.indoors else ButterflyMath.amount(GameState.clock.season(), rain, mins)
+	var fly := 0.0 if player.indoors else ButterflyMath.amount(GameState.clock.season(), rain, tod)
 	if fly > 0.02:
 		for i in ButterflyMath.COUNT:
 			if not ButterflyMath.visible(i, fly):
@@ -131,7 +132,7 @@ func _draw() -> void:
 			draw_rect(Rect2(bp - Vector2(span, 1), Vector2(span, 2)), bc)
 			draw_rect(Rect2(bp + Vector2(1, -1), Vector2(span, 2)), bc)
 			draw_rect(Rect2(bp, Vector2(1, 2)), Color(0.15, 0.1, 0.1))
-	var bats := 0.0 if player.indoors else BatMath.amount(GameState.clock.season(), rain, mins)
+	var bats := 0.0 if player.indoors else BatMath.amount(GameState.clock.season(), rain, tod)
 	if bats > 0.02:
 		for i in BatMath.COUNT:
 			if not BatMath.visible(i, bats):
@@ -143,7 +144,7 @@ func _draw() -> void:
 			draw_rect(Rect2(tp - Vector2(1, 0), Vector2(2, 2)), bcol)
 			draw_rect(Rect2(tp + Vector2(-4, wy), Vector2(3, 2)), bcol)
 			draw_rect(Rect2(tp + Vector2(1, wy), Vector2(3, 2)), bcol)
-	var frost := 0.0 if player.indoors else FrostMath.amount(GameState.clock.season(), rain, mins)
+	var frost := 0.0 if player.indoors else FrostMath.amount(GameState.clock.season(), rain, tod)
 	if frost > 0.02:
 		for i in FrostMath.COUNT:
 			var fg := FrostMath.glint(i, t) * frost

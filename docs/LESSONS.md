@@ -97,3 +97,5 @@
 - Run 116: after regenerating a sprite sheet run `godot --headless --import` before tools/screenshot.sh, or the screenshot shows the old art. tools/gen_car.py takes ~8 min for all five styles: pass one style name while tuning.
 - Run 117: a 3x3 solid white dot drifting in the air reads as snow in any season; give seed fluff separate hairs, low alpha and a dark seed. Before placing a demo effect, keep it clear of crowns, the hotbar and the key legend, or the screenshot proves nothing.
 - 2026-12-25: tools/check.sh takes ~35 min and exceeds the 10 min tool timeout; start it with nohup in the background and poll the log for PASS.
+
+- (run 152) clock.minutes counts from 06:00, not midnight. Any new time window must say which base it uses, and the caller must convert (tod = fmod(minutes + 360, 1440)); check with one frame at the hour the effect is meant for (--hour=H), not only unit tests.
