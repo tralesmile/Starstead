@@ -132,6 +132,19 @@ func _draw() -> void:
 			draw_rect(Rect2(bp - Vector2(span, 1), Vector2(span, 2)), bc)
 			draw_rect(Rect2(bp + Vector2(1, -1), Vector2(span, 2)), bc)
 			draw_rect(Rect2(bp, Vector2(1, 2)), Color(0.15, 0.1, 0.1))
+	var petals := 0.0 if player.indoors else PetalMath.amount(GameState.clock.season(), rain, tod)
+	if petals > 0.02:
+		for i in PetalMath.COUNT:
+			if not PetalMath.visible(i, petals):
+				continue
+			var pa := PetalMath.fade(i, t)
+			if pa < 0.08:
+				continue
+			var pp := (c + PetalMath.base(i, t)).round()
+			var pw := 1.0 + 2.0 * PetalMath.flip(i, t)
+			var pc := Color(1.0, 0.8, 0.86, 0.9 * pa) if i % 3 != 0 else Color(1.0, 0.95, 0.95, 0.9 * pa)
+			draw_rect(Rect2(pp, Vector2(pw, 2)), pc)
+			draw_rect(Rect2(pp + Vector2(1, 2), Vector2(1, 1)), Color(0.9, 0.55, 0.65, 0.6 * pa))
 	var bats := 0.0 if player.indoors else BatMath.amount(GameState.clock.season(), rain, tod)
 	if bats > 0.02:
 		for i in BatMath.COUNT:
