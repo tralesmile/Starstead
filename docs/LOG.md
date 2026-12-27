@@ -255,3 +255,5 @@
 
 2026-12-26 | Run 151 | Physics/feel: leather boots grip the ground x1.1 (PlayerMath.boots_grip, test_boots_grip_bites_only_with_boots). check.sh PASS. No visual change, no screenshot, no subagents, no search (Saturday). Phase 1.5/3 had no open boxes.
 2026-12-26 | Run 152 | Graphics: summer dragonflies hover and dart over water 09:00-19:00 (DragonflyMath, test_dragonfly_math, drawn in LeafView). Bug fix: dew, golden pollen, butterflies, bats and frost ran 6 hours late (clock.minutes counts from 06:00); AmbientView now converts (DEVIATIONS, LESSONS). One summer 14:00 frame checked: dragonflies tiny, butterflies now out at midday, not worse. No subagents, no search (Saturday). Phase 1.5/3 had no open boxes.
+
+2026-12-27 | Run 153 | Physics/feel: summer afternoon heat (11:00-17:00, peak 14:00) slows walking up to 4%, none in rain (PlayerMath.heat_mult, test_heat_slows_only_summer_afternoon). check.sh PASS. No visual change, no screenshot, no subagents, no search (Sunday). Phase 1.5/3 had no open boxes.

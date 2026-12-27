@@ -90,6 +90,13 @@ static func wet_speed(rain: float, on_path: bool) -> float:
 	## Mud also drags: paths lose their speed bonus in heavy rain.
 	return 1.0 - (0.12 if on_path else 0.04) * clampf(rain, 0.0, 1.0)
 
+static func heat_mult(season: int, tod_hours: float, rain: float) -> float:
+	## Summer afternoon heat (11:00-17:00, peak 14:00) saps up to 4% of walking speed; rain cools it off.
+	if season % 4 != 1 or tod_hours <= 11.0 or tod_hours >= 17.0:
+		return 1.0
+	var k := 1.0 - absf(tod_hours - 14.0) / 3.0
+	return 1.0 - 0.04 * k * (1.0 - clampf(rain, 0.0, 1.0))
+
 static func snow_speed(season: int, on_path: bool) -> float:
 	## Winter snow drags on open ground (-8%); trodden paths are cleared a little (-3%).
 	if season % 4 != 3:

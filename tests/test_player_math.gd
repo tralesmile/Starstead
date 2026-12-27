@@ -76,3 +76,11 @@ func test_pushoff_grip_is_crisp_from_rest() -> void:
 func test_boots_grip_bites_only_with_boots() -> void:
 	check_eq(PlayerMath.boots_grip(0), 1.0)
 	check(PlayerMath.boots_grip(1) > 1.0)
+
+func test_heat_slows_only_summer_afternoon() -> void:
+	check_eq(PlayerMath.heat_mult(1, 8.0, 0.0), 1.0)
+	check_eq(PlayerMath.heat_mult(0, 14.0, 0.0), 1.0)
+	check(PlayerMath.heat_mult(1, 14.0, 0.0) < 1.0)
+	check(PlayerMath.heat_mult(1, 14.0, 0.0) >= 0.96)
+	check(PlayerMath.heat_mult(1, 12.0, 0.0) > PlayerMath.heat_mult(1, 14.0, 0.0))
+	check_eq(PlayerMath.heat_mult(1, 14.0, 1.0), 1.0)
