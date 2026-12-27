@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [ ] Run 154: Graphics: spring blossom petals tumble down and sway across dry days (PetalMath, tested) (CLAIMED 2026-12-27)
 - [x] Run 147: Physics/feel: crouched steps are sure-footed, grip x1.2 while sneaking (PlayerMath.sneak_grip, tested) (CLAIMED 2026-12-25)
 - [x] Run 151: Physics/feel: leather boots grip the ground better (PlayerMath.boots_grip, tested) (CLAIMED 2026-12-26)
 - [x] Run 144: Graphics: winter frost glints on the grass in cold dry mornings (FrostMath, tested) (CLAIMED 2026-12-24)
