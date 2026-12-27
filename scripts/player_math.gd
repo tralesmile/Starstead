@@ -97,6 +97,17 @@ static func heat_mult(season: int, tod_hours: float, rain: float) -> float:
 	var k := 1.0 - absf(tod_hours - 14.0) / 3.0
 	return 1.0 - 0.04 * k * (1.0 - clampf(rain, 0.0, 1.0))
 
+static func cold_mult(season: int, tod_hours: float, rain: float) -> float:
+	## Winter small hours (22:00-07:00, deepest 03:00) stiffen the legs by up to 3%; rain makes it a touch worse.
+	if season % 4 != 3:
+		return 1.0
+	var h := fmod(tod_hours + 24.0, 24.0)
+	var dist := minf(absf(h - 3.0), 24.0 - absf(h - 3.0))
+	if dist >= 5.0:
+		return 1.0
+	var k := 1.0 - dist / 5.0
+	return 1.0 - 0.03 * k * (1.0 + 0.3 * clampf(rain, 0.0, 1.0))
+
 static func snow_speed(season: int, on_path: bool) -> float:
 	## Winter snow drags on open ground (-8%); trodden paths are cleared a little (-3%).
 	if season % 4 != 3:

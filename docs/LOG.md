@@ -258,3 +258,4 @@
 
 2026-12-27 | Run 153 | Physics/feel: summer afternoon heat (11:00-17:00, peak 14:00) slows walking up to 4%, none in rain (PlayerMath.heat_mult, test_heat_slows_only_summer_afternoon). check.sh PASS. No visual change, no screenshot, no subagents, no search (Sunday). Phase 1.5/3 had no open boxes.
 2026-12-27 | Run 154 | Graphics: spring blossom petals (pink-white, tumbling, swaying) fall over dry spring days 08:00-18:00 (PetalMath, test_petal_math, drawn in AmbientView). One spring-noon frame checked: petals tiny, nothing worse. No subagents, no search (Sunday). Phase 1.5/3 had no open boxes.
+2026-12-27 | Run 155 | Physics/feel: winter small hours (22:00-08:00, deepest 03:00) stiffen walking up to 3%, slightly more in rain (PlayerMath.cold_mult, test_cold_stiffens_only_winter_small_hours). No visual change, no screenshot, no subagents, no search (Sunday). Phase 1.5/3 had no open boxes.

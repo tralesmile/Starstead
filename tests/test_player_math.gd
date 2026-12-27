@@ -84,3 +84,12 @@ func test_heat_slows_only_summer_afternoon() -> void:
 	check(PlayerMath.heat_mult(1, 14.0, 0.0) >= 0.96)
 	check(PlayerMath.heat_mult(1, 12.0, 0.0) > PlayerMath.heat_mult(1, 14.0, 0.0))
 	check_eq(PlayerMath.heat_mult(1, 14.0, 1.0), 1.0)
+
+func test_cold_stiffens_only_winter_small_hours() -> void:
+	check_eq(PlayerMath.cold_mult(0, 3.0, 0.0), 1.0)
+	check_eq(PlayerMath.cold_mult(3, 12.0, 0.0), 1.0)
+	check(PlayerMath.cold_mult(3, 3.0, 0.0) < 1.0)
+	check(PlayerMath.cold_mult(3, 3.0, 0.0) >= 0.96)
+	check(PlayerMath.cold_mult(3, 1.0, 0.0) > PlayerMath.cold_mult(3, 3.0, 0.0))
+	check(PlayerMath.cold_mult(3, 23.0, 0.0) < 1.0)
+	check(PlayerMath.cold_mult(3, 3.0, 1.0) < PlayerMath.cold_mult(3, 3.0, 0.0))
