@@ -994,6 +994,7 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 141: gust_shove, storm gusts push the walker downwind, steadier with a full bag (PlayerMath, tested) (CLAIMED 2026-12-23)
 
 ## Run 148 queue
+- [ ] Run 153: physics: midday summer heat slows the walker a little (PlayerMath.heat_mult, tested) (CLAIMED 2026-12-27)
 - [x] Run 148: Graphics: daytime butterflies flutter over the meadow in dry spring/summer (ButterflyMath, tested); open "next" boxes are stale audit items, none started (CLAIMED 2026-12-25)
 - [x] Run 149: physics: crisp push-off, grip eases up from a standstill (PlayerMath.pushoff_grip, tested) (CLAIMED 2026-12-25)
 - [x] Run 150 (PLAYTEST): playtest via check.sh frames; graphics: dusk bats (BatMath, tested) (CLAIMED 2026-12-26)
