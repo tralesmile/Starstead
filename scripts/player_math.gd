@@ -108,6 +108,12 @@ static func cold_mult(season: int, tod_hours: float, rain: float) -> float:
 	var k := 1.0 - dist / 5.0
 	return 1.0 - 0.03 * k * (1.0 + 0.3 * clampf(rain, 0.0, 1.0))
 
+static func leaf_grip(season: int, rain: float, on_path: bool) -> float:
+	## Autumn (season 2): rain-soaked fallen leaves are slick, worst on paths where they pile up.
+	if season % 4 != 2:
+		return 1.0
+	return 1.0 - (0.15 if on_path else 0.07) * clampf(rain, 0.0, 1.0)
+
 static func snow_speed(season: int, on_path: bool) -> float:
 	## Winter snow drags on open ground (-8%); trodden paths are cleared a little (-3%).
 	if season % 4 != 3:

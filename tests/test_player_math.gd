@@ -93,3 +93,10 @@ func test_cold_stiffens_only_winter_small_hours() -> void:
 	check(PlayerMath.cold_mult(3, 1.0, 0.0) > PlayerMath.cold_mult(3, 3.0, 0.0))
 	check(PlayerMath.cold_mult(3, 23.0, 0.0) < 1.0)
 	check(PlayerMath.cold_mult(3, 3.0, 1.0) < PlayerMath.cold_mult(3, 3.0, 0.0))
+
+func test_leaf_grip_only_wet_autumn() -> void:
+	check_eq(PlayerMath.leaf_grip(0, 1.0, true), 1.0)
+	check_eq(PlayerMath.leaf_grip(2, 0.0, true), 1.0)
+	check(PlayerMath.leaf_grip(2, 1.0, true) < PlayerMath.leaf_grip(2, 1.0, false))
+	check(PlayerMath.leaf_grip(2, 1.0, false) < 1.0)
+	check(PlayerMath.leaf_grip(2, 1.0, true) >= 0.8)
