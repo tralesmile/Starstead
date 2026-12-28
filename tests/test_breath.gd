@@ -21,3 +21,8 @@ func test_puffs_drift_and_grow() -> void:
 	var b := AmbientMath.breath_puff(0.9, 0)
 	check(b.x > a.x and b.y < a.y and b.z > a.z)
 	check(AmbientMath.breath_puff(0.0, 2).z >= 1.0)
+
+func test_colder_air_fuller_breath() -> void:
+	check(AmbientMath.breath_reach(1.0) > AmbientMath.breath_reach(0.3))
+	check(AmbientMath.breath_reach(0.0) >= 0.79 and AmbientMath.breath_reach(5.0) <= 1.31)
+	check(AmbientMath.breath_reach(AmbientMath.breath_cold(3, 840.0)) > AmbientMath.breath_reach(AmbientMath.breath_cold(0, 10.0)))

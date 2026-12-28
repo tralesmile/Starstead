@@ -68,6 +68,10 @@ static func breath_cold(season: int, minutes: float) -> float:
 		0: return clampf(0.35 - minutes / 250.0, 0.0, 0.35)
 	return 0.0
 
+static func breath_reach(cold: float) -> float:
+	## Run 156: colder air shows a fuller breath: puffs travel and grow 0.8x (a chilly dawn) up to 1.3x (a deep winter night).
+	return 0.8 + 0.5 * clampf(cold, 0.0, 1.0)
+
 static func breath_age(t: float) -> float:
 	## 0..1 through the visible exhale of the current breath, -1 between breaths.
 	var k := fposmod(t, BREATH_PERIOD)

@@ -184,11 +184,12 @@ func _draw() -> void:
 	if cold > 0.05 and age >= 0.0 and not player.indoors:
 		var fx: float = {PlayerMath.Facing.LEFT: -1.0, PlayerMath.Facing.RIGHT: 1.0}.get(player.facing, 0.0)
 		var mouth := c + Vector2(fx * 5.0, -28.0 if player.facing != PlayerMath.Facing.UP else -30.0)
+		var reach := AmbientMath.breath_reach(cold)
 		for i in 3:
 			var bp := AmbientMath.breath_puff(age, i)
-			var sz := roundf(bp.z)
+			var sz := roundf(bp.z * reach)
 			var fade := (1.0 - clampf(age - 0.12 * float(i), 0.0, 1.0)) * cold
-			var o := Vector2(bp.x * (fx if fx != 0.0 else 0.0), bp.y).round()
+			var o := Vector2(bp.x * reach * (fx if fx != 0.0 else 0.0), bp.y * reach).round()
 			draw_rect(Rect2(mouth + o - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), Color(0.93, 0.97, 1.0, 0.8 * fade) * unlit)
 	if cold > 0.15 and animals != null and not player.indoors:
 		var ci := 0
