@@ -7,6 +7,8 @@ const LEAVES := 8
 var player: Player
 var animals: AnimalView   # wild and tame critters breathe steam in the cold too
 var t := 0.0
+var _bt := 0.0       # run 158: breath phase, runs faster while winded
+var _winded := 0.0
 var crow_tex: Texture2D = load("res://assets/sprites/crow.png")
 var _perch: Array = []     # ripe cells with a perched crow
 var _perch_t := 99.0
@@ -70,6 +72,9 @@ func billow(at: Vector2, dir: Vector2, amount: int = 4, tint: Color = Color(0.82
 
 func _process(d: float) -> void:
 	t += d
+	if player != null:
+		_winded = AmbientMath.winded_step(_winded, player.sprinting, d)
+	_bt += d * AmbientMath.breath_rate(_winded)
 	queue_redraw()
 
 func _draw() -> void:
@@ -180,11 +185,11 @@ func _draw() -> void:
 			draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), Color(1.0, 0.95, 0.4, 0.3 * g) * unlit)
 			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color(1.0, 0.98, 0.6, 0.5 + 0.5 * g) * unlit)
 	var cold := AmbientMath.breath_cold(GameState.clock.season(), mins)
-	var age := AmbientMath.breath_age(t)
+	var age := AmbientMath.breath_age(_bt)
 	if cold > 0.05 and age >= 0.0 and not player.indoors:
 		var fx: float = {PlayerMath.Facing.LEFT: -1.0, PlayerMath.Facing.RIGHT: 1.0}.get(player.facing, 0.0)
 		var mouth := c + Vector2(fx * 5.0, -28.0 if player.facing != PlayerMath.Facing.UP else -30.0)
-		var reach := AmbientMath.breath_reach(cold)
+		var reach := AmbientMath.breath_reach(cold) * AmbientMath.winded_size(_winded)
 		for i in 3:
 			var bp := AmbientMath.breath_puff(age, i)
 			var sz := roundf(bp.z * reach)

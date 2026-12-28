@@ -26,3 +26,20 @@ func test_colder_air_fuller_breath() -> void:
 	check(AmbientMath.breath_reach(1.0) > AmbientMath.breath_reach(0.3))
 	check(AmbientMath.breath_reach(0.0) >= 0.79 and AmbientMath.breath_reach(5.0) <= 1.31)
 	check(AmbientMath.breath_reach(AmbientMath.breath_cold(3, 840.0)) > AmbientMath.breath_reach(AmbientMath.breath_cold(0, 10.0)))
+
+func test_winded_pants_faster() -> void:
+	var w := 0.0
+	for i in 40:
+		w = AmbientMath.winded_step(w, true, 0.1)
+	check(w >= 0.99)
+	check(AmbientMath.breath_rate(w) > AmbientMath.breath_rate(0.0) * 2.0)
+	var w2 := AmbientMath.winded_step(1.0, false, 3.0)
+	check(w2 > 0.4 and w2 < 0.6)
+	check(AmbientMath.winded_size(1.0) > AmbientMath.winded_size(0.0))
+	var a := 0.0
+	var b := 0.0
+	for i in 600:
+		a = AmbientMath.winded_step(a, true, 0.005)
+	for i in 60:
+		b = AmbientMath.winded_step(b, true, 0.05)
+	check(absf(a - b) < 0.001, "frame-rate independent")

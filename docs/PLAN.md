@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 158: Graphics: sprinting leaves you winded: breath puffs come up to 2.2x faster and 1.25x bigger, easing off in ~6 s (AmbientMath.winded_step/breath_rate, tested). [ ] next: NPC breath after a chase
 - [x] Run 157: Physics/feel: wet fallen leaves make autumn rainy ground slick, grip -7% grass / -15% paths (PlayerMath.leaf_grip, tested) (CLAIMED 2026-12-28). [ ] next: breath faster after sprinting
 - [x] Run 154: Graphics: spring blossom petals tumble down and sway across dry days 08:00-18:00 (PetalMath, tested) (CLAIMED 2026-12-27)
 - [x] Run 147: Physics/feel: crouched steps are sure-footed, grip x1.2 while sneaking (PlayerMath.sneak_grip, tested) (CLAIMED 2026-12-25)

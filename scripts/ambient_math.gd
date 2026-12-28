@@ -72,6 +72,18 @@ static func breath_reach(cold: float) -> float:
 	## Run 156: colder air shows a fuller breath: puffs travel and grow 0.8x (a chilly dawn) up to 1.3x (a deep winter night).
 	return 0.8 + 0.5 * clampf(cold, 0.0, 1.0)
 
+static func winded_step(w: float, sprinting: bool, d: float) -> float:
+	## Run 158: how out of breath you are 0..1: climbs in about 3 s of sprinting, recovers in about 6 s.
+	return clampf(w + (d / 3.0 if sprinting else -d / 6.0), 0.0, 1.0)
+
+static func breath_rate(w: float) -> float:
+	## Run 158: breaths per second relative to resting: 1x calm up to 2.2x panting.
+	return 1.0 + 1.2 * clampf(w, 0.0, 1.0)
+
+static func winded_size(w: float) -> float:
+	## Run 158: panting puffs are a little bigger, 1x up to 1.25x.
+	return 1.0 + 0.25 * clampf(w, 0.0, 1.0)
+
 static func breath_age(t: float) -> float:
 	## 0..1 through the visible exhale of the current breath, -1 between breaths.
 	var k := fposmod(t, BREATH_PERIOD)
