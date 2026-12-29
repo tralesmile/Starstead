@@ -99,3 +99,4 @@
 - 2026-12-25: tools/check.sh takes ~35 min and exceeds the 10 min tool timeout; start it with nohup in the background and poll the log for PASS.
 
 - (run 152) clock.minutes counts from 06:00, not midnight. Any new time window must say which base it uses, and the caller must convert (tod = fmod(minutes + 360, 1440)); check with one frame at the hour the effect is meant for (--hour=H), not only unit tests.
+- Grep for a function name before adding it to a shared math class; a duplicate breaks the whole parse and makes check.sh hang (run 159).

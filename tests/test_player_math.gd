@@ -100,3 +100,10 @@ func test_leaf_grip_only_wet_autumn() -> void:
 	check(PlayerMath.leaf_grip(2, 1.0, true) < PlayerMath.leaf_grip(2, 1.0, false))
 	check(PlayerMath.leaf_grip(2, 1.0, false) < 1.0)
 	check(PlayerMath.leaf_grip(2, 1.0, true) >= 0.8)
+
+func test_spring_wet_only_wet_spring_off_paths() -> void:
+	check_eq(PlayerMath.spring_wet_speed(1, 1.0, false), 1.0)
+	check_eq(PlayerMath.spring_wet_speed(0, 0.0, false), 1.0)
+	check_eq(PlayerMath.spring_wet_speed(0, 1.0, true), 1.0)
+	check(PlayerMath.spring_wet_speed(0, 1.0, false) < 1.0)
+	check(PlayerMath.spring_wet_speed(0, 1.0, false) >= 0.94)
