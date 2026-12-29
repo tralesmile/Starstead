@@ -133,6 +133,7 @@ func _physics_process(delta: float) -> void:
 		mult *= PlayerMath.snow_speed(GameState.clock.season(), on_path)
 		mult *= PlayerMath.heat_mult(GameState.clock.season(), fmod(GameState.clock.minutes + 360.0, 1440.0) / 60.0, rain)
 		mult *= PlayerMath.cold_mult(GameState.clock.season(), fmod(GameState.clock.minutes + 360.0, 1440.0) / 60.0, rain)
+		mult *= PlayerMath.crisp_mult(GameState.clock.season(), fmod(GameState.clock.minutes + 360.0, 1440.0) / 60.0, rain)
 		var isdf := gen.sdf_at(c.x, c.y)
 		if PlayerMath.on_ice(GameState.clock.season(), isdf):
 			mult = PlayerMath.ice_speed(GameState.clock.season(), isdf) * PlayerMath.wet_speed(rain, false)

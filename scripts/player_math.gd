@@ -108,6 +108,13 @@ static func cold_mult(season: int, tod_hours: float, rain: float) -> float:
 	var k := 1.0 - dist / 5.0
 	return 1.0 - 0.03 * k * (1.0 + 0.3 * clampf(rain, 0.0, 1.0))
 
+static func crisp_mult(season: int, tod_hours: float, rain: float) -> float:
+	## Autumn (season 2) dry mornings 07:00-11:00, best at 09:00: cool crisp air lends a spring to the step, up to +2%.
+	if season % 4 != 2 or tod_hours <= 7.0 or tod_hours >= 11.0:
+		return 1.0
+	var k := 1.0 - absf(tod_hours - 9.0) / 2.0
+	return 1.0 + 0.02 * k * (1.0 - clampf(rain, 0.0, 1.0))
+
 static func leaf_grip(season: int, rain: float, on_path: bool) -> float:
 	## Autumn (season 2): rain-soaked fallen leaves are slick, worst on paths where they pile up.
 	if season % 4 != 2:

@@ -94,6 +94,14 @@ func test_cold_stiffens_only_winter_small_hours() -> void:
 	check(PlayerMath.cold_mult(3, 23.0, 0.0) < 1.0)
 	check(PlayerMath.cold_mult(3, 3.0, 1.0) < PlayerMath.cold_mult(3, 3.0, 0.0))
 
+func test_crisp_air_quickens_only_dry_autumn_mornings() -> void:
+	check_eq(PlayerMath.crisp_mult(1, 9.0, 0.0), 1.0)
+	check_eq(PlayerMath.crisp_mult(2, 14.0, 0.0), 1.0)
+	check(PlayerMath.crisp_mult(2, 9.0, 0.0) > 1.0)
+	check(PlayerMath.crisp_mult(2, 9.0, 0.0) <= 1.02)
+	check(PlayerMath.crisp_mult(2, 8.0, 0.0) < PlayerMath.crisp_mult(2, 9.0, 0.0))
+	check_eq(PlayerMath.crisp_mult(2, 9.0, 1.0), 1.0)
+
 func test_leaf_grip_only_wet_autumn() -> void:
 	check_eq(PlayerMath.leaf_grip(0, 1.0, true), 1.0)
 	check_eq(PlayerMath.leaf_grip(2, 0.0, true), 1.0)
