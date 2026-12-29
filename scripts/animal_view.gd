@@ -445,7 +445,9 @@ func _move_critters(delta: float) -> void:
 			var tf := float(c["prog"]["trust"]) / model.trust_max()
 			model.decay(c["prog"], delta)
 			var dist := node.position.distance_to(player.position)
-			if float(c.get("spooked", 0.0)) > 0.0 or AnimalModel.should_flee(dist, tf, HuntModel.scare_scale(player.sneaking, player.sprinting)):
+			var bolting: bool = float(c.get("spooked", 0.0)) > 0.0 or AnimalModel.should_flee(dist, tf, HuntModel.scare_scale(player.sneaking, player.sprinting))
+			c["winded"] = AmbientMath.winded_step(float(c.get("winded", 0.0)), bolting, delta)   # run 160: panting after a chase
+			if bolting:
 				c["spooked"] = maxf(0.0, float(c.get("spooked", 0.0)) - delta)
 				move = AnimalModel.flee_dir(node.position, player.position) * spd * 0.8 * delta
 			else:

@@ -9,6 +9,7 @@ var animals: AnimalView   # wild and tame critters breathe steam in the cold too
 var t := 0.0
 var _bt := 0.0       # run 158: breath phase, runs faster while winded
 var _winded := 0.0
+var _dt := 0.016
 var crow_tex: Texture2D = load("res://assets/sprites/crow.png")
 var _perch: Array = []     # ripe cells with a perched crow
 var _perch_t := 99.0
@@ -72,6 +73,7 @@ func billow(at: Vector2, dir: Vector2, amount: int = 4, tint: Color = Color(0.82
 
 func _process(d: float) -> void:
 	t += d
+	_dt = d
 	if player != null:
 		_winded = AmbientMath.winded_step(_winded, player.sprinting, d)
 	_bt += d * AmbientMath.breath_rate(_winded)
@@ -204,14 +206,16 @@ func _draw() -> void:
 			if node == null or node.position.distance_to(c) > 340.0:
 				continue
 			var big: float = 1.0 if cr["id"] in ["cow", "horse", "deer", "boar"] else 0.6
-			var aa := AmbientMath.animal_breath_age(t, ci, big)
+			var cw := float(cr.get("winded", 0.0))
+			cr["bt"] = float(cr.get("bt", t)) + _dt * AmbientMath.breath_rate(cw)   # own phase so panting does not jump
+			var aa := AmbientMath.animal_breath_age(float(cr["bt"]), ci, big)
 			if aa < 0.0:
 				continue
 			var sp: Sprite2D = cr["sprite"]
 			var dirx := -1.0 if sp.flip_h else 1.0
 			var mouth_at: Vector2 = (AnimalView.LOOK.get(cr["id"], {}) as Dictionary).get("mouth", Vector2(9.0, -14.0) * big)
 			var mp: Vector2 = node.position + Vector2(dirx * mouth_at.x, mouth_at.y)
-			var bsz := AmbientMath.animal_breath_size(big, aa)
+			var bsz := roundf(AmbientMath.animal_breath_size(big, aa) * AmbientMath.winded_size(cw))
 			for k in 2:
 				var ak := clampf(aa - 0.15 * float(k), 0.0, 1.0)
 				draw_rect(Rect2((mp + Vector2(dirx * ak * 7.0, -ak * 5.0)).round() - Vector2(bsz, bsz) * 0.5, Vector2(bsz, bsz)), Color(0.93, 0.97, 1.0, 0.7 * (1.0 - ak) * cold) * unlit)
