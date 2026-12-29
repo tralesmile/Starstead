@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [ ] Run 160: Graphics: NPC breath puffs get bigger/faster after a chase (CLAIMED 2026-12-29)
 - [x] Run 159: Physics/feel: rain turns open spring ground to mud, up to -6% speed, paths stay firm (PlayerMath.spring_wet_speed, tested) (CLAIMED 2026-12-29).
 - [x] Run 158: Graphics: sprinting leaves you winded: breath puffs come up to 2.2x faster and 1.25x bigger, easing off in ~6 s (AmbientMath.winded_step/breath_rate, tested). [ ] next: NPC breath after a chase
 - [x] Run 157: Physics/feel: wet fallen leaves make autumn rainy ground slick, grip -7% grass / -15% paths (PlayerMath.leaf_grip, tested) (CLAIMED 2026-12-28). [ ] next: breath faster after sprinting
