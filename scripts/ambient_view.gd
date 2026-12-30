@@ -164,6 +164,18 @@ func _draw() -> void:
 			for r in 4:
 				var sx := roundf(ShimmerMath.wobble(i, r, t))
 				draw_rect(Rect2(sp + Vector2(sx - 6.0, float(r) * 2.0), Vector2(12, 1)), Color(1.0, 0.97, 0.88, 0.1 * sa) * unlit)
+	var mist := 0.0 if player.indoors else MistMath.amount(GameState.clock.season(), rain, tod)
+	if mist > 0.02:
+		for i in MistMath.COUNT:
+			if not MistMath.visible(i, mist):
+				continue
+			var ma := MistMath.fade(i, t) * mist
+			if ma < 0.05:
+				continue
+			var mp := (c + MistMath.base(i, t)).round()
+			for r in 3:
+				var hw := MistMath.row_half(r)
+				draw_rect(Rect2(mp + Vector2(-hw, float(r) * 3.0), Vector2(hw * 2.0, 3)), Color(0.88, 0.92, 0.95, 0.13 * ma) * unlit)
 	var bats := 0.0 if player.indoors else BatMath.amount(GameState.clock.season(), rain, tod)
 	if bats > 0.02:
 		for i in BatMath.COUNT:
