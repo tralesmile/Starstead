@@ -1010,4 +1010,4 @@ Houses, buildings, graphics (5, 10)
 - [x] Run 152: Graphics: summer dragonflies dart and hover over ponds, lakes and sea on warm dry days 09:00-19:00 (DragonflyMath, tested, drawn in LeafView); fixed the 6-hour time-base bug of dew/golden/butterfly/bat/frost effects (CLAIMED 2026-12-26)
 
 ## Run 162 queue
-- [ ] Run 162: Graphics: one ambient effect (CLAIMED 2026-12-30)
+- [x] Run 162: Graphics: summer heat shimmer, pale wavering streaks rise off the ground on dry afternoons 11:00-17:00 (ShimmerMath, tested, drawn in AmbientView) (CLAIMED 2026-12-30)

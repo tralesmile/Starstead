@@ -152,6 +152,18 @@ func _draw() -> void:
 			var pc := Color(1.0, 0.8, 0.86, 0.9 * pa) if i % 3 != 0 else Color(1.0, 0.95, 0.95, 0.9 * pa)
 			draw_rect(Rect2(pp, Vector2(pw, 2)), pc)
 			draw_rect(Rect2(pp + Vector2(1, 2), Vector2(1, 1)), Color(0.9, 0.55, 0.65, 0.6 * pa))
+	var shim := 0.0 if player.indoors else ShimmerMath.amount(GameState.clock.season(), rain, tod)
+	if shim > 0.02:
+		for i in ShimmerMath.COUNT:
+			if not ShimmerMath.visible(i, shim):
+				continue
+			var sa := ShimmerMath.fade(i, t) * shim
+			if sa < 0.05:
+				continue
+			var sp := (c + ShimmerMath.base(i, t)).round()
+			for r in 4:
+				var sx := roundf(ShimmerMath.wobble(i, r, t))
+				draw_rect(Rect2(sp + Vector2(sx - 6.0, float(r) * 2.0), Vector2(12, 1)), Color(1.0, 0.97, 0.88, 0.1 * sa) * unlit)
 	var bats := 0.0 if player.indoors else BatMath.amount(GameState.clock.season(), rain, tod)
 	if bats > 0.02:
 		for i in BatMath.COUNT:
