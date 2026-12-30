@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		var deck := gen.has_bridge(c)
 		var on_path := deck or WorldGen.is_road(gen.tile_at(c.x, c.y))
 		mult = PlayerMath.terrain_factor(8.0 if deck else gen.sdf_at(c.x, c.y), on_path) * PlayerMath.wet_speed(rain, on_path)
-		grip = PlayerMath.wet_grip(rain, on_path) * PlayerMath.snow_grip(GameState.clock.season(), on_path) * PlayerMath.leaf_grip(GameState.clock.season(), rain, on_path)
+		grip = PlayerMath.wet_grip(rain, on_path) * PlayerMath.snow_grip(GameState.clock.season(), on_path) * PlayerMath.leaf_grip(GameState.clock.season(), rain, on_path) * PlayerMath.dew_grip(GameState.clock.season(), fmod(GameState.clock.minutes + 360.0, 1440.0) / 60.0, rain, on_path)
 		mult *= PlayerMath.spring_wet_speed(GameState.clock.season(), rain, on_path)
 		mult *= PlayerMath.snow_speed(GameState.clock.season(), on_path)
 		mult *= PlayerMath.heat_mult(GameState.clock.season(), fmod(GameState.clock.minutes + 360.0, 1440.0) / 60.0, rain)
