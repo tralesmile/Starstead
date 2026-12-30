@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 163: Physics/feel: dew-wet grass at dawn (05:00-08:00, spring/summer, dry) trims grip up to 6% off paths (PlayerMath.dew_grip, tested) (CLAIMED 2026-12-30)
 - [x] Run 161: Physics/feel: cool crisp air on dry autumn mornings 07:00-11:00 lends up to +2% walking speed (PlayerMath.crisp_mult, tested) (CLAIMED 2026-12-29)
 - [x] Run 160: Graphics: wild animals pant (faster, bigger breath puffs) after bolting, recovering in ~6 s (per-critter winded, AmbientMath.winded_step, tested) (CLAIMED 2026-12-29)
 - [x] Run 159: Physics/feel: rain turns open spring ground to mud, up to -6% speed, paths stay firm (PlayerMath.spring_wet_speed, tested) (CLAIMED 2026-12-29).
