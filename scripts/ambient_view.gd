@@ -164,6 +164,18 @@ func _draw() -> void:
 			for r in 4:
 				var sx := roundf(ShimmerMath.wobble(i, r, t))
 				draw_rect(Rect2(sp + Vector2(sx - 6.0, float(r) * 2.0), Vector2(12, 1)), Color(1.0, 0.97, 0.88, 0.1 * sa) * unlit)
+	var pol := 0.0 if player.indoors else PollenMath.amount(GameState.clock.season(), rain, tod)
+	if pol > 0.02:
+		for i in PollenMath.COUNT:
+			if not PollenMath.visible(i, pol):
+				continue
+			var pla := PollenMath.fade(i, t) * pol
+			if pla < 0.05:
+				continue
+			var plp := (c + PollenMath.base(i, t)).round()
+			draw_rect(Rect2(plp, Vector2(1, 1)), Color(1.0, 0.95, 0.5, 0.75 * pla) * unlit)
+			if i % 3 == 0:
+				draw_rect(Rect2(plp + Vector2(1, 0), Vector2(1, 1)), Color(1.0, 0.95, 0.6, 0.35 * pla) * unlit)
 	var mist := 0.0 if player.indoors else MistMath.amount(GameState.clock.season(), rain, tod)
 	if mist > 0.02:
 		for i in MistMath.COUNT:
