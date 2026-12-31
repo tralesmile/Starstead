@@ -102,6 +102,14 @@ func test_crisp_air_quickens_only_dry_autumn_mornings() -> void:
 	check(PlayerMath.crisp_mult(2, 8.0, 0.0) < PlayerMath.crisp_mult(2, 9.0, 0.0))
 	check_eq(PlayerMath.crisp_mult(2, 9.0, 1.0), 1.0)
 
+func test_chill_slows_only_dry_winter_evenings() -> void:
+	check_eq(PlayerMath.chill_mult(2, 20.0, 0.0), 1.0)
+	check_eq(PlayerMath.chill_mult(3, 12.0, 0.0), 1.0)
+	check_eq(PlayerMath.chill_mult(3, 20.0, 1.0), 1.0)
+	check(PlayerMath.chill_mult(3, 20.0, 0.0) < 1.0)
+	check(PlayerMath.chill_mult(3, 20.0, 0.0) >= 0.98)
+	check(PlayerMath.chill_mult(3, 19.0, 0.0) > PlayerMath.chill_mult(3, 20.0, 0.0))
+
 func test_dew_grip_only_dry_spring_summer_dawn_off_paths() -> void:
 	check_eq(PlayerMath.dew_grip(2, 6.5, 0.0, false), 1.0)
 	check_eq(PlayerMath.dew_grip(0, 12.0, 0.0, false), 1.0)
