@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [ ] Run 165: Physics/feel: frost-slick dry winter mornings 05:00-11:00 trim grip up to 8% on grass, half on paths (PlayerMath.frost_grip, tested) (CLAIMED 2026-12-31)
 - [x] Run 164: Graphics: autumn dawn mist wisps drift low over dry ground 05:30-09:30 (MistMath, tested) (CLAIMED 2026-12-30)
 - [x] Run 163: Physics/feel: dew-wet grass at dawn (05:00-08:00, spring/summer, dry) trims grip up to 6% off paths (PlayerMath.dew_grip, tested) (CLAIMED 2026-12-30)
 - [x] Run 161: Physics/feel: cool crisp air on dry autumn mornings 07:00-11:00 lends up to +2% walking speed (PlayerMath.crisp_mult, tested) (CLAIMED 2026-12-29)
