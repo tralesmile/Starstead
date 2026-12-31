@@ -122,6 +122,14 @@ static func dew_grip(season: int, tod_hours: float, rain: float, on_path: bool) 
 	var k := 1.0 - absf(tod_hours - 6.5) / 1.5
 	return 1.0 - 0.06 * k * (1.0 - clampf(rain, 0.0, 1.0))
 
+static func frost_grip(season: int, tod_hours: float, rain: float, on_path: bool) -> float:
+	## Winter (3) dry mornings 05:00-11:00, worst at 07:00: frost glazes the ground, grip down up to 8% on grass, half that on paths.
+	if season % 4 != 3 or tod_hours <= 5.0 or tod_hours >= 11.0:
+		return 1.0
+	var k := 1.0 - absf(tod_hours - 7.0) / (4.0 if tod_hours > 7.0 else 2.0)
+	var cut := 0.08 * k * (1.0 - clampf(rain, 0.0, 1.0))
+	return 1.0 - (cut * 0.5 if on_path else cut)
+
 static func leaf_grip(season: int, rain: float, on_path: bool) -> float:
 	## Autumn (season 2): rain-soaked fallen leaves are slick, worst on paths where they pile up.
 	if season % 4 != 2:

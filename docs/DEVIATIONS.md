@@ -95,3 +95,4 @@
 
 2026-12-26 | Run 152 found that AmbientView fed clock.minutes (minutes since 06:00) into DewMath, GoldenMath, ButterflyMath, BatMath and FrostMath, whose windows are written as minutes since midnight, so every one of those effects ran 6 hours late (butterflies 14:00-24:00, bats at 01:30-03:30, dew near noon) | AmbientView now passes tod = fmod(minutes + 360, 1440) to them; math tests were already right.
 2026-12-29 | run 159 physics: new func name collided with existing PlayerMath.mud_speed (compile error, check hung) | renamed to spring_wet_speed
+2026-12-31 | Run 165: container is aarch64, setup.sh had installed an x86_64 Godot (Exec format error) | downloaded the official arm64 build; tools/setup.sh now picks the build by uname -m and reinstalls if godot does not run.

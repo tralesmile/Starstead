@@ -124,3 +124,12 @@ func test_spring_wet_only_wet_spring_off_paths() -> void:
 	check_eq(PlayerMath.spring_wet_speed(0, 1.0, true), 1.0)
 	check(PlayerMath.spring_wet_speed(0, 1.0, false) < 1.0)
 	check(PlayerMath.spring_wet_speed(0, 1.0, false) >= 0.94)
+
+func test_frost_grip_only_dry_winter_mornings() -> void:
+	check_eq(PlayerMath.frost_grip(0, 7.0, 0.0, false), 1.0)
+	check_eq(PlayerMath.frost_grip(3, 14.0, 0.0, false), 1.0)
+	check_eq(PlayerMath.frost_grip(3, 7.0, 1.0, false), 1.0)
+	check(PlayerMath.frost_grip(3, 7.0, 0.0, false) < 1.0)
+	check(PlayerMath.frost_grip(3, 7.0, 0.0, false) >= 0.92)
+	check(PlayerMath.frost_grip(3, 7.0, 0.0, true) > PlayerMath.frost_grip(3, 7.0, 0.0, false))
+	check(PlayerMath.frost_grip(3, 9.0, 0.0, false) > PlayerMath.frost_grip(3, 7.0, 0.0, false))
