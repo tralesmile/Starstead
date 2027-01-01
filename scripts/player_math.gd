@@ -122,6 +122,13 @@ static func chill_mult(season: int, tod_hours: float, rain: float) -> float:
 	var k := 1.0 - absf(tod_hours - 20.0) / 2.0
 	return 1.0 - 0.02 * k * (1.0 - clampf(rain, 0.0, 1.0))
 
+static func balmy_mult(season: int, tod_hours: float, rain: float) -> float:
+	## Summer (season 1) dry dusk 19:00-22:00, best at 20:30: soft warm air lifts the stride up to +1.5%.
+	if season % 4 != 1 or tod_hours <= 19.0 or tod_hours >= 22.0:
+		return 1.0
+	var k := 1.0 - absf(tod_hours - 20.5) / 1.5
+	return 1.0 + 0.015 * k * (1.0 - clampf(rain, 0.0, 1.0))
+
 static func dew_grip(season: int, tod_hours: float, rain: float, on_path: bool) -> float:
 	## Spring and summer (0, 1) dry dawns 05:00-08:00, worst at 06:30: dew on the grass trims grip up to 6%; paths stay dry.
 	if on_path or season % 4 > 1 or tod_hours <= 5.0 or tod_hours >= 8.0:

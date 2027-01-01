@@ -110,6 +110,14 @@ func test_chill_slows_only_dry_winter_evenings() -> void:
 	check(PlayerMath.chill_mult(3, 20.0, 0.0) >= 0.98)
 	check(PlayerMath.chill_mult(3, 19.0, 0.0) > PlayerMath.chill_mult(3, 20.0, 0.0))
 
+func test_balmy_lifts_only_dry_summer_dusk() -> void:
+	check_eq(PlayerMath.balmy_mult(2, 20.5, 0.0), 1.0)
+	check_eq(PlayerMath.balmy_mult(1, 12.0, 0.0), 1.0)
+	check_eq(PlayerMath.balmy_mult(1, 20.5, 1.0), 1.0)
+	check(PlayerMath.balmy_mult(1, 20.5, 0.0) > 1.0)
+	check(PlayerMath.balmy_mult(1, 20.5, 0.0) <= 1.015)
+	check(PlayerMath.balmy_mult(1, 19.5, 0.0) < PlayerMath.balmy_mult(1, 20.5, 0.0))
+
 func test_dew_grip_only_dry_spring_summer_dawn_off_paths() -> void:
 	check_eq(PlayerMath.dew_grip(2, 6.5, 0.0, false), 1.0)
 	check_eq(PlayerMath.dew_grip(0, 12.0, 0.0, false), 1.0)
