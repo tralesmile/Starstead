@@ -1017,3 +1017,4 @@ Houses, buildings, graphics (5, 10)
 ## Run 162 queue
 - [x] Run 162: Graphics: summer heat shimmer, pale wavering streaks rise off the ground on dry afternoons 11:00-17:00 (ShimmerMath, tested, drawn in AmbientView) (CLAIMED 2026-12-30)
 - [x] Run 167: physics: winter dry evenings 18:00-22:00 stiffen the stride up to 2% (PlayerMath.chill_mult, tested) (CLAIMED 2026-12-31)
+- [x] Run 169: physics: summer dry dusk 19:00-22:00 balmy air, up to +1.5% stride (PlayerMath.balmy_mult, tested) (CLAIMED 2027-01-01)
