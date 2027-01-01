@@ -23,6 +23,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
 - [x] Run 166: Graphics: spring pollen motes drift on dry spring midday air 10:00-16:00, peak 13:00 (PollenMath, tested, drawn in AmbientView) (CLAIMED 2026-12-31)
+- [x] Run 168: Graphics: summer dusk midge swarms, tiny dark dots circling in loose clouds on dry summer evenings 18:00-21:30, peak 19:45 (MidgeMath, tested, drawn in AmbientView) (CLAIMED 2027-01-01)
 - [x] Run 165: Physics/feel: frost-slick dry winter mornings 05:00-11:00 trim grip up to 8% on grass, half on paths (PlayerMath.frost_grip, tested) (CLAIMED 2026-12-31)
 - [x] Run 164: Graphics: autumn dawn mist wisps drift low over dry ground 05:30-09:30 (MistMath, tested) (CLAIMED 2026-12-30)
 - [x] Run 163: Physics/feel: dew-wet grass at dawn (05:00-08:00, spring/summer, dry) trims grip up to 6% off paths (PlayerMath.dew_grip, tested) (CLAIMED 2026-12-30)
