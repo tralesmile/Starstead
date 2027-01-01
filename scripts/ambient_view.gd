@@ -176,6 +176,14 @@ func _draw() -> void:
 			draw_rect(Rect2(plp, Vector2(1, 1)), Color(1.0, 0.95, 0.5, 0.75 * pla) * unlit)
 			if i % 3 == 0:
 				draw_rect(Rect2(plp + Vector2(1, 0), Vector2(1, 1)), Color(1.0, 0.95, 0.6, 0.35 * pla) * unlit)
+	var mid := 0.0 if player.indoors else MidgeMath.amount(GameState.clock.season(), rain, tod)
+	if mid > 0.02:
+		for s in MidgeMath.SWARMS:
+			if not MidgeMath.visible(s, mid):
+				continue
+			var mc := c + MidgeMath.centre(s, t)
+			for j in MidgeMath.PER:
+				draw_rect(Rect2((mc + MidgeMath.speck(s, j, t)).round(), Vector2(1, 1)), Color(0.12, 0.1, 0.08, 0.6 * minf(1.0, mid * 1.5)) * unlit)
 	var mist := 0.0 if player.indoors else MistMath.amount(GameState.clock.season(), rain, tod)
 	if mist > 0.02:
 		for i in MistMath.COUNT:
