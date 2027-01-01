@@ -184,6 +184,14 @@ func _draw() -> void:
 			var mc := c + MidgeMath.centre(s, t)
 			for j in MidgeMath.PER:
 				draw_rect(Rect2((mc + MidgeMath.speck(s, j, t)).round(), Vector2(1, 1)), Color(0.12, 0.1, 0.08, 0.6 * minf(1.0, mid * 1.5)) * unlit)
+	var gos := 0.0 if player.indoors else GossamerMath.amount(GameState.clock.season(), rain, tod)
+	if gos > 0.02:
+		for i in GossamerMath.COUNT:
+			if not GossamerMath.visible(i, gos):
+				continue
+			var gp := (c + GossamerMath.base(i, t)).round()
+			var gq := (gp + GossamerMath.tip(i, t)).round()
+			draw_line(gp, gq, Color(0.95, 0.95, 1.0, 0.4 * GossamerMath.glint(i, t) * minf(1.0, gos * 1.5)) * unlit, 1.0)
 	var mist := 0.0 if player.indoors else MistMath.amount(GameState.clock.season(), rain, tod)
 	if mist > 0.02:
 		for i in MistMath.COUNT:

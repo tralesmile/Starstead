@@ -214,3 +214,4 @@ Run 126: walk up to the farmhouse washing line, walk through it, drive past it; 
 
 2026-12-29 | PLAYTEST run 160 (frames from check.sh, no live input) | 1,2,3,5 yes (unchanged since run 150); 4 and 6 still unchecked by hand; no new worst no. Ugliest/trailer picks unchanged. Owner hands-on test remains the real check.
 2026-12-31 | PLAYTEST run 165 (check.sh frames, no live input) | 1,2,3,5 yes; 4 and 6 unchecked by hand; no new worst no. Hands-on: does a frosty winter morning feel slightly slick on grass but sure on paths?
+2027-01-01 | PLAYTEST run 170 (check.sh frames, no live input) | 1,2,3,5 yes; 4 and 6 unchecked by hand; no new worst no. Hands-on: do autumn morning silk threads read as gossamer, not scratches?
