@@ -22,6 +22,7 @@ Rule: one pillar at a time; every new feature must connect to at least one other
 - [x] Farm soil, crops and HUD/hotbar art in the same style (replace rect placeholders) (hotbar/HUD framed art done in runs 14/29; remaining crop art folded into Ongoing)
 
 ## Ongoing: Graphics & Physics polish (2+ items EVERY run, never finished; see RUNBOOK 5b)
+- [x] Run 171: Physics/feel: spring dry late afternoons 16:00-19:00 (best 17:30) bring soft fresh air, up to +1.2% stride (PlayerMath.fresh_mult, tested) (CLAIMED 2027-01-02)
 - [x] Run 166: Graphics: spring pollen motes drift on dry spring midday air 10:00-16:00, peak 13:00 (PollenMath, tested, drawn in AmbientView) (CLAIMED 2026-12-31)
 - [x] Run 168: Graphics: summer dusk midge swarms, tiny dark dots circling in loose clouds on dry summer evenings 18:00-21:30, peak 19:45 (MidgeMath, tested, drawn in AmbientView) (CLAIMED 2027-01-01)
 - [x] Run 165: Physics/feel: frost-slick dry winter mornings 05:00-11:00 trim grip up to 8% on grass, half on paths (PlayerMath.frost_grip, tested) (CLAIMED 2026-12-31)
