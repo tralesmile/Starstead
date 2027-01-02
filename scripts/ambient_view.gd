@@ -192,6 +192,18 @@ func _draw() -> void:
 			var gp := (c + GossamerMath.base(i, t)).round()
 			var gq := (gp + GossamerMath.tip(i, t)).round()
 			draw_line(gp, gq, Color(0.95, 0.95, 1.0, 0.4 * GossamerMath.glint(i, t) * minf(1.0, gos * 1.5)) * unlit, 1.0)
+	var glt := 0.0 if player.indoors else SnowGlintMath.amount(GameState.clock.season(), rain, tod)
+	if glt > 0.02:
+		for i in SnowGlintMath.COUNT:
+			if not SnowGlintMath.visible(i, glt):
+				continue
+			var fl := SnowGlintMath.flash(i, t)
+			if fl > 0.05:
+				var sp := (c + SnowGlintMath.spot(i)).round()
+				draw_rect(Rect2(sp, Vector2(1, 1)), Color(1.0, 1.0, 0.95, fl * minf(1.0, glt * 1.5)) * unlit)
+				if fl > 0.6:
+					draw_rect(Rect2(sp + Vector2(-1, 0), Vector2(3, 1)), Color(1.0, 1.0, 0.95, 0.35 * fl) * unlit)
+					draw_rect(Rect2(sp + Vector2(0, -1), Vector2(1, 3)), Color(1.0, 1.0, 0.95, 0.35 * fl) * unlit)
 	var mist := 0.0 if player.indoors else MistMath.amount(GameState.clock.season(), rain, tod)
 	if mist > 0.02:
 		for i in MistMath.COUNT:

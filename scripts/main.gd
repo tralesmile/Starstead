@@ -1167,7 +1167,7 @@ func _process(delta: float) -> void:
 			get_tree().call_group("vance_gate", "queue_free")   # Act 2 seat earned: the yard gate rolls away
 		var arrow := GoalArrow.kind(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, "watering_can" in GameState.tools_owned)
 		goal_arrow.set_kind(arrow if arrow != "" or finale.running or ship_site.running else GoalArrow.story_kind(finale.step_id()))
-		goal_label.text = HudText.wrap(GameState.story.goal_text(), 60) if moon.active else "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned), 60)
+		goal_label.text = HudText.wrap(GameState.story.goal_text(), 60) if moon.active else "" if _indoors() else HudText.wrap(GoalText.current(GameState.farm.soil.size(), GameState.farm.crops_planted(), GameState.clock.day, GameState.money, city_seen, GameState.bank_balance, GameState.story.goal_text(), "watering_can" in GameState.tools_owned, GameState.story.due_day, GameState.story.debt_left(GameState.debt_paid)), 60)
 	if GameState.clock.advance(0.0 if (welcome != null and welcome.active) or bankjob.visible or jail_view.visible else delta):
 		_pass_out("late", true)
 	elif PassOut.exhausted(GameState.energy.value) and not _passing_out and not jail_view.visible:

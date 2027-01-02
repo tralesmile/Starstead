@@ -25,3 +25,12 @@ func test_goal_line_hides_behind_messages_and_races() -> void:
 	check(not GoalText.shown("Crash!", 0.0, false))
 	check(not GoalText.shown("", 1.0, false))
 	check(not GoalText.shown("", 0.0, true), "racing")
+
+func test_debt_pressure_line() -> void:
+	check_eq(GoalText.debt_line(10, 28, 2000), "", "far from the deadline: no nag")
+	check(GoalText.debt_line(21, 28, 2000).contains("7 days left"), "week out")
+	check(GoalText.debt_line(27, 28, 500).contains("1 day left"), "singular")
+	check(GoalText.debt_line(28, 28, 500).contains("TODAY"), "due day")
+	check(GoalText.debt_line(30, 28, 500).contains("late fees"), "overdue")
+	check_eq(GoalText.debt_line(27, 28, 0), "", "cleared: silent")
+	check(GoalText.current(3, 2, 25, 300, true, 0, "story line", true, 28, 900).contains("Vance"), "pressure beats the story line")
