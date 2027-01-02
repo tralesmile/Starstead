@@ -126,6 +126,14 @@ func test_fresh_lifts_only_dry_spring_afternoons() -> void:
 	check(PlayerMath.fresh_mult(0, 17.5, 0.0) <= 1.012)
 	check(PlayerMath.fresh_mult(0, 16.5, 0.0) < PlayerMath.fresh_mult(0, 17.5, 0.0))
 
+func test_thaw_lifts_only_dry_winter_middays() -> void:
+	check_eq(PlayerMath.thaw_mult(0, 13.0, 0.0), 1.0)
+	check_eq(PlayerMath.thaw_mult(3, 20.0, 0.0), 1.0)
+	check_eq(PlayerMath.thaw_mult(3, 13.0, 1.0), 1.0)
+	check(PlayerMath.thaw_mult(3, 13.0, 0.0) > 1.0)
+	check(PlayerMath.thaw_mult(3, 13.0, 0.0) <= 1.01)
+	check(PlayerMath.thaw_mult(3, 11.5, 0.0) < PlayerMath.thaw_mult(3, 13.0, 0.0))
+
 func test_dew_grip_only_dry_spring_summer_dawn_off_paths() -> void:
 	check_eq(PlayerMath.dew_grip(2, 6.5, 0.0, false), 1.0)
 	check_eq(PlayerMath.dew_grip(0, 12.0, 0.0, false), 1.0)

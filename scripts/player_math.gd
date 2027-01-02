@@ -136,6 +136,13 @@ static func fresh_mult(season: int, tod_hours: float, rain: float) -> float:
 	var k := 1.0 - absf(tod_hours - 17.5) / 1.5
 	return 1.0 + 0.012 * k * (1.0 - clampf(rain, 0.0, 1.0))
 
+static func thaw_mult(season: int, tod_hours: float, rain: float) -> float:
+	## Winter (season 3) dry middays 11:00-15:00, best at 13:00: low sun takes the edge off the cold, up to +1% on the stride.
+	if season % 4 != 3 or tod_hours <= 11.0 or tod_hours >= 15.0:
+		return 1.0
+	var k := 1.0 - absf(tod_hours - 13.0) / 2.0
+	return 1.0 + 0.01 * k * (1.0 - clampf(rain, 0.0, 1.0))
+
 static func dew_grip(season: int, tod_hours: float, rain: float, on_path: bool) -> float:
 	## Spring and summer (0, 1) dry dawns 05:00-08:00, worst at 06:30: dew on the grass trims grip up to 6%; paths stay dry.
 	if on_path or season % 4 > 1 or tod_hours <= 5.0 or tod_hours >= 8.0:
